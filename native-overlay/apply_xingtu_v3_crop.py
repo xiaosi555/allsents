@@ -72,7 +72,11 @@ new_fn = """    fun applyCustomImageCrop() {
                     applyXingtuCropFile(source, target, paramsSnapshot, png)
                 }
                 val mime = if (png) "image/png" else "image/jpeg"
-                vm.saveMediaAsset(MediaAsset(newId, newName, mime, "article_media/$newName", target.length(), System.currentTimeMillis().toString()))
+                val saved = vm.saveMediaAsset(MediaAsset(newId, newName, mime, "article_media/$newName", target.length(), System.currentTimeMillis().toString()))
+                if (!saved) {
+                    target.delete()
+                    error("裁剪图片素材保存失败，已清理生成文件")
+                }
                 runJs("replaceSelectedImage('https://editor.local/assets/$newId',${JSONObject.quote(newName)})")
                 showCustomImageCrop = false
                 customCropAsset = null
@@ -125,6 +129,7 @@ checks = {
     "crop state": "xingtuCropParams by remember" in s,
     "photo-derived transform actions": "params.rotateClockwise()" in Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropEditorDialog.kt").read_text(encoding="utf-8"),
     "new asset export": "applyXingtuCropFile(source, target, paramsSnapshot, png)" in s,
+    "asset persistence failure cleanup": "if (!saved)" in s and "target.delete()" in s,
     "image replacement bridge": "replaceSelectedImage('https://editor.local/assets/$newId'" in s,
     "legacy crop dialog replaced": 'Text("自定义像素裁切"' not in s,
 }
