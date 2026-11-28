@@ -95,24 +95,25 @@ fun XingtuV4TextEditorPanel(
     onCss: (String, String) -> Unit
 ) {
     var styleTab by rememberSaveable { mutableStateOf("文本") }
-    var selectedColor by remember { mutableStateOf("#222222") }
-    var selectedFont by remember { mutableStateOf("系统默认") }
+    var selectedColor by rememberSaveable { mutableStateOf("#222222") }
+    var selectedFont by rememberSaveable { mutableStateOf("系统默认") }
     var fontSize by rememberSaveable { mutableFloatStateOf(18f) }
-    var textOpacity by remember { mutableFloatStateOf(100f) }
-    var outlineWidth by remember { mutableFloatStateOf(2f) }
-    var outlineOpacity by remember { mutableFloatStateOf(100f) }
-    var shadowBlur by remember { mutableFloatStateOf(8f) }
-    var shadowDistance by remember { mutableFloatStateOf(4f) }
-    var shadowAngle by remember { mutableFloatStateOf(45f) }
-    var shadowOpacity by remember { mutableFloatStateOf(100f) }
-    var glowWidth by remember { mutableFloatStateOf(8f) }
-    var glowOpacity by remember { mutableFloatStateOf(100f) }
-    var backgroundOpacity by remember { mutableFloatStateOf(100f) }
-    var backgroundRadius by remember { mutableFloatStateOf(8f) }
-    var lineSpacing by remember { mutableFloatStateOf(1.6f) }
-    var letterSpacing by remember { mutableFloatStateOf(0f) }
-    var customColor by remember { mutableStateOf("#222222") }
-    var showColorEditor by remember { mutableStateOf(false) }
+    var textOpacity by rememberSaveable { mutableFloatStateOf(100f) }
+    var outlineWidth by rememberSaveable { mutableFloatStateOf(2f) }
+    var outlineOpacity by rememberSaveable { mutableFloatStateOf(100f) }
+    var outlineMode by rememberSaveable { mutableStateOf("单层") }
+    var shadowBlur by rememberSaveable { mutableFloatStateOf(8f) }
+    var shadowDistance by rememberSaveable { mutableFloatStateOf(4f) }
+    var shadowAngle by rememberSaveable { mutableFloatStateOf(45f) }
+    var shadowOpacity by rememberSaveable { mutableFloatStateOf(100f) }
+    var glowWidth by rememberSaveable { mutableFloatStateOf(8f) }
+    var glowOpacity by rememberSaveable { mutableFloatStateOf(100f) }
+    var backgroundOpacity by rememberSaveable { mutableFloatStateOf(100f) }
+    var backgroundRadius by rememberSaveable { mutableFloatStateOf(8f) }
+    var lineSpacing by rememberSaveable { mutableFloatStateOf(1.6f) }
+    var letterSpacing by rememberSaveable { mutableFloatStateOf(0f) }
+    var customColor by rememberSaveable { mutableStateOf("#222222") }
+    var showColorEditor by rememberSaveable { mutableStateOf(false) }
 
     fun rgba(hex: String, alpha: Float): String {
         val c = android.graphics.Color.parseColor(hex)
