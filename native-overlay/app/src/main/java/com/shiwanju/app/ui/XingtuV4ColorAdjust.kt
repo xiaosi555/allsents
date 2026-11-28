@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlin.math.*
 
 private data class XingtuAdjustItem(val key: String, val title: String, val min: Float = -100f, val max: Float = 100f)
@@ -57,6 +59,8 @@ fun XingtuV4ColorAdjustEditor(
     var values by remember(source) { mutableStateOf(emptyMap<String, Float>()) }
     var previewBitmap by remember(source) { mutableStateOf(source) }
     val currentItems = xingtuAdjustGroups[group].orEmpty()
+    val scope = rememberCoroutineScope()
+    var rendering by remember { mutableStateOf(false) }
 
     LaunchedEffect(source, values) {
         delay(90)
@@ -174,7 +178,8 @@ private object XingtuV4ColorAdjustEngine {
             r = (r * vignetteFactor + glow).coerceIn(0f,1f)
             g = (g * vignetteFactor + glow * 0.92f).coerceIn(0f,1f)
             b = (b * vignetteFactor + glow * 0.78f).coerceIn(0f,1f)
-            val noise = if (grain > 0f) ((((i * 1103515245 + seed) ushr 16) and 255) / 255f - 0.5f) * grain * 0.12f else 0f
+            val pixelIndex = y * w + x
+            val noise = if (grain > 0f) ((((pixelIndex * 1103515245 + seed) ushr 16) and 255) / 255f - 0.5f) * grain * 0.12f else 0f
             val detail = 1f + sharpen * 0.15f + clarity * (1f - abs(luma - 0.5f)) * 0.12f
             r = ((r - 0.5f) * detail + 0.5f + noise).coerceIn(0f,1f)
             g = ((g - 0.5f) * detail + 0.5f + noise).coerceIn(0f,1f)
