@@ -80,9 +80,13 @@ fun XingtuV4ColorAdjustEditor(
             Text("调色", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = {
-                val result = XingtuV4ColorAdjustEngine.render(source, values)
-                onConfirm(result)
-            }) { Text("确定", color = Color(0xFF80B5FF), fontWeight = FontWeight.SemiBold) }
+                scope.launch {
+                    rendering = true
+                    val result = withContext(Dispatchers.Default) { XingtuV4ColorAdjustEngine.render(source, values) }
+                    onConfirm(result)
+                    rendering = false
+                }
+            }, enabled = !rendering) { Text(if (rendering) "处理中…" else "确定", color = Color(0xFF80B5FF), fontWeight = FontWeight.SemiBold) }
         }
         Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             xingtuAdjustGroups.keys.forEach { item ->
@@ -119,9 +123,9 @@ private object XingtuV4ColorAdjustEngine {
     fun render(source: Bitmap, p: Map<String, Float>): Bitmap {
         if (p.isEmpty()) return source.copy(Bitmap.Config.ARGB_8888, true)
         val w = source.width; val h = source.height
-        val input = IntArray(w * h)
-        source.getPixels(input, 0, w, 0, 0, w, h)
-        val out = IntArray(input.size)
+        val outBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val row = IntArray(w)
+        val out = IntArray(w)
         val exposure = 2.0.pow((p["exposure"] ?: 0f) / 100.0).toFloat()
         val brightness = (p["brightness"] ?: 0f) / 100f
         val contrast = 1f + (p["contrast"] ?: 0f) / 100f
@@ -143,9 +147,11 @@ private object XingtuV4ColorAdjustEngine {
         val mood = (p["moodLight"] ?: 0f) / 100f
         val ambiance = (p["ambiance"] ?: 0f) / 100f
         val seed = 0x13579B
-        for (y in 0 until h) for (x in 0 until w) {
-            val i = y * w + x
-            val c = input[i]
+        for (y in 0 until h) {
+            source.getPixels(row, 0, w, 0, y, w, 1)
+            for (x in 0 until w) {
+            val i = x
+            val c = row[i]
             var r = ((c shr 16) and 255) / 255f
             var g = ((c shr 8) and 255) / 255f
             var b = (c and 255) / 255f
@@ -185,8 +191,10 @@ private object XingtuV4ColorAdjustEngine {
             g = ((g - 0.5f) * detail + 0.5f + noise).coerceIn(0f,1f)
             b = ((b - 0.5f) * detail + 0.5f + noise).coerceIn(0f,1f)
             out[i] = (c and -0x1000000) or ((r*255).roundToInt().coerceIn(0,255) shl 16) or ((g*255).roundToInt().coerceIn(0,255) shl 8) or (b*255).roundToInt().coerceIn(0,255)
+            }
+            outBitmap.setPixels(out, 0, w, 0, y, w, 1)
         }
-        return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
+        return outBitmap
     }
     private fun smoothstep(a: Float,b: Float,x: Float): Float { val t=((x-a)/(b-a)).coerceIn(0f,1f); return t*t*(3f-2f*t) }
 }
