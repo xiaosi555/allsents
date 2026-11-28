@@ -28,10 +28,10 @@
 - 继续使用项目已有的对象选择、保存、撤销/重做机制，避免另建一套互不一致的历史状态。
 
 ## 实施顺序
-- CROP-A：移植纯裁剪数据模型与像素算法，适配包名、EditOp 依赖和高分辨率内存保护。当前已完成模型首版，待编译检查及边界测试。
-- CROP-B：独立 Compose 裁剪画布首版已新增：完整图像预览、框外压暗、三分辅助线、角/边/框内拖动、归一化裁剪框更新与可选固定比例角点约束；已接入两个 Android 工作流的源码安装步骤。尚未接入 3.0 图片→裁剪 UI，旋转/翻转/拉直控制仍需与裁剪状态联动。
-- CROP-C：接入醒图 3.0 图片 → 裁剪面板、当前选中图片与本地素材解析。
-- CROP-D：已提交首版：取消只关闭裁剪界面、不写文件；确认从受限采样的原图解码，归一化 EXIF 方向后执行矩阵变换和像素裁剪，写入新文件，新增 `MediaAsset`，调用现有 `replaceSelectedImage()` Bridge。撤销/重做及异常时临时文件清理仍待验收。
+- CROP-A：纯 Kotlin 裁剪参数/矩阵/像素裁剪模型已提交，含高分辨率采样保护和 EXIF 方向适配；待 Kotlin 编译与算法边界测试。
+- CROP-B：独立 Compose 裁剪画布及裁剪对话框已提交，含完整预览、框外压暗、三分线、角/边/框内拖动、比例预设、旋转、翻转、拉直、重置；已接入 3.0 图片面板。待编译和交互验收。
+- CROP-C：已提交首版接入：通过当前选中图片 HTML 解析本地素材 ID，查询 MediaAsset 并打开专用裁剪对话框；外链图片保留不支持像素裁剪提示。待编译和运行验收。
+- CROP-D：已提交首版：取消只关闭裁剪界面、不写文件；确认从受限采样的原图解码，归一化 EXIF 方向后执行矩阵变换和像素裁剪，写入新文件，新增 `MediaAsset`，调用现有 `replaceSelectedImage()` Bridge。撤销/重做待验收；输出使用临时文件成功后原子改名。
 - CROP-E：自动化静态检查、Kotlin 编译、APK 构建；设备验收裁剪手势、方向、比例、原图保留和取消回滚。
 
 ## 验收约束
@@ -42,10 +42,10 @@
 ## 状态
 - 来源仓库与 Android 裁剪模块：已定位并读取。
 - 移植适配方案：已明确。
-- CROP-A：第一版纯 Kotlin 裁剪参数/矩阵/像素裁剪模型已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropParams.kt`；尚未完成算法边界测试及 EXIF/大图内存验证。
-- CROP-B：Compose 裁剪画布首版已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropCanvas.kt`，并新增 `install_xingtu_v3_crop_canvas.py` 安装到构建源码树；等待 Kotlin 编译检查。当前组件尚未被 V3 图片面板调用。
-- CROP-C：未完成（需接入当前选中图片、本地素材解析及图片→裁剪面板）。
-- CROP-D：未完成（需接入确认/取消、生成新素材、替换图片与撤销历史）。
+- CROP-A：纯 Kotlin 裁剪参数/矩阵/像素裁剪模型已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropParams.kt`；尚未完成算法边界测试。
+- CROP-B：Compose 裁剪画布和 `XingtuCropEditorDialog.kt` 已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/`；专用对话框已接入 V3 图片面板的“裁剪”入口。等待 Kotlin 编译检查。
+- CROP-C：接入代码已提交，等待编译与运行验收。
+- CROP-D：新素材导出、EXIF 方向处理、原图保留、临时文件清理及图片替换代码已提交；撤销/重做待验收。
 - CROP-E：未开始。
 
 
