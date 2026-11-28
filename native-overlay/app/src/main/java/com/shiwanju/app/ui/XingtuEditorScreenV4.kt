@@ -177,7 +177,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
     var selectedImageFile by remember { mutableStateOf("") }
-    var cropActive by remember { mutableStateOf(false) }
+    var cropActive by remember { mutableStateOf(false) }\n    var adjustActive by remember { mutableStateOf(false) }\n    var adjustSourceFile by remember { mutableStateOf("") }
     val textPanelStateHolder = rememberSaveableStateHolder()
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -203,7 +203,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
-    BackHandler(enabled = cropActive) { cropActive = false }
+    BackHandler(enabled = cropActive) { cropActive = false }\n    BackHandler(enabled = adjustActive) {\n        val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)\n        val url = "https://xingtu.local/assets/" + original.name\n        webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ")", null)\n        adjustActive = false\n    }
 
     if (cropActive) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
@@ -227,6 +227,50 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("无法读取当前图片", color = Color.White)
                 TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+            }
+        }
+        return
+    }
+
+    if (adjustActive) {
+        val originalFile = remember(adjustSourceFile) { File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile) }
+        val originalBitmap = remember(adjustSourceFile) { runCatching { BitmapFactory.decodeFile(originalFile.absolutePath) }.getOrNull() }
+        if (originalBitmap != null) {
+            XingtuV4ColorAdjustEditor(
+                source = originalBitmap,
+                onCancel = {
+                    val url = "https://xingtu.local/assets/" + originalFile.name
+                    webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(originalFile.name) + ")", null)
+                    adjustActive = false
+                },
+                onPreview = { preview ->
+                    runCatching {
+                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val output = File(dir, "adjust_preview.png")
+                        output.outputStream().use { stream -> preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, stream) }
+                        val url = "https://xingtu.local/assets/adjust_preview.png?v=" + System.nanoTime()
+                        webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + ",\"adjust_preview.png\")", null)
+                    }
+                },
+                onConfirm = { adjusted ->
+                    runCatching {
+                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val output = File(dir, "adjust_" + vm.newId() + ".png")
+                        output.outputStream().use { stream ->
+                            if (!adjusted.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("调色图片保存失败")
+                        }
+                        selectedImageFile = output.name
+                        val url = "https://xingtu.local/assets/" + output.name
+                        webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ")", null)
+                        adjustActive = false
+                        selected = XingtuV4Selection.IMAGE
+                    }.onFailure { vm.toast("调色失败：" + (it.message ?: "无法保存图片")) }
+                }
+            )
+        } else {
+            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = Color.White)
+                TextButton(onClick = { adjustActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
             }
         }
         return
@@ -289,7 +333,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else if (selected == XingtuV4Selection.IMAGE) {
             Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { imagePicker.launch(arrayOf("image/*")) }) { Text("替换", color = Color.White, fontSize = 12.sp) }
-                TextButton(onClick = { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }) { Text("裁剪", color = Color(0xFF80B5FF), fontSize = 12.sp) }
+                TextButton(onClick = {\n                    if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustActive = true } else vm.toast("请先选中图片")\n                }) { Text("调色", color = Color(0xFF80B5FF), fontSize = 12.sp) }\n                TextButton(onClick = { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }) { Text("裁剪", color = Color(0xFF80B5FF), fontSize = 12.sp) }
                 TextButton(onClick = { panelVisible = true }) { Text("透明度 / 大小", color = Color.White, fontSize = 12.sp) }
                 TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }) { Text("删除", color = Color(0xFFE58A8A), fontSize = 12.sp) }
             }
