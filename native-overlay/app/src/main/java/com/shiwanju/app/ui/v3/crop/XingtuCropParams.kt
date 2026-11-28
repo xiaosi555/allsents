@@ -163,10 +163,11 @@ data class XingtuCropParams(
     }
 
     companion object {
-        fun centeredAspect(aspectRatio: Float): XingtuCropRect {
-            require(aspectRatio > 0f && aspectRatio.isFinite())
-            val width = if (aspectRatio >= 1f) 1f else aspectRatio
-            val height = if (aspectRatio >= 1f) 1f / aspectRatio else 1f
+        fun centeredAspect(aspectRatio: Float, imageAspect: Float = 1f): XingtuCropRect {
+            require(aspectRatio > 0f && aspectRatio.isFinite() && imageAspect > 0f && imageAspect.isFinite())
+            val normalizedRatio = aspectRatio / imageAspect
+            val width = if (normalizedRatio >= 1f) 1f else normalizedRatio
+            val height = if (normalizedRatio >= 1f) 1f / normalizedRatio else 1f
             return XingtuCropRect((1f - width) / 2f, (1f - height) / 2f, width, height)
         }
     }
