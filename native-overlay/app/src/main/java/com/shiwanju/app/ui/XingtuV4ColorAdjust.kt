@@ -104,22 +104,6 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             }, enabled = !rendering) { Text(if (rendering) "处理中…" else "确定", color = adjustAccent, fontWeight = FontWeight.SemiBold) }
         }
 
-        if (sub == null) {
-            Row(Modifier.fillMaxWidth().height(42.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                AdjustGroup.entries.forEach { item ->
-                    TextButton(onClick = { group = item; selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS }) { Text(item.title, color = if (group == item) adjustAccent else Color.LightGray, fontSize = 13.sp) }
-                }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { sub = null }) { Text("‹ 返回", color = adjustAccent) }
-                Spacer(Modifier.weight(1f))
-                Text(sub!!.title, color = Color.White, fontSize = 14.sp)
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { params = resetAdjustSub(params, sub!!) }) { Text("重置", color = adjustMuted) }
-            }
-        }
-
         Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
                 .pointerInput(sub, source.width, source.height) {
@@ -158,6 +142,13 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
         if (sub == null) {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    AdjustGroup.entries.forEach { item ->
+                        TextButton(onClick = { group = item; selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS }) {
+                            Text(item.title, color = if (group == item) adjustAccent else Color.LightGray, fontSize = 13.sp)
+                        }
+                    }
+                }
                 val range = if (selectedKey.bipolar) -1f..1f else 0f..1f
                 // photo 原版布局：上方只显示当前选中项目的滑块，下方横向排列这一组的全部工具。
                 XingtuAdjustSlider(selectedKey.title, params[selectedKey], range) { params = params.with(selectedKey, it) }
@@ -197,6 +188,13 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             }
         } else {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { sub = null }) { Text("‹ 返回", color = adjustAccent) }
+                    Spacer(Modifier.weight(1f))
+                    Text(sub!!.title, color = Color.White, fontSize = 14.sp)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { params = resetAdjustSub(params, sub!!) }) { Text("重置", color = adjustMuted) }
+                }
                 when (sub) {
                     AdjustSub.HSL -> {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
