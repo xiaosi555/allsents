@@ -3,7 +3,11 @@ package com.shiwanju.app.ui
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*\nimport androidx.compose.foundation.Image\nimport androidx.compose.foundation.verticalScroll\nimport androidx.compose.ui.graphics.asImageBitmap\nimport androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,7 +54,8 @@ fun XingtuV4ColorAdjustEditor(
     onConfirm: (Bitmap) -> Unit
 ) {
     var group by remember { mutableStateOf("光效") }
-    var values by remember(source) { mutableStateOf(emptyMap<String, Float>()) }\n    var previewBitmap by remember(source) { mutableStateOf(source) }
+    var values by remember(source) { mutableStateOf(emptyMap<String, Float>()) }
+    var previewBitmap by remember(source) { mutableStateOf(source) }
     val currentItems = xingtuAdjustGroups[group].orEmpty()
 
     LaunchedEffect(source, values) {
@@ -60,7 +65,8 @@ fun XingtuV4ColorAdjustEditor(
             val small = if (ratio < 1f) Bitmap.createScaledBitmap(source, (source.width * ratio).toInt().coerceAtLeast(1), (source.height * ratio).toInt().coerceAtLeast(1), true) else source
             XingtuV4ColorAdjustEngine.render(small, values)
         }
-        previewBitmap = preview\n        onPreview(preview)
+        previewBitmap = preview
+        onPreview(preview)
     }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF111111))) {
@@ -81,7 +87,8 @@ fun XingtuV4ColorAdjustEditor(
                 }
             }
         }
-        Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览", modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), contentScale = ContentScale.Fit)\n        Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览", modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), contentScale = ContentScale.Fit)
+        Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             currentItems.forEach { item ->
                 val value = values[item.key] ?: 0f
                 Row(verticalAlignment = Alignment.CenterVertically) {
