@@ -33,7 +33,7 @@ if route not in main:
     if anchor in main:
         main = main.replace(anchor, anchor + "\n                        " + route, 1)
     else:
-        dispatcher = re.search(r'when\\s*\\(\\s*vm\\.screen\\s*\\)\\s*\\{', main)
+        dispatcher = re.search(r'when\s*\(\s*vm\.screen\s*\)\s*\{', main)
         if not dispatcher:
             raise SystemExit("Xingtu 4.0 install: screen dispatcher not found")
         close = main.find('"layout" -> LayoutScreen(vm)', dispatcher.start())
