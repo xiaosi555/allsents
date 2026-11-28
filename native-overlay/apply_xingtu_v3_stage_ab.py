@@ -324,10 +324,20 @@ new_header_branches = '''if (showTextSubnav || activePanel == EditorPanel.TEXT2)
                         }'''
 s = s[:text_branch] + new_header_branches + s[text_end:]
 
-s = replace_once(
-    s,
-    '''                                listOf(EditorPanel.TITLE, EditorPanel.CARD, EditorPanel.IMAGE, EditorPanel.LAYOUT, EditorPanel.SVG, EditorPanel.COMPONENT).forEach { sub ->
-                                    Column(Modifier.clickable {
+template_tabs_old = re.compile(
+    r"listOf\\(EditorPanel\\.TITLE, EditorPanel\\.CARD, EditorPanel\\.IMAGE, EditorPanel\\.LAYOUT, EditorPanel\\.SVG, EditorPanel\\.COMPONENT\\)\\.forEach \\{ sub ->"
+)
+template_tabs_new = "listOf(EditorPanel.TEMPLATE, EditorPanel.STYLE).forEach { sub ->"
+if template_tabs_old.search(s):
+    s = template_tabs_old.sub(template_tabs_new, s, count=1)
+elif template_tabs_new not in s:
+    fail("template library tabs are missing or ambiguous")
+# Make each template tab use the same explicit category-panel route.
+template_click_old = re.compile(
+    r"Column\\(Modifier\\.clickable \\{ templateSubPanel = sub; activePanel = sub \}"
+    r"\\.padding\\(horizontal = 7\\.dp, vertical = 5\\.dp\\),"
+)
+template_click_new = """Column(Modifier.clickable {
                                         templateSubPanel = sub
                                         activePanel = sub
                                         selectedDockMode = "DEFAULT"
@@ -335,11 +345,12 @@ s = replace_once(
                                         showToolPopup = true
                                         showCanvasPopup = false
                                         toolPanelHeightDp = 240f
-                                    }.padding(horizontal = 7.dp, vertical = 5.dp),''',
-    '''                                listOf(EditorPanel.TEMPLATE, EditorPanel.STYLE).forEach { sub ->
-                                    Column(Modifier.clickable { templateSubPanel = sub; activePanel = sub }.padding(horizontal = 7.dp, vertical = 5.dp),''',
-    "template library tab"
-)
+                                    }.padding(horizontal = 7.dp, vertical = 5.dp),"""
+if template_click_old.search(s):
+    s = template_click_old.sub(lambda _: template_click_new, s, count=1)
+elif template_click_new not in s:
+    fail("template tab click route is missing or ambiguous")
+
 
 # Give the new 样式 category a real entry point into existing object appearance tools.
 appearance_branch = """                    EditorPanel.APPEARANCE -> {
