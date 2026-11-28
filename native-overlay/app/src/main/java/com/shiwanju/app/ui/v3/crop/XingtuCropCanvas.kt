@@ -90,7 +90,7 @@ fun XingtuCropCanvas(
                 drawLine(Color.White.copy(alpha = .48f), Offset(x, frame.top), Offset(x, frame.bottom), 1f)
                 drawLine(Color.White.copy(alpha = .48f), Offset(frame.left, y), Offset(frame.right, y), 1f)
             }
-            drawRect(Color.White, frame, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+            drawRect(Color.White, topLeft = Offset(frame.left, frame.top), size = androidx.compose.ui.geometry.Size(frame.width, frame.height), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
             val corner = min(24f, min(frame.width, frame.height) / 4f)
             val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f,
                 cap = androidx.compose.ui.graphics.StrokeCap.Round)
