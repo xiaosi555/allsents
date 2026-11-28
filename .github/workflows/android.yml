@@ -21,6 +21,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 
+      - name: Check source archive
         id: source
         shell: bash
         run: |
