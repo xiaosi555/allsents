@@ -200,7 +200,7 @@ for marker_pos in reversed(markers):
             if line_end < 0: line_end = en
             s = s[:line_start] + s[line_end + (line_end < len(s)):]
             # Recalculate the current dispatcher end after deleting the branch.
-            when_end = matching_brace(s, s.index("{", s.index(when_marker, max(0, marker_pos-200))))
+            when_end = matching_brace(s, s.index("{", marker_pos))
 # Verify every activePanel dispatcher has only text/image panel branches.
 for marker_pos in [m.start() for m in re.finditer(re.escape(when_marker), s)]:
     when_open = s.index("{", marker_pos)
