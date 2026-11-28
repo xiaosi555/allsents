@@ -2,18 +2,25 @@ name: Android APK Build
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Android Kotlin Compile Check"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Check source archive
+
         id: source
         shell: bash
         run: |
