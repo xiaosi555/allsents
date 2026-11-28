@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +54,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var previewBitmap by remember(source) { mutableStateOf(source) }
     var rendering by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val paramsState = rememberUpdatedState(params)
+    var draggingLocalId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(source, params, sub, selectedLocal) {
         delay(70)
@@ -98,7 +101,41 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
 
         Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), contentScale = ContentScale.Fit)
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
+                .pointerInput(sub, source.width, source.height) {
+                    if (sub == AdjustSub.LOCAL) {
+                        fun normalized(position: androidx.compose.ui.geometry.Offset): Pair<Float, Float> {
+                            val scale = min(size.width / source.width.toFloat(), size.height / source.height.toFloat())
+                            val drawW = source.width * scale
+                            val drawH = source.height * scale
+                            val left = (size.width - drawW) / 2f
+                            val top = (size.height - drawH) / 2f
+                            return ((position.x - left) / drawW).coerceIn(0f, 1f) to ((position.y - top) / drawH).coerceIn(0f, 1f)
+                        }
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                val (x, y) = normalized(start)
+                                val current = paramsState.value
+                                val hit = current.locals.minByOrNull { p -> kotlin.math.hypot(p.cx - x, p.cy - y) }
+                                    ?.takeIf { kotlin.math.hypot(it.cx - x, it.cy - y) < 0.16f }
+                                val point = hit ?: LocalAdjust(cx = x, cy = y).also { fresh ->
+                                    params = paramsState.value.copy(locals = paramsState.value.locals + fresh)
+                                }
+                                selectedLocal = point.id
+                                draggingLocalId = point.id
+                                params = updateAdjustLocal(paramsState.value, point.id) { it.copy(cx = x, cy = y) }
+                            },
+                            onDrag = { change, _ ->
+                                val id = draggingLocalId ?: return@detectDragGestures
+                                val (x, y) = normalized(change.position)
+                                params = updateAdjustLocal(paramsState.value, id) { it.copy(cx = x, cy = y) }
+                                change.consume()
+                            },
+                            onDragEnd = { draggingLocalId = null },
+                            onDragCancel = { draggingLocalId = null }
+                        )
+                    }
+                }, contentScale = ContentScale.Fit)
 
         if (sub == null) {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
