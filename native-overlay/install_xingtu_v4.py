@@ -42,6 +42,11 @@ if route not in main:
         main = main[:close] + route + "\n                        " + main[close:]
 
 layout = LAYOUT.read_text(encoding="utf-8")
+if "import androidx.compose.material3.TextButton" not in layout:
+    package_end = layout.find("\n")
+    if package_end < 0:
+        raise SystemExit("Xingtu 4.0 install: LayoutScreen package declaration is malformed")
+    layout = layout[:package_end + 1] + "import androidx.compose.material3.TextButton\n" + layout[package_end + 1:]
 entry = 'TextButton(onClick = { vm.screen = "xingtu_article_editor_v4" }) { Text("醒图 4.0", color = AppColors.Theme, fontSize = 12.sp) }'
 if entry not in layout:
     anchor = 'contentDescription = "秀米式文章排版"'
