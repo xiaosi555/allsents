@@ -143,19 +143,33 @@ private fun updateRect(s: XingtuCropRect, mode: DragMode, dx: Float, dy: Float, 
         DragMode.BOTTOM, DragMode.BL, DragMode.BR -> b = (b + dy).coerceIn(t + .04f, 1f)
         else -> Unit
     }
-    if (aspect != null && mode in setOf(DragMode.TL, DragMode.TR, DragMode.BL, DragMode.BR)) {
+    if (aspect != null) {
         val ratio = aspect.coerceAtLeast(.01f)
-        val anchorX = if (mode == DragMode.TL || mode == DragMode.BL) r else l
-        val anchorY = if (mode == DragMode.TL || mode == DragMode.TR) b else t
-        val signX = if (mode == DragMode.TL || mode == DragMode.BL) -1f else 1f
-        val signY = if (mode == DragMode.TL || mode == DragMode.TR) -1f else 1f
-        val w = max(.04f, min(abs(r-l), abs(b-t) * ratio))
-        val h = w / ratio
-        l = if (signX < 0) anchorX - w else anchorX
-        r = if (signX < 0) anchorX else anchorX + w
-        t = if (signY < 0) anchorY - h else anchorY
-        b = if (signY < 0) anchorY else anchorY + h
-        if (l < 0f || t < 0f || r > 1f || b > 1f) return s
+        if (mode in setOf(DragMode.TL, DragMode.TR, DragMode.BL, DragMode.BR)) {
+            val anchorX = if (mode == DragMode.TL || mode == DragMode.BL) r else l
+            val anchorY = if (mode == DragMode.TL || mode == DragMode.TR) b else t
+            val signX = if (mode == DragMode.TL || mode == DragMode.BL) -1f else 1f
+            val signY = if (mode == DragMode.TL || mode == DragMode.TR) -1f else 1f
+            val w = max(.04f, min(abs(r-l), abs(b-t) * ratio))
+            val h = w / ratio
+            l = if (signX < 0) anchorX - w else anchorX
+            r = if (signX < 0) anchorX else anchorX + w
+            t = if (signY < 0) anchorY - h else anchorY
+            b = if (signY < 0) anchorY else anchorY + h
+            if (l < 0f || t < 0f || r > 1f || b > 1f) return s
+        } else if (mode == DragMode.LEFT || mode == DragMode.RIGHT) {
+            val centerY = (t + b) / 2f
+            val desiredH = (r - l) / ratio
+            val h = min(desiredH, 2f * min(centerY, 1f - centerY)).coerceAtLeast(.04f)
+            t = centerY - h / 2f
+            b = centerY + h / 2f
+        } else if (mode == DragMode.TOP || mode == DragMode.BOTTOM) {
+            val centerX = (l + r) / 2f
+            val desiredW = (b - t) * ratio
+            val w = min(desiredW, 2f * min(centerX, 1f - centerX)).coerceAtLeast(.04f)
+            l = centerX - w / 2f
+            r = centerX + w / 2f
+        }
     }
     return XingtuCropRect(l, t, r-l, b-t)
 }
