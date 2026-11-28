@@ -67,8 +67,9 @@ fun XingtuCropEditorDialog(
                                 XingtuCropAspect.ORIGINAL -> preview.width.toFloat() / preview.height.toFloat()
                                 else -> aspect.ratio
                             }
-                            lockedRatio = ratio
-                            val rect = ratio?.let { XingtuCropRect.centeredAspect(it) } ?: XingtuCropRect()
+                            val imageAspect = preview.width.toFloat() / preview.height.toFloat()
+                            lockedRatio = ratio?.div(imageAspect)
+                            val rect = ratio?.let { XingtuCropRect.centeredAspect(it, imageAspect) } ?: XingtuCropRect()
                             onParamsChange(params.copy(rect = rect))
                         }
                     }
