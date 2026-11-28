@@ -8,12 +8,25 @@ if not v3.is_file():
     raise SystemExit("醒图 3.0 editor source is missing")
 s = v3.read_text(encoding="utf-8")
 
-imp = "import com.shiwanju.app.ui.v3.crop.XingtuCropEditorDialog\nimport com.shiwanju.app.ui.v3.crop.XingtuCropParams\nimport com.shiwanju.app.ui.v3.crop.XingtuCropRect\nimport com.shiwanju.app.ui.v3.crop.applyXingtuCropFile"
+imp = "import com.shiwanju.app.ui.v3.crop.XingtuCropEditorDialog\nimport com.shiwanju.app.ui.v3.crop.XingtuCropParams\nimport com.shiwanju.app.ui.v3.crop.XingtuCropRect\nimport com.shiwanju.app.ui.v3.crop.applyXingtuCropFile\nimport com.shiwanju.app.ui.v3.crop.decodeXingtuCropPreview"
 if "import com.shiwanju.app.ui.v3.crop.XingtuCropEditorDialog" not in s:
     anchor = "import com.shiwanju.app.ui.*"
     if s.count(anchor) != 1:
         raise SystemExit("cannot locate V3 base import anchor")
     s = s.replace(anchor, anchor + "\n" + imp, 1)
+
+preview_start = s.find("val customCropPreviewBitmap = remember(customCropAsset?.id)")
+if preview_start < 0:
+    raise SystemExit("cannot locate custom crop preview decoder")
+preview_end = s.find("\\n    }", preview_start)
+if preview_end < 0:
+    raise SystemExit("cannot locate end of custom crop preview decoder")
+preview_block = s[preview_start:preview_end]
+preview_block_new = preview_block.replace("decodeArticleAssetPreview(file)", "decodeXingtuCropPreview(file)")
+if preview_block_new == preview_block and "decodeXingtuCropPreview(file)" not in preview_block:
+    raise SystemExit("cannot replace custom crop preview decoder")
+if preview_block_new != preview_block:
+    s = s[:preview_start] + preview_block_new + s[preview_end:]
 
 state_anchor = "    var cropHeight by remember { mutableFloatStateOf(0.90f) }"
 if "var xingtuCropParams by remember" not in s:
@@ -101,7 +114,7 @@ dialog = """    if (showCustomImageCrop && customCropAsset != null) {
 s = s[:dialog_start] + dialog + s[dialog_end:]
 
 checks = {
-    "crop editor import": "XingtuCropEditorDialog" in s,
+    "crop editor import": "XingtuCropEditorDialog" in s and "decodeXingtuCropPreview" in s,
     "crop state": "xingtuCropParams by remember" in s,
     "photo-derived transform actions": "params.rotateClockwise()" in Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropEditorDialog.kt").read_text(encoding="utf-8"),
     "new asset export": "applyXingtuCropFile(source, target, paramsSnapshot, png)" in s,
