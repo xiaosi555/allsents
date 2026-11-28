@@ -229,6 +229,11 @@ new_dock = '''            // 醒图 3.0 primary navigation: exactly eight semant
                                 showTemplateSubnav = category == EditorCategory.TEMPLATE
                                 showCanvasPopup = false
                                 floatingMenu = ""
+                                // Clear stale object-context routing before opening a category panel.
+                                selectedDockMode = "DEFAULT"
+                                floatingToolbarRequest = ""
+                                showToolPopup = true
+                                toolPanelHeightDp = if (category == EditorCategory.TEXT) 330f else 240f
                                 when (category) {
                                     EditorCategory.TEXT -> {
                                         activePanel = EditorPanel.TEXT
@@ -287,7 +292,14 @@ new_header_branches = '''if (showTextSubnav || activePanel == EditorPanel.TEXT2)
                         } else if (showComponentSubnav) {
                             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                 listOf(EditorPanel.TITLE, EditorPanel.CARD, EditorPanel.COMPONENT, EditorPanel.SVG).forEach { tab ->
-                                    Column(Modifier.clickable { activePanel = tab }.padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Column(Modifier.clickable {
+                                        activePanel = tab
+                                        selectedDockMode = "DEFAULT"
+                                        floatingToolbarRequest = ""
+                                        showToolPopup = true
+                                        showCanvasPopup = false
+                                        toolPanelHeightDp = 240f
+                                    }.padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(tab.label, color = if (activePanel == tab) Color.White else Color(0xFF888888), fontSize = 14.sp, fontWeight = if (activePanel == tab) FontWeight.Bold else FontWeight.Normal)
                                         Box(Modifier.padding(top = 2.dp).width(20.dp).height(2.dp).clip(RoundedCornerShape(4.dp)).background(if (activePanel == tab) AppColors.Theme else Color.Transparent))
                                     }
@@ -296,7 +308,14 @@ new_header_branches = '''if (showTextSubnav || activePanel == EditorPanel.TEXT2)
                         } else if (showLayoutSubnav) {
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                 listOf(EditorPanel.LAYOUT to "分栏", EditorPanel.CANVAS to "画布").forEach { tab ->
-                                    Column(Modifier.weight(1f).clickable { activePanel = tab.first }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Column(Modifier.weight(1f).clickable {
+                                        activePanel = tab.first
+                                        selectedDockMode = "DEFAULT"
+                                        floatingToolbarRequest = ""
+                                        showToolPopup = true
+                                        showCanvasPopup = false
+                                        toolPanelHeightDp = 240f
+                                    }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(tab.second, color = if (activePanel == tab.first) Color.White else Color(0xFF888888), fontSize = 14.sp, fontWeight = if (activePanel == tab.first) FontWeight.Bold else FontWeight.Normal)
                                         Box(Modifier.padding(top = 2.dp).width(20.dp).height(2.dp).clip(RoundedCornerShape(4.dp)).background(if (activePanel == tab.first) AppColors.Theme else Color.Transparent))
                                     }
@@ -308,7 +327,15 @@ s = s[:text_branch] + new_header_branches + s[text_end:]
 s = replace_once(
     s,
     '''                                listOf(EditorPanel.TITLE, EditorPanel.CARD, EditorPanel.IMAGE, EditorPanel.LAYOUT, EditorPanel.SVG, EditorPanel.COMPONENT).forEach { sub ->
-                                    Column(Modifier.clickable { templateSubPanel = sub; activePanel = sub }.padding(horizontal = 7.dp, vertical = 5.dp),''',
+                                    Column(Modifier.clickable {
+                                        templateSubPanel = sub
+                                        activePanel = sub
+                                        selectedDockMode = "DEFAULT"
+                                        floatingToolbarRequest = ""
+                                        showToolPopup = true
+                                        showCanvasPopup = false
+                                        toolPanelHeightDp = 240f
+                                    }.padding(horizontal = 7.dp, vertical = 5.dp),''',
     '''                                listOf(EditorPanel.TEMPLATE, EditorPanel.STYLE).forEach { sub ->
                                     Column(Modifier.clickable { templateSubPanel = sub; activePanel = sub }.padding(horizontal = 7.dp, vertical = 5.dp),''',
     "template library tab"
@@ -341,6 +368,18 @@ s = replace_once(
     "if (showToolPopup) {",
     "canvas settings inside layout sheet"
 )
+
+# Verify every non-text category has a concrete panel body in the generated editor.
+panel_names = ("IMAGE", "TITLE", "CARD", "COMPONENT", "SVG", "LAYOUT", "CANVAS", "LAYER", "APPEARANCE", "TEMPLATE", "DOCUMENT")
+missing_panels = [name for name in panel_names if not re.search(r"EditorPanel\\." + name + r"\\s*->", s)]
+if missing_panels:
+    fail("3.0 category has no reachable panel implementation: " + ", ".join(missing_panels))
+
+# Ensure category transitions clear stale contextual-dock state and open their panel.
+if s.count('selectedDockMode = "DEFAULT"') < 3:
+    fail("category and subcategory routing does not reset the contextual dock")
+if s.count("showToolPopup = true") < 4:
+    fail("category and subcategory routing does not open the secondary panel")
 
 # Ensure the old primary enum loop cannot silently reappear.
 if "EditorPanel.values().filterNot" in s:
