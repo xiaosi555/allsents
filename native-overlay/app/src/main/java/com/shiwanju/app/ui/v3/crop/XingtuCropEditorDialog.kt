@@ -75,7 +75,7 @@ fun XingtuCropEditorDialog(
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CropAction("旋转90°") { onParamsChange(params.rotateClockwise()) }
+                    CropAction("旋转90°") { lockedRatio = lockedRatio?.let { if (it == 0f) null else 1f / it }; onParamsChange(params.rotateClockwise()) }
                     CropAction("水平翻转") { onParamsChange(params.flipHorizontal()) }
                     CropAction("垂直翻转") { onParamsChange(params.flipVertical()) }
                 }
