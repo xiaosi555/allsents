@@ -41,10 +41,16 @@ fun applyXingtuCropFile(source: File, target: File, params: XingtuCropParams, pn
             oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
         }
         result = params.apply(oriented)
-        target.outputStream().use { output ->
-            val ok = if (png) result.compress(Bitmap.CompressFormat.PNG, 100, output)
-                else result.compress(Bitmap.CompressFormat.JPEG, 94, output)
-            check(ok) { "裁剪图片写入失败" }
+        val temporary = File(target.parentFile, target.name + ".tmp")
+        try {
+            temporary.outputStream().use { output ->
+                val ok = if (png) result.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    else result.compress(Bitmap.CompressFormat.JPEG, 94, output)
+                check(ok) { "裁剪图片写入失败" }
+            }
+            check(temporary.renameTo(target)) { "无法保存裁剪图片" }
+        } finally {
+            if (temporary.exists()) temporary.delete()
         }
         return result.width to result.height
     } finally {
