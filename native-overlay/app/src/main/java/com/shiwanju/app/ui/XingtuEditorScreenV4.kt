@@ -213,10 +213,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text("文字 / 图片编辑", color = muted, fontSize = 11.sp)
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { webView?.evaluateJavascript("xingtuAddText()", null) }, enabled = webReady, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("＋ 文字", fontSize = 12.sp) }
-            OutlinedButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, enabled = webReady, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("＋ 图片", fontSize = 12.sp) }
-        }
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)),
             factory = { ctx ->
@@ -260,10 +256,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 TextButton(onClick = { panelVisible = true }) { Text("透明度 / 大小", color = Color.White, fontSize = 12.sp) }
                 TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }) { Text("删除", color = Color(0xFFE58A8A), fontSize = 12.sp) }
             }
-        } else {
-            Row(Modifier.fillMaxWidth().height(50.dp).background(AppColors.Panel), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Text("点击画布中的文字或图片进行选择", color = muted, fontSize = 11.sp)
-            }
         }
         if (selected == XingtuV4Selection.TEXT) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
@@ -297,6 +289,48 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Text("图片宽度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp)
                 }
                 Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f)
+            }
+        }
+        if (!panelVisible) {
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF181818)).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = {
+                    selected = XingtuV4Selection.NONE
+                    panelVisible = false
+                }, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("▦", color = if (selected == XingtuV4Selection.NONE) accent else Color.White, fontSize = 19.sp)
+                        Text("画布", color = if (selected == XingtuV4Selection.NONE) accent else Color.White, fontSize = 11.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    if (selected == XingtuV4Selection.TEXT) {
+                        panelTab = "字体"
+                        panelVisible = true
+                    } else {
+                        webView?.evaluateJavascript("xingtuAddText()", null)
+                    }
+                }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("T", color = if (selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text("文字", color = if (selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 11.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    if (selected == XingtuV4Selection.IMAGE) {
+                        panelVisible = true
+                    } else {
+                        imagePicker.launch(arrayOf("image/*"))
+                    }
+                }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("▧", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 19.sp)
+                        Text("图片", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 11.sp)
+                    }
+                }
             }
         }
     }
