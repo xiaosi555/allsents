@@ -18,7 +18,7 @@ if "import com.shiwanju.app.ui.v3.crop.XingtuCropEditorDialog" not in s:
 preview_start = s.find("val customCropPreviewBitmap = remember(customCropAsset?.id)")
 if preview_start < 0:
     raise SystemExit("cannot locate custom crop preview decoder")
-preview_end = s.find("\\n    }", preview_start)
+preview_end = s.find(chr(10) + "    }", preview_start)
 if preview_end < 0:
     raise SystemExit("cannot locate end of custom crop preview decoder")
 preview_block = s[preview_start:preview_end]
