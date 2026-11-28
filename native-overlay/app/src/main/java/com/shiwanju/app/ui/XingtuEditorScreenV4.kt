@@ -44,13 +44,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var selectedObject by remember { mutableStateOf(XingtuV4ObjectKind.NONE) }
     var selectedToolName by remember { mutableStateOf("") }
 
-    BackHandler(enabled = panelVisible || selectedObject != XingtuV4ObjectKind.NONE) {
+    BackHandler(enabled = true) {
         when {
             panelVisible -> panelVisible = false
-            else -> {
+            selectedObject != XingtuV4ObjectKind.NONE -> {
                 selectedObject = XingtuV4ObjectKind.NONE
                 selectedToolName = ""
             }
+            else -> onBack()
         }
     }
 
@@ -100,7 +101,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 else Modifier
                             )
                             .clickable {
-                                selectedObject = XingtuV4ObjectKind.TEXT
+                                selectedObject = if (selectedObject == XingtuV4ObjectKind.TEXT) XingtuV4ObjectKind.NONE else XingtuV4ObjectKind.TEXT
+                                panelVisible = false
                                 selectedToolName = ""
                             }
                             .padding(12.dp)
@@ -120,7 +122,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 else Modifier
                             )
                             .clickable {
-                                selectedObject = XingtuV4ObjectKind.IMAGE
+                                selectedObject = if (selectedObject == XingtuV4ObjectKind.IMAGE) XingtuV4ObjectKind.NONE else XingtuV4ObjectKind.IMAGE
+                                panelVisible = false
                                 selectedToolName = ""
                             },
                         contentAlignment = Alignment.Center
