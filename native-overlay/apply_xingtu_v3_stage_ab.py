@@ -371,7 +371,7 @@ s = replace_once(
 
 # Verify every non-text category has a concrete panel body in the generated editor.
 panel_names = ("IMAGE", "TITLE", "CARD", "COMPONENT", "SVG", "LAYOUT", "CANVAS", "LAYER", "APPEARANCE", "TEMPLATE", "DOCUMENT")
-missing_panels = [name for name in panel_names if not re.search(r"EditorPanel\\." + name + r"\\s*->", s)]
+missing_panels = [name for name in panel_names if not re.search(r"EditorPanel\." + name + r"\s*->", s)]
 if missing_panels:
     fail("3.0 category has no reachable panel implementation: " + ", ".join(missing_panels))
 
