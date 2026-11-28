@@ -15,15 +15,26 @@ CROP_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/Xing
 TARGET = UI / "XingtuEditorScreenV4.kt"
 PANEL_TARGET = UI / "XingtuV4TextEditorPanel.kt"
 CROP_TARGET = UI / "XingtuV4CropEditor.kt"\nCOLOR_TARGET = UI / "XingtuV4ColorAdjust.kt"
+PHOTO_ENGINE = ROOT / "native-overlay/app/src/main/java/com/taoo/xiutu"
+PHOTO_ENGINE_TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/taoo/xiutu"
+PHOTO_ENGINE_FILES = [
+    "gpu/Gpu.kt",
+    "core/Img.kt",
+    "tools/color/ColorGL.kt",
+    "tools/color/ColorParams.kt",
+    "tools/color/CurveShape.kt",
+    "tools/adjust/AdjustModel.kt",
+    "tools/adjust/AdjustRender.kt",
+]
 
-for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES)):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
 UI.mkdir(parents=True, exist_ok=True)
 shutil.copy2(OVERLAY, TARGET)
 shutil.copy2(PANEL_OVERLAY, PANEL_TARGET)
-shutil.copy2(CROP_OVERLAY, CROP_TARGET)\nshutil.copy2(COLOR_OVERLAY, COLOR_TARGET)
+shutil.copy2(CROP_OVERLAY, CROP_TARGET)\nshutil.copy2(COLOR_OVERLAY, COLOR_TARGET)\nfor relative in PHOTO_ENGINE_FILES:\n    target = PHOTO_ENGINE_TARGET / relative\n    target.parent.mkdir(parents=True, exist_ok=True)\n    shutil.copy2(PHOTO_ENGINE / relative, target)
 
 main = MAIN.read_text(encoding="utf-8")
 import_line = "import com.shiwanju.app.ui.XingtuEditorScreenV4"
@@ -70,7 +81,7 @@ check_main = MAIN.read_text(encoding="utf-8")
 check_layout = LAYOUT.read_text(encoding="utf-8")
 check_screen = TARGET.read_text(encoding="utf-8")
 check_panel = PANEL_TARGET.read_text(encoding="utf-8")
-check_crop = CROP_TARGET.read_text(encoding="utf-8")\ncheck_color = COLOR_TARGET.read_text(encoding="utf-8")
+check_crop = CROP_TARGET.read_text(encoding="utf-8")\ncheck_color = COLOR_TARGET.read_text(encoding="utf-8")\ncheck_engine = {relative: (PHOTO_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in PHOTO_ENGINE_FILES}
 required = {
     "route": (check_main + check_layout, route),
     "import": (check_main, import_line),
@@ -90,7 +101,7 @@ required = {
     "selection callback": (check_screen, "selectionChanged"),
     "crop composable": (check_screen, "XingtuV4CropEditor"),
     "crop source": (check_crop, "fun XingtuV4CropEditor"),
-    "crop pixel output": (check_crop, "fun apply(src:Bitmap)"),\n    "color adjustment composable": (check_color, "fun XingtuV4ColorAdjustEditor"),\n    "color adjustment renderer": (check_color, "private object XingtuV4ColorAdjustEngine"),
+    "crop pixel output": (check_crop, "fun apply(src:Bitmap)"),\n    "color adjustment composable": (check_color, "fun XingtuV4ColorAdjustEditor"),\n    "photo GPU renderer": (check_engine["tools/adjust/AdjustRender.kt"], "object AdjustRender"),\n    "photo adjustment model": (check_engine["tools/adjust/AdjustModel.kt"], "data class AdjustParams"),\n    "photo GPU core": (check_engine["gpu/Gpu.kt"], "object Gpu"),\n    "color adjustment renderer": (check_color, "private object XingtuV4ColorAdjustEngine"),
 }
 for label, (source, token) in required.items():
     if token not in source:
