@@ -7,7 +7,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -62,19 +64,153 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit)
 }
 
 @Composable
-private fun CropPreviewCanvas(bitmap:Bitmap,box:CropBox,locked:Float?,modifier:Modifier=Modifier,onChange:(CropBox)->Unit){
+private fun CropPreviewCanvas(
+ bitmap:Bitmap,
+ box:CropBox,
+ locked:Float?,
+ modifier:Modifier=Modifier,
+ onChange:(CropBox)->Unit
+){
  val image=remember(bitmap){bitmap.asImageBitmap()}
- Canvas(modifier.padding(12.dp).pointerInput(bitmap,locked){
-  var active=-1
-  var currentBox=box
-  detectDragGestures(onDragStart={p->
-   currentBox=box
-   val scale=min((size.width-32.dp.toPx())/bitmap.width,(size.height-32.dp.toPx())/bitmap.height);val iw=bitmap.width*scale;val ih=bitmap.height*scale;val l=(size.width-iw)/2+currentBox.x*iw;val t=(size.height-ih)/2+currentBox.y*ih;val r=(size.width-iw)/2+currentBox.r*iw;val b=(size.height-ih)/2+currentBox.b*ih;val c=32.dp.toPx()
-   active=when{hypot(p.x-l,p.y-t)<c->0;hypot(p.x-r,p.y-t)<c->1;hypot(p.x-l,p.y-b)<c->2;hypot(p.x-r,p.y-b)<c->3;p.x in l..r&&p.y in t..b->4;else->-1}
-  },onDrag={change,delta->change.consume();if(active>=0){val scale=min((size.width-32.dp.toPx())/bitmap.width,(size.height-32.dp.toPx())/bitmap.height);val dx=delta.x/(bitmap.width*scale);val dy=delta.y/(bitmap.height*scale);var l=currentBox.x;var t=currentBox.y;var r=currentBox.r;var b=currentBox.b;if(active==4){l=(l+dx).coerceIn(0f,1-currentBox.w);t=(t+dy).coerceIn(0f,1-currentBox.h);r=l+currentBox.w;b=t+currentBox.h}else{if(active==0||active==2)l=(l+dx).coerceIn(0f,r-.06f) else r=(r+dx).coerceIn(l+.06f,1f);if(active==0||active==1)t=(t+dy).coerceIn(0f,b-.06f) else b=(b+dy).coerceIn(t+.06f,1f);if(locked!=null){val target=locked*bitmap.height/bitmap.width;val w=r-l;val h=b-t;if(w/h>target){val nw=h*target;if(active==0||active==2)l=r-nw else r=l+nw}else{val nh=w/target;if(active==0||active==1)t=b-nh else b=t+nh}}};currentBox=CropBox(l,t,r-l,b-t);onChange(currentBox)}},onDragEnd={active=-1},onDragCancel={active=-1})
- }){
-  val pad=16.dp.toPx();val scale=min((size.width-pad*2)/bitmap.width,(size.height-pad*2)/bitmap.height);val iw=bitmap.width*scale;val ih=bitmap.height*scale;val left=(size.width-iw)/2;val top=(size.height-ih)/2;drawImage(image,dstOffset=androidx.compose.ui.unit.IntOffset(left.roundToInt(),top.roundToInt()),dstSize=androidx.compose.ui.unit.IntSize(iw.roundToInt(),ih.roundToInt()))
-  val l=left+box.x*iw;val t=top+box.y*ih;val r=left+box.r*iw;val b=top+box.b*ih;val shade=Path().apply{fillType=PathFillType.EvenOdd;addRect(androidx.compose.ui.geometry.Rect(left,top,left+iw,top+ih));addRect(androidx.compose.ui.geometry.Rect(l,t,r,b))};drawPath(shade,Color.Black.copy(alpha=.62f));for(i in 1..2){val x=l+(r-l)*i/3;val y=t+(b-t)*i/3;drawLine(Color.White.copy(alpha=.5f),Offset(x,t),Offset(x,b),1f);drawLine(Color.White.copy(alpha=.5f),Offset(l,y),Offset(r,y),1f)};drawRect(Color.White,Offset(l,t),Size(r-l,b-t),style=androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
-  val c=18.dp.toPx();listOf(Offset(l,t) to Offset(1f,1f),Offset(r,t) to Offset(-1f,1f),Offset(l,b) to Offset(1f,-1f),Offset(r,b) to Offset(-1f,-1f)).forEach{(p,s)->drawLine(Color.White,p,Offset(p.x+s.x*c,p.y),4f);drawLine(Color.White,p,Offset(p.x,p.y+s.y*c),4f)}
+ val boxNow by rememberUpdatedState(box)
+ val lockedNow by rememberUpdatedState(locked)
+ val changeNow by rememberUpdatedState(onChange)
+ Canvas(
+  modifier.pointerInput(bitmap){
+   awaitEachGesture {
+    val down=awaitFirstDown(requireUnconsumed=false)
+    val margin=24.dp.toPx()
+    val scale=min(
+     max(1f,size.width-margin*2)/bitmap.width,
+     max(1f,size.height-margin*2)/bitmap.height
+    )
+    val iw=bitmap.width*scale
+    val ih=bitmap.height*scale
+    val img=Rect((size.width-iw)/2,(size.height-ih)/2,(size.width+iw)/2,(size.height+ih)/2)
+    val current=boxNow
+    val frame=Rect(
+     img.left+current.x*img.width,
+     img.top+current.y*img.height,
+     img.left+current.r*img.width,
+     img.top+current.b*img.height
+    )
+    val aspect=lockedNow
+    val handle=cropHitTest(down.position,frame,aspect==null, density)
+    if(handle==null) return@awaitEachGesture
+    down.consume()
+    while(true){
+     val event=awaitPointerEvent()
+     val change=event.changes.firstOrNull{it.id==down.id}?:break
+     if(!change.pressed) break
+     val dx=(change.position.x-down.position.x)/img.width
+     val dy=(change.position.y-down.position.y)/img.height
+     changeNow(cropUpdated(handle,current,dx,dy,aspect))
+     change.consume()
+    }
+   }
+  }
+ ){
+  val margin=24.dp.toPx()
+  val scale=min(
+   max(1f,size.width-margin*2)/bitmap.width,
+   max(1f,size.height-margin*2)/bitmap.height
+  )
+  val iw=bitmap.width*scale
+  val ih=bitmap.height*scale
+  val img=Rect((size.width-iw)/2,(size.height-ih)/2,(size.width+iw)/2,(size.height+ih)/2)
+  drawImage(
+   image,
+   dstOffset=androidx.compose.ui.unit.IntOffset(img.left.roundToInt(),img.top.roundToInt()),
+   dstSize=androidx.compose.ui.unit.IntSize(iw.roundToInt(),ih.roundToInt())
+  )
+  val l=img.left+box.x*img.width
+  val t=img.top+box.y*img.height
+  val r=img.left+box.r*img.width
+  val b=img.top+box.b*img.height
+  val frame=Rect(l,t,r,b)
+  val shade=Path().apply{
+   fillType=PathFillType.EvenOdd
+   addRect(img)
+   addRect(frame)
+  }
+  drawPath(shade,Color.Black.copy(alpha=.62f))
+  for(i in 1..2){
+   val x=l+(r-l)*i/3
+   val y=t+(b-t)*i/3
+   drawLine(Color.White.copy(alpha=.45f),Offset(x,t),Offset(x,b),.5f* density)
+   drawLine(Color.White.copy(alpha=.45f),Offset(l,y),Offset(r,y),.5f* density)
+  }
+  drawRect(Color.White,Offset(l,t),Size(r-l,b-t),style=androidx.compose.ui.graphics.drawscope.Stroke(1f*density))
+  val corner=minOf(22f*density,(r-l)/3,(b-t)/3)
+  listOf(
+   Triple(Offset(l,t),1f,1f),Triple(Offset(r,t),-1f,1f),
+   Triple(Offset(l,b),1f,-1f),Triple(Offset(r,b),-1f,-1f)
+  ).forEach{(p,sx,sy)->
+   drawLine(Color.White,Offset(p.x+sx*corner,p.y),p,3.5f*density)
+   drawLine(Color.White,p,Offset(p.x,p.y+sy*corner),3.5f*density)
+  }
  }
+}
+
+private enum class CropHandle{MOVE,TOP_LEFT,TOP_RIGHT,BOTTOM_LEFT,BOTTOM_RIGHT,LEFT,RIGHT,TOP,BOTTOM}
+private const val CROP_MIN_SIDE=.08f
+
+private fun cropHitTest(p:Offset,frame:Rect,edges:Boolean,density:Float):CropHandle?{
+ val corner=34f*density
+ val edge=24f*density
+ fun near(a:Offset)=kotlin.math.hypot(p.x-a.x,p.y-a.y)<corner
+ if(near(frame.topLeft))return CropHandle.TOP_LEFT
+ if(near(frame.topRight))return CropHandle.TOP_RIGHT
+ if(near(frame.bottomLeft))return CropHandle.BOTTOM_LEFT
+ if(near(frame.bottomRight))return CropHandle.BOTTOM_RIGHT
+ if(edges){
+  val inX=p.x>frame.left&&p.x<frame.right
+  val inY=p.y>frame.top&&p.y<frame.bottom
+  if(inY&&kotlin.math.abs(p.x-frame.left)<edge)return CropHandle.LEFT
+  if(inY&&kotlin.math.abs(p.x-frame.right)<edge)return CropHandle.RIGHT
+  if(inX&&kotlin.math.abs(p.y-frame.top)<edge)return CropHandle.TOP
+  if(inX&&kotlin.math.abs(p.y-frame.bottom)<edge)return CropHandle.BOTTOM
+ }
+ return if(frame.contains(p))CropHandle.MOVE else null
+}
+
+private fun cropUpdated(handle:CropHandle,s:CropBox,dx:Float,dy:Float,aspect:Float?):CropBox{
+ if(handle==CropHandle.MOVE){
+  val x=(s.x+dx).coerceIn(0f,1f-s.w)
+  val y=(s.y+dy).coerceIn(0f,1f-s.h)
+  return s.copy(x=x,y=y)
+ }
+ if(aspect!=null)return cropLockedCorner(handle,s,dx,dy,aspect)
+ var x0=s.x
+ var y0=s.y
+ var x1=s.r
+ var y1=s.b
+ when(handle){
+  CropHandle.LEFT,CropHandle.TOP_LEFT,CropHandle.BOTTOM_LEFT->x0=(x0+dx).coerceIn(0f,x1-CROP_MIN_SIDE)
+  CropHandle.RIGHT,CropHandle.TOP_RIGHT,CropHandle.BOTTOM_RIGHT->x1=(x1+dx).coerceIn(x0+CROP_MIN_SIDE,1f)
+  else->{}
+ }
+ when(handle){
+  CropHandle.TOP,CropHandle.TOP_LEFT,CropHandle.TOP_RIGHT->y0=(y0+dy).coerceIn(0f,y1-CROP_MIN_SIDE)
+  CropHandle.BOTTOM,CropHandle.BOTTOM_LEFT,CropHandle.BOTTOM_RIGHT->y1=(y1+dy).coerceIn(y0+CROP_MIN_SIDE,1f)
+  else->{}
+ }
+ return CropBox(x0,y0,x1-x0,y1-y0)
+}
+
+private fun cropLockedCorner(handle:CropHandle,s:CropBox,dx:Float,dy:Float,aspect:Float):CropBox{
+ val sx=if(handle==CropHandle.TOP_RIGHT||handle==CropHandle.BOTTOM_RIGHT)1f else -1f
+ val sy=if(handle==CropHandle.BOTTOM_LEFT||handle==CropHandle.BOTTOM_RIGHT)1f else -1f
+ val ax=if(sx>0)s.x else s.r
+ val ay=if(sy>0)s.y else s.b
+ val maxW=if(sx>0)1f-ax else ax
+ val maxH=if(sy>0)1f-ay else ay
+ var w=max(s.w+sx*dx,(s.h+sy*dy)*aspect)
+ w=min(w,maxW)
+ w=min(w,maxH*aspect)
+ w=max(w,CROP_MIN_SIDE)
+ w=min(w,maxW)
+ w=min(w,maxH*aspect)
+ val h=w/aspect
+ return CropBox(if(sx>0)ax else ax-w,if(sy>0)ay else ay-h,w,h)
 }
