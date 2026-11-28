@@ -32,8 +32,8 @@ import com.taoo.xiutu.tools.adjust.*
 import com.taoo.xiutu.tools.color.CurveShape
 import com.taoo.xiutu.tools.color.V3
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
@@ -46,6 +46,7 @@ private val adjustMuted = Color(0xFF9AA0A6)
 @Composable
 fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit) {
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
+    var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
     var hslColor by remember { mutableStateOf(HSLColor.RED) }
@@ -55,17 +56,32 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var rendering by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val paramsState = rememberUpdatedState(params)
+    val subState = rememberUpdatedState(sub)
+    val renderMutex = remember(source) { kotlinx.coroutines.sync.Mutex() }
     var draggingLocalId by remember { mutableStateOf<Long?>(null) }
 
+    // GPU 调色不能并发跑多个预览任务：滑块连续变化时只串行渲染，并丢弃已经过期的结果。
+    // 不再人为等待 70ms；预览使用 720px 以内的轻量图，确认时仍使用原始分辨率。
     LaunchedEffect(source, params, sub, selectedLocal) {
-        delay(70)
-        val preview = withContext(Dispatchers.Default) {
-            val ratio = min(1f, 1200f / max(source.width, source.height).toFloat())
-            val small = if (ratio < 1f) Bitmap.createScaledBitmap(source, (source.width * ratio).toInt().coerceAtLeast(1), (source.height * ratio).toInt().coerceAtLeast(1), true) else source
-            AdjustRender.apply(small, params, if (sub == AdjustSub.LOCAL) params.locals else null, selectedLocal)
+        renderMutex.withLock {
+            val renderParams = paramsState.value
+            val renderSub = subState.value
+            val renderLocal = selectedLocal
+            val ratio = min(1f, 720f / max(source.width, source.height).toFloat())
+            val small = if (ratio < 1f) {
+                Bitmap.createScaledBitmap(source, (source.width * ratio).roundToInt().coerceAtLeast(1),
+                    (source.height * ratio).roundToInt().coerceAtLeast(1), true)
+            } else source
+            val preview = withContext(Dispatchers.Default) {
+                AdjustRender.apply(small, renderParams,
+                    if (renderSub == AdjustSub.LOCAL) renderParams.locals else null, renderLocal)
+            }
+            if (renderParams == paramsState.value && renderSub == subState.value && renderLocal == selectedLocal) {
+                previewBitmap = preview
+                onPreview(preview)
+            }
+            if (small !== source && !small.isRecycled) small.recycle()
         }
-        previewBitmap = preview
-        onPreview(preview)
     }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF111111))) {
@@ -87,7 +103,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         if (sub == null) {
             Row(Modifier.fillMaxWidth().height(42.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 AdjustGroup.entries.forEach { item ->
-                    TextButton(onClick = { group = item }) { Text(item.title, color = if (group == item) adjustAccent else Color.LightGray, fontSize = 13.sp) }
+                    TextButton(onClick = { group = item; selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS }) { Text(item.title, color = if (group == item) adjustAccent else Color.LightGray, fontSize = 13.sp) }
                 }
             }
         } else {
@@ -138,15 +154,38 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
         if (sub == null) {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                group.keys.forEach { key ->
-                    val range = if (key.bipolar) -1f..1f else 0f..1f
-                    XingtuAdjustSlider(key.title, params[key], range) { params = params.with(key, it) }
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(AdjustSub.LOCAL, AdjustSub.HSL, AdjustSub.SKIN, AdjustSub.SPLIT, AdjustSub.CURVE).forEach { item ->
-                        Surface(color = Color(0xFF292929), shape = CircleShape, modifier = Modifier.weight(1f).clickable { sub = item }) {
-                            Box(Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                                Text(item.title, color = if (params.isChanged(item)) adjustAccent else adjustText, fontSize = 11.sp)
+                val range = if (selectedKey.bipolar) -1f..1f else 0f..1f
+                // photo 原版布局：上方只显示当前选中项目的滑块，下方横向排列这一组的全部工具。
+                XingtuAdjustSlider(selectedKey.title, params[selectedKey], range) { params = params.with(selectedKey, it) }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    group.items.forEach { item ->
+                        when (item) {
+                            is AdjustItem.Key -> {
+                                val key = item.key
+                                Surface(
+                                    color = if (selectedKey == key) adjustAccent.copy(alpha = .2f) else Color(0xFF292929),
+                                    shape = CircleShape, modifier = Modifier.widthIn(min = 62.dp).clickable { selectedKey = key }
+                                ) {
+                                    Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(key.symbol.take(2), color = if (selectedKey == key) adjustAccent else adjustMuted, fontSize = 12.sp)
+                                        Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
+                                        if (params[key] != 0f) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
+                                    }
+                                }
+                            }
+                            is AdjustItem.Sub -> {
+                                val itemSub = item.sub
+                                Surface(
+                                    color = Color(0xFF292929), shape = CircleShape,
+                                    modifier = Modifier.widthIn(min = 62.dp).clickable { sub = itemSub }
+                                ) {
+                                    Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(itemSub.symbol.take(2), color = adjustMuted, fontSize = 12.sp)
+                                        Text(itemSub.title, color = if (params.isChanged(itemSub)) adjustAccent else adjustText, fontSize = 11.sp)
+                                        if (params.isChanged(itemSub)) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
+                                    }
+                                }
                             }
                         }
                     }
