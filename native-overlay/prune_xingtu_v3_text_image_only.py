@@ -176,35 +176,39 @@ header = r'''Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 9.dp
                     }'''
 s = s[:header_start] + header + s[header_end:]
 
-# Remove every non-text/image panel implementation from the active-panel dispatcher.
+# Remove every non-text/image branch from all active-panel dispatchers.
 when_marker = "when (activePanel) {"
-if s.count(when_marker) != 1:
-    raise SystemExit("activePanel dispatcher is missing or ambiguous")
-when_start = s.index(when_marker)
-when_open = s.index("{", when_start)
-when_end = matching_brace(s, when_open)
-names = ("TITLE", "LAYOUT", "CARD", "COMPONENT", "SVG", "STYLE", "LAYER", "CANVAS", "DOCUMENT", "TEMPLATE", "APPEARANCE")
-for name in names:
-    pattern = re.compile(r"EditorPanel\." + name + r"\s*->\s*\{")
-    found = list(pattern.finditer(s, when_start, when_end))
-    if len(found) > 1:
-        raise SystemExit(f"activePanel {name}: ambiguous branches ({len(found)})")
-    if found:
-        pos = found[0].start()
-        op = s.find("{", pos)
-        en = matching_brace(s, op)
-        line_start = s.rfind("\n", 0, pos) + 1
-        line_end = s.find("\n", en)
-        if line_end < 0: line_end = en
-        s = s[:line_start] + s[line_end + (line_end < len(s)):]
-        when_end = matching_brace(s, s.index("{", s.index(when_marker)))
-# Recompute the when bounds and verify only text/image remain.
-when_start = s.index(when_marker)
-when_open = s.index("{", when_start)
-when_end = matching_brace(s, when_open)
-remaining = re.findall(r"EditorPanel\.([A-Z0-9_]+)\s*->", s[when_open:when_end])
-if set(remaining) - {"TEXT", "TEXT2", "IMAGE", "IMAGE_COLOR", "IMAGE_CROP"}:
-    raise SystemExit("non-text/image panel branches remain: " + ", ".join(sorted(set(remaining) - {"TEXT", "TEXT2", "IMAGE"})))
+markers = [m.start() for m in re.finditer(re.escape(when_marker), s)]
+if not markers:
+    raise SystemExit("activePanel dispatcher is missing")
+allowed = {"TEXT", "TEXT2", "IMAGE", "IMAGE_COLOR", "IMAGE_CROP"}
+for marker_pos in reversed(markers):
+    when_open = s.index("{", marker_pos)
+    when_end = matching_brace(s, when_open)
+    names = ("TITLE", "LAYOUT", "CARD", "COMPONENT", "SVG", "STYLE", "LAYER", "CANVAS", "DOCUMENT", "TEMPLATE", "APPEARANCE")
+    for name in names:
+        pattern = re.compile(r"EditorPanel\." + name + r"\s*->\s*\{")
+        found = list(pattern.finditer(s, when_open, when_end))
+        if len(found) > 1:
+            raise SystemExit(f"activePanel {name}: ambiguous branches ({len(found)})")
+        if found:
+            pos = found[0].start()
+            op = s.find("{", pos)
+            en = matching_brace(s, op)
+            line_start = s.rfind("\n", 0, pos) + 1
+            line_end = s.find("\n", en)
+            if line_end < 0: line_end = en
+            s = s[:line_start] + s[line_end + (line_end < len(s)):]
+            # Recalculate the current dispatcher end after deleting the branch.
+            when_end = matching_brace(s, s.index("{", s.index(when_marker, max(0, marker_pos-200))))
+# Verify every activePanel dispatcher has only text/image panel branches.
+for marker_pos in [m.start() for m in re.finditer(re.escape(when_marker), s)]:
+    when_open = s.index("{", marker_pos)
+    when_end = matching_brace(s, when_open)
+    remaining = re.findall(r"EditorPanel\.([A-Z0-9_]+)\s*->", s[when_open:when_end])
+    extra = set(remaining) - allowed
+    if extra:
+        raise SystemExit("non-text/image panel branches remain: " + ", ".join(sorted(extra)))
 
 # Remove category-only dialogs and management surfaces. Image crop, image alt,
 # network image, text link, find/replace and asset preview remain.
