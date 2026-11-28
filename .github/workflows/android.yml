@@ -252,6 +252,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_xingtu_v3_stage_f.py
 
+      - name: Install Xingtu 3.0 crop canvas interaction layer
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_xingtu_v3_crop_canvas.py
+
       - name: Upload Xingtu 3.0 Stage F diagnostics
         if: always()
         uses: actions/upload-artifact@v4
