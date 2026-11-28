@@ -12,6 +12,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
@@ -34,6 +38,39 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+
+
+@Composable
+private fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val sw = 1.7.dp.toPx()
+        when (kind) {
+            "画布" -> {
+                drawRoundRect(tint, Offset(w * .12f, h * .12f), Size(w * .76f, h * .76f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .08f), style = Stroke(sw))
+                drawLine(tint, Offset(w * .12f, h * .34f), Offset(w * .88f, h * .34f), sw)
+                drawLine(tint, Offset(w * .34f, h * .34f), Offset(w * .34f, h * .88f), sw)
+            }
+            "文字" -> {
+                drawLine(tint, Offset(w * .16f, h * .22f), Offset(w * .84f, h * .22f), sw)
+                drawLine(tint, Offset(w * .50f, h * .22f), Offset(w * .50f, h * .82f), sw)
+            }
+            else -> {
+                drawRoundRect(tint, Offset(w * .10f, h * .14f), Size(w * .80f, h * .72f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .07f), style = Stroke(sw))
+                drawCircle(tint, w * .085f, Offset(w * .68f, h * .36f))
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * .18f, h * .72f)
+                    lineTo(w * .40f, h * .49f)
+                    lineTo(w * .54f, h * .62f)
+                    lineTo(w * .68f, h * .48f)
+                    lineTo(w * .84f, h * .72f)
+                }
+                drawPath(path, tint, style = Stroke(sw))
+            }
+        }
+    }
+}
 
 private enum class XingtuV4Selection { NONE, TEXT, IMAGE }
 
@@ -302,7 +339,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     panelVisible = false
                 }, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("▦", color = if (selected == XingtuV4Selection.NONE) accent else Color.White, fontSize = 19.sp)
+                        XingtuV4DockIcon("画布", if (selected == XingtuV4Selection.NONE) accent else Color.White, Modifier.size(22.dp))
                         Text("画布", color = if (selected == XingtuV4Selection.NONE) accent else Color.White, fontSize = 11.sp)
                     }
                 }
@@ -315,7 +352,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("T", color = if (selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        XingtuV4DockIcon("文字", if (selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(22.dp))
                         Text("文字", color = if (selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 11.sp)
                     }
                 }
@@ -327,7 +364,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("▧", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 19.sp)
+                        XingtuV4DockIcon("图片", if (selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(22.dp))
                         Text("图片", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 11.sp)
                     }
                 }
