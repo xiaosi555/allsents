@@ -55,3 +55,5 @@
 - 新增 `install_xingtu_v3_crop_canvas.py`，将 Compose 文件复制到构建时生成的 `ui/v3/crop` 包目录；已加入 `android-compile-check.yml` 与手动 APK 工作流，位于 Stage F 后执行。
 - 相关提交：`dfa06c50`（画布组件）、`51529215`（安装脚本）、`89220190`（compile-check 工作流）、`0af685e1`（APK 工作流）。
 - 本次没有构建 APK。组件尚未被图片面板实际调用；CROP-C/D 未完成。编译结果需以新工作流的 Kotlin 编译步骤为准。
+
+- 后续加固：预览和导出均按 EXIF 方向归一化；锁定比例支持角点及边缘拖动；输出先写临时文件，成功后原子改名，失败清理临时文件。以上代码尚待 Kotlin CI 验证。
