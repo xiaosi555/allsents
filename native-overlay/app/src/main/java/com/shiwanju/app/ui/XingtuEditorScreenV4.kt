@@ -1,6 +1,7 @@
 package com.shiwanju.app.ui
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -38,11 +39,13 @@ private enum class XingtuV4Selection { NONE, TEXT, IMAGE }
 
 private class XingtuV4Bridge(
     private val onSelection: (String) -> Unit,
-    private val onChanged: (String) -> Unit
+    private val onChanged: (String) -> Unit,
+    private val onImageSelected: (String) -> Unit
 ) {
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
+    @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(url.substringAfterLast('/')) } }
 }
 
 private class XingtuV4AssetClient(private val context: Context, private val onReady: () -> Unit) : WebViewClient() {
@@ -85,6 +88,7 @@ private fun xingtuV4CanvasHtml(): String = """
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   if(kind==='text'&&selectedText)selectedText.classList.add('selected');
   if(kind==='image'&&selectedImage)selectedImage.classList.add('selected');
+  if(kind==='image'&&window.XingtuBridge&&XingtuBridge.imageSelected)XingtuBridge.imageSelected(selectedImage?selectedImage.src:'');
   if(window.XingtuBridge&&XingtuBridge.selectionChanged)XingtuBridge.selectionChanged(kind);
  }
  function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);}
@@ -135,6 +139,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
+    var selectedImageFile by remember { mutableStateOf("") }
+    var cropActive by remember { mutableStateOf(false) }
     val textPanelStateHolder = rememberSaveableStateHolder()
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -153,10 +159,38 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 ?: error("无法读取图片")
             if (target.length() > 25L * 1024 * 1024) { target.delete(); error("图片文件过大（最大 25 MB）") }
             val url = "https://xingtu.local/assets/" + target.name
+            selectedImageFile = target.name
             webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
             selected = XingtuV4Selection.IMAGE
             panelVisible = false
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
+    }
+
+    if (cropActive) {
+        val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
+        val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
+        if (cropBitmap != null) {
+            XingtuV4CropEditor(source = cropBitmap, onCancel = { cropActive = false }, onConfirm = { cropped ->
+                runCatching {
+                    val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                    val output = File(dir, "crop_" + vm.newId() + ".png")
+                    output.outputStream().use { stream ->
+                        if (!cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("裁剪图片保存失败")
+                    }
+                    selectedImageFile = output.name
+                    val url = "https://xingtu.local/assets/" + output.name
+                    webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ")", null)
+                    cropActive = false
+                    selected = XingtuV4Selection.IMAGE
+                }.onFailure { vm.toast("裁剪失败：" + (it.message ?: "无法保存图片")) }
+            })
+        } else {
+            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = Color.White)
+                TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+            }
+        }
+        return
     }
 
     BackHandler(enabled = true) {
@@ -198,7 +232,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
                             if (kind == "none") panelVisible = false
                         },
-                        onChanged = { canvasHtml = it }
+                        onChanged = { canvasHtml = it },
+                        onImageSelected = { selectedImageFile = it }
                     ), "XingtuBridge")
                     webViewClient = XingtuV4AssetClient(ctx) { webReady = true }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
@@ -219,6 +254,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else if (selected == XingtuV4Selection.IMAGE) {
             Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { imagePicker.launch(arrayOf("image/*")) }) { Text("替换", color = Color.White, fontSize = 12.sp) }
+                TextButton(onClick = { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }) { Text("裁剪", color = Color(0xFF80B5FF), fontSize = 12.sp) }
                 TextButton(onClick = { panelVisible = true }) { Text("透明度 / 大小", color = Color.White, fontSize = 12.sp) }
                 TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }) { Text("删除", color = Color(0xFFE58A8A), fontSize = 12.sp) }
             }
