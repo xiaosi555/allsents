@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,10 +92,10 @@ fun XingtuV4TextEditorPanel(
     onCommand: (String, String?) -> Unit,
     onCss: (String, String) -> Unit
 ) {
-    var styleTab by remember { mutableStateOf("文本") }
+    var styleTab by rememberSaveable { mutableStateOf("文本") }
     var selectedColor by remember { mutableStateOf("#222222") }
     var selectedFont by remember { mutableStateOf("系统默认") }
-    var fontSize by remember { mutableFloatStateOf(18f) }
+    var fontSize by rememberSaveable { mutableFloatStateOf(18f) }
     var textOpacity by remember { mutableFloatStateOf(100f) }
     var outlineWidth by remember { mutableFloatStateOf(2f) }
     var outlineOpacity by remember { mutableFloatStateOf(100f) }
