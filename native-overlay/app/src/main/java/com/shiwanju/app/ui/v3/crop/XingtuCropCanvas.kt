@@ -159,16 +159,22 @@ private fun updateRect(s: XingtuCropRect, mode: DragMode, dx: Float, dy: Float, 
             if (l < 0f || t < 0f || r > 1f || b > 1f) return s
         } else if (mode == DragMode.LEFT || mode == DragMode.RIGHT) {
             val centerY = (t + b) / 2f
-            val desiredH = (r - l) / ratio
-            val h = min(desiredH, 2f * min(centerY, 1f - centerY)).coerceAtLeast(.04f)
+            val maxHeight = 2f * min(centerY, 1f - centerY)
+            val maxWidth = if (mode == DragMode.LEFT) r else 1f - l
+            val h = min((r - l) / ratio, min(maxHeight, maxWidth / ratio)).coerceAtLeast(.01f)
+            val w = h * ratio
+            if (mode == DragMode.LEFT) l = r - w else r = l + w
             t = centerY - h / 2f
             b = centerY + h / 2f
         } else if (mode == DragMode.TOP || mode == DragMode.BOTTOM) {
             val centerX = (l + r) / 2f
-            val desiredW = (b - t) * ratio
-            val w = min(desiredW, 2f * min(centerX, 1f - centerX)).coerceAtLeast(.04f)
+            val maxWidth = 2f * min(centerX, 1f - centerX)
+            val maxHeight = if (mode == DragMode.TOP) b else 1f - t
+            val w = min((b - t) * ratio, min(maxWidth, maxHeight * ratio)).coerceAtLeast(.01f)
+            val h = w / ratio
             l = centerX - w / 2f
             r = centerX + w / 2f
+            if (mode == DragMode.TOP) t = b - h else b = t + h
         }
     }
     return XingtuCropRect(l, t, r-l, b-t)
