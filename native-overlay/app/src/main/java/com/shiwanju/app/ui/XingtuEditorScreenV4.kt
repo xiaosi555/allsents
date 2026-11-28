@@ -88,7 +88,9 @@ private fun xingtuV4CanvasHtml(): String = """
  root.addEventListener('click',function(ev){
   const image=ev.target&&ev.target.closest?ev.target.closest('img'):null;
   if(image){selectedImage=image;selectedText=null;notifySelection('image');return;}
-  const block=textBlock(ev.target);if(block&&root.contains(block)){selectedText=block;selectedImage=null;notifySelection('text');}
+  const block=textBlock(ev.target);
+  if(block&&root.contains(block)){selectedText=block;selectedImage=null;notifySelection('text');}
+  else{selectedText=null;selectedImage=null;notifySelection('none');}
  });
  root.addEventListener('input',notifyChanged);
  window.xingtuAddText=function(){
