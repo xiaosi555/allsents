@@ -72,9 +72,9 @@ private fun CropPreviewCanvas(
  onChange:(CropBox)->Unit
 ){
  val image=remember(bitmap){bitmap.asImageBitmap()}
- val boxNow by rememberUpdatedState(box)
- val lockedNow by rememberUpdatedState(locked)
- val changeNow by rememberUpdatedState(onChange)
+ val boxState=rememberUpdatedState(box)
+ val lockedState=rememberUpdatedState(locked)
+ val changeState=rememberUpdatedState(onChange)
  Canvas(
   modifier.pointerInput(bitmap){
    awaitEachGesture {
@@ -87,14 +87,14 @@ private fun CropPreviewCanvas(
     val iw=bitmap.width*scale
     val ih=bitmap.height*scale
     val img=Rect((size.width-iw)/2,(size.height-ih)/2,(size.width+iw)/2,(size.height+ih)/2)
-    val current=boxNow
+    val current=boxState.value
     val frame=Rect(
      img.left+current.x*img.width,
      img.top+current.y*img.height,
      img.left+current.r*img.width,
      img.top+current.b*img.height
     )
-    val aspect=lockedNow
+    val aspect=lockedState.value
     val handle=cropHitTest(down.position,frame,aspect==null, density)
     if(handle==null) return@awaitEachGesture
     down.consume()
@@ -104,7 +104,7 @@ private fun CropPreviewCanvas(
      if(!change.pressed) break
      val dx=(change.position.x-down.position.x)/img.width
      val dy=(change.position.y-down.position.y)/img.height
-     changeNow(cropUpdated(handle,current,dx,dy,aspect))
+     changeState.value(cropUpdated(handle,current,dx,dy,aspect))
      change.consume()
     }
    }
