@@ -42,12 +42,19 @@ fun XingtuCropCanvas(
                     onDragStart = { point ->
                         startRect = cropRect.clamped()
                         startPoint = point
-                        mode = chooseMode(point, startRect, size.width.toFloat(), size.height.toFloat())
+                        val scale = min(size.width / bitmap.width.toFloat(), size.height / bitmap.height.toFloat())
+                        val dw = bitmap.width * scale
+                        val dh = bitmap.height * scale
+                        val bounds = Rect((size.width - dw) / 2f, (size.height - dh) / 2f, (size.width + dw) / 2f, (size.height + dh) / 2f)
+                        mode = chooseMode(point, startRect, bounds)
                     },
                     onDrag = { change, _ ->
                         if (mode == DragMode.NONE) return@detectDragGestures
-                        val dx = (change.position.x - startPoint.x) / size.width.coerceAtLeast(1)
-                        val dy = (change.position.y - startPoint.y) / size.height.coerceAtLeast(1)
+                        val scale = min(size.width / bitmap.width.toFloat(), size.height / bitmap.height.toFloat())
+                        val dw = (bitmap.width * scale).coerceAtLeast(1f)
+                        val dh = (bitmap.height * scale).coerceAtLeast(1f)
+                        val dx = (change.position.x - startPoint.x) / dw
+                        val dy = (change.position.y - startPoint.y) / dh
                         onChange(updateRect(startRect, mode, dx, dy, lockedAspect).clamped())
                         change.consume()
                     },
@@ -103,8 +110,8 @@ fun XingtuCropCanvas(
 
 private enum class DragMode { NONE, MOVE, LEFT, RIGHT, TOP, BOTTOM, TL, TR, BL, BR }
 
-private fun chooseMode(point: Offset, r: XingtuCropRect, width: Float, height: Float): DragMode {
-    val f = Rect(r.x * width, r.y * height, r.right * width, r.bottom * height)
+private fun chooseMode(point: Offset, r: XingtuCropRect, imageBounds: Rect): DragMode {
+    val f = Rect(imageBounds.left + r.x * imageBounds.width, imageBounds.top + r.y * imageBounds.height, imageBounds.left + r.right * imageBounds.width, imageBounds.top + r.bottom * imageBounds.height)
     val hit = 36f
     fun near(p: Offset) = (point - p).getDistance() <= hit
     if (near(Offset(f.left, f.top))) return DragMode.TL
