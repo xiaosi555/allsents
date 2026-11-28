@@ -2,7 +2,7 @@ name: Android Kotlin Compile Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/xingtu-4.0-framework]
   workflow_dispatch:
 
 permissions:
