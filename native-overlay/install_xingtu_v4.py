@@ -10,14 +10,17 @@ UI = JAVA / "ui"
 MAIN = JAVA / "MainActivity.kt"
 LAYOUT = UI / "LayoutScreen.kt"
 OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuEditorScreenV4.kt"
+PANEL_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4TextEditorPanel.kt"
 TARGET = UI / "XingtuEditorScreenV4.kt"
+PANEL_TARGET = UI / "XingtuV4TextEditorPanel.kt"
 
-for path in (MAIN, LAYOUT, OVERLAY):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
 UI.mkdir(parents=True, exist_ok=True)
 shutil.copy2(OVERLAY, TARGET)
+shutil.copy2(PANEL_OVERLAY, PANEL_TARGET)
 
 main = MAIN.read_text(encoding="utf-8")
 import_line = "import com.shiwanju.app.ui.XingtuEditorScreenV4"
@@ -63,18 +66,27 @@ LAYOUT.write_text(layout, encoding="utf-8")
 check_main = MAIN.read_text(encoding="utf-8")
 check_layout = LAYOUT.read_text(encoding="utf-8")
 check_screen = TARGET.read_text(encoding="utf-8")
-required = [
-    route,
-    import_line,
-    "fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit)",
-    'onClick = { vm.screen = "xingtu_article_editor_v4" }',
-    "xingtuV4TextTools",
-    "xingtuV4ImageTools",
-    "二级面板容器",
-]
-for token in required:
-    source = check_screen if token.startswith(("fun Xingtu", "xingtuV4", "二级")) else check_main + check_layout
+check_panel = PANEL_TARGET.read_text(encoding="utf-8")
+required = {
+    "route": (check_main + check_layout, route),
+    "import": (check_main, import_line),
+    "layout entry": (check_layout, 'onClick = { vm.screen = "xingtu_article_editor_v4" }'),
+    "screen composable": (check_screen, "fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit)"),
+    "local image asset client": (check_screen, "XingtuV4AssetClient"),
+    "image insertion": (check_screen, "xingtuInsertImage"),
+    "text CSS bridge": (check_screen, "xingtuApplyTextStyle"),
+    "text command bridge": (check_screen, "xingtuApplyTextCommand"),
+    "image style bridge": (check_screen, "xingtuApplyImageStyle"),
+    "text panel": (check_screen, "XingtuV4TextEditorPanel"),
+    "font tab": (check_panel, 'tab == "字体"'),
+    "style tab": (check_panel, 'tab == "样式"'),
+    "layout tab": (check_panel, 'tab == "排版"'),
+    "opacity tab": (check_panel, 'tab == "透明度"'),
+    "private media directory": (check_screen, "xingtu_v4_media"),
+    "selection callback": (check_screen, "selectionChanged"),
+}
+for label, (source, token) in required.items():
     if token not in source:
-        raise SystemExit("Xingtu 4.0 install verification failed: " + token)
+        raise SystemExit("Xingtu 4.0 install verification failed [" + label + "]: " + token)
 
-print("Xingtu 4.0 installed: independent screen, route, and LayoutScreen entry verified.")
+print("Xingtu 4.0 installed: independent route, editable WebView canvas, local image assets, text tools, and image tools verified.")
