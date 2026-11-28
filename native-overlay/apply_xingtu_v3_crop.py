@@ -28,6 +28,12 @@ if preview_block_new == preview_block and "decodeXingtuCropPreview(file)" not in
 if preview_block_new != preview_block:
     s = s[:preview_start] + preview_block_new + s[preview_end:]
 
+tool_anchor = 'EditorTool("自定义像素裁切") { openCustomImageCrop() }'
+if tool_anchor in s:
+    s = s.replace(tool_anchor, 'EditorTool("裁剪") { openCustomImageCrop() }', 1)
+elif 'EditorTool("裁剪") { openCustomImageCrop() }' not in s:
+    raise SystemExit("cannot locate V3 image crop entry")
+
 state_anchor = "    var cropHeight by remember { mutableFloatStateOf(0.90f) }"
 if "var xingtuCropParams by remember" not in s:
     if s.count(state_anchor) != 1:
@@ -115,6 +121,7 @@ s = s[:dialog_start] + dialog + s[dialog_end:]
 
 checks = {
     "crop editor import": "XingtuCropEditorDialog" in s and "decodeXingtuCropPreview" in s,
+    'image panel crop entry': 'EditorTool("裁剪") { openCustomImageCrop() }' in s,
     "crop state": "xingtuCropParams by remember" in s,
     "photo-derived transform actions": "params.rotateClockwise()" in Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropEditorDialog.kt").read_text(encoding="utf-8"),
     "new asset export": "applyXingtuCropFile(source, target, paramsSnapshot, png)" in s,
