@@ -231,10 +231,7 @@ s = remove_function(s, "private fun markdownInlineToHtml(", "document markdown i
 s = re.sub(r"(?m)^private fun escapeMarkdownText[^\\n]*\\n", "", s)
 
 # Remove data structures exclusively owned by deleted categories.
-for marker, label in [
-    ("private data class EditorLayerItem(", "layer item model"),
-]:
-    s = remove_braced_marker(s, marker, label, required=False)
+s = re.sub(r"(?ms)^private data class EditorLayerItem\(\n.*?^\)\n", "", s)
 
 # Reduce the panel enum itself to the three panels required by text and image editing.
 s = replace_enum(s, "private enum class EditorPanel", """private enum class EditorPanel(val label: String) {
