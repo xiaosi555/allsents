@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.taoo.xiutu.tools.adjust.*
 import com.taoo.xiutu.tools.color.CurveShape
 import com.taoo.xiutu.tools.color.V3
+import com.taoo.xiutu.ui.sym
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -168,7 +169,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                                     shape = CircleShape, modifier = Modifier.widthIn(min = 62.dp).clickable { selectedKey = key }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(key.symbol.take(2), color = if (selectedKey == key) adjustAccent else adjustMuted, fontSize = 12.sp)
+                                        Icon(sym(key.symbol), contentDescription = key.title, tint = if (selectedKey == key) adjustAccent else adjustMuted, modifier = Modifier.size(19.dp))
                                         Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
                                         if (params[key] != 0f) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
                                     }
@@ -181,7 +182,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                                     modifier = Modifier.widthIn(min = 62.dp).clickable { sub = itemSub }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(itemSub.symbol.take(2), color = adjustMuted, fontSize = 12.sp)
+                                        Icon(sym(itemSub.symbol), contentDescription = itemSub.title, tint = adjustMuted, modifier = Modifier.size(19.dp))
                                         Text(itemSub.title, color = if (params.isChanged(itemSub)) adjustAccent else adjustText, fontSize = 11.sp)
                                         if (params.isChanged(itemSub)) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
                                     }
