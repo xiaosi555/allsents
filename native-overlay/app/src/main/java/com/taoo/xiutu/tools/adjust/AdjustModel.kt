@@ -155,3 +155,25 @@ data class AdjustParams(
         )
 }
 
+
+
+/** 调色底部工具栏项目，顺序与 photo 原版 AdjustItems 一致；AI 入口由宿主编辑器单独承接。 */
+sealed interface AdjustItem {
+    data class Key(val key: AdjustKey) : AdjustItem
+    data class Sub(val sub: AdjustSub) : AdjustItem
+}
+
+val AdjustGroup.items: List<AdjustItem>
+    get() {
+        fun k(key: AdjustKey) = AdjustItem.Key(key)
+        fun s(sub: AdjustSub) = AdjustItem.Sub(sub)
+        return when (this) {
+            AdjustGroup.LIGHT -> listOf(s(AdjustSub.LOCAL), k(AdjustKey.BRIGHTNESS), k(AdjustKey.CONTRAST), k(AdjustKey.EXPOSURE),
+                k(AdjustKey.LIGHT_SENSE), k(AdjustKey.HIGHLIGHTS), k(AdjustKey.SHADOWS), k(AdjustKey.AMBIANCE), k(AdjustKey.FILL_LIGHT))
+            AdjustGroup.COLOR -> listOf(k(AdjustKey.SATURATION), k(AdjustKey.VIBRANCE), k(AdjustKey.TEMPERATURE), k(AdjustKey.TINT),
+                s(AdjustSub.HSL), k(AdjustKey.DEHAZE), k(AdjustKey.FADE), s(AdjustSub.SKIN), s(AdjustSub.SPLIT), s(AdjustSub.CURVE))
+            AdjustGroup.DETAIL -> listOf(k(AdjustKey.SHARPEN), k(AdjustKey.CLARITY), k(AdjustKey.DENOISE), k(AdjustKey.GRAIN), k(AdjustKey.FRINGE), k(AdjustKey.VIGNETTE))
+            AdjustGroup.TONE -> listOf(k(AdjustKey.NATURAL_LIGHT), k(AdjustKey.LOW_LIGHT), k(AdjustKey.BACKLIGHT),
+                k(AdjustKey.EVEN_LIGHT), k(AdjustKey.MOOD_LIGHT), k(AdjustKey.BLOOM))
+        }
+    }
