@@ -28,6 +28,13 @@ if preview_block_new == preview_block and "decodeXingtuCropPreview(file)" not in
 if preview_block_new != preview_block:
     s = s[:preview_start] + preview_block_new + s[preview_end:]
 
+legacy_menu_anchor = 'DropdownMenuItem(text = { Text("自定义像素裁切") }, onClick = { openCustomImageCrop(); floatingMenu = "" })'
+legacy_menu_new = 'DropdownMenuItem(text = { Text("裁剪") }, onClick = { openCustomImageCrop(); floatingMenu = "" })'
+if legacy_menu_anchor in s:
+    s = s.replace(legacy_menu_anchor, legacy_menu_new, 1)
+elif legacy_menu_new not in s:
+    raise SystemExit("cannot locate legacy floating crop menu entry")
+
 tool_anchor = 'EditorTool("自定义像素裁切") { openCustomImageCrop() }'
 if tool_anchor in s:
     s = s.replace(tool_anchor, 'EditorTool("裁剪") { openCustomImageCrop() }', 1)
