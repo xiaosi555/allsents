@@ -158,7 +158,19 @@ header = r'''Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 9.dp
                             Icon(Icons.Outlined.Check, contentDescription = "确定", tint = AppColors.Theme)
                         }
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            Text(if (activePanel == EditorPanel.IMAGE) "图片编辑" else if (activePanel == EditorPanel.TEXT2) "文字高级编辑" else "文字编辑", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            when (activePanel) {
+                                EditorPanel.IMAGE_CROP -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    listOf("比例", "尺寸", "旋转", "翻转", "校正", "辅助线").forEach { tab ->
+                                        TextButton(onClick = { imageCropMainTab = tab }) { Text(tab, color = if (imageCropMainTab == tab) AppColors.Theme else Color.White, fontSize = 12.sp) }
+                                    }
+                                }
+                                EditorPanel.IMAGE_COLOR -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    listOf("光效", "色彩", "HSL", "曲线", "细节").forEach { tab ->
+                                        TextButton(onClick = { imageColorMainTab = tab }) { Text(tab, color = if (imageColorMainTab == tab) AppColors.Theme else Color.White, fontSize = 12.sp) }
+                                    }
+                                }
+                                else -> Text(if (activePanel == EditorPanel.IMAGE) "图片编辑" else if (activePanel == EditorPanel.TEXT2) "文字高级编辑" else "文字编辑", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                         IconButton(onClick = { if (activePanel == EditorPanel.TEXT2) runJs("setText2SelectionPreview(false);"); showToolPopup = false }) {
                             Icon(Icons.Outlined.Close, contentDescription = "关闭功能窗口", tint = Color.White)
