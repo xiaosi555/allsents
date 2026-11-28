@@ -45,7 +45,11 @@ private class XingtuV4Bridge(
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
 }
 
-private class XingtuV4AssetClient(private val context: Context) : WebViewClient() {
+private class XingtuV4AssetClient(private val context: Context, private val onReady: () -> Unit) : WebViewClient() {
+    override fun onPageFinished(view: WebView?, url: String?) {
+        super.onPageFinished(view, url)
+        onReady()
+    }
     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
         val uri = request?.url ?: return null
         if (uri.host != "xingtu.local" || !uri.path.orEmpty().startsWith("/assets/")) return null
@@ -127,6 +131,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
+    var webReady by remember { mutableStateOf(false) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
@@ -173,8 +178,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             Text("文字 / 图片编辑", color = muted, fontSize = 11.sp)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { webView?.evaluateJavascript("xingtuAddText()", null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("＋ 文字", fontSize = 12.sp) }
-            OutlinedButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("＋ 图片", fontSize = 12.sp) }
+            OutlinedButton(onClick = { webView?.evaluateJavascript("xingtuAddText()", null) }, enabled = webReady, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("＋ 文字", fontSize = 12.sp) }
+            OutlinedButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, enabled = webReady, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("＋ 图片", fontSize = 12.sp) }
         }
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)),
@@ -195,7 +200,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         },
                         onChanged = { canvasHtml = it }
                     ), "XingtuBridge")
-                    webViewClient = XingtuV4AssetClient(ctx)
+                    webViewClient = XingtuV4AssetClient(ctx) { webReady = true }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
                     webView = this
                 }
