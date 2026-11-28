@@ -98,6 +98,23 @@ def remove_braced_marker(source, marker, label, required=True):
 def remove_function(source, marker, label, required=False):
     return remove_braced_marker(source, marker, label, required)
 
+def replace_if_else_with_else_body(source, marker, label):
+    if source.count(marker) != 1:
+        raise SystemExit(f"{label}: expected one if/else block")
+    start = source.index(marker)
+    opening = source.find("{", start)
+    if_end = matching_brace(source, opening)
+    cursor = if_end
+    while cursor < len(source) and source[cursor].isspace():
+        cursor += 1
+    if not source.startswith("else", cursor):
+        raise SystemExit(f"{label}: matching else branch not found")
+    else_open = source.find("{", cursor)
+    else_end = matching_brace(source, else_open)
+    body = source[else_open + 1:else_end - 1]
+    line_start = source.rfind("\n", 0, start) + 1
+    return source[:line_start] + body + source[else_end:]
+
 def replace_enum(source, marker, replacement):
     if source.count(marker) != 1:
         raise SystemExit("EditorPanel enum is missing or ambiguous")
@@ -230,10 +247,44 @@ for marker_pos in [m.start() for m in re.finditer(re.escape(when_marker), s)]:
     if extra:
         raise SystemExit("non-text/image panel branches remain: " + ", ".join(sorted(extra)))
 
+# Replace the article list with the editor branch and remove document/template surfaces.
+s = replace_if_else_with_else_body(s, "if (showArticleList) {", "article list")
+s = remove_braced_marker(s, "if (showMoreTools) {", "document/template/export overflow menu", required=False)
+s = s.replace("if (!webReady || showArticleList) return@LaunchedEffect", "if (!webReady) return@LaunchedEffect")
+s = re.sub(r"(?m)^\s*showArticleList -> showArticleList = false\n", "", s)
+s = remove_braced_marker(s, "fun newArticle() {", "document new article action", required=False)
+s = remove_braced_marker(s, "fun openArticle(article: ArticleDocument) {", "document open article action", required=False)
+s = remove_braced_marker(s, "LaunchedEffect(initialArticleId) {", "document route switching effect", required=False)
+s = remove_braced_marker(s, "val layoutImagePicker = rememberLauncherForActivityResult", "layout-only image picker", required=False)
+
+launch_start = s.find("    val stylePackageExporter = rememberLauncherForActivityResult")
+launch_end = s.find("    val imageGroupPicker = rememberLauncherForActivityResult", launch_start)
+if launch_start >= 0 and launch_end > launch_start:
+    s = s[:launch_start] + s[launch_end:]
+elif launch_start >= 0:
+    raise SystemExit("template/document launchers: image-group picker boundary missing")
+html_start = s.find("    val htmlImporter = rememberLauncherForActivityResult")
+html_end = s.find("    fun copyPlainText() {", html_start)
+if html_start >= 0 and html_end > html_start:
+    s = s[:html_start] + s[html_end:]
+elif html_start >= 0:
+    raise SystemExit("HTML/Markdown launchers: copy helper boundary missing")
+
+derived_start = s.find("    val categories = vm.data.styles")
+derived_end = s.find("    val previewBitmap = remember", derived_start)
+if derived_start >= 0 and derived_end > derived_start:
+    media_match = re.search(r"(?m)^    val filteredMediaAssets = .*\n", s[derived_start:derived_end])
+    media_line = media_match.group(0) if media_match else ""
+    s = s[:derived_start] + media_line + s[derived_end:]
+elif derived_start >= 0:
+    raise SystemExit("document/template derived-state boundary missing")
+s = re.sub(r"(?m)^    val currentArticle = vm\.data\.articles\.firstOrNull \{ it\.id == articleId \}\n", "", s)
+s = remove_function(s, "private fun sanitizeArticleHtml(", "document HTML sanitizer", required=False)
+s = re.sub(r"(?m)^private fun formatArticleTimestamp[^\n]*\n", "", s)
+
 # Remove category-only dialogs and management surfaces. Image crop, image alt,
 # network image, text link, find/replace and asset preview remain.
 for marker, label in [
-    ("if (showArticleList) {", "article list"),
     ("if (showDeleteConfirm != null) {", "article delete confirmation"),
     ("if (showRevisionList) {", "revision list"),
     ("if (revisionPreview != null) {", "revision preview"),
