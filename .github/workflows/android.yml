@@ -5,7 +5,7 @@ on:
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
     types: [completed]
-    branches: [main]
+    branches: [main, feature/xingtu-4.0-framework]
 
 permissions:
   contents: read
