@@ -166,6 +166,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
+    BackHandler(enabled = cropActive) { cropActive = false }
+
     if (cropActive) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
         val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
