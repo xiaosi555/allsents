@@ -121,7 +121,10 @@ fun XingtuV4TextEditorPanel(
     fun applyStyleColor(color: String) {
         selectedColor = color
         when (styleTab) {
-            "描边" -> onCss("-webkit-text-stroke-color", rgba(color, outlineOpacity))
+            "描边" -> {
+                onCss("-webkit-text-stroke-color", rgba(color, outlineOpacity))
+                if (outlineMode == "多层") onCss("text-shadow", "1px 0 ${rgba(color, outlineOpacity)},-1px 0 ${rgba(color, outlineOpacity)},0 1px ${rgba(color, outlineOpacity)},0 -1px ${rgba(color, outlineOpacity)}")
+            }
             "阴影" -> {
                 val r = Math.toRadians(shadowAngle.toDouble())
                 onCss("text-shadow", "${kotlin.math.cos(r) * shadowDistance}px ${kotlin.math.sin(r) * shadowDistance}px ${shadowBlur}px ${rgba(color, shadowOpacity)}")
@@ -197,6 +200,19 @@ fun XingtuV4TextEditorPanel(
                     }
                 }
                 "样式" -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = {
+                            selectedColor = "#222222"
+                            if (styleTab == "文本") { onCss("color", "#222222"); onCss("background-image", "none"); onCss("-webkit-background-clip", "initial") }
+                            else applyStyleColor("#222222")
+                        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("恢复默认", color = Color.White, fontSize = 10.sp) }
+                        TextButton(onClick = { customColor = selectedColor; showColorEditor = true }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("自定义色", color = Color.White, fontSize = 10.sp) }
+                        TextButton(onClick = {
+                            onCss("background-image", "linear-gradient(90deg,#F04438,#F5C542,#159765,#3978B7,#8B5CF6)")
+                            onCss("-webkit-background-clip", "text")
+                            onCss("color", "transparent")
+                        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("渐变文字", color = Color.White, fontSize = 10.sp) }
+                    }
                     XingtuV4ColorPalette(selectedColor) { applyStyleColor(it) }
                     when (styleTab) {
                         "文本" -> {
@@ -211,8 +227,19 @@ fun XingtuV4TextEditorPanel(
                             XingtuV4Parameter("文字透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("color", rgba(selectedColor, it)) }
                         }
                         "描边" -> {
-                            XingtuV4Parameter("描边粗细", outlineWidth, 0f..12f, "px") { outlineWidth = it; onCss("-webkit-text-stroke-width", "${it}px") }
-                            XingtuV4Parameter("描边透明度", outlineOpacity, 0f..100f, "%") { outlineOpacity = it; onCss("-webkit-text-stroke-color", rgba(selectedColor, it)) }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                listOf("单层", "多层").forEach { mode ->
+                                    TextButton(onClick = { outlineMode = mode; applyStyleColor(selectedColor) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                                        Text(mode, color = if (outlineMode == mode) Color(0xFF80B5FF) else Color.White, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                            XingtuV4Parameter("描边粗细", outlineWidth, 0f..12f, "px") {
+                                outlineWidth = it
+                                onCss("-webkit-text-stroke-width", "${it}px")
+                                if (outlineMode == "多层") onCss("text-shadow", "${it}px 0 ${rgba(selectedColor, outlineOpacity)},-${it}px 0 ${rgba(selectedColor, outlineOpacity)},0 ${it}px ${rgba(selectedColor, outlineOpacity)},0 -${it}px ${rgba(selectedColor, outlineOpacity)}")
+                            }
+                            XingtuV4Parameter("描边透明度", outlineOpacity, 0f..100f, "%") { outlineOpacity = it; applyStyleColor(selectedColor) }
                         }
                         "阴影" -> {
                             XingtuV4Parameter("模糊", shadowBlur, 0f..30f, "px") { shadowBlur = it; applyStyleColor(selectedColor) }
@@ -261,6 +288,29 @@ fun XingtuV4TextEditorPanel(
                 }
             }
         }
+    }
+    if (showColorEditor) {
+        AlertDialog(
+            onDismissRequest = { showColorEditor = false },
+            title = { Text("自定义文字颜色") },
+            text = {
+                OutlinedTextField(
+                    value = customColor,
+                    onValueChange = { customColor = it },
+                    singleLine = true,
+                    label = { Text("HEX 颜色值") },
+                    placeholder = { Text("#RRGGBB") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val normalized = if (customColor.startsWith("#")) customColor else "#$customColor"
+                    val valid = runCatching { android.graphics.Color.parseColor(normalized) }.isSuccess
+                    if (valid) { applyStyleColor(normalized); showColorEditor = false }
+                }) { Text("应用") }
+            },
+            dismissButton = { TextButton(onClick = { showColorEditor = false }) { Text("取消") } }
+        )
     }
 }
 
