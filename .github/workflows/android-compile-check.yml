@@ -266,7 +266,7 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_xingtu_v3_crop.py
 
-      - name: Install Xingtu 3.0 crop canvas interaction layer
+      - name: Install Xingtu 3.0 crop editor sources
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/install_xingtu_v3_crop_canvas.py
 
