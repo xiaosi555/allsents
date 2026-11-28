@@ -1,0 +1,273 @@
+package com.shiwanju.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+private val XingtuV4Palette = listOf(
+    "#222222", "#000000", "#666666", "#FFFFFF", "#F04438",
+    "#FF7F6B", "#E98BB7", "#A64B3C", "#F5C542", "#159765", "#3978B7", "#8B5CF6"
+)
+
+@Composable
+private fun XingtuV4Parameter(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    suffix: String,
+    onValue: (Float) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().height(30.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text(label, Modifier.width(54.dp), color = Color(0xFFCCCCCC), fontSize = 11.sp, maxLines = 1)
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onValue,
+            valueRange = range,
+            modifier = Modifier.weight(1f).height(22.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = Color(0xFF4A91FF),
+                inactiveTrackColor = Color(0xFF4A4A4A)
+            )
+        )
+        Text(
+            (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix,
+            Modifier.width(42.dp),
+            color = Color.White,
+            fontSize = 10.sp,
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+@Composable
+private fun XingtuV4ColorPalette(
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        XingtuV4Palette.forEach { value ->
+            val parsed = remember(value) {
+                runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(Color.Gray)
+            }
+            Box(
+                Modifier.size(27.dp).clip(CircleShape).background(parsed)
+                    .border(if (selected.equals(value, true)) 2.dp else 1.dp,
+                        if (selected.equals(value, true)) Color.White else Color(0xFF777777), CircleShape)
+                    .clickable { onSelect(value) }
+            )
+        }
+    }
+}
+
+@Composable
+fun XingtuV4TextEditorPanel(
+    tab: String,
+    onCommand: (String, String?) -> Unit,
+    onCss: (String, String) -> Unit
+) {
+    var styleTab by remember { mutableStateOf("文本") }
+    var selectedColor by remember { mutableStateOf("#222222") }
+    var selectedFont by remember { mutableStateOf("系统默认") }
+    var fontSize by remember { mutableFloatStateOf(18f) }
+    var textOpacity by remember { mutableFloatStateOf(100f) }
+    var outlineWidth by remember { mutableFloatStateOf(2f) }
+    var outlineOpacity by remember { mutableFloatStateOf(100f) }
+    var shadowBlur by remember { mutableFloatStateOf(8f) }
+    var shadowDistance by remember { mutableFloatStateOf(4f) }
+    var shadowAngle by remember { mutableFloatStateOf(45f) }
+    var shadowOpacity by remember { mutableFloatStateOf(100f) }
+    var glowWidth by remember { mutableFloatStateOf(8f) }
+    var glowOpacity by remember { mutableFloatStateOf(100f) }
+    var backgroundOpacity by remember { mutableFloatStateOf(100f) }
+    var backgroundRadius by remember { mutableFloatStateOf(8f) }
+    var lineSpacing by remember { mutableFloatStateOf(1.6f) }
+    var letterSpacing by remember { mutableFloatStateOf(0f) }
+    var customColor by remember { mutableStateOf("#222222") }
+    var showColorEditor by remember { mutableStateOf(false) }
+
+    fun rgba(hex: String, alpha: Float): String {
+        val c = android.graphics.Color.parseColor(hex)
+        return "rgba(${android.graphics.Color.red(c)},${android.graphics.Color.green(c)},${android.graphics.Color.blue(c)},${(alpha / 100f).coerceIn(0f, 1f)})"
+    }
+    fun applyStyleColor(color: String) {
+        selectedColor = color
+        when (styleTab) {
+            "描边" -> onCss("-webkit-text-stroke-color", rgba(color, outlineOpacity))
+            "阴影" -> {
+                val r = Math.toRadians(shadowAngle.toDouble())
+                onCss("text-shadow", "${kotlin.math.cos(r) * shadowDistance}px ${kotlin.math.sin(r) * shadowDistance}px ${shadowBlur}px ${rgba(color, shadowOpacity)}")
+            }
+            "发光" -> onCss("text-shadow", "0 0 ${glowWidth}px ${rgba(color, glowOpacity)}")
+            "背景" -> onCss("background-color", rgba(color, backgroundOpacity))
+            else -> onCss("color", color)
+        }
+    }
+
+    Column(
+        Modifier.fillMaxWidth().fillMaxHeight().background(Color(0xFF181818)),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (tab == "样式") {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(32.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
+                    Column(Modifier.clickable { styleTab = item }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(item, color = if (styleTab == item) Color.White else Color(0xFF888888), fontSize = 12.sp)
+                        Box(Modifier.padding(top = 3.dp).width(20.dp).height(2.dp).background(if (styleTab == item) Color(0xFF4A91FF) else Color.Transparent))
+                    }
+                }
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            when (tab) {
+                "字体" -> {
+                    Text("选择字体", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    val fonts = listOf("系统默认", "微软雅黑", "苹方", "思源黑体", "宋体", "楷体", "仿宋", "黑体", "圆体", "衬线", "无衬线", "等宽")
+                    FlowRowCompat {
+                        fonts.forEach { font ->
+                            Box(
+                                Modifier.widthIn(min = 78.dp).weight(1f).height(40.dp)
+                                    .clip(RoundedCornerShape(7.dp)).background(Color(0xFF303030))
+                                    .then(if (selectedFont == font) Modifier.border(1.5.dp, Color(0xFF3987F7), RoundedCornerShape(7.dp)) else Modifier)
+                                    .clickable {
+                                        selectedFont = font
+                                        val cssFont = when (font) {
+                                            "宋体" -> "SimSun, serif"
+                                            "楷体" -> "KaiTi, serif"
+                                            "黑体", "微软雅黑" -> "Microsoft YaHei, sans-serif"
+                                            "仿宋" -> "FangSong, serif"
+                                            "苹方" -> "PingFang SC, sans-serif"
+                                            "思源黑体" -> "Noto Sans CJK SC, sans-serif"
+                                            "圆体" -> "sans-serif-rounded"
+                                            "等宽" -> "monospace"
+                                            "衬线" -> "serif"
+                                            "无衬线" -> "sans-serif"
+                                            else -> "sans-serif"
+                                        }
+                                        onCommand("fontName", cssFont)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(font, color = if (selectedFont == font) Color(0xFF80B5FF) else Color.White, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    XingtuV4Parameter("字号", fontSize, 8f..72f, "px") { fontSize = it; onCss("font-size", "${it.toInt()}px") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("粗体" to "bold", "斜体" to "italic", "下划线" to "underline", "删除线" to "strikeThrough").forEach { (label, cmd) ->
+                            TextButton(onClick = { onCommand(cmd, null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
+                                Text(label, color = Color.White, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                "样式" -> {
+                    XingtuV4ColorPalette(selectedColor) { applyStyleColor(it) }
+                    when (styleTab) {
+                        "文本" -> {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("粗体" to "bold", "斜体" to "italic", "下划线" to "underline", "删除线" to "strikeThrough").forEach { (label, cmd) ->
+                                    TextButton(onClick = { onCommand(cmd, null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
+                                        Text(label, color = Color.White, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                            XingtuV4Parameter("字号", fontSize, 8f..72f, "px") { fontSize = it; onCss("font-size", "${it.toInt()}px") }
+                            XingtuV4Parameter("文字透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("color", rgba(selectedColor, it)) }
+                        }
+                        "描边" -> {
+                            XingtuV4Parameter("描边粗细", outlineWidth, 0f..12f, "px") { outlineWidth = it; onCss("-webkit-text-stroke-width", "${it}px") }
+                            XingtuV4Parameter("描边透明度", outlineOpacity, 0f..100f, "%") { outlineOpacity = it; onCss("-webkit-text-stroke-color", rgba(selectedColor, it)) }
+                        }
+                        "阴影" -> {
+                            XingtuV4Parameter("模糊", shadowBlur, 0f..30f, "px") { shadowBlur = it; applyStyleColor(selectedColor) }
+                            XingtuV4Parameter("距离", shadowDistance, 0f..30f, "px") { shadowDistance = it; applyStyleColor(selectedColor) }
+                            XingtuV4Parameter("角度", shadowAngle, 0f..360f, "°") { shadowAngle = it; applyStyleColor(selectedColor) }
+                            XingtuV4Parameter("透明度", shadowOpacity, 0f..100f, "%") { shadowOpacity = it; applyStyleColor(selectedColor) }
+                        }
+                        "发光" -> {
+                            XingtuV4Parameter("发光范围", glowWidth, 0f..30f, "px") { glowWidth = it; applyStyleColor(selectedColor) }
+                            XingtuV4Parameter("透明度", glowOpacity, 0f..100f, "%") { glowOpacity = it; applyStyleColor(selectedColor) }
+                        }
+                        "背景" -> {
+                            XingtuV4Parameter("背景透明度", backgroundOpacity, 0f..100f, "%") { backgroundOpacity = it; applyStyleColor(selectedColor) }
+                            XingtuV4Parameter("圆角", backgroundRadius, 0f..40f, "px") { backgroundRadius = it; onCss("border-radius", "${it}px") }
+                        }
+                    }
+                }
+                "排版" -> {
+                    Text("段落对齐", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("左对齐" to "justifyLeft", "居中" to "justifyCenter", "右对齐" to "justifyRight", "两端对齐" to "justifyFull").forEach { (label, cmd) ->
+                            TextButton(onClick = { onCommand(cmd, null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp)) {
+                                Text(label, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    Text("段落间距", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    XingtuV4Parameter("行间距", lineSpacing, 1f..3f, "x") { lineSpacing = it; onCss("line-height", it.toString()) }
+                    XingtuV4Parameter("字间距", letterSpacing, -2f..12f, "px") { letterSpacing = it; onCss("letter-spacing", "${it}px") }
+                    FlowRowCompat {
+                        listOf("首行缩进" to "2em", "取消缩进" to "0", "段前12" to "12px", "段前24" to "24px", "段后12" to "12px", "段后24" to "24px").forEach { (label, value) ->
+                            TextButton(onClick = {
+                                when {
+                                    label.startsWith("首行") || label.startsWith("取消") -> onCss("text-indent", value)
+                                    label.startsWith("段前") -> onCss("margin-top", value)
+                                    else -> onCss("margin-bottom", value)
+                                }
+                            }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = Color.White, fontSize = 10.sp) }
+                        }
+                    }
+                }
+                "透明度" -> {
+                    Text("文字整体透明度", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    XingtuV4Parameter("透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("opacity", (it / 100f).toString()) }
+                    Text("此项会直接调整当前选中文字对象的整体透明度。", color = Color(0xFF888888), fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowCompat(content: @Composable RowScope.() -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        content = content
+    )
+}
