@@ -29,7 +29,7 @@
 
 ## 实施顺序
 - CROP-A：移植纯裁剪数据模型与像素算法，适配包名、EditOp 依赖和高分辨率内存保护。当前已完成模型首版，待编译检查及边界测试。
-- CROP-B：实现独立 Compose 裁剪画布和交互（比例、边/角拖动、旋转、翻转、拉直、重置）。
+- CROP-B：独立 Compose 裁剪画布首版已新增：完整图像预览、框外压暗、三分辅助线、角/边/框内拖动、归一化裁剪框更新与可选固定比例角点约束；已接入两个 Android 工作流的源码安装步骤。尚未接入 3.0 图片→裁剪 UI，旋转/翻转/拉直控制仍需与裁剪状态联动。
 - CROP-C：接入醒图 3.0 图片 → 裁剪面板、当前选中图片与本地素材解析。
 - CROP-D：确认/取消事务、生成新素材、替换画布图片、撤销重做与历史状态同步。
 - CROP-E：自动化静态检查、Kotlin 编译、APK 构建；设备验收裁剪手势、方向、比例、原图保留和取消回滚。
@@ -42,5 +42,16 @@
 ## 状态
 - 来源仓库与 Android 裁剪模块：已定位并读取。
 - 移植适配方案：已明确。
-- CROP-A：第一版纯 Kotlin 裁剪参数/矩阵/像素裁剪模型已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropParams.kt`；尚未接入页面，尚未编译验证。
-- CROP-B 至 CROP-E：未开始。
+- CROP-A：第一版纯 Kotlin 裁剪参数/矩阵/像素裁剪模型已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropParams.kt`；尚未完成算法边界测试及 EXIF/大图内存验证。
+- CROP-B：Compose 裁剪画布首版已写入 `native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropCanvas.kt`，并新增 `install_xingtu_v3_crop_canvas.py` 安装到构建源码树；等待 Kotlin 编译检查。当前组件尚未被 V3 图片面板调用。
+- CROP-C：未完成（需接入当前选中图片、本地素材解析及图片→裁剪面板）。
+- CROP-D：未完成（需接入确认/取消、生成新素材、替换图片与撤销历史）。
+- CROP-E：未开始。
+
+
+## CROP-B 首轮实现记录（2026-11-29）
+
+- 新增 `XingtuCropCanvas.kt`：按可用画布区域等比完整显示输入 Bitmap；裁剪框外压暗；绘制三分辅助线和四角高亮；支持拖动整个裁剪框、四边和四角；拖动结果以归一化坐标回调，不直接修改源 Bitmap。
+- 新增 `install_xingtu_v3_crop_canvas.py`，将 Compose 文件复制到构建时生成的 `ui/v3/crop` 包目录；已加入 `android-compile-check.yml` 与手动 APK 工作流，位于 Stage F 后执行。
+- 相关提交：`dfa06c50`（画布组件）、`51529215`（安装脚本）、`89220190`（compile-check 工作流）、`0af685e1`（APK 工作流）。
+- 本次没有构建 APK。组件尚未被图片面板实际调用；CROP-C/D 未完成。编译结果需以新工作流的 Kotlin 编译步骤为准。
