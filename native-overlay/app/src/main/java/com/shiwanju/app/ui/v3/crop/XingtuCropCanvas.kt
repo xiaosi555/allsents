@@ -34,6 +34,7 @@ fun XingtuCropCanvas(
 ) {
     val image = remember(bitmap) { bitmap.asImageBitmap() }
     val latestCropRect = rememberUpdatedState(cropRect)
+    val latestOnChange = rememberUpdatedState(onChange)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         Canvas(
             Modifier.fillMaxSize().pointerInput(bitmap, lockedAspect) {
@@ -57,7 +58,7 @@ fun XingtuCropCanvas(
                         val dh = (bitmap.height * scale).coerceAtLeast(1f)
                         val dx = (change.position.x - startPoint.x) / dw
                         val dy = (change.position.y - startPoint.y) / dh
-                        onChange(updateRect(startRect, mode, dx, dy, lockedAspect).clamped())
+                        latestOnChange.value(updateRect(startRect, mode, dx, dy, lockedAspect).clamped())
                         change.consume()
                     },
                     onDragEnd = { mode = DragMode.NONE },
