@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,6 +128,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
+    val textPanelStateHolder = rememberSaveableStateHolder()
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -218,23 +220,27 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Text("点击画布中的文字或图片进行选择", color = muted, fontSize = 11.sp)
             }
         }
-        if (panelVisible && selected == XingtuV4Selection.TEXT) {
-            Column(Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line)) {
-                Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(panelTab, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
-                }
-                XingtuV4TextEditorPanel(
-                    tab = panelTab,
-                    onCommand = { name, value ->
-                        val valueJson = value?.let { JSONObject.quote(it) } ?: "null"
-                        webView?.evaluateJavascript("xingtuApplyTextCommand(${JSONObject.quote(name)},$valueJson)", null)
-                    },
-                    onCss = { property, value ->
-                        webView?.evaluateJavascript("xingtuApplyTextStyle(${JSONObject.quote(property)},${JSONObject.quote(value)})", null)
+        if (selected == XingtuV4Selection.TEXT) {
+            textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
+                if (panelVisible) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line)) {
+                        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(panelTab, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
+                        }
+                        XingtuV4TextEditorPanel(
+                            tab = panelTab,
+                            onCommand = { name, value ->
+                                val valueJson = value?.let { JSONObject.quote(it) } ?: "null"
+                                webView?.evaluateJavascript("xingtuApplyTextCommand(${JSONObject.quote(name)},$valueJson)", null)
+                            },
+                            onCss = { property, value ->
+                                webView?.evaluateJavascript("xingtuApplyTextStyle(${JSONObject.quote(property)},${JSONObject.quote(value)})", null)
+                            }
+                        )
                     }
-                )
+                }
             }
         } else if (panelVisible && selected == XingtuV4Selection.IMAGE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
