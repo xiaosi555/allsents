@@ -46,6 +46,7 @@ fun XingtuCropEditorDialog(
         onDispose { if (preview !== bitmap && !preview.isRecycled) preview.recycle() }
     }
     var straight by remember(params.straightenDegrees) { mutableStateOf(params.straightenDegrees) }
+    var lockedRatio by remember { mutableStateOf<Float?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxWidth(.96f), shape = RoundedCornerShape(18.dp), color = Color(0xFF202124)) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -54,18 +55,20 @@ fun XingtuCropEditorDialog(
                 XingtuCropCanvas(
                     bitmap = preview,
                     cropRect = params.rect,
-                    lockedAspect = null,
+                    lockedAspect = lockedRatio,
                     modifier = Modifier.fillMaxWidth().height(270.dp),
                     onChange = { onParamsChange(params.copy(rect = it)) },
                 )
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     XingtuCropAspect.values().forEach { aspect ->
                         CropAction(aspect.title) {
-                            val rect = when (aspect) {
-                                XingtuCropAspect.FREE -> XingtuCropRect()
-                                XingtuCropAspect.ORIGINAL -> XingtuCropRect.centeredAspect(preview.width.toFloat() / preview.height.toFloat())
-                                else -> XingtuCropRect.centeredAspect(aspect.ratio!!)
+                            val ratio = when (aspect) {
+                                XingtuCropAspect.FREE -> null
+                                XingtuCropAspect.ORIGINAL -> preview.width.toFloat() / preview.height.toFloat()
+                                else -> aspect.ratio
                             }
+                            lockedRatio = ratio
+                            val rect = ratio?.let { XingtuCropRect.centeredAspect(it) } ?: XingtuCropRect()
                             onParamsChange(params.copy(rect = rect))
                         }
                     }
@@ -83,6 +86,7 @@ fun XingtuCropEditorDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     CropAction("重置") {
                         straight = 0f
+                        lockedRatio = null
                         onParamsChange(XingtuCropParams())
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
