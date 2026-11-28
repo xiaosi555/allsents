@@ -116,8 +116,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             onDragStart = { start ->
                                 val (x, y) = normalized(start)
                                 val current = paramsState.value
-                                val hit = current.locals.minByOrNull { p -> kotlin.math.hypot(p.cx - x, p.cy - y) }
-                                    ?.takeIf { kotlin.math.hypot(it.cx - x, it.cy - y) < 0.16f }
+                                val hit = current.locals.minByOrNull { p -> (p.cx - x) * (p.cx - x) + (p.cy - y) * (p.cy - y) }
+                                    ?.takeIf { (it.cx - x) * (it.cx - x) + (it.cy - y) * (it.cy - y) < 0.0256f }
                                 val point = hit ?: LocalAdjust(cx = x, cy = y).also { fresh ->
                                     params = paramsState.value.copy(locals = paramsState.value.locals + fresh)
                                 }
