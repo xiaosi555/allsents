@@ -42,7 +42,7 @@ fun XingtuCropCanvas(
                 var mode = DragMode.NONE
                 detectDragGestures(
                     onDragStart = { point ->
-                        startRect = cropRect.clamped()
+                        startRect = latestCropRect.value.clamped()
                         startPoint = point
                         val scale = min(size.width / bitmap.width.toFloat(), size.height / bitmap.height.toFloat())
                         val dw = bitmap.width * scale
