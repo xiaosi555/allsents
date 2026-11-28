@@ -1,6 +1,8 @@
 package com.shiwanju.app.ui
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -37,8 +39,9 @@ private class XingtuV4Bridge(
     private val onSelection: (String) -> Unit,
     private val onChanged: (String) -> Unit
 ) {
-    @JavascriptInterface fun selectionChanged(kind: String) { onSelection(kind) }
-    @JavascriptInterface fun contentChanged(html: String) { onChanged(html) }
+    private val main = Handler(Looper.getMainLooper())
+    @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
+    @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
 }
 
 private class XingtuV4AssetClient(private val context: Context) : WebViewClient() {
