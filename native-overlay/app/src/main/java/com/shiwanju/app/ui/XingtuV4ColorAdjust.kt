@@ -73,15 +73,18 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 Bitmap.createScaledBitmap(source, (source.width * ratio).roundToInt().coerceAtLeast(1),
                     (source.height * ratio).roundToInt().coerceAtLeast(1), true)
             } else source
-            val preview = withContext(Dispatchers.Default) {
-                AdjustRender.apply(small, renderParams,
-                    if (renderSub == AdjustSub.LOCAL) renderParams.locals else null, renderLocal)
+            val preview = try {
+                withContext(Dispatchers.Default) {
+                    AdjustRender.apply(small, renderParams,
+                        if (renderSub == AdjustSub.LOCAL) renderParams.locals else null, renderLocal)
+                }
+            } finally {
+                if (small !== source && !small.isRecycled) small.recycle()
             }
             if (renderParams == paramsState.value && renderSub == subState.value && renderLocal == selectedLocal) {
                 previewBitmap = preview
                 onPreview(preview)
             }
-            if (small !== source && !small.isRecycled) small.recycle()
         }
     }
 
