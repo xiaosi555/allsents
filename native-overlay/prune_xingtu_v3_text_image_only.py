@@ -193,7 +193,7 @@ when_start = s.index(when_marker)
 when_open = s.index("{", when_start)
 when_end = matching_brace(s, when_open)
 remaining = re.findall(r"EditorPanel\.([A-Z0-9_]+)\s*->", s[when_open:when_end])
-if set(remaining) - {"TEXT", "TEXT2", "IMAGE"}:
+if set(remaining) - {"TEXT", "TEXT2", "IMAGE", "IMAGE_COLOR", "IMAGE_CROP"}:
     raise SystemExit("non-text/image panel branches remain: " + ", ".join(sorted(set(remaining) - {"TEXT", "TEXT2", "IMAGE"})))
 
 # Remove category-only dialogs and management surfaces. Image crop, image alt,
@@ -238,7 +238,7 @@ for marker, label in [
 
 # Reduce the panel enum itself to the three panels required by text and image editing.
 s = replace_enum(s, "private enum class EditorPanel", """private enum class EditorPanel(val label: String) {
-    TEXT("文字"), TEXT2("文字高级"), IMAGE("图片")
+    TEXT("文字"), TEXT2("文字高级"), IMAGE("图片"), IMAGE_COLOR("图片调色"), IMAGE_CROP("图片裁剪")
 }""")
 
 # Remove the template subpanel set and the layer-only effect.
