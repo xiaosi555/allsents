@@ -228,7 +228,7 @@ s = remove_function(s, "private fun articleCompatibilityWarnings(", "document co
 s = remove_function(s, "private fun articleHtmlToMarkdown(", "document markdown export helper", required=False)
 s = remove_function(s, "private fun markdownToArticleHtml(", "document markdown import helper", required=False)
 s = remove_function(s, "private fun markdownInlineToHtml(", "document markdown inline helper", required=False)
-s = remove_function(s, "private fun escapeMarkdownText(", "document markdown escape helper", required=False)
+s = re.sub(r"(?m)^private fun escapeMarkdownText[^\\n]*\\n", "", s)
 
 # Remove data structures exclusively owned by deleted categories.
 for marker, label in [
