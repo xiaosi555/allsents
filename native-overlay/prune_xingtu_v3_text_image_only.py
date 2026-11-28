@@ -144,8 +144,28 @@ two_item_dock = r'''if (!previewMode && !showToolPopup) {
             }'''
 s = s[:dock_start] + two_item_dock + s[dock_end:]
 
+# Remove the legacy 13-panel dock; the two-item text/image dock above is the only primary navigation.
+legacy_dock_comment = "// Persistent primary navigation: keep it in the editor's main Box, not only inside the tool Dialog."
+if legacy_dock_comment in s:
+    legacy_if = s.find("if (!previewMode) {", s.index(legacy_dock_comment))
+    if legacy_if < 0:
+        raise SystemExit("legacy primary dock wrapper is missing")
+    legacy_end = matching_brace(s, s.index("{", legacy_if))
+    line_start = s.rfind("\n", 0, legacy_if) + 1
+    line_end = s.find("\n", legacy_end)
+    if line_end < 0: line_end = legacy_end
+    s = s[:line_start] + s[line_end + (line_end < len(s)):]
+if "EditorPanel.values().filterNot" in s:
+    raise SystemExit("legacy EditorPanel.values() primary navigation remains")
+
+# Remove contextual component/table/layer-only toolbar actions; text and image
+# selection toolbars above this block remain untouched.
+selection_kind_marker = "Unit"
+if selection_kind_marker in s:
+    s = remove_braced_marker(s, selection_kind_marker, "non-text/image selection toolbar", required=True)
+
 # Replace the secondary sheet header so it contains only text/image context.
-header_marker = "Row(Modifier.fillMaxWidth().height(48.dp)"
+header_marker = "Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 9.dp)"
 if s.count(header_marker) != 1:
     raise SystemExit("secondary panel header: expected one header row")
 header_start = s.index(header_marker)
