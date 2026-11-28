@@ -260,6 +260,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/install_xingtu_v3_crop_canvas.py
 
+      - name: Repair and verify Xingtu 3.0 canvas runtime chain
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/repair_xingtu_v3_canvas_chain.py
+
       - name: Upload Xingtu 3.0 Stage F diagnostics
         if: always()
         uses: actions/upload-artifact@v4
