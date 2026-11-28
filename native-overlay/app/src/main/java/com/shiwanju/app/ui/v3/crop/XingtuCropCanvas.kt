@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -32,10 +33,11 @@ fun XingtuCropCanvas(
     onChange: (XingtuCropRect) -> Unit,
 ) {
     val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val latestCropRect = rememberUpdatedState(cropRect)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         Canvas(
-            Modifier.fillMaxSize().pointerInput(bitmap, cropRect, lockedAspect) {
-                var startRect = cropRect.clamped()
+            Modifier.fillMaxSize().pointerInput(bitmap, lockedAspect) {
+                var startRect = latestCropRect.value.clamped()
                 var startPoint = Offset.Zero
                 var mode = DragMode.NONE
                 detectDragGestures(
