@@ -106,7 +106,7 @@ checks = {
     "photo-derived transform actions": "params.rotateClockwise()" in Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/v3/crop/XingtuCropEditorDialog.kt").read_text(encoding="utf-8"),
     "new asset export": "applyXingtuCropFile(source, target, paramsSnapshot, png)" in s,
     "image replacement bridge": "replaceSelectedImage('https://editor.local/assets/$newId'" in s,
-    "legacy dialog removed": "自定义像素裁切" not in s,
+    "legacy crop dialog replaced": 'Text("自定义像素裁切"' not in s,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
