@@ -175,11 +175,12 @@ if legacy_dock_comment in s:
 if "EditorPanel.values().filterNot" in s:
     raise SystemExit("legacy EditorPanel.values() primary navigation remains")
 
-# Remove contextual component/table/layer-only toolbar actions; text and image
-# selection toolbars above this block remain untouched.
-selection_kind_marker = "Unit"
-if selection_kind_marker in s:
-    s = remove_braced_marker(s, selection_kind_marker, "non-text/image selection toolbar", required=True)
+# Remove contextual toolbar shortcuts that would reopen deleted component/layer categories.
+s = re.sub(
+    r'TextButton\(contentPadding = PaddingValues\(horizontal = 3\.dp, vertical = 0\.dp\), onClick = \{ activePanel = EditorPanel\.(?:COMPONENT|LAYER) \}\) \{ Text\("更多 ⋯", color = accent, fontSize = 11\.sp\) \}',
+    "",
+    s,
+)
 
 # Replace the secondary sheet header so it contains only text/image context.
 header_marker = "Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 9.dp)"
