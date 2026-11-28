@@ -325,7 +325,7 @@ new_header_branches = '''if (showTextSubnav || activePanel == EditorPanel.TEXT2)
 s = s[:text_branch] + new_header_branches + s[text_end:]
 
 template_tabs_old = re.compile(
-    r"listOf\\(EditorPanel\\.TITLE, EditorPanel\\.CARD, EditorPanel\\.IMAGE, EditorPanel\\.LAYOUT, EditorPanel\\.SVG, EditorPanel\\.COMPONENT\\)\\.forEach \\{ sub ->"
+    r"listOf\(EditorPanel\.TITLE, EditorPanel\.CARD, EditorPanel\.IMAGE, EditorPanel\.LAYOUT, EditorPanel\.SVG, EditorPanel\.COMPONENT\)\.forEach \{ sub ->"
 )
 template_tabs_new = "listOf(EditorPanel.TEMPLATE, EditorPanel.STYLE).forEach { sub ->"
 if template_tabs_old.search(s):
@@ -334,8 +334,8 @@ elif template_tabs_new not in s:
     fail("template library tabs are missing or ambiguous")
 # Make each template tab use the same explicit category-panel route.
 template_click_old = re.compile(
-    r"Column\\(Modifier\\.clickable \\{ templateSubPanel = sub; activePanel = sub \}"
-    r"\\.padding\\(horizontal = 7\\.dp, vertical = 5\\.dp\\),"
+    r"Column\(Modifier\.clickable \{ templateSubPanel = sub; activePanel = sub \}"
+    r"\.padding\(horizontal = 7\.dp, vertical = 5\.dp\),"
 )
 template_click_new = """Column(Modifier.clickable {
                                         templateSubPanel = sub
