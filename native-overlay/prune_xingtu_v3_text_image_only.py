@@ -250,7 +250,7 @@ s = replace_enum(s, "private enum class EditorPanel", """private enum class Edit
 
 # Remove the template subpanel set and the layer-only effect.
 s = re.sub(r"(?m)^private val templateSubPanels\s*=.*\n", "", s)
-s = re.sub(r"(?m)^\s*LaunchedEffect\(activePanel, webReady\)\s*\{\s*if \(activePanel == EditorPanel\.LAYER && webReady\) refreshLayerItems\(\)\s*\}\s*\n", "", s)
+s = re.sub(r"(?ms)^\s*LaunchedEffect\(activePanel,\s*webReady(?:,\s*html)?\)\s*\{\s*if \(activePanel == EditorPanel\.LAYER && webReady\) refreshLayerItems\(\)\s*\}\s*", "", s)
 
 # Remove state declarations that belong only to deleted categories.
 state_names = [
@@ -291,7 +291,12 @@ for name in deleted_ids:
     if re.search(r"EditorPanel\." + name + r"\b", s):
         leftovers.append(name)
 if leftovers:
-    raise SystemExit("deleted panel references remain after pruning: " + ", ".join(leftovers))
+    details = []
+    for name in leftovers:
+        for match in re.finditer(r"EditorPanel\." + name + r"\b", s):
+            line = s.count("\n", 0, match.start()) + 1
+            details.append(f"{name}@{line}: " + s[max(0, match.start()-100):match.end()+100].replace("\n", " "))
+    raise SystemExit("deleted panel references remain after pruning: " + "; ".join(details))
 
 # The only category labels and active panel branches must be text/image.
 if not re.search(r"EditorPanel\.TEXT\s+to\s+\"文字\"", s) or not re.search(r"EditorPanel\.IMAGE\s+to\s+\"图片\"", s):
