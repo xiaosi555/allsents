@@ -127,8 +127,6 @@ two_item_dock = r'''if (!previewMode && !showToolPopup) {
                         TextButton(
                             onClick = {
                                 activePanel = item.first
-                                showTextSubnav = item.first == EditorPanel.TEXT
-                                showTemplateSubnav = false
                                 showCanvasPopup = false
                                 floatingMenu = ""
                                 selectedDockMode = "DEFAULT"
