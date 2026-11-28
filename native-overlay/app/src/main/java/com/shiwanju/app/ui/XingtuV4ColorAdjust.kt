@@ -118,12 +118,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                                 val current = paramsState.value
                                 val hit = current.locals.minByOrNull { p -> (p.cx - x) * (p.cx - x) + (p.cy - y) * (p.cy - y) }
                                     ?.takeIf { (it.cx - x) * (it.cx - x) + (it.cy - y) * (it.cy - y) < 0.0256f }
-                                val point = hit ?: LocalAdjust(cx = x, cy = y).also { fresh ->
-                                    params = paramsState.value.copy(locals = paramsState.value.locals + fresh)
-                                }
+                                val point = hit ?: LocalAdjust(cx = x, cy = y)
+                                val base = if (hit == null) current.copy(locals = current.locals + point) else current
                                 selectedLocal = point.id
                                 draggingLocalId = point.id
-                                params = updateAdjustLocal(paramsState.value, point.id) { it.copy(cx = x, cy = y) }
+                                params = updateAdjustLocal(base, point.id) { it.copy(cx = x, cy = y) }
                             },
                             onDrag = { change, _ ->
                                 val id = draggingLocalId ?: return@detectDragGestures
