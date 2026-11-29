@@ -127,6 +127,10 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun clearSelection() { selectedId = null }
 
     fun beginDoodle(x: Float, y: Float) {
+        if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP && makeupRegion.isEmpty()) {
+            activeDoodle = null
+            return
+        }
         activeDoodle = DoodleStroke(
             doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity,
             region = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupRegion else emptyList(),
