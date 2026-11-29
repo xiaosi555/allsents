@@ -3510,6 +3510,67 @@ _my_path.write_text(_my, encoding="utf-8")
 print("Official account feed route and My-page entry connected.")
 
 
+
+# ----------------------------------------------------------------------
+# Repair an unclosed LayoutScreen composable before top-level private helpers.
+# Some deploy archive revisions omit the closing brace before the first helper;
+# Kotlin then treats every following private function as a local function.
+_layout_path = java / "ui/LayoutScreen.kt"
+_layout_text = _layout_path.read_text(encoding="utf-8")
+_first_private = re.search(r"(?m)^private\s+(?:suspend\s+)?fun\s+", _layout_text)
+if _first_private:
+    source = _layout_text[:_first_private.start()]
+    depth = 0
+    i = 0
+    state = "code"
+    while i < len(source):
+        if state == "code":
+            if source.startswith("//", i):
+                state = "line"; i += 2; continue
+            if source.startswith("/*", i):
+                state = "block"; i += 2; continue
+            if source.startswith('"""', i):
+                state = "raw"; i += 3; continue
+            ch = source[i]
+            if ch == '"':
+                state = "string"
+            elif ch == "'":
+                state = "char"
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            i += 1
+        elif state == "line":
+            if source[i] == "\n": state = "code"
+            i += 1
+        elif state == "block":
+            if source.startswith("*/", i):
+                state = "code"; i += 2
+            else:
+                i += 1
+        elif state == "raw":
+            if source.startswith('"""', i):
+                state = "code"; i += 3
+            else:
+                i += 1
+        elif state in ("string", "char"):
+            ch = source[i]
+            if ch == "\\":
+                i += 2
+            elif (state == "string" and ch == '"') or (state == "char" and ch == "'"):
+                state = "code"; i += 1
+            else:
+                i += 1
+    if depth > 0:
+        _layout_text = _layout_text[:_first_private.start()] + ("}\n" * depth) + _layout_text[_first_private.start():]
+        _layout_path.write_text(_layout_text, encoding="utf-8")
+        print("Closed " + str(depth) + " unclosed LayoutScreen scope(s) before top-level helpers.")
+    elif depth < 0:
+        raise SystemExit("LayoutScreen has an unexpected closing brace before its first private helper.")
+else:
+    raise SystemExit("Could not locate the first top-level private helper in LayoutScreen.kt.")
+
 # ----------------------------------------------------------------------
 # wechat_spider history article test page.
 history_page = root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/HistoryArticlesPage.kt"
