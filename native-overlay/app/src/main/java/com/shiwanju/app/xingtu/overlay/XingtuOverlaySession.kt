@@ -180,12 +180,11 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
             mosaicHeight = base.height
             val scale = minOf(1f, 2048f / maxOf(base.width, base.height).toFloat())
             mosaicMaskSet = MosaicMaskSet((base.width * scale).toInt().coerceAtLeast(1), (base.height * scale).toInt().coerceAtLeast(1))
-            rebuildMosaic()
+            mosaicMaskSet?.rebuild(mosaicStrokes)
         }
     }
     private fun renderMosaic(base: Bitmap): Bitmap {
         ensureMosaic(base)
-        val revision = mosaicRevision
         return mosaicMaskSet?.let { MosaicParams.composite(base, it.snapshot(), it.lock) } ?: base
     }
 
