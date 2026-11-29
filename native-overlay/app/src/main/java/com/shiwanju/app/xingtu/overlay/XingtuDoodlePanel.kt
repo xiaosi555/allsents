@@ -54,14 +54,23 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, sourceBitmap: Bitmap? = nul
                         detecting = true
                         faceMessage = "正在识别人脸关键点…"
                         scope.launch {
-                            val faces = withContext(Dispatchers.Default) { FaceDetector.detect(bitmap) }
-                            val region = DoodleFaceRegion.region(brush, faces, bitmap.width, bitmap.height)
-                            session.setMakeupRegion(region.shapes, region.feather)
+                            val detection = withContext(Dispatchers.Default) {
+                                runCatching {
+                                    val faces = FaceDetector.detect(bitmap)
+                                    faces to DoodleFaceRegion.region(brush, faces, bitmap.width, bitmap.height)
+                                }
+                            }
                             detecting = false
-                            faceMessage = when {
-                                region.shapes.isNotEmpty() -> "已识别 " + faces.count { it.hasReliableLandmarks } + " 张可用人脸"
-                                faces.isEmpty() -> "未检测到人脸，请换一张清晰正脸照片"
-                                else -> "未获得可靠五官关键点，请尝试正脸照片"
+                            detection.onSuccess { (faces, region) ->
+                                session.setMakeupRegion(region.shapes, region.feather)
+                                faceMessage = when {
+                                    region.shapes.isNotEmpty() -> "已识别 " + faces.count { it.hasReliableLandmarks } + " 张可用人脸"
+                                    faces.isEmpty() -> "未检测到人脸，请换一张清晰正脸照片"
+                                    else -> "未获得可靠五官关键点，请尝试正脸照片"
+                                }
+                            }.onFailure { error ->
+                                session.setMakeupRegion(emptyList(), 0f)
+                                faceMessage = "人脸识别失败：" + (error.localizedMessage ?: "请稍后重试")
                             }
                         }
                     }
