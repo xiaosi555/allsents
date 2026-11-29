@@ -36,7 +36,7 @@ private enum class GraphicTab(val title: String) {
  * 形状和文字、贴纸一样浮在照片上面，AI 修图不会把它画进照片里。
  */
 @Composable
-fun GraphicPanel(s: XingtuXingtuOverlaySession) {
+fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
     LaunchedEffect(Unit) {
