@@ -30,6 +30,15 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         private set
     var activeDoodle by mutableStateOf<DoodleStroke?>(null)
         private set
+    var makeupRegion by mutableStateOf<List<List<List<PointF>>>>(emptyList())
+        private set
+    var makeupFeather by mutableStateOf(0f)
+        private set
+
+    fun setMakeupRegion(region: List<List<List<PointF>>>, feather: Float) {
+        makeupRegion = region
+        makeupFeather = feather
+    }
 
     val selected: OverlayItem? get() = selectedId?.let { id -> items.firstOrNull { it.id == id } }
 
@@ -118,7 +127,11 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun clearSelection() { selectedId = null }
 
     fun beginDoodle(x: Float, y: Float) {
-        activeDoodle = DoodleStroke(doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity)
+        activeDoodle = DoodleStroke(
+            doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity,
+            region = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupRegion else emptyList(),
+            feather = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupFeather else 0f,
+        )
     }
 
     fun extendDoodle(x: Float, y: Float) {
