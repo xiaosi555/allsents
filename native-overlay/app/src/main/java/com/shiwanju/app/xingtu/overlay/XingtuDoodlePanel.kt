@@ -1,5 +1,6 @@
 package com.shiwanju.app.xingtu.overlay
 
+import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -24,6 +25,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     val freehand = DoodleBrush.entries.filter { it.category == DoodleCategory.PEN }
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
     Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+        PanelSectionTitle("工具类型", "先选择绘制方式，再调整对应参数")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             val choices = if (markerOnly) DoodleBrush.shapes else freehand + patterns + DoodleBrush.ERASER
             choices.forEach { brush ->
@@ -58,6 +60,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                 }
             }
         }
+        PanelSectionTitle("颜色", "选择预设颜色，或打开自定义取色")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             DoodleColor.palette.forEach { color ->
                 Box(Modifier.size(30.dp).clip(CircleShape).background(Color(color.r,color.g,color.b))
@@ -67,6 +70,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
             DoodleColorWell(session.doodleColor) { session.doodleColor = it }
         }
         if (!markerOnly && session.doodleBrush.category == DoodleCategory.PATTERN) {
+            PanelSectionTitle("图案参数", "控制图案分布、间距和方向")
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MiniSlider("间距", session.doodleJitter.spacing, 0.2f..4f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(spacing = it) }
                 MiniSlider("散布", session.doodleJitter.scatter, 0f..3f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(scatter = it) }
@@ -77,10 +81,12 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                 MiniSlider("数量", session.doodleJitter.count, 1f..8f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(count = it) }
             }
         }
+        PanelSectionTitle(if (markerOnly) "标记参数" else "笔刷参数", "拖动滑块可实时调整画布效果")
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
             MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f)){session.doodleWidth=it}
             MiniSlider("浓度",session.doodleOpacity,0.1f..1f,Modifier.weight(1f)){session.doodleOpacity=it}
         }
+        PanelSectionTitle("笔画操作")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
             Chip("撤销",false,symbol="arrow.uturn.backward"){session.undoDoodle()}
             Chip("重做",false,symbol="arrow.uturn.forward"){session.redoDoodle()}
