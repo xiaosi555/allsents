@@ -304,10 +304,12 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
 @Composable
 private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = adjustText, fontSize = 12.sp, modifier = Modifier.width(70.dp))
-        Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
-        Text((value * 100).roundToInt().toString(), color = Color.White, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, color = adjustText, fontSize = 12.sp)
+            Text((value * 100).roundToInt().toString(), color = Color.White, fontSize = 11.sp)
+        }
+        Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.fillMaxWidth().height(32.dp))
     }
 }
 
