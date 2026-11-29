@@ -222,11 +222,14 @@ patch("ui/ArticleEditorScreen.kt", [
     var templateLibraryOrigin by remember { mutableStateOf("mine") }
     var templateLibraryTab by remember { mutableStateOf("full") }""", "template origin state"),
 ("""    val favoriteCategories = listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")
+    val categories = (favoriteCategories + vm.data.styles.filter { it.isFavorite }.map { it.category.trim() })
+        .filter { it.isNotEmpty() }.distinct()
+    val categoryStyles = vm.data.styles.filter { it.category == activeCategory && it.isFavorite }""",
+"""    val favoriteCategories = listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")
     val categories = (favoriteCategories + vm.data.styleCategories.sortedBy { it.sortOrder }.map { it.name } +
         vm.data.styles.filter { it.isFavorite }.map { it.category.trim() }).filter { it.isNotEmpty() }.distinct()
     val selectedStyleCategory = vm.data.styleCategories.firstOrNull { it.name == activeCategory }
-    val categoryStyles = vm.data.styles.filter { (if (selectedStyleCategory != null) it.categoryId == selectedStyleCategory.id else it.category == activeCategory) && it.isFavorite }""", "editor category IDs"),
-("""    val templateLibraryItems = vm.data.styles.filter { style ->
+    val categoryStyles = vm.data.styles.filter { (if (selectedStyleCategory != null) it.categoryId == selectedStyleCategory.id else it.category == activeCategory) && it.isFavorite }""", "editor category IDs"),("""    val templateLibraryItems = vm.data.styles.filter { style ->
         when (templateLibraryTab) {""",
 """    val templateLibraryItems = vm.data.styles.filter { style ->
         style.origin == templateLibraryOrigin && when (templateLibraryTab) {""", "official/user filtering"),
@@ -249,16 +252,14 @@ patch("ui/ArticleEditorScreen.kt", [
 """                        isFavorite = row.optBoolean("isFavorite", false), type = type, thumbnail = idMap[row.optString("thumbnail")] ?: row.optString("thumbnail").take(200), tags = safeTags, origin = "user" """, "imported templates stay user-owned"),
 ("""                            FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 categoryStyles.forEach { style ->
-                                    EditorTool(style.name) {
-                                        openFavoriteEditor(style.name, style.category, style.html, style.type)
-                                    }
+                                EditorTool(style.name) {
+                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
                                 }
+                            }
                             }""",
 """                            FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 categoryStyles.forEach { style ->
-                                    EditorTool(style.name) {
-                                        openFavoriteEditor(style.name, style.category, style.html, style.type)
-                                    }
+                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
                                 }
                             }
                             if (categoryStyles.isEmpty()) Text("该分类暂时没有收藏内容", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))""", "empty category state")
