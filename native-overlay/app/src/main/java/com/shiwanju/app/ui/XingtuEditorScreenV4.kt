@@ -371,6 +371,7 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
  window.xingtuApplyFormatPaint=function(){if(!formatClipboard||!multiSelected.size)return false;multiSelected.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e){e.setAttribute('style',formatClipboard.style);e.className=formatClipboard.className;}});notifyChanged();return true;};
  window.xingtuDeleteMulti=function(){multiSelected.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e)e.remove();});multiSelected.clear();notifySelection('none');notifyChanged();};
  window.xingtuSelectLayer=function(id){
+  multiSelected.clear();
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
   const img=node.querySelector('img:not([data-deco])');
@@ -981,11 +982,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     .padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(if (item.type == "image") "▧" else if (item.type == "decoration") "✧" else "T", color = if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), fontSize = 14.sp)
+                                Text(if (item.type == "image") "▧" else if (item.type == "decoration") "✧" else if (item.type == "spacer") "↕" else "T", color = if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), fontSize = 14.sp)
                                 Text("☑", color = if (item.selected) accent else Color(0xFF777777), modifier = Modifier.clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) }, fontSize = 13.sp)
                                 Spacer(Modifier.width(8.dp))
                                 Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
+                                Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
                                 if (item.depth == 0 && item.type != "spacer") {
                                     TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
                                     TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
