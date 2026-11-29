@@ -143,6 +143,6 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     /** Preview and export use the same text/sticker/shape and doodle model. */
-    fun preview(base: Bitmap): Bitmap = renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, base))
-    fun composite(base: Bitmap): Bitmap = preview(base)
+    fun preview(base: Bitmap): Bitmap = renderDoodle(base)
+    fun composite(base: Bitmap): Bitmap = renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, base))
 }
