@@ -332,65 +332,11 @@ object DoodleRenderer {
             c.restore()
             return
         }
-        // 妆容笔：只落在对应的五官上，边缘羽化。范围外一点都不画
-        val mask = if (stroke.region.isEmpty()) null else regionMask(stroke, width, height)
-        if (stroke.region.isNotEmpty()) {
-            if (mask == null || !c.clipRect(mask.first)) {
-                c.restore()
-                return
-            }
-        }
         val opacity = stroke.opacity.coerceIn(0f, 1f)
-        val layered = opacity < 0.999f || mask != null
-        if (layered) c.saveLayerAlpha(clip, (opacity * 255).roundToInt())
+        if (opacity < 0.999f) c.saveLayerAlpha(clip, (opacity * 255).roundToInt())
         if (stroke.brush.isShape) shape(stroke, raw, w, pen) else freehand(stroke, raw, w, long, pen)
-        if (mask != null) c.drawBitmap(mask.second, mask.first.left.toFloat(), mask.first.top.toFloat(), maskPaint)
         if (layered) c.restore()
         c.restore()
-    }
-
-    /** 盖蒙版用：只留下蒙版里白的地方。 */
-    private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-
-    /** 按笔画种子 + 画布尺寸缓存蒙版，按字节算大小。 */
-    private val maskCache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
-    }
-
-    /** 妆容笔范围的羽化蒙版（不透明 = 能画），只覆盖范围外接矩形那一块。返回画布坐标里的矩形和蒙版。 */
-    private fun regionMask(stroke: DoodleStroke, width: Int, height: Int): Pair<Rect, Bitmap>? {
-        val long = max(width, height).toFloat()
-        val feather = max(stroke.feather * long, 1f)
-        val all = stroke.region.flatMap { shape -> shape.flatMap { ring -> ring.map { PointF(it.x * width, it.y * height) } } }
-        if (all.isEmpty()) return null
-        val box = bounds(all).apply { inset(-feather * 2, -feather * 2) }
-        val rect = Rect(kotlin.math.floor(box.left).toInt(), kotlin.math.floor(box.top).toInt(), ceil(box.right).toInt(), ceil(box.bottom).toInt())
-        if (!rect.intersect(0, 0, width, height) || rect.width() < 1 || rect.height() < 1) return null
-        val key = "${stroke.seed}-${width}x$height"
-        maskCache.get(key)?.let { return rect to it }
-        val bmp = runCatching { Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ALPHA_8) }.getOrNull() ?: return null
-        val c = Canvas(bmp)
-        // 和 iOS 的高斯模糊一样宽：CI 的半径就是 σ，BlurMaskFilter 的半径换算成 σ = 0.577r + 0.5
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            maskFilter = BlurMaskFilter(max((feather - 0.5f) / 0.57735f, 0.5f), BlurMaskFilter.Blur.NORMAL)
-        }
-        for (shape in stroke.region) {
-            val path = Path()
-            path.fillType = Path.FillType.EVEN_ODD
-            for (ring in shape) {
-                if (ring.size < 3) continue
-                ring.forEachIndexed { i, p ->
-                    val x = p.x * width - rect.left
-                    val y = p.y * height - rect.top
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-            }
-            c.drawPath(path, paint)
-        }
-        maskCache.put(key, bmp)
-        return rect to bmp
     }
 
     /** 实心箭头尖。tip 是尖端，angle 是指向。 */
@@ -604,33 +550,6 @@ object DoodleRenderer {
                 pen.line(pts, w * 0.8f, cg)
                 pen.shadow = null
                 pen.line(pts, w * 0.45f, color.mixed(DoodleColor.white, 0.8f).argb())
-            }
-
-            DoodleBrush.EYELINER -> {
-                // 起笔渐粗，收笔拉出一个尖；边缘略带一点晕开，不是硬邦邦的实线
-                val total = length(pts)
-                val head = min(w * 4, total * 0.2f)
-                val tail = min(w * 8, total * 0.35f)
-                val dab = SoftDab(color, 0.45f, 0.55f)
-                for (s in walk(pts, line.second, w * 0.1f)) {
-                    var f = 1f
-                    if (head > 0 && s.s < head) f *= 0.2f + 0.8f * s.s / head
-                    if (tail > 0 && total - s.s < tail) f *= 0.06f + 0.94f * (total - s.s) / tail
-                    dab.dab(c, s.p, max(w * 0.6f * f, 0.4f))
-                }
-            }
-
-            DoodleBrush.BROW, DoodleBrush.EYESHADOW, DoodleBrush.BLUSH, DoodleBrush.LIP, DoodleBrush.GLOW -> {
-                // 妆容：边缘发虚的小圆点一个个叠上去，像刷子带着粉扫过
-                val (flow, hardness) = when (stroke.brush) {
-                    DoodleBrush.BROW -> 0.2f to 0.12f
-                    DoodleBrush.EYESHADOW -> 0.08f to 0f
-                    DoodleBrush.BLUSH -> 0.06f to 0f
-                    DoodleBrush.LIP -> 0.24f to 0.3f
-                    else -> 0.07f to 0f
-                }
-                val dab = SoftDab(color, flow, hardness)
-                for (s in walk(pts, line.second, w * 0.15f)) dab.dab(c, s.p, w * 0.5f)
             }
 
             DoodleBrush.STARS, DoodleBrush.HEARTS, DoodleBrush.SPARKLES, DoodleBrush.BUBBLES,
