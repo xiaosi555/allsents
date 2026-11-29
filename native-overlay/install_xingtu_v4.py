@@ -18,7 +18,7 @@ OVERLAY_ENGINE_FILES = [
     "OverlayModel.kt",
     "Mask8.kt",
     "OverlayDrawing.kt",
-    "OverlayFonts.kt",
+    "FontStore.kt",
     "OverlayRenderer.kt",
 ]
 TARGET = UI / "XingtuEditorScreenV4.kt"
