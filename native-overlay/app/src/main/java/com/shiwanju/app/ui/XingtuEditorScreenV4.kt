@@ -145,7 +145,7 @@ private fun xingtuV4CanvasHtml(): String = """
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#222;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
-#canvas{min-height:100%;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere}
+html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
 #canvas p,#canvas h1,#canvas h2,#canvas h3,#canvas h4,#canvas h5,#canvas h6,#canvas li,#canvas blockquote{min-height:1.5em;margin:12px 0;line-height:1.65}
 #canvas p{font-size:18px}#canvas img{display:block;max-width:100%;max-height:440px;height:auto;object-fit:contain;margin:16px auto;border-radius:3px}
 #canvas .selected{outline:2px solid #3987f7;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #3987f7;outline-offset:3px}
@@ -436,6 +436,7 @@ window.xingtuStartDoodle=function(color,width){
  svg.onpointerup=function(){drawing=false;path=null;notifyChanged();};
 };
 })();
+ pushHistory();
 </script></body></html>
 """.trimIndent()
 
@@ -533,7 +534,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         AndroidView(
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)).zIndex(0f).then(if (selected == XingtuV4Selection.DECORATION) Modifier.alpha(0f) else Modifier),
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)).zIndex(0f),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
