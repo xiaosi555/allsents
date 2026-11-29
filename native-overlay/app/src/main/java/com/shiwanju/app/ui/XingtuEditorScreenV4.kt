@@ -430,7 +430,20 @@ window.xingtuSetCanvasRatio=function(ratio){
  else{img.style.aspectRatio=ratios[ratio]||'auto';img.style.objectFit='cover';img.style.width='100%';frame.style.width='min(100%, 420px)';}
  notifyChanged();
 };
-window.xingtuUndoDoodle=function(){const frame=activeImageFrame();const svg=frame&&frame.querySelector('#xingtu-doodle-layer');const paths=svg&&svg.querySelectorAll('path');if(paths&&paths.length){paths[paths.length-1].remove();selectedDecorationId=null;notifyChanged();}};
+
+ window.xingtuSetDocumentCanvasSize=function(width,height){
+  const w=Math.max(280,Math.min(1200,Number(width)||375)),h=Math.max(0,Math.min(5000,Number(height)||0));
+  root.style.width=w+'px';root.style.maxWidth='100%';root.style.marginLeft='auto';root.style.marginRight='auto';
+  root.style.minHeight=h>0?h+'px':'100vh';root.dataset.canvasWidth=String(w);root.dataset.canvasHeight=String(h);notifyChanged();return true;
+ };
+ window.xingtuSetDocumentCanvasColor=function(color){
+  const value=String(color||'#ffffff');if(!/^#[0-9a-fA-F]{6}$/.test(value))return false;
+  root.style.backgroundColor=value;root.dataset.canvasColor=value;notifyChanged();return true;
+ };
+ window.xingtuGetDocumentModel=function(){
+  return JSON.stringify({schemaVersion:1,type:'document',canvas:{width:Number(root.dataset.canvasWidth)||null,height:Number(root.dataset.canvasHeight)||null,background:root.dataset.canvasColor||'#ffffff'},blocks:Array.from(root.children).map((node,index)=>({id:node.dataset.blockId||(node.dataset.blockId='block-'+(index+1)),type:/^H[1-6]$/.test(node.tagName)?'heading':node.tagName==='BLOCKQUOTE'?'quote':node.tagName==='UL'||node.tagName==='OL'?'list':node.tagName==='TABLE'?'table':node.tagName==='HR'?'divider':node.querySelector('img')?'image':'paragraph',html:node.outerHTML}))});
+ };
+ window.xingtuUndoDoodle=function(){const frame=activeImageFrame();const svg=frame&&frame.querySelector('#xingtu-doodle-layer');const paths=svg&&svg.querySelectorAll('path');if(paths&&paths.length){paths[paths.length-1].remove();selectedDecorationId=null;notifyChanged();}};
 window.xingtuStartDoodle=function(color,width){
  const frame=activeImageFrame();if(!frame)return;
  let svg=frame.querySelector('#xingtu-doodle-layer');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='xingtu-doodle-layer';svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;';frame.appendChild(svg);}
@@ -454,6 +467,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var webReady by remember { mutableStateOf(false) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
+    var canvasWidth by remember { mutableFloatStateOf(375f) }
+    var canvasHeight by remember { mutableFloatStateOf(0f) }
+    var canvasColor by remember { mutableStateOf("#FFFFFF") }
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
@@ -722,6 +738,33 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
+        if (panelVisible && panelTab == "画布大小" && selected == XingtuV4Selection.NONE) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("画布大小", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("手机文章" to 375f, "方形" to 1080f, "竖版" to 720f, "横版" to 960f).forEach { (label, value) ->
+                        TextButton(onClick = { canvasWidth = value; canvasHeight = when(label){"方形"->1080f;"竖版"->1280f;"横版"->540f;else->0f}; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${canvasHeight.toInt()})", null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text(label, color = accent, fontSize = 10.sp) }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("宽度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${canvasWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = canvasWidth, onValueChange = { canvasWidth = it; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${it.toInt()},${canvasHeight.toInt()})", null) }, valueRange = 280f..1200f)
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("高度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text(if(canvasHeight<=0f) "自动延展" else "${canvasHeight.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = canvasHeight, onValueChange = { canvasHeight = it; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${it.toInt()})", null) }, valueRange = 0f..2400f)
+            }
+        }
+        if (panelVisible && panelTab == "画布颜色" && selected == XingtuV4Selection.NONE) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("画布颜色", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    listOf("#FFFFFF","#F5F5F5","#FFF4E8","#EAF3FF","#FCEAF1","#EAF7EF","#171717","#000000").forEach { hex ->
+                        Box(Modifier.size(29.dp).clip(RoundedCornerShape(15.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasColor.equals(hex,true)) 2.dp else 1.dp, if(canvasColor.equals(hex,true)) accent else Color(0xFF777777), RoundedCornerShape(15.dp)).clickable { canvasColor = hex; webView?.evaluateJavascript("xingtuSetDocumentCanvasColor('$hex')", null) })
+                    }
+                }
+                Text("自定义颜色（HEX）", color = Color(0xFFBBBBBB), fontSize = 10.sp)
+                TextField(value = canvasColor, onValueChange = { value -> if(value.matches(Regex("#[0-9a-fA-F]{0,6}"))) canvasColor = value }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = TextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedContainerColor = Color(0xFF292929), unfocusedContainerColor = Color(0xFF292929)))
+                TextButton(onClick = { if(canvasColor.matches(Regex("#[0-9a-fA-F]{6}"))) webView?.evaluateJavascript("xingtuSetDocumentCanvasColor('$canvasColor')", null) else vm.toast("请输入完整的 HEX 颜色值") }) { Text("应用颜色", color = accent) }
+            }
+        }
         if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
@@ -778,11 +821,18 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             ) {
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE
-                    panelVisible = false
+                    panelTab = "画布大小"
+                    panelVisible = true
                 }, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("画布", if (selected == XingtuV4Selection.NONE) accent else Color.White, Modifier.size(22.dp))
-                        Text("画布", color = if (selected == XingtuV4Selection.NONE) accent else Color.White, fontSize = 11.sp)
+                        XingtuV4DockIcon("画布", if (panelVisible && panelTab.startsWith("画布")) accent else Color.White, Modifier.size(22.dp))
+                        Text("画布", color = if (panelVisible && panelTab.startsWith("画布")) accent else Color.White, fontSize = 11.sp)
+                    }
+                }
+                TextButton(onClick = { if(selected == XingtuV4Selection.NONE){ panelTab = "画布颜色"; panelVisible = true } }, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("◉", color = if(panelVisible && panelTab == "画布颜色") accent else Color.White, fontSize = 21.sp)
+                        Text("颜色", color = if(panelVisible && panelTab == "画布颜色") accent else Color.White, fontSize = 11.sp)
                     }
                 }
                 TextButton(onClick = {
