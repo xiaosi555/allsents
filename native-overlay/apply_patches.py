@@ -1022,101 +1022,40 @@ patch("ui/LayoutScreen.kt",[
         }
     }
 }'''),
-('import androidx.compose.ui.unit.sp','import androidx.compose.ui.unit.sp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport android.webkit.WebView\nimport android.webkit.WebViewClient\nimport android.widget.FrameLayout\nimport android.widget.ImageView\nimport android.graphics.Bitmap\nimport android.graphics.BitmapFactory\nimport android.graphics.Canvas\nimport android.graphics.Color as AndroidColor\nimport android.view.ViewGroup\nimport java.io.File\nimport com.shiwanju.app.data.LayoutItem\nimport com.shiwanju.app.engine.PreviewEngine'),
+('import androidx.compose.ui.unit.sp','import androidx.compose.ui.unit.sp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport android.webkit.WebView\nimport android.webkit.WebViewClient\nimport com.shiwanju.app.data.LayoutItem\nimport com.shiwanju.app.engine.PreviewEngine'),
 ('''private fun thumbFor(name: String, index: Int) = THUMBS.firstOrNull { name.contains(it.key) } ?: THUMBS[index % THUMBS.size]''',
 '''private fun thumbFor(name: String, index: Int) = THUMBS.firstOrNull { name.contains(it.key) } ?: THUMBS[index % THUMBS.size]
 
-/** Render every imported layout with its own template, then fit the complete rendered page into this card. */
+/** Render each template as a real 3:4 WebView preview and reuse it until its data changes. */
 @Composable
 fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifier = Modifier) {
     val html = remember(layout.id, layout.content, vm.data.files, vm.data.accounts, vm.ui.copyLines, vm.ui.imgPool) {
         val textModule = vm.data.files.text.firstOrNull()
-        val sample = vm.ui.copyLines.ifEmpty { TextUtil.splitEntries(textModule?.content) }
+        val sample = textModule?.content.orEmpty().split(Regex("\\\\r?\\\\n")).map { it.trim() }.filter { it.isNotEmpty() }.take(3)
             .ifEmpty { listOf("生活中值得记录的每一个瞬间", "把平凡的日子写成喜欢的模样", "愿每一次表达都有温度") }
         val imageModule = vm.data.files.image.firstOrNull()
-        val images = vm.data.files.image.flatMap { TextUtil.imageUrls(it.content) }
-        val previewState = vm.ui.copy(layoutId = layout.id, quantity = sample.size.coerceAtLeast(1), copyModuleId = textModule?.id, copyLines = sample,
+        val images = vm.data.files.image.flatMap { TextUtil.imageUrls(it.content) }.take(12)
+        val previewState = vm.ui.copy(layoutId = layout.id, quantity = 3, copyModuleId = textModule?.id, copyLines = sample,
             imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), gifId = null, gifContent = "",
             mediaOrder = emptyList(), previewEmoji = "")
         val body = PreviewEngine.render(vm.data, previewState)
-        "<!doctype html><html><head><meta name='viewport' content='width=375,initial-scale=1,maximum-scale=1'><style>html,body{margin:0!important;padding:0!important;width:375px!important;min-height:0;overflow:hidden!important;background:#fff}body{box-sizing:border-box!important;width:375px!important;padding:8px!important;font-family:Arial,sans-serif;transform-origin:top left}img{max-width:100%;height:auto}</style></head><body>$body</body></html>"
+        "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'><style>html,body{margin:0;padding:0;width:100%;min-height:100%;overflow:hidden;background:#fff}body{font-family:Arial,sans-serif}img{max-width:100%;height:auto}</style></head><body>$body</body></html>"
     }
-    fun fitFullPreview(view: WebView) {
-        val density = view.resources.displayMetrics.density.coerceAtLeast(1f)
-        val availableWidth = (view.width / density).coerceAtLeast(1f)
-        val availableHeight = (view.height / density).coerceAtLeast(1f)
-        val script = """
-            (function(){
-              var root=document.documentElement, body=document.body;
-              if(!body) return;
-              var baseWidth=375, fitW=$availableWidth, fitH=$availableHeight;
-              body.style.width=baseWidth+'px';
-              body.style.maxWidth='none';
-              body.style.transformOrigin='top left';
-              var fit=function(){
-                body.style.transform='none';
-                var fullHeight=Math.max(body.scrollHeight,root.scrollHeight,1);
-                var scale=Math.min(fitW/baseWidth,fitH/fullHeight);
-                scale=Math.max(0.01,scale);
-                body.style.transform='scale('+scale+')';
-                root.style.width=(baseWidth*scale)+'px';
-                root.style.height=(fullHeight*scale)+'px';
-                root.style.overflow='hidden';
-              };
-              fit();
-              Array.prototype.forEach.call(document.images,function(img){
-                if(!img.complete) img.addEventListener('load',fit,{once:true});
-              });
-              setTimeout(fit,100);
-              setTimeout(fit,450);
-            })();
-        """.trimIndent()
-        view.evaluateJavascript(script, null)
-    }
-    val cacheKey = "layout-preview-v3-" + Integer.toHexString(html.hashCode())
     AndroidView(factory = { context ->
-        FrameLayout(context).apply { setBackgroundColor(AndroidColor.WHITE); tag = "" }
-    }, modifier = modifier, update = { frame ->
-        if (frame.tag != cacheKey) {
-            frame.tag = cacheKey
-            frame.removeAllViews()
-            val cacheDir = File(frame.context.filesDir, "layout_preview_cache").apply { mkdirs() }
-            val cacheFile = File(cacheDir, "$cacheKey.jpg")
-            if (cacheFile.isFile && cacheFile.length() > 0L) {
-                val bitmap = BitmapFactory.decodeFile(cacheFile.absolutePath)
-                if (bitmap != null) frame.addView(ImageView(frame.context).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(AndroidColor.WHITE) }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            } else {
-                val web = WebView(frame.context).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = false
-                    settings.allowFileAccess = false
-                    settings.allowContentAccess = false
-                    settings.useWideViewPort = true
-                    settings.loadWithOverviewMode = false
-                    isVerticalScrollBarEnabled = false
-                    isHorizontalScrollBarEnabled = false
-                    setBackgroundColor(AndroidColor.WHITE)
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView, url: String?) {
-                            view.post {
-                                fitFullPreview(view)
-                                view.postDelayed({
-                                    if (view.width > 0 && view.height > 0 && view.parent === frame) try {
-                                        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.RGB_565)
-                                        view.draw(Canvas(bitmap))
-                                        cacheFile.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out) }
-                                        frame.removeAllViews()
-                                        frame.addView(ImageView(frame.context).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(AndroidColor.WHITE) }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-                                        view.destroy()
-                                    } catch (_: Exception) { }
-                                }, 900L)
-                            }
-                        }
-                    }
-                    loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
-                }
-                frame.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            }
+        WebView(context).apply {
+            settings.javaScriptEnabled = false
+            settings.domStorageEnabled = false
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            setBackgroundColor(android.graphics.Color.WHITE)
+            webViewClient = WebViewClient()
+            tag = html
+            loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
+        }
+    }, modifier = modifier, update = { view ->
+        if (view.tag != html) {
+            view.tag = html
+            view.loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
         }
     })
 }''')
@@ -3349,13 +3288,10 @@ patch("ui/LayoutScreen.kt",[
         val textModule = vm.data.files.text.firstOrNull()''',
 '''    val html = remember(layout, vm.data.files, vm.data.accounts, vm.ui.copyLines, vm.ui.imgPool) {
         val textModule = vm.data.files.text.firstOrNull()'''),
-    ('''        val previewState = vm.ui.copy(layoutId = layout.id, quantity = sample.size.coerceAtLeast(1), copyModuleId = textModule?.id, copyLines = sample,
-            imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), gifId = null, gifContent = "",
+    ('''        val previewState = vm.ui.copy(layoutId = layout.id, quantity = 3, copyModuleId = textModule?.id, copyLines = sample,
+            imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), historyHtml = "", gifId = null, gifContent = "",
             mediaOrder = emptyList(), previewEmoji = "")
-        val previewData = if (vm.data.layout.any { it.id == layout.id })
-            vm.data.copy(layout = vm.data.layout.map { if (it.id == layout.id) layout else it })
-            else vm.data.copy(layout = vm.data.layout + layout)
-        val body = PreviewEngine.render(previewData, previewState)''',
+        val body = PreviewEngine.render(vm.data, previewState)''',
 '''        val emojiSample = vm.data.emoji.firstOrNull()?.let { TextUtil.splitEntries(it.content).firstOrNull() }.orEmpty()
         val previewState = vm.ui.copy(layoutId = layout.id, quantity = 3, copyModuleId = textModule?.id, copyLines = sample,
             imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), historyHtml = "", gifId = null, gifContent = "",
@@ -3510,67 +3446,6 @@ if 'ListRow("公众号"' not in _home:
 _my_path.write_text(_my, encoding="utf-8")
 print("Official account feed route and My-page entry connected.")
 
-
-
-# ----------------------------------------------------------------------
-# Repair an unclosed LayoutScreen composable before top-level private helpers.
-# Some deploy archive revisions omit the closing brace before the first helper;
-# Kotlin then treats every following private function as a local function.
-_layout_path = java / "ui/LayoutScreen.kt"
-_layout_text = _layout_path.read_text(encoding="utf-8")
-_first_private = re.search(r"(?m)^private\s+(?:suspend\s+)?fun\s+", _layout_text)
-if _first_private:
-    source = _layout_text[:_first_private.start()]
-    depth = 0
-    i = 0
-    state = "code"
-    while i < len(source):
-        if state == "code":
-            if source.startswith("//", i):
-                state = "line"; i += 2; continue
-            if source.startswith("/*", i):
-                state = "block"; i += 2; continue
-            if source.startswith('"""', i):
-                state = "raw"; i += 3; continue
-            ch = source[i]
-            if ch == '"':
-                state = "string"
-            elif ch == "'":
-                state = "char"
-            elif ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-            i += 1
-        elif state == "line":
-            if source[i] == "\n": state = "code"
-            i += 1
-        elif state == "block":
-            if source.startswith("*/", i):
-                state = "code"; i += 2
-            else:
-                i += 1
-        elif state == "raw":
-            if source.startswith('"""', i):
-                state = "code"; i += 3
-            else:
-                i += 1
-        elif state in ("string", "char"):
-            ch = source[i]
-            if ch == "\\":
-                i += 2
-            elif (state == "string" and ch == '"') or (state == "char" and ch == "'"):
-                state = "code"; i += 1
-            else:
-                i += 1
-    if depth > 0:
-        _layout_text = _layout_text[:_first_private.start()] + ("}\n" * depth) + _layout_text[_first_private.start():]
-        _layout_path.write_text(_layout_text, encoding="utf-8")
-        print("Closed " + str(depth) + " unclosed LayoutScreen scope(s) before top-level helpers.")
-    elif depth < 0:
-        raise SystemExit("LayoutScreen has an unexpected closing brace before its first private helper.")
-else:
-    raise SystemExit("Could not locate the first top-level private helper in LayoutScreen.kt.")
 
 # ----------------------------------------------------------------------
 # wechat_spider history article test page.
