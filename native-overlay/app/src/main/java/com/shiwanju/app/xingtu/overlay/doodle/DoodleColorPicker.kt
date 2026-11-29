@@ -41,7 +41,7 @@ fun DoodleColorWell(color: DoodleColor, onPick: (DoodleColor) -> Unit) {
         Box(Modifier.size(17.dp).clip(CircleShape).background(Color(color.r, color.g, color.b)))
     }
     if (picking) {
-        val hsv = remember(color) {
+        val hsv = remember {
             FloatArray(3).also {
                 android.graphics.Color.RGBToHSV(
                     (color.r.coerceIn(0f, 1f) * 255).toInt(),
@@ -50,9 +50,9 @@ fun DoodleColorWell(color: DoodleColor, onPick: (DoodleColor) -> Unit) {
                 )
             }
         }
-        var h by remember(color) { mutableFloatStateOf(hsv[0]) }
-        var sat by remember(color) { mutableFloatStateOf(hsv[1]) }
-        var value by remember(color) { mutableFloatStateOf(hsv[2]) }
+        var h by remember { mutableFloatStateOf(hsv[0]) }
+        var sat by remember { mutableFloatStateOf(hsv[1]) }
+        var value by remember { mutableFloatStateOf(hsv[2]) }
         fun apply() {
             val argb = android.graphics.Color.HSVToColor(floatArrayOf(h, sat, value))
             onPick(DoodleColor(
