@@ -10,6 +10,9 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleStroke
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleRenderer
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleJitter
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleSmooth
+import kotlin.random.Random
 
 /**
  * Xingtu 4.0 adapter for the original photo OverlaySession.
@@ -26,6 +29,12 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     var doodleColor by mutableStateOf(DoodleColor.white)
     var doodleWidth by mutableStateOf(0.018f)
     var doodleOpacity by mutableStateOf(1f)
+    var doodleSmooth by mutableStateOf(true)
+    var doodleJitter by mutableStateOf(DoodleJitter())
+    var redoDoodleStrokes by mutableStateOf<List<DoodleStroke>>(emptyList())
+        private set
+    private var doodleImageWidth = 1
+    private var doodleImageHeight = 1
     var doodleStrokes by mutableStateOf<List<DoodleStroke>>(emptyList())
         private set
     var activeDoodle by mutableStateOf<DoodleStroke?>(null)
@@ -133,6 +142,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         }
         activeDoodle = DoodleStroke(
             doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity,
+            seed = Random.nextLong().let { if (it == 0L) 1L else it },
+            jitter = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.PATTERN) doodleJitter else null,
             region = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupRegion else emptyList(),
             feather = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupFeather else 0f,
         )
@@ -144,13 +155,29 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     fun finishDoodle() {
-        activeDoodle?.let { doodleStrokes = doodleStrokes + it }
+        activeDoodle?.let { stroke ->
+            val finished = if (doodleSmooth && !stroke.brush.isShape && stroke.brush != DoodleBrush.ERASER) {
+                stroke.copy(points = DoodleSmooth.process(stroke.points, doodleImageWidth, doodleImageHeight))
+            } else stroke
+            doodleStrokes = doodleStrokes + finished
+            redoDoodleStrokes = emptyList()
+        }
         activeDoodle = null
     }
 
     fun cancelDoodle() { activeDoodle = null }
-    fun undoDoodle() { doodleStrokes = doodleStrokes.dropLast(1); activeDoodle = null }
-    fun clearDoodle() { doodleStrokes = emptyList(); activeDoodle = null }
+    fun undoDoodle() {
+        if (activeDoodle != null) { activeDoodle = null; return }
+        if (doodleStrokes.isEmpty()) return
+        redoDoodleStrokes = redoDoodleStrokes + doodleStrokes.last()
+        doodleStrokes = doodleStrokes.dropLast(1)
+    }
+    fun redoDoodle() {
+        if (activeDoodle != null || redoDoodleStrokes.isEmpty()) return
+        doodleStrokes = doodleStrokes + redoDoodleStrokes.last()
+        redoDoodleStrokes = redoDoodleStrokes.dropLast(1)
+    }
+    fun clearDoodle() { doodleStrokes = emptyList(); redoDoodleStrokes = emptyList(); activeDoodle = null }
 
     private fun renderDoodle(base: Bitmap): Bitmap {
         val strokes = doodleStrokes + listOfNotNull(activeDoodle)
@@ -167,6 +194,14 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         return frameParams.apply(withBackdrop)
     }
 
-    fun preview(base: Bitmap): Bitmap = renderDoodle(imageWithEffects(base))
-    fun composite(base: Bitmap): Bitmap = renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, imageWithEffects(base)))
+    fun preview(base: Bitmap): Bitmap {
+        doodleImageWidth = base.width.coerceAtLeast(1)
+        doodleImageHeight = base.height.coerceAtLeast(1)
+        return renderDoodle(imageWithEffects(base))
+    }
+    fun composite(base: Bitmap): Bitmap {
+        doodleImageWidth = base.width.coerceAtLeast(1)
+        doodleImageHeight = base.height.coerceAtLeast(1)
+        return renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, imageWithEffects(base)))
+    }
 }
