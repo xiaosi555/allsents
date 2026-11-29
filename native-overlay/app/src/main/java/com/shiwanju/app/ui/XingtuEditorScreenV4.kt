@@ -188,7 +188,7 @@ function addImageOverlay(kind,value){
  else if(kind==='mark'){const marks={arrow:'↗',box:'□',circle:'◯',number:'①',highlight:'▰',spotlight:'✦'};el.textContent=marks[value]||'↗';el.style.cssText+='font-size:58px;color:#ff3b30;font-weight:800;text-shadow:0 1px 3px #fff;';}
  function select(){selectImageDecoration(el);}
  el.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();select();const r=frame.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,l=parseFloat(el.style.left)||50,t=parseFloat(el.style.top)||50;el.setPointerCapture(ev.pointerId);function mv(e){el.style.left=Math.max(0,Math.min(100,l+(e.clientX-sx)/r.width*100))+'%';el.style.top=Math.max(0,Math.min(100,t+(e.clientY-sy)/r.height*100))+'%';}function up(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);notifyChanged();}el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
- el.addEventListener('click',select);frame.appendChild(el);select();notifyChanged();return el;
+ el.addEventListener('click',function(ev){ev.stopPropagation();select();});frame.appendChild(el);select();notifyChanged();return el;
 }
 window.xingtuAddDecoration=function(kind,value){addImageOverlay(kind,value);};
 window.xingtuAddImageSticker=function(url,alt){
@@ -196,13 +196,13 @@ window.xingtuAddImageSticker=function(url,alt){
  const el=document.createElement('img');el.src=url;el.alt=alt||'贴纸';el.dataset.deco='1';el.dataset.kind='sticker';el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';el.contentEditable='false';
  el.style.cssText='position:absolute;left:50%;top:50%;width:110px;height:auto;max-width:70%;z-index:25;cursor:move;touch-action:none;transform:translate(-50%,-50%);';
  el.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();selectImageDecoration(el);const r=frame.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,l=parseFloat(el.style.left)||50,t=parseFloat(el.style.top)||50;el.setPointerCapture(ev.pointerId);function mv(e){el.style.left=Math.max(0,Math.min(100,l+(e.clientX-sx)/r.width*100))+'%';el.style.top=Math.max(0,Math.min(100,t+(e.clientY-sy)/r.height*100))+'%';}function up(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);notifyChanged();}el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
- frame.appendChild(el);selectImageDecoration(el);notifyChanged();
+ el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});frame.appendChild(el);selectImageDecoration(el);notifyChanged();
 };
 function selectedImageDecoration(){const frame=activeImageFrame();return frame?(frame.querySelector('[data-deco][data-selected="true"]')||frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]')):null;}
 window.xingtuDecorationCommand=function(command,value){
  const el=selectedImageDecoration();if(!el)return;
  if(command==='delete'){el.remove();selectedDecorationId=null;if(window.XingtuBridge)XingtuBridge.selectionChanged('image');}
- else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';el.parentElement.appendChild(copy);selectImageDecoration(copy);}
+ else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';copy.dataset.rotation=el.dataset.rotation||'0';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';copy.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();selectImageDecoration(copy);const frame=copy.closest('.xingtu-image-frame'),r=frame.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,l=parseFloat(copy.style.left)||50,t=parseFloat(copy.style.top)||50;copy.setPointerCapture(ev.pointerId);function mv(e){copy.style.left=Math.max(0,Math.min(100,l+(e.clientX-sx)/r.width*100))+'%';copy.style.top=Math.max(0,Math.min(100,t+(e.clientY-sy)/r.height*100))+'%';}function up(){copy.removeEventListener('pointermove',mv);copy.removeEventListener('pointerup',up);copy.removeEventListener('pointercancel',up);notifyChanged();}copy.addEventListener('pointermove',mv);copy.addEventListener('pointerup',up);copy.addEventListener('pointercancel',up);});copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});el.parentElement.appendChild(copy);selectImageDecoration(copy);}
  else if(command==='enlarge'||command==='reduce'){if(el.tagName==='IMG'){const n=parseFloat(el.style.width)||110;el.style.width=Math.max(30,n+(command==='enlarge'?14:-14))+'px';}else{const n=parseFloat(getComputedStyle(el).fontSize)||48;el.style.fontSize=Math.max(12,n+(command==='enlarge'?6:-6))+'px';}}
  else if(command==='color'){el.style.color=value;el.style.fill=value;}
  else if(command==='rotateLeft'||command==='rotateRight'){const angle=(Number(el.dataset.rotation)||0)+(command==='rotateRight'?15:-15);el.dataset.rotation=String(angle);el.style.transform='translate(-50%,-50%) rotate('+angle+'deg)';}
@@ -274,12 +274,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 ?: error("无法读取图片")
             if (target.length() > 25L * 1024 * 1024) { target.delete(); error("图片文件过大（最大 25 MB）") }
             val url = "https://xingtu.local/assets/" + target.name
-            selectedImageFile = target.name
             if (stickerImportMode) {
                 webView?.evaluateJavascript("xingtuAddImageSticker(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
                 stickerImportMode = false
                 selected = XingtuV4Selection.DECORATION
             } else {
+                selectedImageFile = target.name
                 webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
                 selected = XingtuV4Selection.IMAGE
             }
