@@ -54,7 +54,7 @@ fun XingtuOverlayPanel(
     onTab: (String) -> Unit,
     onFinish: () -> Unit,
 ) {
-    val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式")
+    val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
         Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -68,7 +68,7 @@ fun XingtuOverlayPanel(
                 val symbols = mapOf(
                     "文字" to "textformat", "贴纸" to "photo.stack", "形状" to "square.grid.2x2",
                     "涂鸦" to "paintbrush.pointed", "标记" to "highlighter", "马赛克" to "checkerboard.rectangle",
-                    "边框" to "photo.artframe", "背景" to "rectangle.portrait", "样式" to "slider.horizontal.3",
+                    "边框" to "photo.artframe", "背景" to "rectangle.portrait", "样式" to "slider.horizontal.3", "图层" to "square.stack.3d.up",
                 )
                 tabs.forEach { name ->
                     IconTile(symbols[name] ?: "sparkles", name, selected = tab == name) { onTab(name) }
@@ -90,7 +90,47 @@ fun XingtuOverlayPanel(
                 "马赛克" -> XingtuMosaicPanel(session)
                 "边框" -> XingtuFramePanel(session)
                 "背景" -> XingtuBackdropPanel(session)
+                "图层" -> OverlayLayerPanel(session)
                 else -> OverlayStyleControls(session)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlayLayerPanel(session: XingtuOverlaySession) {
+    var copiedId by remember(session) { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("上移", false) { session.selectedId?.let { session.move(it, 1) } }
+            Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
+            Chip("复制", false) { copiedId = session.selectedId }
+            Chip("粘贴", false) { copiedId?.let { session.duplicate(it) } }
+            Chip("创建副本", false) { session.selectedId?.let { session.duplicate(it) } }
+            Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
+        }
+        if (session.items.isEmpty()) {
+            Text("还没有装饰图层，先添加文字、贴纸或形状", color = Color(0xFF999999), fontSize = 12.sp)
+        } else {
+            session.items.asReversed().forEachIndexed { index, item ->
+                val label = when {
+                    item.isGraphic -> item.graphic?.kind?.title ?: "形状"
+                    item.isImage -> "图片贴纸"
+                    item.isSticker -> item.text.ifBlank { "贴纸" }
+                    else -> item.text.ifBlank { "文字" }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(CircleShape)
+                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .18f) else Color(0xFF292929))
+                        .clickable { session.selectedId = item.id }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
+                    Spacer(Modifier.size(8.dp))
+                    Text(label, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text("第 ${session.items.size - index} 层", color = Color(0xFF999999), fontSize = 10.sp)
+                }
             }
         }
     }
