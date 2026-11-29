@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +42,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
+import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
 import java.io.File
 import java.util.Locale
 
@@ -329,6 +333,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
     var selectedImageFile by remember { mutableStateOf("") }
+    val overlaySession = remember { XingtuOverlaySession() }
+    val overlayBitmap = remember(selectedImageFile) {
+        if (selectedImageFile.isBlank()) null else BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$selectedImageFile").absolutePath)
+    }
     var stickerImportMode by remember { mutableStateOf(false) }
     var cropActive by remember { mutableStateOf(false) }
     var adjustActive by remember { mutableStateOf(false) }
@@ -465,8 +473,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 else vm.toast("画布正在加载，请稍后再试")
             }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("导出", color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         AndroidView(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)),
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)).then(if (selected == XingtuV4Selection.DECORATION) Modifier.alpha(0f) else Modifier),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
@@ -514,6 +523,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             },
             update = { webView = it }
         )
+        if (selected == XingtuV4Selection.DECORATION) {
+            val sourceBitmap = overlayBitmap
+            if (sourceBitmap != null) {
+                XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+                    Text("图片读取失败，请返回重新选择图片", color = Color.White, fontSize = 13.sp)
+                }
+            }
+        }
+        }
         if (selected == XingtuV4Selection.TEXT) {
             Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("字体", "样式", "排版", "透明度").forEach { item ->
@@ -535,63 +555,27 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
-            val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "样式", "边框", "背景", "比例")
-            val actions = when (panelTab) {
-                "文字" -> listOf("标题文字", "副标题", "花字")
-                "贴纸" -> listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "📷", "相册导入")
-                "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
-                "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔", "撤销上一笔")
-                "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
-                "样式" -> listOf("编辑", "放大", "缩小", "左旋", "右旋", "白色", "黑色", "红色", "蓝色", "白描边", "黑描边", "文字底框", "取消底框", "发光", "阴影", "复制", "删除")
-                "边框" -> listOf("白边", "film", "polaroid", "stamp")
-                "背景" -> listOf("white", "cream", "black", "pink", "blue", "gradient", "dots", "stripes")
-                else -> listOf("原比例", "square", "portrait", "landscape")
-            }
-            Column(Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    tabs.forEach { tab -> TextButton(onClick = { panelTab = tab }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)) { Text(tab, color = if (panelTab == tab) accent else Color.White, fontSize = 11.sp) } }
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    actions.forEach { item ->
-                        TextButton(onClick = {
-                            when (panelTab) {
-                                "文字" -> webView?.evaluateJavascript("xingtuAddDecoration('text',${JSONObject.quote(if (item == "标题文字") "拾光时刻" else if (item == "副标题") "记录生活的美好" else "𝓢𝓽𝔂𝓵𝓮")})", null)
-                                "贴纸" -> if (item == "相册导入") { stickerImportMode = true; imagePicker.launch(arrayOf("image/*")) } else webView?.evaluateJavascript("xingtuAddDecoration('emoji',${JSONObject.quote(item)})", null)
-                                "形状" -> webView?.evaluateJavascript("xingtuAddDecoration('shape',${JSONObject.quote(item)})", null)
-                                "涂鸦" -> webView?.evaluateJavascript(if (item == "撤销上一笔") "xingtuUndoDoodle()" else if (item == "红色画笔") "xingtuStartDoodle('#ff3b30',8)" else if (item == "白色画笔") "xingtuStartDoodle('#ffffff',8)" else "xingtuStartDoodle('#ffe45e',18)", null)
-                                "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',${JSONObject.quote(item)})", null)
-                                "边框" -> webView?.evaluateJavascript("xingtuSetFrame(${JSONObject.quote(if (item == "白边") "white" else item)})", null)
-                                "背景" -> webView?.evaluateJavascript("xingtuSetBackdrop(${JSONObject.quote(item)})", null)
-                                "样式" -> when (item) {
-                                    "编辑" -> webView?.evaluateJavascript("xingtuDecorationCommand('edit')", null)
-                                    "放大" -> webView?.evaluateJavascript("xingtuDecorationCommand('enlarge')", null)
-                                    "缩小" -> webView?.evaluateJavascript("xingtuDecorationCommand('reduce')", null)
-                                    "左旋" -> webView?.evaluateJavascript("xingtuDecorationCommand('rotateLeft')", null)
-                                    "右旋" -> webView?.evaluateJavascript("xingtuDecorationCommand('rotateRight')", null)
-                                    "白色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ffffff')", null)
-                                    "黑色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#222222')", null)
-                                    "红色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ff3b30')", null)
-                                    "蓝色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#3987f7')", null)
-                                    "白描边" -> webView?.evaluateJavascript("xingtuDecorationCommand('stroke','#ffffff')", null)
-                                    "黑描边" -> webView?.evaluateJavascript("xingtuDecorationCommand('stroke','#222222')", null)
-                                    "文字底框" -> webView?.evaluateJavascript("xingtuDecorationCommand('textBackground')", null)
-                                    "取消底框" -> webView?.evaluateJavascript("xingtuDecorationCommand('clearBackground')", null)
-                                    "发光" -> webView?.evaluateJavascript("xingtuDecorationCommand('glow')", null)
-                                    "阴影" -> webView?.evaluateJavascript("xingtuDecorationCommand('shadow')", null)
-                                    "复制" -> webView?.evaluateJavascript("xingtuDecorationCommand('duplicate')", null)
-                                    else -> webView?.evaluateJavascript("xingtuDecorationCommand('delete')", null)
-                                }
-                                else -> webView?.evaluateJavascript("xingtuSetCanvasRatio(${JSONObject.quote(item)})", null)
-                            }
-                        }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) { Text(item, color = Color.White, fontSize = 12.sp) }
+            XingtuOverlayPanel(
+                session = overlaySession,
+                tab = panelTab,
+                onTab = { panelTab = it },
+                onFinish = {
+                    val sourceBitmap = overlayBitmap
+                    if (sourceBitmap != null) {
+                        runCatching {
+                            val composed = overlaySession.composite(sourceBitmap)
+                            val output = File(context.filesDir, "xingtu_v4_media/decorated_${vm.newId()}.png")
+                            output.outputStream().use { stream -> composed.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream) }
+                            composed.recycle()
+                            webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote("https://xingtu.local/assets/${output.name}")},'')", null)
+                            selected = XingtuV4Selection.IMAGE
+                            panelVisible = false
+                        }.onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                    } else {
+                        vm.toast("当前图片无法读取")
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedDecoration()", null) }) { Text("删除选中装饰", color = Color(0xFFE58A8A), fontSize = 11.sp) }
-                }
-            }
+            )
         }
         if (selected == XingtuV4Selection.TEXT) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
@@ -667,7 +651,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         Text("图片", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 11.sp)
                     }
                 }
-                TextButton(onClick = { if (selected == XingtuV4Selection.IMAGE) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true } else { vm.toast("请先选中一张图片，再使用装饰功能") } }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = { if (selected == XingtuV4Selection.IMAGE) { if (overlayBitmap != null) { overlaySession.replace(emptyList()); selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true } else vm.toast("图片读取失败，请重新选择图片") } else { vm.toast("请先选中一张图片，再使用装饰功能") } }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         XingtuV4DockIcon("装饰", if (selected == XingtuV4Selection.DECORATION) accent else Color.White, Modifier.size(22.dp))
                         Text("装饰", color = if (selected == XingtuV4Selection.DECORATION) accent else Color.White, fontSize = 11.sp)
