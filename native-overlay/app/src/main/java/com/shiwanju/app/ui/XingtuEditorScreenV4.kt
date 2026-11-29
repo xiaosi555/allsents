@@ -72,7 +72,7 @@ private fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mod
     }
 }
 
-private enum class XingtuV4Selection { NONE, TEXT, IMAGE }
+private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
 
 private class XingtuV4Bridge(
     private val onSelection: (String) -> Unit,
@@ -162,6 +162,24 @@ private fun xingtuV4CanvasHtml(): String = """
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
 })();
+window.xingtuAddDecoration=function(kind,value){
+ root.style.position='relative';root.style.minHeight='600px';
+ const el=document.createElement('div');el.dataset.deco='1';el.contentEditable='false';
+ el.style.cssText='position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:20;cursor:move;user-select:none;touch-action:none;';
+ if(kind==='text'){el.textContent=value||'拾光时刻';el.style.cssText+='font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 8px #333;padding:8px 12px;';}
+ else if(kind==='emoji'){el.textContent=value||'✨';el.style.fontSize='54px';}
+ else if(kind==='shape'){const shapes={heart:'♥',star:'★',arrow:'➜',bubble:'▱',circle:'●',square:'■'};el.textContent=shapes[value]||'★';el.style.cssText+='font-size:64px;color:#ff6688;text-shadow:0 2px 8px #0005;';}
+ else if(kind==='mark'){const marks={arrow:'↗',box:'□',circle:'◯',number:'①',highlight:'▰',spotlight:'✦'};el.textContent=marks[value]||'↗';el.style.cssText+='font-size:64px;color:#ff3b30;font-weight:800;text-shadow:0 1px 3px #fff;';}
+ else{el.textContent=value||'贴纸';el.style.fontSize='36px';}
+ function select(){root.querySelectorAll('[data-deco]').forEach(n=>n.style.outline='none');el.style.outline='1px dashed #3987f7';if(window.XingtuBridge)XingtuBridge.selectionChanged('decoration');}
+ el.addEventListener('pointerdown',function(ev){ev.preventDefault();select();const rect=root.getBoundingClientRect(),startX=ev.clientX,startY=ev.clientY,left=parseFloat(el.style.left)||50,top=parseFloat(el.style.top)||42;el.setPointerCapture(ev.pointerId);function move(e){el.style.left=(left+(e.clientX-startX)/rect.width*100)+'%';el.style.top=(top+(e.clientY-startY)/rect.height*100)+'%';el.style.transform='translate(-50%,-50%)';}function end(){el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);}el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);});
+ el.addEventListener('click',select);root.appendChild(el);select();notifyChanged();
+};
+window.xingtuDeleteSelectedDecoration=function(){const el=root.querySelector('[data-deco][style*="dashed"]');if(el)el.remove();root.querySelectorAll('[data-deco]').forEach(n=>n.style.outline='none');notifyChanged();};
+window.xingtuSetFrame=function(kind){root.style.boxShadow=kind==='film'?'inset 0 0 0 14px #171717, inset 0 0 0 17px #eee':kind==='polaroid'?'inset 0 0 0 18px #fff, 0 3px 12px #0003':kind==='stamp'?'inset 0 0 0 12px #fff, inset 0 0 0 14px #333':'inset 0 0 0 8px #fff';notifyChanged();};
+window.xingtuSetBackdrop=function(kind){const colors={white:'#fff',cream:'#f4eadb',black:'#171717',pink:'#ffe2eb',blue:'#e3f1ff',gradient:'linear-gradient(135deg,#fbc2eb,#a6c1ee)',dots:'radial-gradient(#bbb 1px,transparent 1px)',stripes:'repeating-linear-gradient(45deg,#eee 0 8px,#fff 8px 16px)'};root.style.background=colors[kind]||'#fff';if(kind==='dots')root.style.backgroundSize='14px 14px';notifyChanged();};
+window.xingtuSetCanvasRatio=function(ratio){root.style.aspectRatio=ratio==='square'?'1 / 1':ratio==='portrait'?'4 / 5':ratio==='landscape'?'16 / 9':'auto';root.style.minHeight=ratio==='square'?'100vw':'600px';notifyChanged();};
+window.xingtuStartDoodle=function(color,width){let svg=root.querySelector('#xingtu-doodle-layer');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='xingtu-doodle-layer';svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;';root.appendChild(svg);}let drawing=false,path=null;svg.onpointerdown=function(e){drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};svg.onpointermove=function(e){if(!drawing||!path)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path.setAttribute('d',path.getAttribute('d')+' L'+x+' '+y);};svg.onpointerup=function(){drawing=false;path=null;notifyChanged();};};
 </script></body></html>
 """.trimIndent()
 
@@ -316,7 +334,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     isHorizontalScrollBarEnabled = false
                     addJavascriptInterface(XingtuV4Bridge(
                         onSelection = { kind ->
-                            selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
+                            selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image" -> XingtuV4Selection.IMAGE; "decoration" -> XingtuV4Selection.DECORATION; else -> XingtuV4Selection.NONE }
                             if (kind == "none") panelVisible = false
                         },
                         onChanged = { canvasHtml = it },
@@ -347,6 +365,45 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 TextButton(onClick = { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }) { Text("裁剪", color = Color(0xFF80B5FF), fontSize = 12.sp) }
                 TextButton(onClick = { panelVisible = true }) { Text("透明度 / 大小", color = Color.White, fontSize = 12.sp) }
                 TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }) { Text("删除", color = Color(0xFFE58A8A), fontSize = 12.sp) }
+            }
+        }
+        if (panelVisible && selected == XingtuV4Selection.DECORATION) {
+            val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "边框", "背景", "比例")
+            val actions = when (panelTab) {
+                "文字" -> listOf("标题文字", "副标题", "花字")
+                "贴纸" -> listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "📷")
+                "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
+                "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔")
+                "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
+                "边框" -> listOf("白边", "film", "polaroid", "stamp")
+                "背景" -> listOf("white", "cream", "black", "pink", "blue", "gradient", "dots", "stripes")
+                else -> listOf("原比例", "square", "portrait", "landscape")
+            }
+            Column(Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    tabs.forEach { tab -> TextButton(onClick = { panelTab = tab }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp)) { Text(tab, color = if (panelTab == tab) accent else Color.White, fontSize = 11.sp) } }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    actions.forEach { item ->
+                        TextButton(onClick = {
+                            when (panelTab) {
+                                "文字" -> webView?.evaluateJavascript("xingtuAddDecoration('text',$JSONObject.quote(if (item == "标题文字") "拾光时刻" else if (item == "副标题") "记录生活的美好" else "𝓢𝓽𝔂𝓵𝓮")})", null)
+                                "贴纸" -> webView?.evaluateJavascript("xingtuAddDecoration('emoji',$JSONObject.quote(item)})", null)
+                                "形状" -> webView?.evaluateJavascript("xingtuAddDecoration('shape',$JSONObject.quote(item)})", null)
+                                "涂鸦" -> webView?.evaluateJavascript(if (item == "红色画笔") "xingtuStartDoodle('#ff3b30',8)" else if (item == "白色画笔") "xingtuStartDoodle('#ffffff',8)" else "xingtuStartDoodle('#ffe45e',18)", null)
+                                "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',$JSONObject.quote(item)})", null)
+                                "边框" -> webView?.evaluateJavascript("xingtuSetFrame($JSONObject.quote(if (item == "白边") "white" else item)})", null)
+                                "背景" -> webView?.evaluateJavascript("xingtuSetBackdrop($JSONObject.quote(item)})", null)
+                                else -> webView?.evaluateJavascript("xingtuSetCanvasRatio($JSONObject.quote(item)})", null)
+                            }
+                        }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) { Text(item, color = Color.White, fontSize = 12.sp) }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedDecoration()", null) }) { Text("删除选中装饰", color = Color(0xFFE58A8A), fontSize = 11.sp) }
+                }
             }
         }
         if (selected == XingtuV4Selection.TEXT) {
@@ -421,6 +478,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         XingtuV4DockIcon("图片", if (selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(22.dp))
                         Text("图片", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 11.sp)
+                    }
+                }
+                TextButton(onClick = { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        XingtuV4DockIcon("装饰", if (selected == XingtuV4Selection.DECORATION) accent else Color.White, Modifier.size(22.dp))
+                        Text("装饰", color = if (selected == XingtuV4Selection.DECORATION) accent else Color.White, fontSize = 11.sp)
                     }
                 }
             }
