@@ -605,6 +605,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustActive = true } else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("◐", "透明度/大小") { panelVisible = true }
+                XingtuV4ToolButton("✧", "装饰", accent) {
+                    if (overlayBitmap != null) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }
+                    else vm.toast("图片读取失败，请重新选择图片")
+                }
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
             }
         }
@@ -630,6 +634,65 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }
             )
+        }
+        if (panelVisible && panelTab == "图层") {
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("图层", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("选择对象并调整顺序", color = Color(0xFF999999), fontSize = 10.sp)
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋").forEach { (label, symbol) ->
+                        TextButton(
+                            onClick = {
+                                val id = selectedLayerId
+                                when (label) {
+                                    "上移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
+                                    "下移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
+                                    "复制" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null)
+                                    "粘贴" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
+                                    "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 1.dp, vertical = 2.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(symbol, color = if (selectedLayerId.isNotBlank()) Color.White else Color(0xFF777777), fontSize = 17.sp)
+                                Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (layerItems.isEmpty()) {
+                        Text("画布中还没有可管理的图层", color = Color(0xFF999999), fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
+                    } else {
+                        layerItems.asReversed().forEach { item ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                                    .background(if (selectedLayerId == item.id || item.selected) Color(0xFF303846) else Color(0xFF222222))
+                                    .clickable {
+                                        selectedLayerId = item.id
+                                        webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                    }
+                                    .padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(if (item.type == "image") "▧" else if (item.type == "decoration") "✧" else "T", color = if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), fontSize = 14.sp)
+                                Spacer(Modifier.width(9.dp))
+                                Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
+                            }
+                        }
+                    }
+                }
+            }
         }
         if (selected == XingtuV4Selection.TEXT) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
@@ -706,14 +769,20 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         Text("图片", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 11.sp)
                     }
                 }
-                TextButton(onClick = { if (selected == XingtuV4Selection.IMAGE) { if (overlayBitmap != null) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true } else vm.toast("图片读取失败，请重新选择图片") } else { vm.toast("请先选中一张图片，再使用装饰功能") } }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = {
+                    panelTab = "图层"
+                    selectedLayerId = ""
+                    panelVisible = true
+                    webView?.evaluateJavascript("notifyLayers()", null)
+                }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("装饰", if (selected == XingtuV4Selection.DECORATION) accent else Color.White, Modifier.size(22.dp))
-                        Text("装饰", color = if (selected == XingtuV4Selection.DECORATION) accent else Color.White, fontSize = 11.sp)
+                        XingtuV4DockIcon("图层", if (panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(22.dp))
+                        Text("图层", color = if (panelTab == "图层" && panelVisible) accent else Color.White, fontSize = 11.sp)
                     }
                 }
             }
         }
+    }
     if (cropActive) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
         val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
