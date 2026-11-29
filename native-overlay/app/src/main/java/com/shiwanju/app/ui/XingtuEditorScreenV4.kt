@@ -230,7 +230,7 @@ function selectedImageDecoration(){const frame=activeImageFrame();return frame?(
 window.xingtuDecorationCommand=function(command,value){
  const el=selectedImageDecoration();if(!el)return;
  if(command==='delete'){el.remove();selectedDecorationId=null;if(window.XingtuBridge)XingtuBridge.selectionChanged('image');}
- else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';copy.dataset.rotation=el.dataset.rotation||'0';copy.dataset.scale=el.dataset.scale||'1';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});el.parentElement.appendChild(copy);selectImageDecoration(copy);}
+ else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';if(el.tagName.toLowerCase()==='path'){copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}else{copy.dataset.rotation=el.dataset.rotation||'0';copy.dataset.scale=el.dataset.scale||'1';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}el.parentElement.appendChild(copy);selectImageDecoration(copy);}
  else if(command==='enlarge'||command==='reduce'){const factor=command==='enlarge'?1.12:0.89;el.dataset.scale=String(Math.max(.25,Math.min(4,(Number(el.dataset.scale)||1)*factor)));decorationTransform(el);}
  else if(command==='color'){el.style.color=value;el.style.fill=value;}
  else if(command==='rotateLeft'||command==='rotateRight'){const angle=(Number(el.dataset.rotation)||0)+(command==='rotateRight'?15:-15);el.dataset.rotation=String(angle);decorationTransform(el);}
@@ -257,10 +257,11 @@ window.xingtuSetCanvasRatio=function(ratio){
  else{img.style.aspectRatio=ratios[ratio]||'auto';img.style.objectFit='cover';img.style.width='100%';frame.style.width='min(100%, 420px)';}
  notifyChanged();
 };
+window.xingtuUndoDoodle=function(){const frame=activeImageFrame();const svg=frame&&frame.querySelector('#xingtu-doodle-layer');const paths=svg&&svg.querySelectorAll('path');if(paths&&paths.length){paths[paths.length-1].remove();selectedDecorationId=null;notifyChanged();}};
 window.xingtuStartDoodle=function(color,width){
  const frame=activeImageFrame();if(!frame)return;
  let svg=frame.querySelector('#xingtu-doodle-layer');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='xingtu-doodle-layer';svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;';frame.appendChild(svg);}
- let drawing=false,path=null;svg.onpointerdown=function(e){drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};
+ let drawing=false,path=null;svg.onpointerdown=function(e){drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.dataset.deco='1';path.dataset.kind='doodle';path.dataset.decoId='deco-'+(++decorationSeq);path.dataset.selected='false';path.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(path);});path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};
  svg.onpointermove=function(e){if(!drawing||!path)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path.setAttribute('d',path.getAttribute('d')+' L'+x+' '+y);};
  svg.onpointerup=function(){drawing=false;path=null;notifyChanged();};
 };
@@ -465,7 +466,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 "文字" -> listOf("标题文字", "副标题", "花字")
                 "贴纸" -> listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "📷", "相册导入")
                 "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
-                "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔")
+                "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔", "撤销上一笔")
                 "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
                 "样式" -> listOf("编辑", "放大", "缩小", "左旋", "右旋", "白色", "黑色", "红色", "蓝色", "阴影", "复制", "删除")
                 "边框" -> listOf("白边", "film", "polaroid", "stamp")
@@ -485,7 +486,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 "文字" -> webView?.evaluateJavascript("xingtuAddDecoration('text',${JSONObject.quote(if (item == "标题文字") "拾光时刻" else if (item == "副标题") "记录生活的美好" else "𝓢𝓽𝔂𝓵𝓮")})", null)
                                 "贴纸" -> if (item == "相册导入") { stickerImportMode = true; imagePicker.launch(arrayOf("image/*")) } else webView?.evaluateJavascript("xingtuAddDecoration('emoji',${JSONObject.quote(item)})", null)
                                 "形状" -> webView?.evaluateJavascript("xingtuAddDecoration('shape',${JSONObject.quote(item)})", null)
-                                "涂鸦" -> webView?.evaluateJavascript(if (item == "红色画笔") "xingtuStartDoodle('#ff3b30',8)" else if (item == "白色画笔") "xingtuStartDoodle('#ffffff',8)" else "xingtuStartDoodle('#ffe45e',18)", null)
+                                "涂鸦" -> webView?.evaluateJavascript(if (item == "撤销上一笔") "xingtuUndoDoodle()" else if (item == "红色画笔") "xingtuStartDoodle('#ff3b30',8)" else if (item == "白色画笔") "xingtuStartDoodle('#ffffff',8)" else "xingtuStartDoodle('#ffe45e',18)", null)
                                 "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',${JSONObject.quote(item)})", null)
                                 "边框" -> webView?.evaluateJavascript("xingtuSetFrame(${JSONObject.quote(if (item == "白边") "white" else item)})", null)
                                 "背景" -> webView?.evaluateJavascript("xingtuSetBackdrop(${JSONObject.quote(item)})", null)
