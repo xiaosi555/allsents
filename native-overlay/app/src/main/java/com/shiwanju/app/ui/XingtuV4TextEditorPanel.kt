@@ -34,30 +34,42 @@ private fun XingtuV4Parameter(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     suffix: String,
-    onValue: (Float) -> Unit
+    onValue: (Float) -> Unit,
+    showStepButtons: Boolean = false,
+    step: Float = 1f
 ) {
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+    val display = (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 42.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Color(0xFFCCCCCC), fontSize = 12.sp, maxLines = 1)
-            Text(
-                (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix,
-                color = Color.White, fontSize = 11.sp, textAlign = TextAlign.End
-            )
-        }
+        Text(label, color = Color(0xFFCCCCCC), fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(58.dp))
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValue,
             valueRange = range,
-            modifier = Modifier.fillMaxWidth().height(32.dp),
+            modifier = Modifier.weight(1f).height(32.dp),
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
-                activeTrackColor = Color(0xFF4A91FF),
-                inactiveTrackColor = Color(0xFF4A4A4A)
+                activeTrackColor = Color(0xFF80B5FF),
+                inactiveTrackColor = Color(0xFF454545)
             )
         )
+        if (showStepButtons) {
+            Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF292929)).clickable { onValue((value-step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
+                Text("−", color = Color.White, fontSize = 17.sp)
+            }
+        }
+        Box(
+            Modifier.width(if (showStepButtons) 42.dp else 34.dp).height(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF292929)),
+            contentAlignment = Alignment.Center
+        ) { Text(display, color = Color.White, fontSize = 11.sp, maxLines = 1) }
+        if (showStepButtons) {
+            Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF292929)).clickable { onValue((value+step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
+                Text("+", color = Color.White, fontSize = 17.sp)
+            }
+        }
     }
 }
 
@@ -206,7 +218,7 @@ fun XingtuV4TextEditorPanel(
                             }
                         }
                     }
-                    XingtuV4Parameter("字号", fontSize, 8f..72f, "px") { fontSize = it; onCss("font-size", "${it.toInt()}px") }
+                    XingtuV4Parameter("字号", fontSize, 8f..136f, "", { fontSize = it; onCss("font-size", "${it.toInt()}px") }, showStepButtons = true)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("粗体" to "bold", "斜体" to "italic", "下划线" to "underline", "删除线" to "strikeThrough").forEach { (label, cmd) ->
                             TextButton(onClick = { onCommand(cmd, null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
@@ -275,10 +287,15 @@ fun XingtuV4TextEditorPanel(
                 }
                 "排版" -> {
                     Text("段落对齐", color = Color(0xFFAAAAAA), fontSize = 11.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("左对齐" to "justifyLeft", "居中" to "justifyCenter", "右对齐" to "justifyRight", "两端对齐" to "justifyFull").forEach { (label, cmd) ->
-                            TextButton(onClick = { onCommand(cmd, null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp)) {
-                                Text(label, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("左对齐" to ("≡" to "justifyLeft"), "居中" to ("☰" to "justifyCenter"), "右对齐" to ("≡" to "justifyRight"), "两端对齐" to ("☷" to "justifyFull")).forEach { (label, pair) ->
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF292929)).clickable { onCommand(pair.second, null) }.padding(vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(pair.first, color = Color.White, fontSize = 19.sp)
+                                Text(label, color = Color(0xFFCCCCCC), fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
