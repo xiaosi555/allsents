@@ -1,0 +1,136 @@
+package com.shiwanju.app.xingtu.overlay
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.Theme
+
+@Composable
+fun XingtuOverlayPanel(
+    session: XingtuOverlaySession,
+    tab: String,
+    onTab: (String) -> Unit,
+    onFinish: () -> Unit,
+) {
+    val tabs = listOf("文字", "贴纸", "形状", "样式")
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(top = 8.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            tabs.forEach { name ->
+                TextButton(onClick = { onTab(name) }) {
+                    Text(name, color = if (tab == name) Theme.accent else Color.White, fontWeight = if (tab == name) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
+        }
+        when (tab) {
+            "文字" -> OverlayTextControls(session)
+            "贴纸" -> OverlayStickerControls(session)
+            "形状" -> GraphicPanel(session)
+            else -> OverlayStyleControls(session)
+        }
+    }
+}
+
+@Composable
+private fun OverlayTextControls(session: XingtuOverlaySession) {
+    var draft by remember(session.selectedId) { mutableStateOf(session.selected?.takeIf { !it.isSticker && !it.isGraphic }?.text ?: "") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextField(
+            value = draft,
+            onValueChange = { value ->
+                draft = value
+                session.selected?.takeIf { !it.isSticker && !it.isGraphic }?.let { selected ->
+                    session.update(selected.id) { it.copy(text = value) }
+                }
+            },
+            placeholder = { Text("输入装饰文字", color = Color.Gray) },
+            singleLine = false,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF292929), unfocusedContainerColor = Color(0xFF292929),
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("添加文字", false) { session.addText(draft.ifBlank { "输入文字" }); draft = "" }
+            Chip("加粗", session.selected?.bold == true) { session.change { it.copy(bold = !it.bold) } }
+            Chip("斜体", session.selected?.italic == true) { session.change { it.copy(italic = !it.italic) } }
+            Chip("竖排", session.selected?.vertical == true) { session.change { it.copy(vertical = !it.vertical) } }
+        }
+        OverlayColorRow(session.selected?.color ?: OverlayColor.white) { color ->
+            if (color != null) session.change { it.copy(color = color) }
+        }
+        MiniSlider("字号", session.selected?.size ?: 0.07f, 0.02f..0.2f) { v -> session.change { it.copy(size = v) } }
+    }
+}
+
+@Composable
+private fun OverlayStickerControls(session: XingtuOverlaySession) {
+    val stickers = listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "☀️", "🌙", "💎", "👑", "⚡")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            stickers.forEach { sticker ->
+                TextButton(onClick = { session.addSticker(sticker) }) {
+                    Text(sticker, fontSize = 26.sp)
+                }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("复制", false) { session.selectedId?.let { session.duplicate(it) } }
+            Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
+        }
+    }
+}
+
+@Composable
+private fun OverlayStyleControls(session: XingtuOverlaySession) {
+    val selected = session.selected
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (selected == null) {
+            Text("先在画布中选中一个装饰对象", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        } else {
+            OverlayColorRow(selected.color) { color -> if (color != null) session.change { it.copy(color = color) } }
+            OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true) { color ->
+                session.change { if (color == null) it.copy(strokeOn = false) else it.copy(strokeOn = true, strokeColor = color) }
+            }
+            MiniSlider("描边", selected.strokeWidth, 0f..1f) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("透明度", selected.opacity, 0.05f..1f) { v -> session.change { it.copy(opacity = v) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("阴影", selected.shadowOn) { session.change { it.copy(shadowOn = !it.shadowOn) } }
+                Chip("底色", selected.boxOn) { session.change { it.copy(boxOn = !it.boxOn) } }
+                Chip("发光", selected.glowOn) { session.change { it.copy(glowOn = !it.glowOn) } }
+                Chip("复制", false) { session.selectedId?.let { session.duplicate(it) } }
+                Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
+            }
+        }
+    }
+}
