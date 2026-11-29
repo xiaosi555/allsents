@@ -5,6 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.UUID
+import android.graphics.PointF
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleStroke
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleRenderer
 
 /**
  * Xingtu 4.0 adapter for the original photo OverlaySession.
@@ -14,6 +19,15 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     var items by mutableStateOf(initial)
         private set
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
+    var doodleMode by mutableStateOf(false)
+    var doodleBrush by mutableStateOf(DoodleBrush.PEN)
+    var doodleColor by mutableStateOf(DoodleColor.white)
+    var doodleWidth by mutableStateOf(0.018f)
+    var doodleOpacity by mutableStateOf(1f)
+    var doodleStrokes by mutableStateOf<List<DoodleStroke>>(emptyList())
+        private set
+    var activeDoodle by mutableStateOf<DoodleStroke?>(null)
+        private set
 
     val selected: OverlayItem? get() = selectedId?.let { id -> items.firstOrNull { it.id == id } }
 
@@ -101,6 +115,34 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun clearSelection() { selectedId = null }
 
-    /** Render/export always consumes the same model that the editor manipulates. */
-    fun composite(base: Bitmap): Bitmap = OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, base)
+    fun beginDoodle(x: Float, y: Float) {
+        activeDoodle = DoodleStroke(doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity)
+    }
+
+    fun extendDoodle(x: Float, y: Float) {
+        val current = activeDoodle ?: return
+        activeDoodle = current.copy(points = current.points + PointF(x, y))
+    }
+
+    fun finishDoodle() {
+        activeDoodle?.let { doodleStrokes = doodleStrokes + it }
+        activeDoodle = null
+    }
+
+    fun cancelDoodle() { activeDoodle = null }
+    fun undoDoodle() { doodleStrokes = doodleStrokes.dropLast(1); activeDoodle = null }
+    fun clearDoodle() { doodleStrokes = emptyList(); activeDoodle = null }
+
+    private fun renderDoodle(base: Bitmap): Bitmap {
+        val strokes = doodleStrokes + listOfNotNull(activeDoodle)
+        if (strokes.isEmpty()) return base
+        val regular = strokes.filter { it.brush != DoodleBrush.SPOT }
+        val spots = strokes.filter { it.brush == DoodleBrush.SPOT }
+        val layer = if (regular.isEmpty()) null else DoodleRenderer.layer(regular, base.width, base.height)
+        return DoodleRenderer.compose(base, layer?.let { listOf(it to 1f) } ?: emptyList(), spots)
+    }
+
+    /** Preview and export use the same text/sticker/shape and doodle model. */
+    fun preview(base: Bitmap): Bitmap = renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, base))
+    fun composite(base: Bitmap): Bitmap = preview(base)
 }
