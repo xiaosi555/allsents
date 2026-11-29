@@ -71,7 +71,7 @@ object FaceDetector {
     }
 
     /** 整张找一遍，找不到再分块放大找小脸。在后台线程调用。 */
-    fun detect(image: Bitmap): List<FaceInfo> = direct(image).ifEmpty { FaceFinder.deep(image) }
+    fun detect(image: Bitmap): List<FaceInfo> = direct(image)
 
     /**
      * 只整张找一遍。ML Kit 只给够大、最显眼的那张脸算五官轮廓（脸小于约 200 像素时一个都不给），
