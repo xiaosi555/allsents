@@ -7,10 +7,13 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -58,7 +61,31 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit)
   Column(Modifier.fillMaxWidth().background(Color(0xFF1B1B1B)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=Color.White,fontSize=12.sp);Slider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f).height(32.dp));Text("${state.straighten.toInt()}°",color=Color.White,fontSize=11.sp);TextButton(onClick={state=CropState();ratio=cropRatios[0]}){Text("还原",color=Color(0xFF80B5FF))}}
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){TextButton(onClick={state=state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w));ratio=cropRatios[0]}){Text("↻ 旋转",color=Color.White)};TextButton(onClick={state=state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r))}){Text("↔ 水平翻转",color=Color.White)};TextButton(onClick={state=state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b))}){Text("↕ 垂直翻转",color=Color.White)}}
-   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){cropRatios.forEach{item->TextButton(onClick={ratio=item;val target=item.ratio?.let{if(it==0f){val (ow,oh)=state.size(source.width,source.height);ow.toFloat()/oh} else it};if(target==null)state=state.copy(box=CropBox()) else {val(w,h)=state.size(source.width,source.height);val n=target*h/w;val cw=if(n>=1)1f else n;val ch=if(n>=1)1/n else 1f;state=state.copy(box=CropBox((1-cw)/2,(1-ch)/2,cw,ch))}},colors=ButtonDefaults.textButtonColors(containerColor=if(ratio==item)Color(0xFF315A91) else Color(0xFF303030)),contentPadding=PaddingValues(horizontal=10.dp,vertical=4.dp)){Text(item.name,color=Color.White,fontSize=11.sp)}}}
+   Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    cropRatios.chunked(5).forEach { row ->
+     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+      row.forEach { item ->
+       Column(Modifier.weight(1f).clickable {
+        ratio = item
+        val target = item.ratio?.let { if (it == 0f) { val (ow, oh) = state.size(source.width, source.height); ow.toFloat() / oh } else it }
+        if (target == null) state = state.copy(box = CropBox()) else {
+         val (w, h) = state.size(source.width, source.height)
+         val n = target * h / w
+         val cw = if (n >= 1) 1f else n
+         val ch = if (n >= 1) 1 / n else 1f
+         state = state.copy(box = CropBox((1-cw)/2, (1-ch)/2, cw, ch))
+        }
+       }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(34.dp, 30.dp).border(if (ratio == item) 2.dp else 1.dp, if (ratio == item) Color(0xFF80B5FF) else Color(0xFF8B8B8B), RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
+         Text(if (item.name == "自由") "↗" else if (item.name == "原始") "▧" else "", color = if (ratio == item) Color(0xFF80B5FF) else Color.White, fontSize = 14.sp)
+        }
+        Text(item.name, color = if (ratio == item) Color(0xFF80B5FF) else Color.LightGray, fontSize = 10.sp, maxLines = 1)
+       }
+      }
+      repeat(5-row.size) { Spacer(Modifier.weight(1f)) }
+     }
+    }
+   }
   }
  }
 }
