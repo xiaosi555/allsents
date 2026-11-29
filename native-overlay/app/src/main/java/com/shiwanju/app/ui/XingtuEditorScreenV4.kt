@@ -174,6 +174,13 @@ window.xingtuAddDecoration=function(kind,value){
  el.addEventListener('pointerdown',function(ev){ev.preventDefault();select();const rect=root.getBoundingClientRect(),startX=ev.clientX,startY=ev.clientY,left=parseFloat(el.style.left)||50,top=parseFloat(el.style.top)||42;el.setPointerCapture(ev.pointerId);function move(e){el.style.left=(left+(e.clientX-startX)/rect.width*100)+'%';el.style.top=(top+(e.clientY-startY)/rect.height*100)+'%';el.style.transform='translate(-50%,-50%)';}function end(){el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);}el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);});
  el.addEventListener('click',select);root.appendChild(el);select();notifyChanged();
 };
+window.xingtuAddImageSticker=function(url,alt){
+ const el=document.createElement('img');el.src=url;el.alt=alt||'贴纸';el.dataset.deco='1';el.contentEditable='false';
+ el.style.cssText='position:absolute;left:50%;top:42%;width:120px;height:auto;z-index:25;cursor:move;touch-action:none;transform:translate(-50%,-50%);';
+ el.onload=function(){notifyChanged();};
+ el.addEventListener('pointerdown',function(ev){ev.preventDefault();const r=root.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,l=parseFloat(el.style.left)||50,t=parseFloat(el.style.top)||42;el.style.outline='1px dashed #3987f7';if(window.XingtuBridge)XingtuBridge.selectionChanged('decoration');el.setPointerCapture(ev.pointerId);function mv(e){el.style.left=(l+(e.clientX-sx)/r.width*100)+'%';el.style.top=(t+(e.clientY-sy)/r.height*100)+'%';}function up(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);notifyChanged();}el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});
+ root.appendChild(el);if(window.XingtuBridge)XingtuBridge.selectionChanged('decoration');notifyChanged();
+};
 window.xingtuDeleteSelectedDecoration=function(){const el=root.querySelector('[data-deco][style*="dashed"]');if(el)el.remove();root.querySelectorAll('[data-deco]').forEach(n=>n.style.outline='none');notifyChanged();};
 window.xingtuSetFrame=function(kind){root.style.boxShadow=kind==='film'?'inset 0 0 0 14px #171717, inset 0 0 0 17px #eee':kind==='polaroid'?'inset 0 0 0 18px #fff, 0 3px 12px #0003':kind==='stamp'?'inset 0 0 0 12px #fff, inset 0 0 0 14px #333':'inset 0 0 0 8px #fff';notifyChanged();};
 window.xingtuSetBackdrop=function(kind){const colors={white:'#fff',cream:'#f4eadb',black:'#171717',pink:'#ffe2eb',blue:'#e3f1ff',gradient:'linear-gradient(135deg,#fbc2eb,#a6c1ee)',dots:'radial-gradient(#bbb 1px,transparent 1px)',stripes:'repeating-linear-gradient(45deg,#eee 0 8px,#fff 8px 16px)'};root.style.background=colors[kind]||'#fff';if(kind==='dots')root.style.backgroundSize='14px 14px';notifyChanged();};
@@ -195,6 +202,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
     var selectedImageFile by remember { mutableStateOf("") }
+    var stickerImportMode by remember { mutableStateOf(false) }
     var cropActive by remember { mutableStateOf(false) }
     var adjustActive by remember { mutableStateOf(false) }
     var adjustSourceFile by remember { mutableStateOf("") }
@@ -217,8 +225,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             if (target.length() > 25L * 1024 * 1024) { target.delete(); error("图片文件过大（最大 25 MB）") }
             val url = "https://xingtu.local/assets/" + target.name
             selectedImageFile = target.name
-            webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
-            selected = XingtuV4Selection.IMAGE
+            if (stickerImportMode) {
+                webView?.evaluateJavascript("xingtuAddImageSticker(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                stickerImportMode = false
+                selected = XingtuV4Selection.DECORATION
+            } else {
+                webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                selected = XingtuV4Selection.IMAGE
+            }
             panelVisible = false
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
