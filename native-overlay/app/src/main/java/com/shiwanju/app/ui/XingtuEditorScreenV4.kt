@@ -205,6 +205,7 @@ window.xingtuDecorationCommand=function(command,value){
  else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';el.parentElement.appendChild(copy);selectImageDecoration(copy);}
  else if(command==='enlarge'||command==='reduce'){if(el.tagName==='IMG'){const n=parseFloat(el.style.width)||110;el.style.width=Math.max(30,n+(command==='enlarge'?14:-14))+'px';}else{const n=parseFloat(getComputedStyle(el).fontSize)||48;el.style.fontSize=Math.max(12,n+(command==='enlarge'?6:-6))+'px';}}
  else if(command==='color'){el.style.color=value;el.style.fill=value;}
+ else if(command==='rotateLeft'||command==='rotateRight'){const angle=(Number(el.dataset.rotation)||0)+(command==='rotateRight'?15:-15);el.dataset.rotation=String(angle);el.style.transform='translate(-50%,-50%) rotate('+angle+'deg)';}
  else if(command==='shadow'){el.style.textShadow='0 2px 10px #0008';}
  else if(command==='edit'){const next=prompt('编辑装饰文字',el.textContent||'');if(next!==null)el.textContent=next;}
  else if(command==='opacity'){el.style.opacity=value;}
@@ -438,7 +439,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
                 "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔")
                 "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
-                "样式" -> listOf("编辑", "放大", "缩小", "白色", "黑色", "红色", "蓝色", "阴影", "复制", "删除")
+                "样式" -> listOf("编辑", "放大", "缩小", "左旋", "右旋", "白色", "黑色", "红色", "蓝色", "阴影", "复制", "删除")
                 "边框" -> listOf("白边", "film", "polaroid", "stamp")
                 "背景" -> listOf("white", "cream", "black", "pink", "blue", "gradient", "dots", "stripes")
                 else -> listOf("原比例", "square", "portrait", "landscape")
@@ -464,6 +465,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     "编辑" -> webView?.evaluateJavascript("xingtuDecorationCommand('edit')", null)
                                     "放大" -> webView?.evaluateJavascript("xingtuDecorationCommand('enlarge')", null)
                                     "缩小" -> webView?.evaluateJavascript("xingtuDecorationCommand('reduce')", null)
+                                    "左旋" -> webView?.evaluateJavascript("xingtuDecorationCommand('rotateLeft')", null)
+                                    "右旋" -> webView?.evaluateJavascript("xingtuDecorationCommand('rotateRight')", null)
                                     "白色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ffffff')", null)
                                     "黑色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#222222')", null)
                                     "红色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ff3b30')", null)
