@@ -385,7 +385,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "边框", "背景", "比例")
             val actions = when (panelTab) {
                 "文字" -> listOf("标题文字", "副标题", "花字")
-                "贴纸" -> listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "📷")
+                "贴纸" -> listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "📷", "相册导入")
                 "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
                 "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔")
                 "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
@@ -404,7 +404,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         TextButton(onClick = {
                             when (panelTab) {
                                 "文字" -> webView?.evaluateJavascript("xingtuAddDecoration('text',${JSONObject.quote(if (item == "标题文字") "拾光时刻" else if (item == "副标题") "记录生活的美好" else "𝓢𝓽𝔂𝓵𝓮")})", null)
-                                "贴纸" -> webView?.evaluateJavascript("xingtuAddDecoration('emoji',${JSONObject.quote(item)})", null)
+                                "贴纸" -> if (item == "相册导入") { stickerImportMode = true; imagePicker.launch(arrayOf("image/*")) } else webView?.evaluateJavascript("xingtuAddDecoration('emoji',${JSONObject.quote(item)})", null)
                                 "形状" -> webView?.evaluateJavascript("xingtuAddDecoration('shape',${JSONObject.quote(item)})", null)
                                 "涂鸦" -> webView?.evaluateJavascript(if (item == "红色画笔") "xingtuStartDoodle('#ff3b30',8)" else if (item == "白色画笔") "xingtuStartDoodle('#ffffff',8)" else "xingtuStartDoodle('#ffe45e',18)", null)
                                 "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',${JSONObject.quote(item)})", null)
