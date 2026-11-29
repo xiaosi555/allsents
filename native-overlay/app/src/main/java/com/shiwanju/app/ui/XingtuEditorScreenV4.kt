@@ -603,7 +603,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else if (selected == XingtuV4Selection.IMAGE) {
             if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
-                XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustActive = true } else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("◐", "透明度/大小") { panelVisible = true }
                 XingtuV4ToolButton("✧", "装饰", accent) {
@@ -626,7 +626,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             val output = File(context.filesDir, "xingtu_v4_media/decorated_${vm.newId()}.png")
                             output.outputStream().use { stream -> composed.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream) }
                             if (composed !== sourceBitmap) composed.recycle()
-                            webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote("https://xingtu.local/assets/${output.name}")},'')", null)
+                            selectedImageFile = output.name
+                            webView?.evaluateJavascript("xingtuReplaceSelectedImage(${JSONObject.quote("https://xingtu.local/assets/${output.name}")},${JSONObject.quote(output.name)},true)", null)
                             selected = XingtuV4Selection.IMAGE
                             panelVisible = false
                         }.onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
