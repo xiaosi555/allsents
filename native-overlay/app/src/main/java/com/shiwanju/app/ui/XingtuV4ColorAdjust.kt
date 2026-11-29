@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.taoo.xiutu.tools.adjust.*
 import com.taoo.xiutu.tools.color.CurveShape
 import com.taoo.xiutu.tools.color.V3
+import com.shiwanju.app.xingtu.overlay.ui.sym
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -170,8 +172,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                                     shape = CircleShape, modifier = Modifier.widthIn(min = 62.dp).clickable { selectedKey = key }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.size(22.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else Color(0xFF383838)), contentAlignment = Alignment.Center) {
-                                            Text(key.title.take(1), color = if (selectedKey == key) adjustAccent else adjustMuted, fontSize = 12.sp)
+                                        Box(Modifier.size(26.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else Color(0xFF383838)), contentAlignment = Alignment.Center) {
+                                            Icon(sym(adjustSymbol(key.title)), contentDescription = key.title, tint = if (selectedKey == key) adjustAccent else adjustMuted, modifier = Modifier.size(18.dp))
                                         }
                                         Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
                                         if (params[key] != 0f) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
@@ -311,6 +313,22 @@ private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatin
         }
         Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.fillMaxWidth().height(32.dp))
     }
+}
+
+private fun adjustSymbol(title: String): String = when (title) {
+    "亮度" -> "sun.max"
+    "对比度" -> "circle.lefthalf.filled"
+    "曝光" -> "plusminus"
+    "光感" -> "sun.haze"
+    "高光" -> "rays"
+    "暗部" -> "moon.fill"
+    "饱和度" -> "paintpalette"
+    "色温" -> "thermometer.medium"
+    "色调" -> "rainbow"
+    "清晰度", "锐化", "细节" -> "dial.medium"
+    "褪色" -> "sun.dust"
+    "颗粒" -> "aqi.medium"
+    else -> "slider.horizontal.3"
 }
 
 private fun updateAdjustLocal(params: AdjustParams, id: Long, update: (LocalAdjust) -> LocalAdjust) =
