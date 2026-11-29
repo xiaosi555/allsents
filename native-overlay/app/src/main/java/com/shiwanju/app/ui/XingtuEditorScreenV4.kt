@@ -519,13 +519,14 @@ window.xingtuSetCanvasRatio=function(ratio){
   const baseWidth=Math.max(280,Math.min(1200,Number(s.originalWidth)||640));
   const baseHeight=Math.max(0,Math.min(5000,Number(s.originalHeight)||0));
   if(mode==='full'){
-   root.style.width='100%';root.style.maxWidth='none';root.style.margin='0';
+   root.style.zoom='1';root.style.width='100%';root.style.maxWidth='none';root.style.margin='0';
    root.style.minHeight=baseHeight>0?baseHeight+'px':'calc(100vh - 28px)';
   }else{
    const ratio=mode==='95'?0.95:1;
-   root.style.width='min(calc(100% - 34px), '+Math.round(baseWidth*ratio)+'px)';
+   root.style.zoom=String(ratio);
+   root.style.width='min(calc(100% - 34px), '+baseWidth+'px)';
    root.style.maxWidth='none';root.style.margin='15px auto 24px';
-   root.style.minHeight=baseHeight>0?Math.round(baseHeight*ratio)+'px':'calc((100vh - 28px) * '+ratio+')';
+   root.style.minHeight=baseHeight>0?baseHeight+'px':'calc(100vh - 28px)';
   }
   root.style.backgroundColor=String(s.canvasColor||'#FFFFFF');
   root.style.backgroundImage='none';
@@ -1042,7 +1043,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 val canvasBackgroundColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     canvasBackgroundColorPalette.forEach { (hex, label) ->
-                        Column(Modifier.width(54.dp).clickable { canvasBackgroundColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.width(54.dp).clickable(enabled = canvasBackgroundImageFile.isBlank()) { canvasBackgroundColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasBackgroundColor == hex) 2.dp else 1.dp, if(canvasBackgroundColor == hex) accent else Color(0xFF777777), RoundedCornerShape(7.dp)))
                             Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
                         }
@@ -1174,7 +1175,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f)
             }
         }
-        if (!panelVisible && selected == XingtuV4Selection.NONE) {
+        if (selected == XingtuV4Selection.NONE) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
