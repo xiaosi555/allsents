@@ -21,6 +21,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -146,8 +149,8 @@ private fun xingtuV4CanvasHtml(): String = """
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#222;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
-html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:#222;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
+html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;margin:0 auto;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box;box-shadow:0 6px 24px rgba(0,0,0,.24)}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
 #canvas p,#canvas h1,#canvas h2,#canvas h3,#canvas h4,#canvas h5,#canvas h6,#canvas li,#canvas blockquote{min-height:1.5em;margin:12px 0;line-height:1.65}
 #canvas p{font-size:18px}#canvas img{display:block;max-width:100%;height:auto;margin:16px auto;border-radius:3px}
 #canvas .selected{outline:2px solid #3987f7;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #3987f7;outline-offset:3px}
@@ -496,6 +499,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var canvasWidth by remember { mutableFloatStateOf(375f) }
     var canvasHeight by remember { mutableFloatStateOf(0f) }
     var canvasColor by remember { mutableStateOf("#FFFFFF") }
+    var workspaceColor by remember { mutableStateOf("#343434") }
+    var workspaceOpacity by remember { mutableFloatStateOf(100f) }
+    var workspaceImageFile by remember { mutableStateOf("") }
+    val workspaceBitmap = remember(workspaceImageFile) { workspaceImageFile.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(File(File(context.filesDir, "xingtu_v4_media"), it).absolutePath) }.getOrNull() } }
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
@@ -510,6 +517,20 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var adjustActive by remember { mutableStateOf(false) }
     var adjustSourceFile by remember { mutableStateOf("") }
     val textPanelStateHolder = rememberSaveableStateHolder()
+
+    val workspaceImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (!mime.startsWith("image/")) error("请选择图片文件")
+            val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
+            val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+            val target = File(dir, "workspace_bg_" + vm.newId() + "." + ext)
+            context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } } ?: error("无法读取图片")
+            if (target.length() > 25L * 1024 * 1024) { target.delete(); error("背景图片不能超过 25 MB") }
+            workspaceImageFile = target.name
+            vm.toast("已设置工作区背景图片")
+        }.onFailure { vm.toast("背景图片设置失败：" + (it.message ?: "无法读取图片")) }
+    }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -574,11 +595,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↶ 撤销", color = if (webReady) ink else muted, fontSize = 13.sp) }
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↷ 重做", color = if (webReady) ink else muted, fontSize = 13.sp) }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(workspaceColor)))) {
+        if (workspaceBitmap != null) {
+            Image(bitmap = workspaceBitmap.asImageBitmap(), contentDescription = "工作区背景", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(workspaceOpacity / 100f))
+        }
         AndroidView(
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)).zIndex(0f),
+            modifier = Modifier.fillMaxSize().zIndex(0f),
             factory = { ctx ->
                 WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
@@ -768,8 +793,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("画布大小", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("手机文章" to 375f, "方形" to 1080f, "竖版" to 720f, "横版" to 960f).forEach { (label, value) ->
-                        TextButton(onClick = { canvasWidth = value; canvasHeight = when(label){"方形"->1080f;"竖版"->1280f;"横版"->540f;else->0f}; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${canvasHeight.toInt()})", null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text(label, color = accent, fontSize = 10.sp) }
+                    listOf("文章" to 375f, "窄版" to 320f, "方形" to 1080f, "竖版" to 720f, "横版" to 960f).forEach { (label, value) ->
+                        TextButton(onClick = { canvasWidth = value; canvasHeight = when(label){"方形"->1080f;"竖版"->1280f;"横版"->540f;else->0f}; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${canvasHeight.toInt()})", null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp)) { Text(label, color = accent, fontSize = 9.sp) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("宽度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${canvasWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
@@ -778,17 +803,21 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Slider(value = canvasHeight, onValueChange = { canvasHeight = it; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${it.toInt()})", null) }, valueRange = 0f..2400f)
             }
         }
-        if (panelVisible && panelTab == "画布颜色" && selected == XingtuV4Selection.NONE) {
+        if (panelVisible && panelTab == "背景" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("画布颜色", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("工作区背景", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    listOf("#FFFFFF","#F5F5F5","#FFF4E8","#EAF3FF","#FCEAF1","#EAF7EF","#171717","#000000").forEach { hex ->
-                        Box(Modifier.size(29.dp).clip(RoundedCornerShape(15.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasColor.equals(hex,true)) 2.dp else 1.dp, if(canvasColor.equals(hex,true)) accent else Color(0xFF777777), RoundedCornerShape(15.dp)).clickable { canvasColor = hex; webView?.evaluateJavascript("xingtuSetDocumentCanvasColor('$hex')", null) })
+                    listOf("#343434","#202020","#555555","#777777","#A0A0A0","#D8D8D8","#F2F2F2","#FFFFFF").forEach { hex ->
+                        Box(Modifier.size(29.dp).clip(RoundedCornerShape(15.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(workspaceColor.equals(hex,true)) 2.dp else 1.dp, if(workspaceColor.equals(hex,true)) accent else Color(0xFF777777), RoundedCornerShape(15.dp)).clickable { workspaceColor = hex; workspaceImageFile = "" })
                     }
                 }
-                Text("自定义颜色（HEX）", color = Color(0xFFBBBBBB), fontSize = 10.sp)
-                TextField(value = canvasColor, onValueChange = { value -> if(value.matches(Regex("#[0-9a-fA-F]{0,6}"))) canvasColor = value }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = TextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedContainerColor = Color(0xFF292929), unfocusedContainerColor = Color(0xFF292929)))
-                TextButton(onClick = { if(canvasColor.matches(Regex("#[0-9a-fA-F]{6}"))) webView?.evaluateJavascript("xingtuSetDocumentCanvasColor('$canvasColor')", null) else vm.toast("请输入完整的 HEX 颜色值") }) { Text("应用颜色", color = accent) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { workspaceImagePicker.launch(arrayOf("image/*")) }) { Text("＋ 图片背景", color = accent, fontSize = 11.sp) }
+                    TextButton(onClick = { workspaceImageFile = "" }) { Text("移除图片", color = Color(0xFFBBBBBB), fontSize = 11.sp) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("背景不透明度", color = Color(0xFFCCCCCC), fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${workspaceOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Slider(value = workspaceOpacity, onValueChange = { workspaceOpacity = it }, valueRange = 0f..100f)
+                Text("仅影响画布外侧工作区，不会写入文章内容或导出图片。", color = Color(0xFF888888), fontSize = 10.sp)
             }
         }
         if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
@@ -871,10 +900,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         Text("画布", color = if (panelVisible && panelTab.startsWith("画布")) accent else Color.White, fontSize = 11.sp)
                     }
                 }
-                TextButton(onClick = { if(selected == XingtuV4Selection.NONE){ panelTab = "画布颜色"; panelVisible = true } }, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = { if(selected == XingtuV4Selection.NONE){ panelTab = "背景"; panelVisible = true } }, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("◉", color = if(panelVisible && panelTab == "画布颜色") accent else Color.White, fontSize = 21.sp)
-                        Text("颜色", color = if(panelVisible && panelTab == "画布颜色") accent else Color.White, fontSize = 11.sp)
+                        Text("▧", color = if(panelVisible && panelTab == "背景") accent else Color.White, fontSize = 21.sp)
+                        Text("背景", color = if(panelVisible && panelTab == "背景") accent else Color.White, fontSize = 11.sp)
                     }
                 }
                 TextButton(onClick = {
