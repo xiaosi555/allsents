@@ -244,7 +244,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun preview(base: Bitmap): Bitmap {
         doodleImageWidth = base.width.coerceAtLeast(1)
         doodleImageHeight = base.height.coerceAtLeast(1)
-        return renderMosaic(renderDoodle(imageWithEffects(base)))
+        return renderDoodle(renderMosaic(imageWithEffects(base)))
     }
     fun composite(base: Bitmap): Bitmap {
         doodleImageWidth = base.width.coerceAtLeast(1)
