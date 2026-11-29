@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
@@ -357,7 +358,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
     var selectedImageFile by remember { mutableStateOf("") }
-    val overlaySession = remember { XingtuOverlaySession() }
+    val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
     val overlayBitmap = remember(selectedImageFile) {
         if (selectedImageFile.isBlank()) null else BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$selectedImageFile").absolutePath)
     }
@@ -505,7 +506,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         AndroidView(
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)).then(if (selected == XingtuV4Selection.DECORATION) Modifier.alpha(0f) else Modifier),
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)).zIndex(0f).then(if (selected == XingtuV4Selection.DECORATION) Modifier.alpha(0f) else Modifier),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
@@ -563,7 +564,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (selected == XingtuV4Selection.DECORATION) {
             val sourceBitmap = overlayBitmap
             if (sourceBitmap != null) {
-                XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
+                XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize().zIndex(1f))
             } else {
                 Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
                     Text("图片读取失败，请返回重新选择图片", color = Color.White, fontSize = 13.sp)
@@ -687,7 +688,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         Text("图片", color = if (selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 11.sp)
                     }
                 }
-                TextButton(onClick = { if (selected == XingtuV4Selection.IMAGE) { if (overlayBitmap != null) { overlaySession.replace(emptyList()); selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true } else vm.toast("图片读取失败，请重新选择图片") } else { vm.toast("请先选中一张图片，再使用装饰功能") } }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = { if (selected == XingtuV4Selection.IMAGE) { if (overlayBitmap != null) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true } else vm.toast("图片读取失败，请重新选择图片") } else { vm.toast("请先选中一张图片，再使用装饰功能") } }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         XingtuV4DockIcon("装饰", if (selected == XingtuV4Selection.DECORATION) accent else Color.White, Modifier.size(22.dp))
                         Text("装饰", color = if (selected == XingtuV4Selection.DECORATION) accent else Color.White, fontSize = 11.sp)
