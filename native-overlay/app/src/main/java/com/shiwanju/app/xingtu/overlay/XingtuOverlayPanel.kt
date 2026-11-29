@@ -61,7 +61,7 @@ fun XingtuOverlayPanel(
             TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
         }
         when (tab) {
-            "文字" -> OverlayTextControls(session)
+            "文字" -> TextPanel(session)
             "贴纸" -> OverlayStickerControls(session)
             "形状" -> GraphicPanel(session)
             else -> OverlayStyleControls(session)
