@@ -221,7 +221,7 @@ patch("ui/ArticleEditorScreen.kt", [
 """    var templateSearchText by remember { mutableStateOf("") }
     var templateLibraryOrigin by remember { mutableStateOf("mine") }
     var templateLibraryTab by remember { mutableStateOf("full") }""", "template origin state"),
-        when (templateLibraryTab) {""",
+("""        when (templateLibraryTab) {""",
 """    val templateLibraryItems = vm.data.styles.filter { style ->
         style.origin == templateLibraryOrigin && when (templateLibraryTab) {""", "official/user filtering"),
 ("""                    Text("我的模板库", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp, bottom = 5.dp))
