@@ -2012,7 +2012,7 @@ when (activePanel) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("公众号排版组件 · 插入后可继续编辑", modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 10.sp)
                             TextButton(onClick = { favoriteSelectedBlock("组件", "component") }) { Text("☆ 收藏选中组件", color = accent, fontSize = 11.sp) }
-                        } color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        }
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("编号标题") { insert("<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>") }
                             EditorTool("引用卡片") { insert("<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>") }
@@ -2043,7 +2043,7 @@ when (activePanel) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("SVG 与交互组件 · 插入后可在画布中继续编辑", modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 10.sp)
                             TextButton(onClick = { favoriteSelectedBlock("SVG", "svg") }) { Text("☆ 收藏选中SVG", color = accent, fontSize = 11.sp) }
-                        } color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        }
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("SVG 呼吸圆点") { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>") }
                             EditorTool("SVG 流动线条") { insert("<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>") }
