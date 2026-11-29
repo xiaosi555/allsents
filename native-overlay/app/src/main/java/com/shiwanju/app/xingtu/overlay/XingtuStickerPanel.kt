@@ -1,5 +1,6 @@
 package com.shiwanju.app.xingtu.overlay
 
+import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -104,6 +105,12 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 IconTile(symbol, set.first, selected = category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
+        PanelSectionTitle("素材库", when (val c = category) {
+            XingtuStickerCategory.Mine -> "我的贴纸与相册导入"
+            XingtuStickerCategory.Shapes -> "选择图形素材，点击即可添加"
+            XingtuStickerCategory.Labels -> "选择文字标签与装饰标题"
+            is XingtuStickerCategory.Emoji -> xingtuEmojiSets[c.index].first + "表情素材"
+        })
         LazyHorizontalGrid(rows=GridCells.Fixed(2),modifier=Modifier.fillMaxWidth().height(98.dp),contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
@@ -144,6 +151,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 }
             }
         }
+        if (session.selected?.let { it.isImage || it.isSticker } == true) PanelSectionTitle("选中对象", "可继续调整贴纸边缘与阴影")
         Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             if(busy)Text("正在导入…",fontSize=12.sp,color=Color.White)
             issue?.let{Text(it,fontSize=12.sp,color=Color(1f,.45f,.4f),maxLines=1)}
