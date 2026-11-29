@@ -48,7 +48,7 @@ fun XingtuOverlayPanel(
     onTab: (String) -> Unit,
     onFinish: () -> Unit,
 ) {
-    val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "样式")
+    val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "边框", "背景", "样式")
     Column(
         Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -62,11 +62,14 @@ fun XingtuOverlayPanel(
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
         }
-        when (tab) {
+        LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" }
+    when (tab) {
             "文字" -> TextPanel(session)
             "贴纸" -> XingtuStickerPanel(session)
             "形状" -> GraphicPanel(session)
             "涂鸦" -> XingtuDoodlePanel(session)
+            "边框" -> XingtuFramePanel(session)
+            "背景" -> XingtuBackdropPanel(session)
             else -> OverlayStyleControls(session)
         }
     }
