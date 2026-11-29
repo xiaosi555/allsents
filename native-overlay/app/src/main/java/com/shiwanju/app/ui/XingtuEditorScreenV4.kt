@@ -151,7 +151,7 @@ private fun xingtuV4CanvasHtml(): String = """
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:transparent;color:#333;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
-#canvas{width:375px;max-width:calc(100% - 34px);min-height:calc(100vh - 28px);margin:15px auto 24px;padding:30px 22px 120px;background:#fff;border-radius:5px;box-shadow:0 3px 16px rgba(37,48,41,.08);outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+#canvas{width:calc(100% - 34px);max-width:640px;min-height:calc(100vh - 28px);margin:15px auto 24px;padding:30px 22px 120px;background:#fff;border-radius:5px;box-shadow:0 3px 16px rgba(37,48,41,.08);outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
 #canvas:empty:before{content:"从这里开始写文章…";color:#b8bdb9}
 #canvas>*{max-width:100%;box-sizing:border-box}
 #canvas h1{font-size:26px;line-height:1.4;margin:24px 0 16px}#canvas h2{font-size:21px;line-height:1.5;margin:22px 0 14px}
@@ -621,7 +621,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↶ 撤销", color = if (webReady) ink else muted, fontSize = 13.sp) }
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↷ 重做", color = if (webReady) ink else muted, fontSize = 13.sp) }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(workspaceColor)).copy(alpha = workspaceOpacity / 100f))) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color(android.graphics.Color.parseColor(workspaceColor)).copy(alpha = workspaceOpacity / 100f))) {
         if (workspaceBitmap != null) {
             Image(bitmap = workspaceBitmap.asImageBitmap(), contentDescription = "工作区背景", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(workspaceOpacity / 100f))
         }
@@ -818,13 +818,36 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (panelVisible && panelTab == "画布大小" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("画布大小", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("文章" to 375f, "窄版" to 320f, "方形" to 1080f, "竖版" to 720f, "横版" to 960f).forEach { (label, value) ->
-                        TextButton(onClick = { canvasWidth = value; canvasHeight = when(label){"方形"->1080f;"竖版"->1280f;"横版"->540f;else->0f}; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${canvasHeight.toInt()})", null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp)) { Text(label, color = accent, fontSize = 9.sp) }
+                Text("内容宽度（沿用醒图页预设）", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("全宽" to "full", "92%" to "92", "680px" to "680", "重置" to "reset").forEach { (label, mode) ->
+                        TextButton(onClick = {
+                            val js = when(mode) {
+                                "full" -> "root.style.width='100%';root.style.maxWidth='100%';root.style.margin='0 auto';"
+                                "92" -> "root.style.width='92%';root.style.maxWidth='680px';root.style.margin='0 auto';"
+                                "680" -> "root.style.width='100%';root.style.maxWidth='680px';root.style.margin='0 auto';"
+                                else -> "root.style.width='';root.style.maxWidth='';root.style.margin='';"
+                            }
+                            webView?.evaluateJavascript(js, null)
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp)) { Text(label, color = accent, fontSize = 10.sp) }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("宽度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${canvasWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
-                Slider(value = canvasWidth, onValueChange = { canvasWidth = it; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${it.toInt()},${canvasHeight.toInt()})", null) }, valueRange = 280f..1200f)
+                Text("画布留白", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("紧凑" to "18px 14px 80px", "默认" to "30px 22px 120px", "宽松" to "42px 28px 140px").forEach { (label, padding) ->
+                        TextButton(onClick = { webView?.evaluateJavascript("root.style.padding='${padding}'", null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp)) { Text(label, color = accent, fontSize = 10.sp) }
+                    }
+                }
+                Text("画布背景", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("#FFFFFF", "#FAF7F0", "#F4F6F4", "transparent").forEach { hex ->
+                        Box(Modifier.size(27.dp).clip(RoundedCornerShape(14.dp)).background(if(hex == "transparent") Color(0xFF444444) else Color(android.graphics.Color.parseColor(hex))).border(1.dp, Color(0xFF888888), RoundedCornerShape(14.dp)).clickable {
+                            webView?.evaluateJavascript("root.style.backgroundColor='${hex}'", null)
+                        })
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("自定义宽度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${canvasWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = canvasWidth, onValueChange = { canvasWidth = it; webView?.evaluateJavascript("root.style.width='${it.toInt()}px';root.style.maxWidth='calc(100% - 34px)';root.style.margin='15px auto 24px';", null) }, valueRange = 280f..1200f)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("高度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text(if(canvasHeight<=0f) "自动延展" else "${canvasHeight.toInt()} px", color = Color.White, fontSize = 10.sp) }
                 Slider(value = canvasHeight, onValueChange = { canvasHeight = it; webView?.evaluateJavascript("xingtuSetDocumentCanvasSize(${canvasWidth.toInt()},${it.toInt()})", null) }, valueRange = 0f..2400f)
             }
