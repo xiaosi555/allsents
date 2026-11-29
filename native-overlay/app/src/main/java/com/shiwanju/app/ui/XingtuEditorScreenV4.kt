@@ -546,6 +546,19 @@ private fun XingtuV4FavoritePreviewDialog(
                                         }
                                     }
                                 }
+                                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                                    val uri = request?.url ?: return null
+                                    if (uri.host != "xingtu.local" || !uri.path.orEmpty().startsWith("/assets/")) return null
+                                    val name = uri.lastPathSegment?.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,120}")) } ?: return null
+                                    val root = File(context.filesDir, "xingtu_v4_media").canonicalFile
+                                    val file = File(root, name).canonicalFile
+                                    if (!file.path.startsWith(root.path + File.separator) || !file.isFile) return null
+                                    val mime = when (file.extension.lowercase(Locale.ROOT)) {
+                                        "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"
+                                        "heic", "heif" -> "image/heic"; else -> "image/jpeg"
+                                    }
+                                    return runCatching { WebResourceResponse(mime, null, file.inputStream()) }.getOrNull()
+                                }
                             }
                             loadDataWithBaseURL("https://xingtu.local/", html, "text/html", "UTF-8", null)
                         }
