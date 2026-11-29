@@ -233,6 +233,10 @@ window.xingtuDecorationCommand=function(command,value){
  else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';if(el.tagName.toLowerCase()==='path'){copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}else{copy.dataset.rotation=el.dataset.rotation||'0';copy.dataset.scale=el.dataset.scale||'1';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}el.parentElement.appendChild(copy);selectImageDecoration(copy);}
  else if(command==='enlarge'||command==='reduce'){const factor=command==='enlarge'?1.12:0.89;el.dataset.scale=String(Math.max(.25,Math.min(4,(Number(el.dataset.scale)||1)*factor)));decorationTransform(el);}
  else if(command==='color'){el.style.color=value;el.style.fill=value;}
+ else if(command==='stroke'){el.style.webkitTextStroke='1.5px '+value;el.style.paintOrder='stroke fill';}
+ else if(command==='textBackground'){el.style.background='rgba(0,0,0,.58)';el.style.padding='7px 12px';el.style.borderRadius='7px';}
+ else if(command==='clearBackground'){el.style.background='transparent';el.style.padding='0';el.style.borderRadius='0';}
+ else if(command==='glow'){el.style.textShadow='0 0 5px currentColor,0 0 14px currentColor,0 0 24px currentColor';}
  else if(command==='rotateLeft'||command==='rotateRight'){const angle=(Number(el.dataset.rotation)||0)+(command==='rotateRight'?15:-15);el.dataset.rotation=String(angle);decorationTransform(el);}
  else if(command==='shadow'){el.style.textShadow='0 2px 10px #0008';}
  else if(command==='edit'){const next=prompt('编辑装饰文字',el.textContent||'');if(next!==null)el.textContent=next;}
@@ -261,7 +265,7 @@ window.xingtuUndoDoodle=function(){const frame=activeImageFrame();const svg=fram
 window.xingtuStartDoodle=function(color,width){
  const frame=activeImageFrame();if(!frame)return;
  let svg=frame.querySelector('#xingtu-doodle-layer');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='xingtu-doodle-layer';svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;';frame.appendChild(svg);}
- let drawing=false,path=null;svg.onpointerdown=function(e){drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.dataset.deco='1';path.dataset.kind='doodle';path.dataset.decoId='deco-'+(++decorationSeq);path.dataset.selected='false';path.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(path);});path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};
+ let drawing=false,path=null;svg.onpointerdown=function(e){if(e.target&&e.target.closest&&e.target.closest('[data-deco]'))return;drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.dataset.deco='1';path.dataset.kind='doodle';path.dataset.decoId='deco-'+(++decorationSeq);path.dataset.selected='false';path.addEventListener('pointerdown',function(ev){ev.stopPropagation();selectImageDecoration(path);});path.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(path);});path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};
  svg.onpointermove=function(e){if(!drawing||!path)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path.setAttribute('d',path.getAttribute('d')+' L'+x+' '+y);};
  svg.onpointerup=function(){drawing=false;path=null;notifyChanged();};
 };
@@ -468,7 +472,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
                 "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔", "撤销上一笔")
                 "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
-                "样式" -> listOf("编辑", "放大", "缩小", "左旋", "右旋", "白色", "黑色", "红色", "蓝色", "阴影", "复制", "删除")
+                "样式" -> listOf("编辑", "放大", "缩小", "左旋", "右旋", "白色", "黑色", "红色", "蓝色", "白描边", "黑描边", "文字底框", "取消底框", "发光", "阴影", "复制", "删除")
                 "边框" -> listOf("白边", "film", "polaroid", "stamp")
                 "背景" -> listOf("white", "cream", "black", "pink", "blue", "gradient", "dots", "stripes")
                 else -> listOf("原比例", "square", "portrait", "landscape")
@@ -500,6 +504,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     "黑色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#222222')", null)
                                     "红色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ff3b30')", null)
                                     "蓝色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#3987f7')", null)
+                                    "白描边" -> webView?.evaluateJavascript("xingtuDecorationCommand('stroke','#ffffff')", null)
+                                    "黑描边" -> webView?.evaluateJavascript("xingtuDecorationCommand('stroke','#222222')", null)
+                                    "文字底框" -> webView?.evaluateJavascript("xingtuDecorationCommand('textBackground')", null)
+                                    "取消底框" -> webView?.evaluateJavascript("xingtuDecorationCommand('clearBackground')", null)
+                                    "发光" -> webView?.evaluateJavascript("xingtuDecorationCommand('glow')", null)
                                     "阴影" -> webView?.evaluateJavascript("xingtuDecorationCommand('shadow')", null)
                                     "复制" -> webView?.evaluateJavascript("xingtuDecorationCommand('duplicate')", null)
                                     else -> webView?.evaluateJavascript("xingtuDecorationCommand('delete')", null)
