@@ -31,6 +31,11 @@ OVERLAY_ENGINE_FILES = [
     "TextPanel.kt",
     "XingtuStickerPanel.kt",
     "XingtuStickerStore.kt",
+    "XingtuDoodlePanel.kt",
+    "doodle/Doodle.kt",
+    "doodle/DoodleRenderer.kt",
+    "doodle/DoodleRuntime.kt",
+    "doodle/DoodleSmooth.kt",
     "OverlayRenderer.kt",
 ]
 TARGET = UI / "XingtuEditorScreenV4.kt"
@@ -151,6 +156,9 @@ required = {
     "original typography panel": (check_overlay["TextPanel.kt"], "fun TextPanel(s: XingtuOverlaySession)"),
     "sticker categories": (check_overlay["XingtuStickerPanel.kt"], "fun XingtuStickerPanel"),
     "persistent sticker shelf": (check_overlay["XingtuStickerStore.kt"], "object XingtuStickerStore"),
+    "doodle renderer": (check_overlay["doodle/DoodleRenderer.kt"], "object DoodleRenderer"),
+    "doodle stroke model": (check_overlay["doodle/Doodle.kt"], "data class DoodleStroke"),
+    "doodle controls": (check_overlay["XingtuDoodlePanel.kt"], "fun XingtuDoodlePanel"),
 }
 for label, (source, token) in required.items():
     if token not in source:
