@@ -83,7 +83,6 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 val saved=withContext(Dispatchers.IO){XingtuStickerStore.save(context,bitmap)}
                 if(saved==null) issue="贴纸保存失败"
                 else { shelf=XingtuStickerStore.entries(context); session.addImageSticker(bitmap,dieCut=true) }
-                bitmap.recycle()
             }
             busy=false
         }
