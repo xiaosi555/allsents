@@ -150,7 +150,7 @@ private fun xingtuV4CanvasHtml(): String = """
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:#222;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
-html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;margin:0 auto;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box;box-shadow:0 6px 24px rgba(0,0,0,.24)}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
+html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;margin:0 auto;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
 #canvas p,#canvas h1,#canvas h2,#canvas h3,#canvas h4,#canvas h5,#canvas h6,#canvas li,#canvas blockquote{min-height:1.5em;margin:12px 0;line-height:1.65}
 #canvas p{font-size:18px}#canvas img{display:block;max-width:100%;height:auto;margin:16px auto;border-radius:3px}
 #canvas .selected{outline:2px solid #3987f7;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #3987f7;outline-offset:3px}
@@ -595,7 +595,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↶ 撤销", color = if (webReady) ink else muted, fontSize = 13.sp) }
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↷ 重做", color = if (webReady) ink else muted, fontSize = 13.sp) }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(workspaceColor)))) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(workspaceColor)).copy(alpha = workspaceOpacity / 100f))) {
         if (workspaceBitmap != null) {
             Image(bitmap = workspaceBitmap.asImageBitmap(), contentDescription = "工作区背景", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(workspaceOpacity / 100f))
         }
