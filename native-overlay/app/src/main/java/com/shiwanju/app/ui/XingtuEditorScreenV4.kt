@@ -667,7 +667,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋").forEach { (label, symbol) ->
+                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋", "格式刷" to "▤", "应用格式" to "✓", "删除多选" to "⌫", "撤销" to "↶", "重做" to "↷").forEach { (label, symbol) ->
                         TextButton(
                             onClick = {
                                 val id = selectedLayerId
@@ -677,6 +677,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     "复制" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null)
                                     "粘贴" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
                                     "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null)
+                                    "格式刷" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(id)})", null)
+                                    "应用格式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
+                                    "删除多选" -> webView?.evaluateJavascript("xingtuDeleteMulti()", null)
+                                    "撤销" -> webView?.evaluateJavascript("xingtuUndo()", null)
+                                    "重做" -> webView?.evaluateJavascript("xingtuRedo()", null)
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -705,9 +710,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(if (item.type == "image") "▧" else if (item.type == "decoration") "✧" else "T", color = if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), fontSize = 14.sp)
-                                Spacer(Modifier.width(9.dp))
+                                Text("☑", color = if (item.selected) accent else Color(0xFF777777), modifier = Modifier.clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) }, fontSize = 13.sp)
+                                Spacer(Modifier.width(8.dp))
                                 Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                                 Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(0.dp)) { Text(if (item.visible) "显示" else "隐藏", color = if (item.visible) accent else Color.Gray, fontSize = 9.sp) }
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(0.dp)) { Text(if (item.locked) "锁定" else "解锁", color = if (item.locked) Color(0xFFE0A45A) else Color.Gray, fontSize = 9.sp) }
                             }
                         }
                     }
