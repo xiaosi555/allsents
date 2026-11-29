@@ -38,6 +38,8 @@ import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.BitmapImage
 import com.shiwanju.app.xingtu.overlay.FontCategory
 import com.shiwanju.app.xingtu.overlay.FontStore
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 
 @Composable
 fun XingtuOverlayPanel(
@@ -46,7 +48,7 @@ fun XingtuOverlayPanel(
     onTab: (String) -> Unit,
     onFinish: () -> Unit,
 ) {
-    val tabs = listOf("文字", "贴纸", "形状", "样式")
+    val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "样式")
     Column(
         Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -64,6 +66,7 @@ fun XingtuOverlayPanel(
             "文字" -> TextPanel(session)
             "贴纸" -> XingtuStickerPanel(session)
             "形状" -> GraphicPanel(session)
+            "涂鸦" -> XingtuDoodlePanel(session)
             else -> OverlayStyleControls(session)
         }
     }
