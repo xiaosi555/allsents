@@ -46,7 +46,7 @@ PHOTO_ENGINE_FILES = [
     "tools/adjust/AdjustRender.kt",
 ]
 
-for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES)):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
@@ -114,6 +114,7 @@ check_panel = PANEL_TARGET.read_text(encoding="utf-8")
 check_crop = CROP_TARGET.read_text(encoding="utf-8")
 check_color = COLOR_TARGET.read_text(encoding="utf-8")
 check_engine = {relative: (PHOTO_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in PHOTO_ENGINE_FILES}
+check_overlay = {relative: (OVERLAY_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in OVERLAY_ENGINE_FILES}
 required = {
     "route": (check_main + check_layout, route),
     "import": (check_main, import_line),
@@ -138,6 +139,12 @@ required = {
     "photo GPU renderer": (check_engine["tools/adjust/AdjustRender.kt"], "object AdjustRender"),
     "photo adjustment model": (check_engine["tools/adjust/AdjustModel.kt"], "data class AdjustParams"),
     "photo GPU core": (check_engine["gpu/Gpu.kt"], "object Gpu"),
+    "original overlay model": (check_overlay["OverlayModel.kt"], "data class OverlayItem"),
+    "original overlay drawing": (check_overlay["OverlayDrawing.kt"], "object OverlayDrawing"),
+    "original overlay renderer": (check_overlay["OverlayRenderer.kt"], "object OverlayRenderer"),
+    "original font store": (check_overlay["FontStore.kt"], "object FontStore"),
+    "native overlay canvas": (check_overlay["XingtuOverlayCanvas.kt"], "fun XingtuOverlayCanvas"),
+    "native overlay panel": (check_overlay["XingtuOverlayPanel.kt"], "fun XingtuOverlayPanel"),
 }
 for label, (source, token) in required.items():
     if token not in source:
