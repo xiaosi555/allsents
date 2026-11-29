@@ -53,7 +53,7 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式")
     Column(
-        Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(top = 8.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
