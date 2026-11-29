@@ -920,15 +920,16 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     if (html.isBlank()) vm.toast("请先选择要收藏的图层")
                                     else {
                                         val chosen = layerItems.filter { it.selected }
+                                        val rootCount = chosen.count { it.depth == 0 }
                                         val category = when {
-                                            chosen.any { it.type == "image" } && chosen.none { it.type == "text" } -> "图片"
-                                            chosen.size > 1 -> "布局"
+                                            rootCount > 1 -> "布局"
+                                            chosen.any { it.type == "image" } -> "图片"
                                             chosen.any { it.type == "text" } -> "标题"
                                             else -> "图层"
                                         }
-                                        val title = if (chosen.size > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
+                                        val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
                                         vm.saveStyle(StyleModule(vm.newId(), title, category, html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
-                                        vm.toast("已收藏 ${chosen.size.coerceAtLeast(1)} 个图层")
+                                        vm.toast("已收藏 ${rootCount.coerceAtLeast(1)} 个图层")
                                         webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
                                     }
                                 }
