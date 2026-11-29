@@ -58,7 +58,7 @@ fun XingtuOverlayCanvas(
             session.items.forEach { item ->
                 key(item.id) {
                     val rendered = remember(item.appearance, bitmap.width) {
-                        OverlayRenderer.render(item, bitmap.width, 4096f)
+                        OverlayRenderer.render(item, bitmap.width.toFloat(), 4096f)
                     }
                     if (rendered != null) {
                         val img = remember(rendered.bitmap) { rendered.bitmap.asImageBitmap() }
