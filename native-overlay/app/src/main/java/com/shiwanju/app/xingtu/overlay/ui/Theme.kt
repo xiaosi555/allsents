@@ -135,16 +135,20 @@ fun IconTile(
 ) {
     val fg = if (selected) Theme.accent else Color.White
     Column(
-        Modifier.widthIn(min = 58.dp).alpha(if (enabled) 1f else 0.35f).tap(enabled) { onClick() }.padding(vertical = 4.dp),
+        Modifier.widthIn(min = 60.dp).clip(RoundedCornerShape(10.dp))
+            .background(if (selected) Theme.accent.copy(alpha = 0.16f) else Color.Transparent)
+            .border(1.dp, if (selected) Theme.accent.copy(alpha = 0.72f) else Color.Transparent, RoundedCornerShape(10.dp))
+            .alpha(if (enabled) 1f else 0.35f).tap(enabled) { onClick() }
+            .padding(horizontal = 7.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.size(width = 44.dp, height = 30.dp), contentAlignment = Alignment.Center) {
-            Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(24.dp))
-            if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-2).dp))
+        Box(Modifier.size(width = 42.dp, height = 30.dp), contentAlignment = Alignment.Center) {
+            Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(23.dp))
+            if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp))
             else if (modified) Box(Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 2.dp).size(6.dp).background(Theme.accent, CircleShape))
         }
-        Text(title, fontSize = 12.sp, color = fg, maxLines = 1)
+        Text(title, fontSize = 11.5.sp, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -293,7 +297,7 @@ fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointR
     Slider(
         value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range, enabled = enabled,
         onValueChangeFinished = onFinished,
-        modifier = modifier.height(36.dp),
+        modifier = modifier.height(32.dp),
         colors = SliderDefaults.colors(
             thumbColor = Color.White, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.chip,
             activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
