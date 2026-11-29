@@ -15,7 +15,7 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColorWell
-import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
@@ -23,27 +23,38 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     val freehand = DoodleBrush.entries.filter { it.category == DoodleCategory.PEN }
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
     Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-            if (markerOnly) {
-                DoodleBrush.shapes.forEach { brush ->
-                    Chip(brush.title, session.doodleBrush == brush) { session.doodleBrush = brush }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            val choices = if (markerOnly) DoodleBrush.shapes else freehand + patterns + DoodleBrush.ERASER
+            choices.forEach { brush ->
+                val symbol = when (brush) {
+                    DoodleBrush.PEN -> "paintbrush.pointed"
+                    DoodleBrush.ARROW_PEN, DoodleBrush.ARROW -> "arrow.up.right"
+                    DoodleBrush.MARKER, DoodleBrush.HIGHLIGHTER, DoodleBrush.BAR -> "highlighter"
+                    DoodleBrush.PENCIL -> "pencil.tip"
+                    DoodleBrush.CALLIGRAPHY -> "scribble.variable"
+                    DoodleBrush.CLOUD -> "cloud.fog"
+                    DoodleBrush.SPRAY -> "sun.max"
+                    DoodleBrush.DASHED, DoodleBrush.LINE -> "line.diagonal"
+                    DoodleBrush.RAINBOW -> "rainbow"
+                    DoodleBrush.NEON, DoodleBrush.SPARKLES -> "sparkles"
+                    DoodleBrush.STARS -> "star.fill"
+                    DoodleBrush.HEARTS -> "heart.fill"
+                    DoodleBrush.BUBBLES -> "circle.dotted"
+                    DoodleBrush.PETALS, DoodleBrush.LEAVES -> "leaf"
+                    DoodleBrush.RAINDROPS -> "drop.fill"
+                    DoodleBrush.SNOWFLAKES -> "snowflake"
+                    DoodleBrush.NOTES -> "music.note"
+                    DoodleBrush.RECT -> "rectangle"
+                    DoodleBrush.ELLIPSE -> "circle"
+                    DoodleBrush.NUMBER -> "number"
+                    DoodleBrush.SPOT -> "circle.dashed"
+                    DoodleBrush.ERASER -> "eraser"
                 }
-            } else {
-                freehand.forEach { brush ->
-                    Chip(brush.title,session.doodleBrush==brush) {
-                        session.doodleBrush=brush
-                        brush.defaultColor?.let{session.doodleColor=it}
-                        session.doodleOpacity=brush.defaultOpacity
-                    }
+                IconTile(symbol, brush.title, selected = session.doodleBrush == brush) {
+                    session.doodleBrush = brush
+                    brush.defaultColor?.let { session.doodleColor = it }
+                    session.doodleOpacity = brush.defaultOpacity
                 }
-                patterns.forEach { brush ->
-                    Chip(brush.title,session.doodleBrush==brush) {
-                        session.doodleBrush=brush
-                        brush.defaultColor?.let{session.doodleColor=it}
-                        session.doodleOpacity=brush.defaultOpacity
-                    }
-                }
-                Chip("橡皮",session.doodleBrush==DoodleBrush.ERASER){session.doodleBrush=DoodleBrush.ERASER}
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
