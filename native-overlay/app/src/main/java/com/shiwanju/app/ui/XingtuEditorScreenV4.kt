@@ -1022,7 +1022,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
         if (panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE) {
             val favoriteItems = vm.data.styles.filter { it.isFavorite }
-            val knownCategories = listOf("标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
+            val knownCategories = listOf("标题", "卡片", "图片", "布局", "SVG", "组件", "图层", "组合组件", "自定义组件")
             fun matchesFavoriteCategory(style: StyleModule, category: String): Boolean {
                 val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ") + " " + style.html.take(1200)).lowercase(Locale.ROOT)
                 return when (category) {
@@ -1032,9 +1032,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     "卡片" -> style.category == "卡片" || listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
                     "图片" -> style.category == "图片" || listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
                     "布局" -> style.category == "布局" || listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
-                    "SVG" -> style.category == "SVG" || style.html.contains("<svg", ignoreCase = true) || source.contains("svg")
-                    "组件" -> style.category in listOf("组件", "组合组件", "自定义组件") ||
-                        style.type in listOf("component", "combination") || listOf("组件", "component", "模块").any { source.contains(it) }
+                    "SVG" -> style.category == "SVG"
+                    "组件" -> style.category in listOf("组件", "组合组件", "自定义组件")
                     else -> false
                 }
             }
@@ -1244,7 +1243,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 .clickable {
                                     favoriteCategory = category
                                     selectedFavorite?.let { target ->
-                                        vm.saveStyle(target.copy(category = category, html = favoriteHtmlDraft, isFavorite = true))
+                                        val categorized = target.copy(category = category, html = favoriteHtmlDraft, isFavorite = true)
+                                        selectedFavorite = categorized
+                                        vm.saveStyle(categorized)
                                     }
                                     favoriteCategoryDialog = false
                                     favoritePreviewOpen = true
