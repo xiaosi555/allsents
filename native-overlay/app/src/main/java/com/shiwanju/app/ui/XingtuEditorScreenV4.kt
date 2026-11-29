@@ -498,7 +498,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     fun remapClassicEditorAssets(source: String): String {
         val copied = mutableMapOf<String, String>()
-        val pattern = Regex("""https?://editor\\.local/assets/([A-Za-z0-9_-]+)""")
+        val pattern = Regex("""https?://editor\.local/assets/([A-Za-z0-9_-]+)""")
         return pattern.replace(source) { match ->
             val id = match.groupValues[1]
             copied[id] ?: runCatching {
