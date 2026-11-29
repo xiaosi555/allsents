@@ -27,6 +27,7 @@ OVERLAY_ENGINE_FILES = [
     "OverlayWidgets.kt",
     "GraphicPanel.kt",
     "XingtuOverlayCanvas.kt",
+    "XingtuOverlayPanel.kt",
     "OverlayRenderer.kt",
 ]
 TARGET = UI / "XingtuEditorScreenV4.kt"
