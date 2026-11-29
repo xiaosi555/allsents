@@ -45,7 +45,7 @@ fun XingtuOverlayCanvas(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val displayBitmap = remember(bitmap, session.doodleStrokes, session.activeDoodle) { session.preview(bitmap) }
+    val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle) { session.preview(bitmap) }
     val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
     BoxWithConstraints(modifier.background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
         val ratio = displayBitmap.width.toFloat() / max(displayBitmap.height, 1)
