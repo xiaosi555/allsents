@@ -76,8 +76,11 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit)
          state = state.copy(box = CropBox((1-cw)/2, (1-ch)/2, cw, ch))
         }
        }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(Modifier.size(34.dp, 30.dp).border(if (ratio == item) 2.dp else 1.dp, if (ratio == item) Color(0xFF80B5FF) else Color(0xFF8B8B8B), RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
-         Text(if (item.name == "自由") "↗" else if (item.name == "原始") "▧" else "", color = if (ratio == item) Color(0xFF80B5FF) else Color.White, fontSize = 14.sp)
+        val shapeRatio = item.ratio?.let { if (it == 0f) source.width.toFloat() / source.height else it } ?: 1f
+        val iconW = if (shapeRatio >= 1f) 27.dp else (27f * shapeRatio).coerceAtLeast(10f).dp
+        val iconH = if (shapeRatio < 1f) 27.dp else (27f / shapeRatio).coerceAtLeast(10f).dp
+        Box(Modifier.size(34.dp, 30.dp), contentAlignment = Alignment.Center) {
+         Box(Modifier.width(iconW).height(iconH).border(if (ratio == item) 2.dp else 1.2.dp, if (ratio == item) Color(0xFF80B5FF) else Color(0xFFB0B0B0), RoundedCornerShape(4.dp)))
         }
         Text(item.name, color = if (ratio == item) Color(0xFF80B5FF) else Color.LightGray, fontSize = 10.sp, maxLines = 1)
        }
