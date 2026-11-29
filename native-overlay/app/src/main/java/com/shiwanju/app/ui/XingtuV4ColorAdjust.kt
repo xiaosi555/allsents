@@ -67,6 +67,14 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             val renderParams = paramsState.value
             val renderSub = subState.value
             val renderLocal = selectedLocal
+
+            // 初次进入时参数为空，无需启动调色渲染管线；直接显示原图。
+            // 避免部分设备在首次创建 GPU/色彩处理上下文时因空操作而闪退。
+            if (renderParams.isIdentity) {
+                previewBitmap = source
+                return@withLock
+            }
+
             val ratio = min(1f, 720f / max(source.width, source.height).toFloat())
             val small = if (ratio < 1f) {
                 Bitmap.createScaledBitmap(source, (source.width * ratio).roundToInt().coerceAtLeast(1),
