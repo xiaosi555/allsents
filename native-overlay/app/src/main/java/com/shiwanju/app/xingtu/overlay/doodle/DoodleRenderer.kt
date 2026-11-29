@@ -333,7 +333,8 @@ object DoodleRenderer {
             return
         }
         val opacity = stroke.opacity.coerceIn(0f, 1f)
-        if (opacity < 0.999f) c.saveLayerAlpha(clip, (opacity * 255).roundToInt())
+        val layered = opacity < 0.999f
+        if (layered) c.saveLayerAlpha(clip, (opacity * 255).roundToInt())
         if (stroke.brush.isShape) shape(stroke, raw, w, pen) else freehand(stroke, raw, w, long, pen)
         if (layered) c.restore()
         c.restore()
