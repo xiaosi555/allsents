@@ -3332,7 +3332,7 @@ private fun EditorTool(label: String, selected: Boolean = false, onClick: () -> 
 private class FavoritePreviewBridge(private val onHeight: (Int) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun reportHeight(value: String) {
-        val height = value.toIntOrNull()?.coerceIn(48, 2400) ?: 96
+        val height = value.toIntOrNull()?.coerceIn(48, 12000) ?: 96
         main.post { onHeight(height) }
     }
 }
@@ -3405,6 +3405,7 @@ private fun FavoriteStyleEditorDialog(
                     OutlinedTextField(
                         value = html,
                         onValueChange = { html = it; previewWebView?.let { view ->
+                            view.tag = it
                             view.loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(it), "text/html", "UTF-8", null)
                         } },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp),
