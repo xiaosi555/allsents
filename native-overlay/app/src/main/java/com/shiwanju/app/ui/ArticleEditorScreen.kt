@@ -404,7 +404,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     val animatedToolPanelHeight = toolPanelHeightDp.coerceIn(100f, 400f).dp
     var showCanvasPopup by remember { mutableStateOf(false) }
     var toolPopupOffset by remember { mutableStateOf(Offset.Zero) }
-    var activeCategory by remember { mutableStateOf("") }
+    var activeCategory by remember { mutableStateOf("标题") }
     var showArticleList by remember { mutableStateOf(false) }
     var showLink by remember { mutableStateOf(false) }
     var linkInsertType by remember { mutableStateOf("link") }
@@ -490,7 +490,10 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     var editingTemplateContent by remember { mutableStateOf<StyleModule?>(null) }
     var templateHtmlDraft by remember { mutableStateOf("") }
     var deletingTemplate by remember { mutableStateOf<StyleModule?>(null) }
-    val categories = vm.data.styles.map { it.category.trim() }.filter { it.isNotEmpty() }.distinct()
+    var favoriteDraft by remember { mutableStateOf<StyleModule?>(null) }
+    val favoriteCategories = listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")
+    val categories = (favoriteCategories + vm.data.styles.filter { it.isFavorite }.map { it.category.trim() })
+        .filter { it.isNotEmpty() }.distinct()
     val categoryStyles = vm.data.styles.filter { it.category == activeCategory && it.isFavorite }
     val filteredArticles = vm.data.articles.filter { article ->
         (articleFilter == "全部" || (articleFilter == "草稿" && article.status != "complete") || (articleFilter == "已完成" && article.status == "complete") || (articleFilter == "收藏" && article.isFavorite)) &&
@@ -574,6 +577,21 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     }
     fun insert(fragment: String) {
         runJs("restoreSelection();insertHtml(${JSONObject.quote(fragment)});saveSelection();document.getElementById('editor').focus();")
+    }
+    fun openFavoriteEditor(name: String, category: String, fragment: String, type: String) {
+        val existing = vm.data.styles.firstOrNull { it.isFavorite && it.name == name && it.category == category && it.type == type && it.html == fragment }
+        favoriteDraft = existing ?: StyleModule(
+            id = vm.newId(), name = name, category = category, html = fragment,
+            updatedAt = System.currentTimeMillis().toString(), isFavorite = true, type = type
+        )
+    }
+    fun favoriteSelectedBlock(category: String, type: String) {
+        val fragment = selectedBlockHtml.ifBlank { selectedImageHtml }
+        if (fragment.isBlank()) {
+            vm.toast("请先在画布中选中要收藏的内容")
+            return
+        }
+        openFavoriteEditor("我的${category}", category, fragment, type)
     }
     fun cropSelectedImagePixels(targetRatio: Float) {
         val match = Regex("""https://editor\.local/assets/([A-Za-z0-9_-]+)""").find(selectedImageHtml)
@@ -1991,7 +2009,10 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.COMPONENT -> {
-                        Text("公众号排版组件 · 插入后可继续编辑", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("公众号排版组件 · 插入后可继续编辑", modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 10.sp)
+                            TextButton(onClick = { favoriteSelectedBlock("组件", "component") }) { Text("☆ 收藏选中组件", color = accent, fontSize = 11.sp) }
+                        }
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("编号标题") { insert("<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>") }
                             EditorTool("引用卡片") { insert("<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>") }
@@ -2019,7 +2040,10 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.SVG -> {
-                        Text("SVG 与交互组件 · 插入后可在画布中继续编辑", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("SVG 与交互组件 · 插入后可在画布中继续编辑", modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 10.sp)
+                            TextButton(onClick = { favoriteSelectedBlock("SVG", "svg") }) { Text("☆ 收藏选中SVG", color = accent, fontSize = 11.sp) }
+                        }
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("SVG 呼吸圆点") { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>") }
                             EditorTool("SVG 流动线条") { insert("<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>") }
@@ -2031,14 +2055,18 @@ when (activePanel) {
                         Text("说明：SVG 动画依赖阅读端对 SVG/SMIL 的支持；交互组件以 HTML 原生交互为主，发布前需在公众号预览环境验证。", color = Color(0xFF929892), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                     EditorPanel.STYLE -> {
-                        Text("图文收藏 · 在图文模板卡片上点 ☆ 收藏后统一管理", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("图文收藏 · 按分类管理标题、卡片、SVG、组件等内容；点击条目可预览并编辑源码", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         if (categories.isEmpty() || vm.data.styles.none { it.isFavorite }) Text("暂无收藏。进入「图文模板」，点击模板卡片右上角的 ☆ 即可收藏。", color = Color.Gray, fontSize = 11.sp)
                         else {
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 categories.forEach { category -> EditorTool(category, activeCategory == category) { activeCategory = category } }
                             }
                             FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                categoryStyles.forEach { style -> EditorTool(style.name) { insert(style.html) } }
+                                categoryStyles.forEach { style ->
+                                EditorTool(style.name) {
+                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
+                                }
+                            }
                             }
                             if (selectedBlockHtml.isNotBlank() && !multiSelectMode) {
                                 FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2887,6 +2915,28 @@ when (activePanel) {
         }
     }
 
+    favoriteDraft?.let { draft ->
+        FavoriteStyleEditorDialog(
+            style = draft,
+            categories = categories,
+            onDismiss = { favoriteDraft = null },
+            onSave = { name, category, html ->
+                val savedStyle = draft.copy(
+                    name = name.trim().ifBlank { "未命名收藏" },
+                    category = category.trim().ifBlank { "其他" },
+                    html = html,
+                    isFavorite = true,
+                    updatedAt = System.currentTimeMillis().toString()
+                )
+                if (vm.saveStyle(savedStyle)) {
+                    activeCategory = savedStyle.category
+                    vm.toast("已保存到图文收藏 · ${savedStyle.category}")
+                    favoriteDraft = null
+                }
+            }
+        )
+    }
+
     if (showLayoutBuilder) {
         Dialog(onDismissRequest = { showLayoutBuilder = false }) {
             Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
@@ -3278,6 +3328,105 @@ private fun EditorTool(label: String, selected: Boolean = false, onClick: () -> 
 }
 
 
+
+private class FavoritePreviewBridge(private val onHeight: (Int) -> Unit) {
+    private val main = Handler(Looper.getMainLooper())
+    @JavascriptInterface fun reportHeight(value: String) {
+        val height = value.toIntOrNull()?.coerceIn(48, 12000) ?: 96
+        main.post { onHeight(height) }
+    }
+}
+
+@Composable
+private fun FavoriteStyleEditorDialog(
+    style: StyleModule,
+    categories: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String) -> Unit
+) {
+    var name by remember(style.id) { mutableStateOf(style.name) }
+    var category by remember(style.id) { mutableStateOf(style.category.ifBlank { "其他" }) }
+    var html by remember(style.id) { mutableStateOf(style.html) }
+    var showCode by remember(style.id) { mutableStateOf(false) }
+    var previewHeight by remember(style.id) { mutableIntStateOf(96) }
+    var previewWebView by remember(style.id) { mutableStateOf<WebView?>(null) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.94f).heightIn(max = 760.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF202020)
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("保存到图文收藏", modifier = Modifier.weight(1f), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = { showCode = !showCode }) {
+                        Text(if (showCode) "隐藏代码" else "〈/〉 查看此部分代码", color = Color(0xFF8DBBFF), fontSize = 11.sp)
+                    }
+                }
+                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("收藏名称") })
+                Text("选择收藏分类", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    (categories + listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")).distinct().forEach { item ->
+                        FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
+                    }
+                }
+                Text("内容预览", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(8.dp)) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().height(previewHeight.dp),
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = false
+                                setBackgroundColor(android.graphics.Color.WHITE)
+                                addJavascriptInterface(FavoritePreviewBridge { h -> previewHeight = h }, "FavoritePreview")
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageFinished(view: WebView, url: String?) {
+                                        view.evaluateJavascript(
+                                            "(function(){var h=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,document.body.offsetHeight);FavoritePreview.reportHeight(String(Math.ceil(h)));})();",
+                                            null
+                                        )
+                                    }
+                                }
+                                previewWebView = this
+                                loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(html), "text/html", "UTF-8", null)
+                            }
+                        },
+                        update = { view ->
+                            if (view.tag != html) {
+                                view.tag = html
+                                view.loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(html), "text/html", "UTF-8", null)
+                            }
+                        }
+                    )
+                }
+                if (showCode) {
+                    Text("源码编辑 · 修改后上方预览会同步更新", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = html,
+                        onValueChange = { html = it; previewWebView?.let { view ->
+                            view.tag = it
+                            view.loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(it), "text/html", "UTF-8", null)
+                        } },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp),
+                        minLines = 8,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFE2E2E2), fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color(0xFFE2E2E2),
+                            unfocusedTextColor = Color(0xFFE2E2E2),
+                            focusedBorderColor = Color(0xFF5D94D6),
+                            unfocusedBorderColor = Color(0xFF555555)
+                        )
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("取消", color = Color(0xFFAAAAAA)) }
+                    TextButton(onClick = { onSave(name, category, html) }) { Text("保存收藏", color = Color(0xFF8DBBFF)) }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun EditorInputDialog(title: String, hint: String, value: String, onChange: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
