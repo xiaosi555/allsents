@@ -48,7 +48,7 @@ internal val problemColor = Color(1f, 0.45f, 0.4f)
  * 所有设置都作用在画面上选中的那段文字上，可以随意组合。
  */
 @Composable
-fun TextPanel(s: XingtuXingtuOverlaySession) {
+fun TextPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(TextTab.PRESET) }
     var fontCategory by remember { mutableStateOf(FontCategory.COMMON) }
     val context = LocalContext.current
