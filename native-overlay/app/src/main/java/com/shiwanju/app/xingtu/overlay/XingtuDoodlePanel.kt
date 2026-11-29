@@ -15,7 +15,6 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.ui.Chip
-import com.shiwanju.app.xingtu.overlay.ui.MiniSlider
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
