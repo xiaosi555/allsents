@@ -13,6 +13,14 @@ OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuEdi
 PANEL_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4TextEditorPanel.kt"
 CROP_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4CropEditor.kt"
 COLOR_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4ColorAdjust.kt"
+OVERLAY_ENGINE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/xingtu/overlay"
+OVERLAY_ENGINE_FILES = [
+    "OverlayModel.kt",
+    "Mask8.kt",
+    "OverlayDrawing.kt",
+    "OverlayFonts.kt",
+    "OverlayRenderer.kt",
+]
 TARGET = UI / "XingtuEditorScreenV4.kt"
 PANEL_TARGET = UI / "XingtuV4TextEditorPanel.kt"
 CROP_TARGET = UI / "XingtuV4CropEditor.kt"
@@ -42,6 +50,12 @@ for relative in PHOTO_ENGINE_FILES:
     target = PHOTO_ENGINE_TARGET / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(PHOTO_ENGINE / relative, target)
+
+OVERLAY_ENGINE_TARGET = JAVA / "xingtu/overlay"
+for relative in OVERLAY_ENGINE_FILES:
+    target = OVERLAY_ENGINE_TARGET / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(OVERLAY_ENGINE / relative, target)
 
 main = MAIN.read_text(encoding="utf-8")
 import_line = "import com.shiwanju.app.ui.XingtuEditorScreenV4"
