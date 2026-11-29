@@ -34,9 +34,9 @@ private fun XingtuV4Parameter(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     suffix: String,
-    onValue: (Float) -> Unit,
     showStepButtons: Boolean = false,
-    step: Float = 1f
+    step: Float = 1f,
+    onValue: (Float) -> Unit
 ) {
     val display = (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix
     Row(
@@ -218,7 +218,7 @@ fun XingtuV4TextEditorPanel(
                             }
                         }
                     }
-                    XingtuV4Parameter("字号", fontSize, 8f..136f, "", { fontSize = it; onCss("font-size", "${it.toInt()}px") }, showStepButtons = true)
+                    XingtuV4Parameter("字号", fontSize, 8f..136f, "", showStepButtons = true) { fontSize = it; onCss("font-size", "${it.toInt()}px") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                             Column(
