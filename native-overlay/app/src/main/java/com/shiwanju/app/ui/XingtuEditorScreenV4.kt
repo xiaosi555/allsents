@@ -621,10 +621,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↶ 撤销", color = if (webReady) ink else muted, fontSize = 13.sp) }
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↷ 重做", color = if (webReady) ink else muted, fontSize = 13.sp) }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().background(Color(android.graphics.Color.parseColor(workspaceColor)).copy(alpha = workspaceOpacity / 100f))) {
-        if (workspaceBitmap != null) {
-            Image(bitmap = workspaceBitmap.asImageBitmap(), contentDescription = "工作区背景", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(workspaceOpacity / 100f))
-        }
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFECEEEC))) {
         AndroidView(
             modifier = Modifier.fillMaxSize().zIndex(0f),
             factory = { ctx ->
@@ -854,19 +851,16 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (panelVisible && panelTab == "背景" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("工作区背景", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    listOf("#343434","#202020","#555555","#777777","#A0A0A0","#D8D8D8","#F2F2F2","#FFFFFF").forEach { hex ->
-                        Box(Modifier.size(29.dp).clip(RoundedCornerShape(15.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(workspaceColor.equals(hex,true)) 2.dp else 1.dp, if(workspaceColor.equals(hex,true)) accent else Color(0xFF777777), RoundedCornerShape(15.dp)).clickable { workspaceColor = hex; workspaceImageFile = "" })
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("画布背景（醒图页样式）", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("#FFFFFF" to "纯白", "#FAF7F0" to "暖白", "#F4F6F4" to "浅灰", "transparent" to "透明").forEach { (hex, label) ->
+                        Column(Modifier.weight(1f).clickable { webView?.evaluateJavascript("root.style.backgroundColor='${hex}'", null) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(5.dp)).background(if(hex == "transparent") Color(0xFF444444) else Color(android.graphics.Color.parseColor(hex))).border(1.dp, Color(0xFF888888), RoundedCornerShape(5.dp)))
+                            Text(label, color = Color(0xFFCCCCCC), fontSize = 10.sp)
+                        }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { workspaceImagePicker.launch(arrayOf("image/*")) }) { Text("＋ 图片背景", color = accent, fontSize = 11.sp) }
-                    TextButton(onClick = { workspaceImageFile = "" }) { Text("移除图片", color = Color(0xFFBBBBBB), fontSize = 11.sp) }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("背景不透明度", color = Color(0xFFCCCCCC), fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${workspaceOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
-                Slider(value = workspaceOpacity, onValueChange = { workspaceOpacity = it }, valueRange = 0f..100f)
-                Text("仅影响画布外侧工作区，不会写入文章内容或导出图片。", color = Color(0xFF888888), fontSize = 10.sp)
+                Text("编辑区背景固定沿用醒图页的浅灰底色；此处只修改白色文章画布底色。", color = Color(0xFF888888), fontSize = 10.sp)
             }
         }
         if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
