@@ -102,6 +102,9 @@ if "debug {\n            isMinifyEnabled = true" not in app_gradle_source:
 proguard = ROOT / "source/ShiWanJu-Android/app/proguard-rules.pro"
 proguard_source = proguard.read_text(encoding="utf-8") if proguard.exists() else ""
 bridge_rule = "-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }"
+official_article_rule = "-keep class com.shiwanju.app.ui.OfficialArticle { *; }"
+if official_article_rule not in proguard_source:
+    proguard_source += official_article_rule + "\n"
 if bridge_rule not in proguard_source:
     proguard_source += "\n" + bridge_rule + "\n"
     proguard.write_text(proguard_source, encoding="utf-8")
