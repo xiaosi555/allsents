@@ -200,7 +200,8 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
   Array.from(root.children).forEach((node,index)=>{
    const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
-   items.push({id,name:img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1)),type:kind,depth:0,selected:multiSelected.has(id)||(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node)),visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
+   const isSpacer=node.dataset.emptySpacer==='1';
+   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),type:isSpacer?'spacer':kind,depth:0,selected:multiSelected.has(id)||(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node)),visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
    const frame=node.querySelector('.xingtu-image-frame');
    if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>items.push({id:el.dataset.decoId||('deco-'+j),name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),type:'decoration',depth:1,selected:multiSelected.has(el.dataset.decoId)||(el.dataset.selected==='true'),visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'}));
   });
@@ -331,6 +332,39 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
  window.xingtuToggleMultiLayer=function(id){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);notifyLayers();};
+ window.xingtuSelectAllLayers=function(){
+  multiSelected.clear();
+  Array.from(root.children).forEach(node=>{
+   multiSelected.add(ensureLayerId(node));
+   node.querySelectorAll('[data-deco]').forEach(el=>{if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);multiSelected.add(el.dataset.decoId);});
+  });
+  notifyLayers();return multiSelected.size;
+ };
+ window.xingtuClearMultiSelection=function(){multiSelected.clear();notifyLayers();};
+ window.xingtuSelectedLayersHtml=function(){
+  const ids=multiSelected.size?multiSelected:new Set([directLayer(selectedImage||selectedText)].filter(Boolean).map(ensureLayerId));
+  if(!ids.size)return '';
+  const out=[];
+  Array.from(root.children).forEach(node=>{
+   const id=ensureLayerId(node),selectedDecos=Array.from(node.querySelectorAll('[data-deco]')).filter(el=>ids.has(el.dataset.decoId));
+   if(ids.has(id)){
+    const clone=node.cloneNode(true);clone.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+    clone.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});out.push(clone.outerHTML);
+   }else if(selectedDecos.length){
+    const clone=node.cloneNode(true);
+    clone.querySelectorAll('[data-deco]').forEach(el=>{if(!selectedDecos.some(src=>src.dataset.decoId===el.dataset.decoId))el.remove();else{el.dataset.selected='false';el.style.outline='none';}});
+    clone.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));out.push(clone.outerHTML);
+   }
+  });
+  return out.join('');
+ };
+ window.xingtuInsertEmptyLine=function(id,where){
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  const p=document.createElement('p');p.dataset.emptySpacer='1';p.dataset.layerId='layer-'+(++layerSeq);
+  p.style.cssText='display:block;width:100%;height:24px;min-height:24px;margin:0;padding:0;line-height:24px;';p.innerHTML='<br>';
+  if(where==='before')root.insertBefore(p,node);else node.insertAdjacentElement('afterend',p);
+  selectedText=null;selectedImage=null;multiSelected.clear();notifyChanged();return true;
+ };
  window.xingtuSetLayerVisibility=function(id,v){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.style.display=v?'':'none';notifyChanged();return true;};
  window.xingtuSetLayerLocked=function(id,v){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.dataset.layerLocked=v?'1':'0';e.style.pointerEvents=v?'none':'';e.contentEditable=v?'false':'';notifyLayers();notifyChanged();return true;};
  window.xingtuFormatPaint=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;formatClipboard={style:e.getAttribute('style')||'',className:e.className};return true;};
@@ -874,13 +908,46 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("全选" to "☑", "收藏" to "☆").forEach { (label, symbol) ->
+                        TextButton(onClick = {
+                            if (label == "全选") {
+                                webView?.evaluateJavascript("xingtuSelectAllLayers()", null)
+                                vm.toast("已全选画布图层")
+                            } else {
+                                webView?.evaluateJavascript("xingtuSelectedLayersHtml()") { raw ->
+                                    val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
+                                    if (html.isBlank()) vm.toast("请先选择要收藏的图层")
+                                    else {
+                                        val chosen = layerItems.filter { it.selected }
+                                        val category = when {
+                                            chosen.any { it.type == "image" } && chosen.none { it.type == "text" } -> "图片"
+                                            chosen.size > 1 -> "布局"
+                                            chosen.any { it.type == "text" } -> "标题"
+                                            else -> "图层"
+                                        }
+                                        val title = if (chosen.size > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
+                                        vm.saveStyle(StyleModule(vm.newId(), title, category, html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
+                                        vm.toast("已收藏 ${chosen.size.coerceAtLeast(1)} 个图层")
+                                        webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
+                                    }
+                                }
+                            }
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(symbol, color = if (label == "收藏") accent else Color.White, fontSize = 17.sp)
+                                Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋", "格式刷" to "▤", "应用格式" to "✓", "删除多选" to "⌫").forEach { (label, symbol) ->
                         TextButton(
                             onClick = {
                                 val id = selectedLayerId
                                 when (label) {
-                                    "上移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
-                                    "下移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
+                                    "上移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
+                                    "下移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
                                     "复制" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null)
                                     "粘贴" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
                                     "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null)
@@ -903,7 +970,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     if (layerItems.isEmpty()) {
                         Text("画布中还没有可管理的图层", color = Color(0xFF999999), fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
                     } else {
-                        layerItems.asReversed().forEach { item ->
+                        layerItems.forEach { item ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
                                     .background(if (selectedLayerId == item.id || item.selected) Color(0xFF303846) else Color(0xFF222222))
@@ -919,6 +986,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                                 Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
+                                if (item.depth == 0 && item.type != "spacer") {
+                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
+                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
+                                }
                                 TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(0.dp)) { Text(if (item.visible) "显示" else "隐藏", color = if (item.visible) accent else Color.Gray, fontSize = 9.sp) }
                                 TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(0.dp)) { Text(if (item.locked) "锁定" else "解锁", color = if (item.locked) Color(0xFFE0A45A) else Color.Gray, fontSize = 9.sp) }
                             }
