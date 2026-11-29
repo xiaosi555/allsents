@@ -5,7 +5,18 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,17 +25,48 @@ import androidx.compose.ui.unit.dp
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleFaceRegion
+import com.shiwanju.app.xingtu.overlay.doodle.FaceDetector
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
-fun XingtuDoodlePanel(session: XingtuOverlaySession) {
+fun XingtuDoodlePanel(session: XingtuOverlaySession, sourceBitmap: Bitmap? = null) {
+    val scope = rememberCoroutineScope()
+    var detecting by remember { mutableStateOf(false) }
+    var faceMessage by remember { mutableStateOf<String?>(null) }
     val freehand = DoodleBrush.entries.filter { it.category == DoodleCategory.PEN }
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
+    val makeup = DoodleBrush.entries.filter { it.category == DoodleCategory.MAKEUP }
     Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             freehand.forEach { brush -> Chip(brush.title,session.doodleBrush==brush){session.doodleBrush=brush;brush.defaultColor?.let{session.doodleColor=it};session.doodleOpacity=brush.defaultOpacity} }
             patterns.forEach { brush -> Chip(brush.title,session.doodleBrush==brush){session.doodleBrush=brush;brush.defaultColor?.let{session.doodleColor=it};session.doodleOpacity=brush.defaultOpacity} }
+            makeup.forEach { brush ->
+                Chip(brush.title, session.doodleBrush == brush) {
+                    session.doodleBrush = brush
+                    brush.defaultColor?.let { session.doodleColor = it }
+                    session.doodleOpacity = brush.defaultOpacity
+                    val bitmap = sourceBitmap
+                    if (bitmap == null) {
+                        faceMessage = "请先载入图片"
+                    } else {
+                        detecting = true
+                        faceMessage = "正在识别人脸关键点…"
+                        scope.launch {
+                            val faces = withContext(Dispatchers.Default) { FaceDetector.detect(bitmap) }
+                            val region = DoodleFaceRegion.region(brush, faces, bitmap.width, bitmap.height)
+                            session.setMakeupRegion(region.shapes, region.feather)
+                            detecting = false
+                            faceMessage = when {
+                                region.shapes.isNotEmpty() -> "已识别 " + faces.count { it.hasReliableLandmarks } + " 张可用人脸"
+                                faces.isEmpty() -> "未检测到人脸，请换一张清晰正脸照片"
+                                else -> "未获得可靠五官关键点，请尝试正脸照片"
+                            }
+                        }
+                    }
+                }
+            }
             DoodleBrush.shapes.forEach { brush -> Chip(brush.title,session.doodleBrush==brush){session.doodleBrush=brush} }
             Chip("橡皮",session.doodleBrush==DoodleBrush.ERASER){session.doodleBrush=DoodleBrush.ERASER}
         }
@@ -34,6 +76,9 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession) {
                     .then(if(color==session.doodleColor) Modifier.padding(3.dp).background(Color.White,CircleShape) else Modifier)
                     .tap { session.doodleColor=color })
             }
+        }
+        if (detecting || faceMessage != null) {
+            Text(faceMessage ?: "", color = if (detecting) Color(0xFF80B5FF) else Color(0xFFBDBDBD), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f)){session.doodleWidth=it}
