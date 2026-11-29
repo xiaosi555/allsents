@@ -1,0 +1,48 @@
+package com.shiwanju.app.xingtu.overlay
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.MiniSlider
+import com.shiwanju.app.xingtu.overlay.ui.tap
+
+@Composable
+fun XingtuBackdropPanel(session: XingtuOverlaySession) {
+    val p=session.backdropParams
+    val colors=listOf(FrameColor.white,FrameColor.black,FrameColor.hex(0xE9E4DA),FrameColor.hex(0xF6DDE3),FrameColor.hex(0xD9E9F4),FrameColor.hex(0xDCEBDD),FrameColor.hex(0xF4D7A1))
+    Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            BackdropRatio.entries.forEach { ratio -> Chip(ratio.title,p.ratio==ratio){session.backdropParams=p.copy(ratio=ratio)} }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            BackdropFill.entries.forEach { fill -> Chip(fill.title,p.fill==fill){session.backdropParams=p.copy(fill=fill)} }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            colors.forEach { color -> Box(Modifier.size(26.dp).clip(CircleShape).background(Color(color.r,color.g,color.b)).tap{session.backdropParams=p.copy(colorA=color)}) }
+            colors.forEach { color -> Box(Modifier.size(26.dp).clip(CircleShape).background(Color(color.r,color.g,color.b)).tap{session.backdropParams=p.copy(colorB=color)}) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            MiniSlider("留白",p.scale,0.3f..1f,Modifier.weight(1f)){session.backdropParams=p.copy(scale=it)}
+            MiniSlider("圆角",p.radius,0f..1f,Modifier.weight(1f)){session.backdropParams=p.copy(radius=it)}
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            MiniSlider("阴影",p.shadow,0f..1f,Modifier.weight(1f)){session.backdropParams=p.copy(shadow=it)}
+            MiniSlider(if(p.fill==BackdropFill.BLUR)"模糊" else "图案",if(p.fill==BackdropFill.BLUR)p.blur else p.pattern,0f..1f,Modifier.weight(1f)){session.backdropParams=if(p.fill==BackdropFill.BLUR)p.copy(blur=it) else p.copy(pattern=it)}
+        }
+        if(p.fill==BackdropFill.GRADIENT) {
+            Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                MiniSlider("方向",p.angle,0f..360f,Modifier.weight(1f)){session.backdropParams=p.copy(angle=it)}
+                MiniSlider("压暗",p.dim,0f..1f,Modifier.weight(1f)){session.backdropParams=p.copy(dim=it)}
+            }
+        }
+    }
+}
