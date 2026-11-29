@@ -176,6 +176,7 @@ private fun xingtuV4CanvasHtml(): String = """
   XingtuBridge.layersChanged(JSON.stringify(items));
  }
  function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
+ window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
  root.addEventListener('click',function(ev){
@@ -571,7 +572,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }.onFailure { vm.toast("导出失败：" + (it.message ?: "未知错误")) }
                         }
                     ), "XingtuBridge")
-                    webViewClient = XingtuV4AssetClient(ctx) { webReady = true }
+                    webViewClient = XingtuV4AssetClient(ctx) { webReady = true; evaluateJavascript("xingtuRefreshLayers()", null) }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
                     webView = this
                 }
@@ -612,7 +613,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
             }
         }
-        if (panelVisible && selected == XingtuV4Selection.DECORATION) {
+        if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.DECORATION) {
             XingtuOverlayPanel(
                 session = overlaySession,
                 tab = panelTab,
@@ -694,7 +695,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        if (selected == XingtuV4Selection.TEXT) {
+        if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
                     Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
@@ -717,7 +718,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }
             }
-        } else if (panelVisible && selected == XingtuV4Selection.IMAGE) {
+        } else if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("图片透明度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp)
@@ -773,7 +774,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     panelTab = "图层"
                     selectedLayerId = ""
                     panelVisible = true
-                    webView?.evaluateJavascript("notifyLayers()", null)
+                    webView?.evaluateJavascript("xingtuRefreshLayers()", null)
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         XingtuV4DockIcon("图层", if (panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(22.dp))
