@@ -51,7 +51,6 @@ import java.util.Locale
 
 
 @Composable
-@Composable
 private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Color.White, onClick: () -> Unit) {
     TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -102,7 +101,7 @@ private class XingtuV4Bridge(
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
-    @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(url.substringAfterLast('/')) } }
+    @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(Uri.parse(url).lastPathSegment.orEmpty()) } }
     @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
 }
 
