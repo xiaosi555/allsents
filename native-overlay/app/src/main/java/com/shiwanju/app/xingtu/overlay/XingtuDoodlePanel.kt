@@ -27,6 +27,7 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleFaceRegion
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleJitter
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleColorWell
 import com.shiwanju.app.xingtu.overlay.doodle.FaceDetector
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.tap
@@ -86,6 +87,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, sourceBitmap: Bitmap? = nul
                     .then(if(color==session.doodleColor) Modifier.padding(3.dp).background(Color.White,CircleShape) else Modifier)
                     .tap { session.doodleColor=color })
             }
+            DoodleColorWell(session.doodleColor) { session.doodleColor = it }
         }
         if (session.doodleBrush.category == DoodleCategory.PATTERN) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
