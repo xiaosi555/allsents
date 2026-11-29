@@ -1,6 +1,8 @@
 package com.shiwanju.app.xingtu.overlay
 
 import android.graphics.Bitmap
+import android.graphics.PointF
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +26,17 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         private set
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
     var doodleMode by mutableStateOf(false)
+    var mosaicMode by mutableStateOf(false)
+    var mosaicStyle by mutableStateOf(MosaicStyle.PIXEL)
+    var mosaicStrength by mutableStateOf(0.45f)
+    var mosaicBrushSize by mutableStateOf(0.035f)
+    var mosaicErasing by mutableStateOf(false)
+    var mosaicRevision by mutableIntStateOf(0)
+    private val mosaicStrokes = ArrayList<MosaicStroke>()
+    private var mosaicMaskSet: MosaicMaskSet? = null
+    private var activeMosaic: MosaicStroke? = null
+    private var mosaicWidth = 1
+    private var mosaicHeight = 1
     var doodleBrush by mutableStateOf(DoodleBrush.PEN)
     var doodleColor by mutableStateOf(DoodleColor.white)
     var doodleWidth by mutableStateOf(0.018f)
@@ -124,6 +137,58 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun clearSelection() { selectedId = null }
 
+
+    fun beginMosaic(x: Float, y: Float) {
+        val stroke = MosaicStroke(mutableListOf(PointF(x, y)), mosaicBrushSize, mosaicErasing, mosaicStyle, mosaicStrength)
+        activeMosaic = stroke
+        mosaicStrokes += stroke
+        mosaicMaskSet?.add(stroke.points, stroke)
+        mosaicRevision++
+    }
+    fun extendMosaic(x: Float, y: Float) {
+        val stroke = activeMosaic ?: return
+        val previous = stroke.points.lastOrNull() ?: return
+        val next = PointF(x, y)
+        stroke.points += next
+        mosaicMaskSet?.add(listOf(previous, next), stroke)
+        mosaicRevision++
+    }
+    fun finishMosaic() { activeMosaic = null; mosaicRevision++ }
+    fun cancelMosaic() {
+        if (mosaicStrokes.isNotEmpty()) mosaicStrokes.removeAt(mosaicStrokes.lastIndex)
+        activeMosaic = null
+        rebuildMosaic()
+    }
+    fun undoMosaic() {
+        if (mosaicStrokes.isEmpty()) return
+        mosaicStrokes.removeAt(mosaicStrokes.lastIndex)
+        activeMosaic = null
+        rebuildMosaic()
+    }
+    fun clearMosaic() {
+        mosaicStrokes.clear()
+        activeMosaic = null
+        rebuildMosaic()
+    }
+    private fun rebuildMosaic() {
+        mosaicMaskSet?.rebuild(mosaicStrokes)
+        mosaicRevision++
+    }
+    private fun ensureMosaic(base: Bitmap) {
+        if (mosaicWidth != base.width || mosaicHeight != base.height || mosaicMaskSet == null) {
+            mosaicWidth = base.width
+            mosaicHeight = base.height
+            val scale = minOf(1f, 2048f / maxOf(base.width, base.height).toFloat())
+            mosaicMaskSet = MosaicMaskSet((base.width * scale).toInt().coerceAtLeast(1), (base.height * scale).toInt().coerceAtLeast(1))
+            rebuildMosaic()
+        }
+    }
+    private fun renderMosaic(base: Bitmap): Bitmap {
+        ensureMosaic(base)
+        val revision = mosaicRevision
+        return mosaicMaskSet?.let { MosaicParams.composite(base, it.snapshot(), it.lock) } ?: base
+    }
+
     fun beginDoodle(x: Float, y: Float) {
         activeDoodle = DoodleStroke(
             doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity,
@@ -180,11 +245,11 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun preview(base: Bitmap): Bitmap {
         doodleImageWidth = base.width.coerceAtLeast(1)
         doodleImageHeight = base.height.coerceAtLeast(1)
-        return renderDoodle(imageWithEffects(base))
+        return renderMosaic(renderDoodle(imageWithEffects(base)))
     }
     fun composite(base: Bitmap): Bitmap {
         doodleImageWidth = base.width.coerceAtLeast(1)
         doodleImageHeight = base.height.coerceAtLeast(1)
-        return renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, imageWithEffects(base)))
+        return renderMosaic(renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, imageWithEffects(base))))
     }
 }
