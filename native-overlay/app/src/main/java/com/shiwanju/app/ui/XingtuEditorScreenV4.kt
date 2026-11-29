@@ -155,6 +155,8 @@ private fun xingtuV4CanvasHtml(): String = """
  const root=document.getElementById('canvas');let selectedText=null,selectedImage=null,selectedImageFrame=null,selectedDecorationId=null;let decorationSeq=0,layerSeq=0,layerClipboard=null;
  function notifySelection(kind){
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+  root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
+  if(kind!=='decoration')selectedDecorationId=null;
   if(kind==='text'&&selectedText)selectedText.classList.add('selected');
   if(kind==='image'&&selectedImage)selectedImage.classList.add('selected');
   if(kind==='decoration'&&selectedDecorationId){const frame=selectedImageFrame;const deco=frame&&frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]');if(deco)deco.dataset.selected='true';}
