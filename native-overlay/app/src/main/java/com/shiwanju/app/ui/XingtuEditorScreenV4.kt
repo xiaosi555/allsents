@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.util.Base64
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -50,6 +51,15 @@ import java.util.Locale
 
 
 @Composable
+@Composable
+private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Color.White, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(symbol, color = tint, fontSize = 19.sp, lineHeight = 21.sp)
+            Text(label, color = tint, fontSize = 10.sp, lineHeight = 12.sp)
+        }
+    }
+}
 private fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width
@@ -142,6 +152,7 @@ private fun xingtuV4CanvasHtml(): String = """
  }
  function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);}
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
+ root.contentEditable='false';
  root.addEventListener('click',function(ev){
   const deco=ev.target&&ev.target.closest?ev.target.closest('[data-deco]'):null;
   if(deco){const frame=deco.closest('.xingtu-image-frame');if(frame){selectedImageFrame=frame;selectedImage=frame.querySelector('img');}selectedText=null;selectImageDecoration(deco);return;}
@@ -156,7 +167,16 @@ private fun xingtuV4CanvasHtml(): String = """
  window.xingtuAddText=function(){
   const p=document.createElement('p');p.textContent='在这里输入文字';root.appendChild(p);
   selectedText=p;selectedImage=null;notifySelection('text');notifyChanged();
-  try{const r=document.createRange();r.selectNodeContents(p);const s=window.getSelection();s.removeAllRanges();s.addRange(r);root.focus();}catch(e){}
+ };
+ window.xingtuBeginTextEdit=function(){
+  if(!selectedText||!root.contains(selectedText))return false;
+  root.contentEditable='true';selectedText.contentEditable='true';selectedText.focus();
+  try{const r=document.createRange();r.selectNodeContents(selectedText);r.collapse(false);const s=window.getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}
+  return true;
+ };
+ window.xingtuEndTextEdit=function(){
+  if(selectedText)selectedText.contentEditable='false';root.contentEditable='false';
+  if(document.activeElement)document.activeElement.blur();
  };
  function ensureImageFrame(img){
   if(!img||!root.contains(img))return null;
@@ -200,8 +220,11 @@ private fun xingtuV4CanvasHtml(): String = """
   el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});
  }
  window.xingtuInsertImage=function(url,alt){
-  if(selectedImage&&root.contains(selectedImage)){selectedImage.src=url;selectedImage.alt=alt||'';selectedImageFrame=ensureImageFrame(selectedImage);selectedDecorationId=null;notifySelection('image');}
-  else{const p=document.createElement('p');const img=document.createElement('img');img.src=url;img.alt=alt||'图片';p.appendChild(img);root.appendChild(p);selectedImage=img;selectedText=null;ensureImageFrame(img);notifySelection('image');}
+  let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
+  if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
+  if(!target)target=root.querySelector('.xingtu-image-frame img:last-of-type')||root.querySelector('img:last-of-type');
+  if(target){selectedImage=target;selectedImage.src=url;selectedImage.alt=alt||target.alt||'图片';selectedImageFrame=ensureImageFrame(selectedImage);selectedDecorationId=null;selectedText=null;notifySelection('image');}
+  else{const p=document.createElement('p');const img=document.createElement('img');img.src=url;img.alt=alt||'图片';p.appendChild(img);root.appendChild(p);selectedImage=img;selectedText=null;selectedImageFrame=ensureImageFrame(img);notifySelection('image');}
   notifyChanged();
  };
  window.xingtuApplyTextStyle=function(property,value){
@@ -328,6 +351,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
+    var textEditing by remember { mutableStateOf(false) }
     var webReady by remember { mutableStateOf(false) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
@@ -462,7 +486,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val ink = AppColors.TextMain
     val muted = AppColors.TextDim
     val accent = AppColors.Theme
-    Column(Modifier.fillMaxSize().background(AppColors.Bg)) {
+    Column(
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .imePadding()
+            .background(AppColors.Bg)
+    ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 7.dp)) { Text("返回", color = ink, fontSize = 13.sp) }
             Text("醒图 4.0", color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -492,7 +521,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             if (kind == "none") panelVisible = false
                         },
                         onChanged = { canvasHtml = it },
-                        onImageSelected = { selectedImageFile = it },
+                        onImageSelected = { url ->
+                            val fileName = Uri.parse(url).lastPathSegment.orEmpty()
+                            if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}"))) selectedImageFile = fileName
+                        },
                         onExport = { data ->
                             runCatching {
                                 if (data.startsWith("ERROR:")) error(data.removePrefix("ERROR:"))
@@ -535,23 +567,22 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         }
         if (selected == XingtuV4Selection.TEXT) {
-            Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
                 listOf("字体", "样式", "排版", "透明度").forEach { item ->
-                    TextButton(onClick = { panelTab = item; panelVisible = true }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) {
-                        Text(item, color = if (panelVisible && panelTab == item) Color(0xFF80B5FF) else Color.White, fontSize = 12.sp)
+                    XingtuV4ToolButton(when(item){"字体"->"文";"样式"->"✎";"排版"->"☷";else->"◐"}, item, if (panelTab == item) accent else Color.White) {
+                        textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null); panelTab = item; panelVisible = true
                     }
                 }
-                TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedText()", null); selected = XingtuV4Selection.NONE }) { Text("删除", color = Color(0xFFE58A8A), fontSize = 12.sp) }
+                XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedText()", null); selected = XingtuV4Selection.NONE; textEditing = false }
             }
         } else if (selected == XingtuV4Selection.IMAGE) {
-            Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { imagePicker.launch(arrayOf("image/*")) }) { Text("替换", color = Color.White, fontSize = 12.sp) }
-                TextButton(onClick = {
-                    if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustActive = true } else vm.toast("请先选中图片")
-                }) { Text("调色", color = Color(0xFF80B5FF), fontSize = 12.sp) }
-                TextButton(onClick = { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }) { Text("裁剪", color = Color(0xFF80B5FF), fontSize = 12.sp) }
-                TextButton(onClick = { panelVisible = true }) { Text("透明度 / 大小", color = Color.White, fontSize = 12.sp) }
-                TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }) { Text("删除", color = Color(0xFFE58A8A), fontSize = 12.sp) }
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
+                XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustActive = true } else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("◐", "透明度/大小") { panelVisible = true }
+                XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
             }
         }
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
@@ -580,7 +611,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (selected == XingtuV4Selection.TEXT) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
-                    Column(Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line)) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(panelTab, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
@@ -600,7 +631,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         } else if (panelVisible && selected == XingtuV4Selection.IMAGE) {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("图片透明度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp)
                 }
@@ -611,9 +642,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f)
             }
         }
-        if (!panelVisible) {
+        if (!panelVisible && selected == XingtuV4Selection.NONE) {
             Row(
-                Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF181818)).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
