@@ -479,79 +479,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     BackHandler(enabled = adjustActive) {
         val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
         val url = "https://xingtu.local/assets/" + original.name
-        webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ")", null)
+        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
         adjustActive = false
-    }
-
-    if (cropActive) {
-        val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
-        val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
-        if (cropBitmap != null) {
-            XingtuV4CropEditor(source = cropBitmap, onCancel = { cropActive = false }, onConfirm = { cropped ->
-                runCatching {
-                    val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-                    val output = File(dir, "crop_" + vm.newId() + ".png")
-                    output.outputStream().use { stream ->
-                        if (!cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("裁剪图片保存失败")
-                    }
-                    selectedImageFile = output.name
-                    val url = "https://xingtu.local/assets/" + output.name
-                    webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ")", null)
-                    cropActive = false
-                    selected = XingtuV4Selection.IMAGE
-                }.onFailure { vm.toast("裁剪失败：" + (it.message ?: "无法保存图片")) }
-            })
-        } else {
-            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("无法读取当前图片", color = Color.White)
-                TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
-            }
-        }
-        return
-    }
-
-    if (adjustActive) {
-        val originalFile = remember(adjustSourceFile) { File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile) }
-        val originalBitmap = remember(adjustSourceFile) { runCatching { BitmapFactory.decodeFile(originalFile.absolutePath) }.getOrNull() }
-        if (originalBitmap != null) {
-            XingtuV4ColorAdjustEditor(
-                source = originalBitmap,
-                onCancel = {
-                    val url = "https://xingtu.local/assets/" + originalFile.name
-                    webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(originalFile.name) + ")", null)
-                    adjustActive = false
-                },
-                onPreview = { preview ->
-                    runCatching {
-                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-                        val output = File(dir, "adjust_preview.png")
-                        output.outputStream().use { stream -> preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, stream) }
-                        val url = "https://xingtu.local/assets/adjust_preview.png?v=" + System.nanoTime()
-                        webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + ",\"adjust_preview.png\")", null)
-                    }
-                },
-                onConfirm = { adjusted ->
-                    runCatching {
-                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-                        val output = File(dir, "adjust_" + vm.newId() + ".png")
-                        output.outputStream().use { stream ->
-                            if (!adjusted.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("调色图片保存失败")
-                        }
-                        selectedImageFile = output.name
-                        val url = "https://xingtu.local/assets/" + output.name
-                        webView?.evaluateJavascript("xingtuInsertImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ")", null)
-                        adjustActive = false
-                        selected = XingtuV4Selection.IMAGE
-                    }.onFailure { vm.toast("调色失败：" + (it.message ?: "无法保存图片")) }
-                }
-            )
-        } else {
-            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("无法读取当前图片", color = Color.White)
-                TextButton(onClick = { adjustActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
-            }
-        }
-        return
     }
 
     BackHandler(enabled = true) {
@@ -566,6 +495,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val ink = AppColors.TextMain
     val muted = AppColors.TextDim
     val accent = AppColors.Theme
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
@@ -784,5 +714,69 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
+    if (cropActive) {
+        val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
+        val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
+        if (cropBitmap != null) {
+            XingtuV4CropEditor(source = cropBitmap, onCancel = { cropActive = false }, onConfirm = { cropped ->
+                runCatching {
+                    val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                    val output = File(dir, "crop_" + vm.newId() + ".png")
+                    output.outputStream().use { stream -> if (!cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("裁剪图片保存失败") }
+                    selectedImageFile = output.name
+                    val url = "https://xingtu.local/assets/" + output.name
+                    webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ",true)", null)
+                    cropActive = false
+                    selected = XingtuV4Selection.IMAGE
+                }.onFailure { vm.toast("裁剪失败：" + (it.message ?: "无法保存图片")) }
+            })
+        } else {
+            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = Color.White)
+                TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+            }
+        }
+    }
+    if (adjustActive) {
+        val originalFile = remember(adjustSourceFile) { File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile) }
+        val originalBitmap = remember(adjustSourceFile) { runCatching { BitmapFactory.decodeFile(originalFile.absolutePath) }.getOrNull() }
+        if (originalBitmap != null) {
+            XingtuV4ColorAdjustEditor(
+                source = originalBitmap,
+                onCancel = {
+                    val url = "https://xingtu.local/assets/" + originalFile.name
+                    webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(originalFile.name) + ",true)", null)
+                    adjustActive = false
+                },
+                onPreview = { preview ->
+                    runCatching {
+                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val previewName = adjustPreviewFile.ifBlank { "adjust_preview_" + vm.newId() + ".png" }.also { adjustPreviewFile = it }
+                        val output = File(dir, previewName)
+                        output.outputStream().use { stream -> if (!preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, stream)) error("调色预览保存失败") }
+                        val url = "https://xingtu.local/assets/" + previewName + "?v=" + System.nanoTime()
+                        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + ",\"调色预览\",false)", null)
+                    }.onFailure { vm.toast("调色预览失败：" + (it.message ?: "未知错误")) }
+                },
+                onConfirm = { adjusted ->
+                    runCatching {
+                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val output = File(dir, "adjust_" + vm.newId() + ".png")
+                        output.outputStream().use { stream -> if (!adjusted.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("调色图片保存失败") }
+                        selectedImageFile = output.name
+                        val url = "https://xingtu.local/assets/" + output.name
+                        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ",true)", null)
+                        adjustActive = false
+                        selected = XingtuV4Selection.IMAGE
+                    }.onFailure { vm.toast("调色失败：" + (it.message ?: "无法保存图片")) }
+                }
+            )
+        } else {
+            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = Color.White)
+                TextButton(onClick = { adjustActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+            }
+        }
+    }
     }
 }
