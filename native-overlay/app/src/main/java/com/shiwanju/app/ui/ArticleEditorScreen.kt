@@ -2920,6 +2920,7 @@ when (activePanel) {
             style = draft,
             categories = categories,
             onDismiss = { favoriteDraft = null },
+            onInsert = { fragment -> insert(fragment); favoriteDraft = null },
             onSave = { name, category, html ->
                 val savedStyle = draft.copy(
                     name = name.trim().ifBlank { "未命名收藏" },
@@ -3342,6 +3343,7 @@ private fun FavoriteStyleEditorDialog(
     style: StyleModule,
     categories: List<String>,
     onDismiss: () -> Unit,
+    onInsert: (String) -> Unit,
     onSave: (String, String, String) -> Unit
 ) {
     var name by remember(style.id) { mutableStateOf(style.name) }
@@ -3419,8 +3421,9 @@ private fun FavoriteStyleEditorDialog(
                         )
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onDismiss) { Text("取消", color = Color(0xFFAAAAAA)) }
+                    TextButton(onClick = { onInsert(html) }) { Text("插入画布", color = Color(0xFFBBBBBB)) }
                     TextButton(onClick = { onSave(name, category, html) }) { Text("保存收藏", color = Color(0xFF8DBBFF)) }
                 }
             }
