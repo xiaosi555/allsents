@@ -1,6 +1,8 @@
 package com.shiwanju.app.ui
 
 import android.content.ContentValues
+import android.content.ClipboardManager
+import android.content.ClipData
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -147,7 +149,7 @@ private fun xingtuV4CanvasHtml(): String = """
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#222;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
 html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
 #canvas p,#canvas h1,#canvas h2,#canvas h3,#canvas h4,#canvas h5,#canvas h6,#canvas li,#canvas blockquote{min-height:1.5em;margin:12px 0;line-height:1.65}
-#canvas p{font-size:18px}#canvas img{display:block;max-width:100%;max-height:440px;height:auto;object-fit:contain;margin:16px auto;border-radius:3px}
+#canvas p{font-size:18px}#canvas img{display:block;max-width:100%;height:auto;margin:16px auto;border-radius:3px}
 #canvas .selected{outline:2px solid #3987f7;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #3987f7;outline-offset:3px}
 </style></head><body>
 <div id="canvas" contenteditable="true">
@@ -205,6 +207,27 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;
   else{selectedText=null;selectedImage=null;notifySelection('none');}
  });
  root.addEventListener('input',notifyChanged);
+ window.xingtuImportHtml=function(raw){
+  const source=String(raw||'').trim();if(!source)return false;
+  const box=document.createElement('div');
+  if(/<\\s*[a-z][^>]*>/i.test(source))box.innerHTML=source;
+  else source.split(/\\n{2,}/).filter(Boolean).forEach(line=>{const p=document.createElement('p');p.textContent=line;box.appendChild(p);});
+  box.querySelectorAll('script,iframe,object,embed,meta,link').forEach(n=>n.remove());
+  box.querySelectorAll('*').forEach(el=>{
+   Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||a.name==='contenteditable'||a.name==='draggable')el.removeAttribute(a.name);});
+   ['selected','selected-block','selected-image','drop-before','drop-after','text2-selection-preview'].forEach(c=>el.classList.remove(c));
+   el.removeAttribute('data-selected');el.removeAttribute('data-layer-id');el.removeAttribute('data-deco-id');
+   el.style.maxWidth='100%';el.style.boxSizing='border-box';
+   if(el.tagName==='IMG'){el.style.maxWidth='100%';if(!el.style.height)el.style.height='auto';el.removeAttribute('width');}
+   if(el.tagName==='TABLE'){el.style.maxWidth='100%';el.style.tableLayout=el.style.tableLayout||'fixed';}
+  });
+  const fragment=document.createDocumentFragment();while(box.firstChild)fragment.appendChild(box.firstChild);
+  if(root.children.length===2&&root.textContent.includes('点击文字对象即可选中'))root.innerHTML='';
+  root.appendChild(fragment);
+  Array.from(root.children).forEach((el,index)=>{el.dataset.blockId=el.dataset.blockId||'import-'+Date.now()+'-'+index;});
+  selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
+  notifySelection('none');notifyChanged();return true;
+ };
  window.xingtuAddText=function(){
   const p=document.createElement('p');p.textContent='在这里输入文字';root.appendChild(p);
   selectedText=p;selectedImage=null;notifySelection('text');notifyChanged();
@@ -822,6 +845,22 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+                    val html = item?.htmlText
+                    val plain = item?.coerceToText(context)?.toString().orEmpty()
+                    val payload = html?.takeIf { it.isNotBlank() } ?: plain
+                    if (payload.isBlank()) vm.toast("剪贴板没有内容，请先在排版页复制")
+                    else webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(payload)})") { result ->
+                        if (result == "true") vm.toast("已导入排版内容") else vm.toast("导入失败，请重新复制")
+                    }
+                }, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("▣", color = Color.White, fontSize = 21.sp)
+                        Text("粘贴", color = Color.White, fontSize = 11.sp)
+                    }
+                }
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE
                     panelTab = "画布大小"
