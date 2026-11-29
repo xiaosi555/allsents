@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -65,6 +66,7 @@ private val xingtuStickerLabels = listOf(
     OverlayItem(text="谢谢",size=.085f,color=OverlayColor.black,boxOn=true,boxColor=OverlayColor.of(.55,.9,.78),boxShape=OverlayShape.BUBBLE),
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun XingtuStickerPanel(session: XingtuOverlaySession) {
     val context= LocalContext.current
