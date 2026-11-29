@@ -36,9 +36,9 @@ OVERLAY_ENGINE_FILES = [
     "doodle/DoodleRenderer.kt",
     "doodle/DoodleRuntime.kt",
     "doodle/DoodleSmooth.kt",
-    "doodle/FaceDetector.kt",
-    "doodle/DoodleFaceRegion.kt",
     "doodle/DoodleColorPicker.kt",
+    "XingtuMosaic.kt",
+    "XingtuMosaicPanel.kt",
     "FrameEngine.kt",
     "BackdropEngine.kt",
     "XingtuFramePanel.kt",
@@ -80,21 +80,6 @@ for relative in OVERLAY_ENGINE_FILES:
     target = OVERLAY_ENGINE_TARGET / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(OVERLAY_ENGINE / relative, target)
-
-# The original face-landmark makeup brushes use on-device ML Kit face detection.
-gradle = ROOT / "source/ShiWanJu-Android/app/build.gradle.kts"
-gradle_source = gradle.read_text(encoding="utf-8")
-face_dependency = 'implementation("com.google.mlkit:face-detection:16.1.7")'
-if face_dependency not in gradle_source:
-    gradle_source, dep_count = re.subn(
-        r'(?m)^dependencies\s*\{\s*',
-        lambda match: match.group(0) + "    " + face_dependency + "\n",
-        gradle_source,
-        count=1,
-    )
-    if dep_count != 1:
-        raise SystemExit("Xingtu 4.0 install: cannot add ML Kit face detection dependency")
-    gradle.write_text(gradle_source, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
 import_line = "import com.shiwanju.app.ui.XingtuEditorScreenV4"
@@ -181,8 +166,9 @@ required = {
     "doodle renderer": (check_overlay["doodle/DoodleRenderer.kt"], "object DoodleRenderer"),
     "doodle stroke model": (check_overlay["doodle/Doodle.kt"], "data class DoodleStroke"),
     "doodle controls": (check_overlay["XingtuDoodlePanel.kt"], "fun XingtuDoodlePanel"),
-    "ML Kit face detector": (check_overlay["doodle/FaceDetector.kt"], "object FaceDetector"),
-    "makeup face regions": (check_overlay["doodle/DoodleFaceRegion.kt"], "object DoodleFaceRegion"),
+    "marker controls": (check_overlay["XingtuOverlayPanel.kt"], '"标记" -> XingtuDoodlePanel'),
+    "GPU mosaic renderer": (check_overlay["XingtuMosaic.kt"], "object MosaicParams"),
+    "mosaic controls": (check_overlay["XingtuMosaicPanel.kt"], "fun XingtuMosaicPanel"),
     "HSV decoration color picker": (check_overlay["doodle/DoodleColorPicker.kt"], "fun DoodleColorWell"),
     "original frame renderer": (check_overlay["FrameEngine.kt"], "data class FrameParams"),
     "original backdrop renderer": (check_overlay["BackdropEngine.kt"], "data class BackdropParams"),
@@ -193,4 +179,4 @@ for label, (source, token) in required.items():
     if token not in source:
         raise SystemExit("Xingtu 4.0 install verification failed [" + label + "]: " + token)
 
-print("Xingtu 4.0 installed: original native overlay, face-aware makeup brushes, text and image tools verified.")
+print("Xingtu 4.0 installed: native overlay, marker, GPU mosaic, text and image tools verified.")
