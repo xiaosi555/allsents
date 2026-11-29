@@ -149,11 +149,19 @@ private fun xingtuV4CanvasHtml(): String = """
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:#222;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
-html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;min-height:100vh;margin:0 auto;padding:18px 16px 40px;outline:none;overflow-wrap:anywhere;background:#fff;box-sizing:border-box}#canvas>*{max-width:100%;box-sizing:border-box}#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{overflow-wrap:anywhere;word-break:break-word}#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
-#canvas p,#canvas h1,#canvas h2,#canvas h3,#canvas h4,#canvas h5,#canvas h6,#canvas li,#canvas blockquote{min-height:1.5em;margin:12px 0;line-height:1.65}
-#canvas p{font-size:18px}#canvas img{display:block;max-width:100%;height:auto;margin:16px auto;border-radius:3px}
-#canvas .selected{outline:2px solid #3987f7;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #3987f7;outline-offset:3px}
+*{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:transparent;color:#333;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
+#canvas{width:375px;max-width:calc(100% - 34px);min-height:calc(100vh - 28px);margin:15px auto 24px;padding:30px 22px 120px;background:#fff;border-radius:5px;box-shadow:0 3px 16px rgba(37,48,41,.08);outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+#canvas:empty:before{content:"从这里开始写文章…";color:#b8bdb9}
+#canvas>*{max-width:100%;box-sizing:border-box}
+#canvas h1{font-size:26px;line-height:1.4;margin:24px 0 16px}#canvas h2{font-size:21px;line-height:1.5;margin:22px 0 14px}
+#canvas h3{font-size:18px;line-height:1.5;margin:18px 0 12px}#canvas p{margin:0 0 14px}
+#canvas blockquote{margin:18px 0;padding:10px 14px;border-left:3px solid #159765;background:#f4f8f5;color:#66716a}
+#canvas img{max-width:100%;height:auto;display:block;margin:12px auto}
+#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{border:1px solid #dfe4e0;padding:8px;min-width:24px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+#canvas a{color:#16865a;text-decoration:underline}#canvas hr{border:0;border-top:1px solid #e1e5e2;margin:22px 0}
+#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
+#canvas .selected{outline:1px dashed #159765;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #159765;outline-offset:2px}
 </style></head><body>
 <div id="canvas" contenteditable="true">
 <p>点击文字对象即可选中。你可以直接编辑文字，再使用下方字体、样式、排版和透明度面板。</p>
