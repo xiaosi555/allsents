@@ -1,5 +1,6 @@
 package com.shiwanju.app.xingtu.overlay
 
+import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -87,6 +88,18 @@ fun TextPanel(s: XingtuOverlaySession) {
                     }
                 }
             }
+        }
+        if (selected != null) {
+            PanelSectionTitle(tab.title, when (tab) {
+                TextTab.PRESET -> "选择预设效果，快速套用文字样式"
+                TextTab.FONT -> "管理字体分类与自定义字体"
+                TextTab.COLOR -> "调整文字颜色与透明度"
+                TextTab.STROKE -> "设置描边颜色与轮廓粗细"
+                TextTab.SHADOW -> "调整阴影颜色、距离和方向"
+                TextTab.BOX -> "设置文字底色、形状与留白"
+                TextTab.GLOW -> "控制发光颜色、范围和强度"
+                TextTab.LAYOUT -> "调整对齐、字距、行距与文字方向"
+            })
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp)) {
             if (selected != null) {
