@@ -1,5 +1,6 @@
 package com.shiwanju.app.xingtu.overlay
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +45,7 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 @Composable
 fun XingtuOverlayPanel(
     session: XingtuOverlaySession,
+    sourceBitmap: Bitmap? = null,
     tab: String,
     onTab: (String) -> Unit,
     onFinish: () -> Unit,
@@ -67,7 +69,7 @@ fun XingtuOverlayPanel(
             "文字" -> TextPanel(session)
             "贴纸" -> XingtuStickerPanel(session)
             "形状" -> GraphicPanel(session)
-            "涂鸦" -> XingtuDoodlePanel(session)
+            "涂鸦" -> XingtuDoodlePanel(session, sourceBitmap)
             "边框" -> XingtuFramePanel(session)
             "背景" -> XingtuBackdropPanel(session)
             else -> OverlayStyleControls(session)
