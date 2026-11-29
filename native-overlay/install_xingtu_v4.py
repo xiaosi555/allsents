@@ -81,6 +81,31 @@ for relative in OVERLAY_ENGINE_FILES:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(OVERLAY_ENGINE / relative, target)
 
+# Shrink the debug APK as well: this workflow distributes debug builds to the user.
+app_gradle = ROOT / "source/ShiWanJu-Android/app/build.gradle.kts"
+app_gradle_source = app_gradle.read_text(encoding="utf-8")
+if "debug {\\n            isMinifyEnabled = true" not in app_gradle_source:
+    build_types = re.search(r"(?m)^\\s*buildTypes\\s*\\{", app_gradle_source)
+    if not build_types:
+        raise SystemExit("Xingtu 4.0 install: buildTypes block not found for APK shrinking")
+    insert_at = build_types.end()
+    debug_config = '''
+        debug {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+'''
+    app_gradle_source = app_gradle_source[:insert_at] + debug_config + app_gradle_source[insert_at:]
+    app_gradle.write_text(app_gradle_source, encoding="utf-8")
+
+proguard = ROOT / "source/ShiWanJu-Android/app/proguard-rules.pro"
+proguard_source = proguard.read_text(encoding="utf-8") if proguard.exists() else ""
+bridge_rule = "-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }"
+if bridge_rule not in proguard_source:
+    proguard_source += "\\n" + bridge_rule + "\\n"
+    proguard.write_text(proguard_source, encoding="utf-8")
+
 main = MAIN.read_text(encoding="utf-8")
 import_line = "import com.shiwanju.app.ui.XingtuEditorScreenV4"
 if import_line not in main:
