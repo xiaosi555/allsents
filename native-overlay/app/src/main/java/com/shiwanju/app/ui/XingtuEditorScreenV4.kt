@@ -528,7 +528,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     isHorizontalScrollBarEnabled = false
                     addJavascriptInterface(XingtuV4Bridge(
                         onSelection = { kind ->
-                            selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image" -> XingtuV4Selection.IMAGE; "decoration" -> XingtuV4Selection.DECORATION; else -> XingtuV4Selection.NONE }
+                            selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image", "decoration" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
                             if (kind != "text" && textEditing) {
                                 textEditing = false
                                 webView?.evaluateJavascript("xingtuEndTextEdit()", null)
