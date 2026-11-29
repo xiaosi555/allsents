@@ -160,6 +160,7 @@ private fun xingtuV4CanvasHtml(): String = """
   if(kind==='decoration'&&selectedDecorationId){const frame=selectedImageFrame;const deco=frame&&frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]');if(deco)deco.dataset.selected='true';}
   if(kind==='image'&&window.XingtuBridge&&XingtuBridge.imageSelected)XingtuBridge.imageSelected(selectedImage?selectedImage.src:'');
   if(window.XingtuBridge&&XingtuBridge.selectionChanged)XingtuBridge.selectionChanged(kind);
+  notifyLayers();
  }
  function directLayer(node){let n=node;while(n&&n.parentElement!==root)n=n.parentElement;return n&&n.parentElement===root?n:null;}
  function ensureLayerId(node){const layer=directLayer(node);if(!layer)return '';if(!layer.dataset.layerId)layer.dataset.layerId='layer-'+(++layerSeq);return layer.dataset.layerId;}
