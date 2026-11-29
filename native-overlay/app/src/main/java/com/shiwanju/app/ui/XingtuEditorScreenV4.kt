@@ -100,7 +100,9 @@ private data class XingtuV4Layer(
     val name: String,
     val type: String,
     val depth: Int = 0,
-    val selected: Boolean = false
+    val selected: Boolean = false,
+    val visible: Boolean = true,
+    val locked: Boolean = false
 )
 
 private class XingtuV4Bridge(
@@ -154,6 +156,12 @@ private fun xingtuV4CanvasHtml(): String = """
 </div><script>
 (function(){
  const root=document.getElementById('canvas');let selectedText=null,selectedImage=null,selectedImageFrame=null,selectedDecorationId=null;let decorationSeq=0,layerSeq=0,layerClipboard=null;
+  let history=[''];let historyIndex=0;let historyTimer=null;let multiSelected=new Set();let formatClipboard=null;
+  function pushHistory(){const html=root.innerHTML;if(history[historyIndex]===html)return;history=history.slice(0,historyIndex+1);history.push(html);if(history.length>60)history.shift();historyIndex=history.length-1;}
+  function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(pushHistory,250);}
+  function restoreHistory(i){if(i<0||i>=history.length)return;historyIndex=i;root.innerHTML=history[i];selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
+  window.xingtuUndo=function(){clearTimeout(historyTimer);if(historyIndex>0)restoreHistory(historyIndex-1);};
+  window.xingtuRedo=function(){clearTimeout(historyTimer);if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
  function notifySelection(kind){
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
@@ -173,13 +181,13 @@ private fun xingtuV4CanvasHtml(): String = """
   Array.from(root.children).forEach((node,index)=>{
    const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
-   items.push({id,name:img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1)),type:kind,depth:0,selected:kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node)});
+   items.push({id,name:img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1)),type:kind,depth:0,selected:multiSelected.has(id)||(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node)),visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
    const frame=node.querySelector('.xingtu-image-frame');
-   if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>items.push({id:el.dataset.decoId||('deco-'+j),name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),type:'decoration',depth:1,selected:el.dataset.selected==='true'}));
+   if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>items.push({id:el.dataset.decoId||('deco-'+j),name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),type:'decoration',depth:1,selected:multiSelected.has(el.dataset.decoId)||(el.dataset.selected==='true'),visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'}));
   });
   XingtuBridge.layersChanged(JSON.stringify(items));
  }
- function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
+ function notifyChanged(){scheduleHistory();if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
@@ -277,6 +285,12 @@ private fun xingtuV4CanvasHtml(): String = """
  window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();return true;};
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
+ window.xingtuToggleMultiLayer=function(id){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);notifyLayers();};
+ window.xingtuSetLayerVisibility=function(id,v){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.style.display=v?'':'none';notifyChanged();return true;};
+ window.xingtuSetLayerLocked=function(id,v){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.dataset.layerLocked=v?'1':'0';e.style.pointerEvents=v?'none':'';e.contentEditable=v?'false':'';notifyLayers();notifyChanged();return true;};
+ window.xingtuFormatPaint=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;formatClipboard={style:e.getAttribute('style')||'',className:e.className};return true;};
+ window.xingtuApplyFormatPaint=function(){if(!formatClipboard||!multiSelected.size)return false;multiSelected.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e){e.setAttribute('style',formatClipboard.style);e.className=formatClipboard.className;}});notifyChanged();return true;};
+ window.xingtuDeleteMulti=function(){multiSelected.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e)e.remove();});multiSelected.clear();notifySelection('none');notifyChanged();};
  window.xingtuSelectLayer=function(id){
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
@@ -549,7 +563,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 val array = org.json.JSONArray(json)
                                 List(array.length()) { index ->
                                     val item = array.getJSONObject(index)
-                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"))
+                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("visible", true), item.optBoolean("locked", false))
                                 }
                             }.getOrDefault(emptyList())
                         },
