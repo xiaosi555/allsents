@@ -26,6 +26,7 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleFaceRegion
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleJitter
 import com.shiwanju.app.xingtu.overlay.doodle.FaceDetector
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.tap
@@ -86,6 +87,17 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, sourceBitmap: Bitmap? = nul
                     .tap { session.doodleColor=color })
             }
         }
+        if (session.doodleBrush.category == DoodleCategory.PATTERN) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniSlider("间距", session.doodleJitter.spacing, 0.2f..4f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(spacing = it) }
+                MiniSlider("散布", session.doodleJitter.scatter, 0f..3f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(scatter = it) }
+                MiniSlider("大小抖动", session.doodleJitter.size, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(size = it) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniSlider("角度", session.doodleJitter.angle, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(angle = it) }
+                MiniSlider("数量", session.doodleJitter.count, 1f..8f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(count = it) }
+            }
+        }
         if (detecting || faceMessage != null) {
             Text(faceMessage ?: "", color = if (detecting) Color(0xFF80B5FF) else Color(0xFFBDBDBD), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp))
         }
@@ -93,6 +105,8 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, sourceBitmap: Bitmap? = nul
             MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f)){session.doodleWidth=it}
             MiniSlider("浓度",session.doodleOpacity,0.1f..1f,Modifier.weight(1f)){session.doodleOpacity=it}
             Chip("撤销",false){session.undoDoodle()}
+            Chip("重做",false){session.redoDoodle()}
+            Chip("自动圆润",session.doodleSmooth){session.doodleSmooth = !session.doodleSmooth}
             Chip("清空",false){session.clearDoodle()}
         }
     }
