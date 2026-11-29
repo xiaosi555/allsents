@@ -78,6 +78,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         items = items.map { if (it.id == id) change(it) else it }
     }
 
+    fun change(change: (OverlayItem) -> OverlayItem) { changeSelected(change) }
+
     fun changeSelected(change: (OverlayItem) -> OverlayItem) {
         selectedId?.let { update(it, change) }
     }
