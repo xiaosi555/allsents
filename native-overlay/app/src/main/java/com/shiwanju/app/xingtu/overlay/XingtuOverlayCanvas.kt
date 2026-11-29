@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
 import kotlin.math.cos
 import kotlin.math.max
@@ -47,7 +48,12 @@ fun XingtuOverlayCanvas(
     val density = LocalDensity.current
     val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle, session.mosaicRevision) { session.preview(bitmap) }
     val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
-    BoxWithConstraints(modifier.background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(
+        modifier.background(Color(0xFF111111)).zIndex(1f).pointerInput(session.doodleMode, session.mosaicMode) {
+            detectTapGestures(onTap = { if (!session.doodleMode && !session.mosaicMode) session.clearSelection() })
+        },
+        contentAlignment = Alignment.Center
+    ) {
         val ratio = displayBitmap.width.toFloat() / max(displayBitmap.height, 1)
         val maxW = maxWidth
         val maxH = maxHeight
