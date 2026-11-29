@@ -1,6 +1,10 @@
 package com.shiwanju.app.xingtu.overlay
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,8 +30,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.Theme
+import com.shiwanju.app.xingtu.overlay.BitmapImage
 
 @Composable
 fun XingtuOverlayPanel(
@@ -95,14 +101,33 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
 
 @Composable
 private fun OverlayStickerControls(session: XingtuOverlaySession) {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()?.let { session.addImageSticker(it, dieCut = true) }
+    }
     val stickers = listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "☀️", "🌙", "💎", "👑", "⚡")
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             stickers.forEach { sticker ->
-                TextButton(onClick = { session.addSticker(sticker) }) {
-                    Text(sticker, fontSize = 26.sp)
+                TextButton(onClick = { session.addSticker(sticker) }) { Text(sticker, fontSize = 26.sp) }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            StickerArt.all.forEach { piece ->
+                val image = remember(piece.id) { StickerArt.image(piece, 144) }
+                Column(
+                    Modifier.clip(CircleShape).background(Color(0xFF292929)).clickable {
+                        image?.let { session.addImageSticker(it, dieCut = true) }
+                    }.padding(7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (image != null) BitmapImage(image, Modifier.size(42.dp))
+                    Text(piece.title, color = Color.White, fontSize = 10.sp)
                 }
             }
+            TextButton(onClick = { picker.launch(arrayOf("image/*")) }) { Text("相册导入", color = Theme.accent, fontSize = 12.sp) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("复制", false) { session.selectedId?.let { session.duplicate(it) } }
