@@ -161,7 +161,6 @@ private fun xingtuV4CanvasHtml(): String = """
  window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();return true;};
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
-})();
 window.xingtuAddDecoration=function(kind,value){
  root.style.position='relative';root.style.minHeight='600px';
  const el=document.createElement('div');el.dataset.deco='1';el.contentEditable='false';
@@ -180,6 +179,7 @@ window.xingtuSetFrame=function(kind){root.style.boxShadow=kind==='film'?'inset 0
 window.xingtuSetBackdrop=function(kind){const colors={white:'#fff',cream:'#f4eadb',black:'#171717',pink:'#ffe2eb',blue:'#e3f1ff',gradient:'linear-gradient(135deg,#fbc2eb,#a6c1ee)',dots:'radial-gradient(#bbb 1px,transparent 1px)',stripes:'repeating-linear-gradient(45deg,#eee 0 8px,#fff 8px 16px)'};root.style.background=colors[kind]||'#fff';if(kind==='dots')root.style.backgroundSize='14px 14px';notifyChanged();};
 window.xingtuSetCanvasRatio=function(ratio){root.style.aspectRatio=ratio==='square'?'1 / 1':ratio==='portrait'?'4 / 5':ratio==='landscape'?'16 / 9':'auto';root.style.minHeight=ratio==='square'?'100vw':'600px';notifyChanged();};
 window.xingtuStartDoodle=function(color,width){let svg=root.querySelector('#xingtu-doodle-layer');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='xingtu-doodle-layer';svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;';root.appendChild(svg);}let drawing=false,path=null;svg.onpointerdown=function(e){drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};svg.onpointermove=function(e){if(!drawing||!path)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path.setAttribute('d',path.getAttribute('d')+' L'+x+' '+y);};svg.onpointerup=function(){drawing=false;path=null;notifyChanged();};};
+})();
 </script></body></html>
 """.trimIndent()
 
@@ -389,14 +389,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     actions.forEach { item ->
                         TextButton(onClick = {
                             when (panelTab) {
-                                "文字" -> webView?.evaluateJavascript("xingtuAddDecoration('text',$JSONObject.quote(if (item == "标题文字") "拾光时刻" else if (item == "副标题") "记录生活的美好" else "𝓢𝓽𝔂𝓵𝓮")})", null)
-                                "贴纸" -> webView?.evaluateJavascript("xingtuAddDecoration('emoji',$JSONObject.quote(item)})", null)
-                                "形状" -> webView?.evaluateJavascript("xingtuAddDecoration('shape',$JSONObject.quote(item)})", null)
+                                "文字" -> webView?.evaluateJavascript("xingtuAddDecoration('text',${JSONObject.quote(if (item == "标题文字") "拾光时刻" else if (item == "副标题") "记录生活的美好" else "𝓢𝓽𝔂𝓵𝓮")})", null)
+                                "贴纸" -> webView?.evaluateJavascript("xingtuAddDecoration('emoji',${JSONObject.quote(item)})", null)
+                                "形状" -> webView?.evaluateJavascript("xingtuAddDecoration('shape',${JSONObject.quote(item)})", null)
                                 "涂鸦" -> webView?.evaluateJavascript(if (item == "红色画笔") "xingtuStartDoodle('#ff3b30',8)" else if (item == "白色画笔") "xingtuStartDoodle('#ffffff',8)" else "xingtuStartDoodle('#ffe45e',18)", null)
-                                "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',$JSONObject.quote(item)})", null)
-                                "边框" -> webView?.evaluateJavascript("xingtuSetFrame($JSONObject.quote(if (item == "白边") "white" else item)})", null)
-                                "背景" -> webView?.evaluateJavascript("xingtuSetBackdrop($JSONObject.quote(item)})", null)
-                                else -> webView?.evaluateJavascript("xingtuSetCanvasRatio($JSONObject.quote(item)})", null)
+                                "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',${JSONObject.quote(item)})", null)
+                                "边框" -> webView?.evaluateJavascript("xingtuSetFrame(${JSONObject.quote(if (item == "白边") "white" else item)})", null)
+                                "背景" -> webView?.evaluateJavascript("xingtuSetBackdrop(${JSONObject.quote(item)})", null)
+                                else -> webView?.evaluateJavascript("xingtuSetCanvasRatio(${JSONObject.quote(item)})", null)
                             }
                         }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) { Text(item, color = Color.White, fontSize = 12.sp) }
                     }
