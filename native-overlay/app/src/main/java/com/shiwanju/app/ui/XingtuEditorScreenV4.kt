@@ -617,7 +617,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (selected == XingtuV4Selection.TEXT) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
-                    Column(Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 330.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(panelTab, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
