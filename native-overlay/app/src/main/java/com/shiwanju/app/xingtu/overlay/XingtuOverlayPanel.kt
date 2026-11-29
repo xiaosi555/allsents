@@ -9,15 +9,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,8 +55,8 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式")
     Column(
-        Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().heightIn(max = 350.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEach { name ->
@@ -67,16 +68,21 @@ fun XingtuOverlayPanel(
             TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
         }
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
-    when (tab) {
-            "文字" -> TextPanel(session)
-            "贴纸" -> XingtuStickerPanel(session)
-            "形状" -> GraphicPanel(session)
-            "涂鸦" -> XingtuDoodlePanel(session)
-            "标记" -> XingtuDoodlePanel(session, markerOnly = true)
-            "马赛克" -> XingtuMosaicPanel(session)
-            "边框" -> XingtuFramePanel(session)
-            "背景" -> XingtuBackdropPanel(session)
-            else -> OverlayStyleControls(session)
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 292.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (tab) {
+                "文字" -> TextPanel(session)
+                "贴纸" -> XingtuStickerPanel(session)
+                "形状" -> GraphicPanel(session)
+                "涂鸦" -> XingtuDoodlePanel(session)
+                "标记" -> XingtuDoodlePanel(session, markerOnly = true)
+                "马赛克" -> XingtuMosaicPanel(session)
+                "边框" -> XingtuFramePanel(session)
+                "背景" -> XingtuBackdropPanel(session)
+                else -> OverlayStyleControls(session)
+            }
         }
     }
 }
