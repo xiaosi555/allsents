@@ -1030,6 +1030,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
                 return when (category) {
                     "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
+                    "图层" -> style.category.contains("图层") || style.type == "layer"
                     "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
                     "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
                     "布局" -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
@@ -1046,7 +1047,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = { favoriteCategoryDialog = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)) { Text("默认 ▾", color = accent, fontSize = 11.sp) }
-                    listOf("标题", "卡片", "图片", "布局").forEach { category ->
+                    listOf("标题", "卡片", "图片", "布局", "图层").forEach { category ->
                         TextButton(onClick = { favoriteCategory = category }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
                             Text(category, color = if (favoriteCategory == category) accent else Color.White, fontSize = 11.sp)
                         }
@@ -1235,7 +1236,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("选择要查看的图文收藏分类", color = Color(0xFFAAAAAA), fontSize = 11.sp)
-                    listOf("标题", "卡片", "图片", "布局").forEach { category ->
+                    listOf("标题", "卡片", "图片", "布局", "图层").forEach { category ->
                         TextButton(onClick = {
                             favoriteCategory = category
                             favoriteCategoryDialog = false
@@ -1244,6 +1245,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
                                     when (category) {
                                         "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
+                    "图层" -> style.category.contains("图层") || style.type == "layer"
                                         "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
                                         "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
                                         else -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
@@ -1264,6 +1266,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
                 when (favoriteCategory) {
                     "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
+                    "图层" -> style.category.contains("图层") || style.type == "layer"
                     "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
                     "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
                     else -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
