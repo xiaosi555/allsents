@@ -404,7 +404,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     val animatedToolPanelHeight = toolPanelHeightDp.coerceIn(100f, 400f).dp
     var showCanvasPopup by remember { mutableStateOf(false) }
     var toolPopupOffset by remember { mutableStateOf(Offset.Zero) }
-    var activeCategory by remember { mutableStateOf("") }
+    var activeCategory by remember { mutableStateOf("标题") }
     var showArticleList by remember { mutableStateOf(false) }
     var showLink by remember { mutableStateOf(false) }
     var linkInsertType by remember { mutableStateOf("link") }
