@@ -156,12 +156,12 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;
 </div><script>
 (function(){
  const root=document.getElementById('canvas');let selectedText=null,selectedImage=null,selectedImageFrame=null,selectedDecorationId=null;let decorationSeq=0,layerSeq=0,layerClipboard=null;
-  let history=[''];let historyIndex=0;let historyTimer=null;let multiSelected=new Set();let formatClipboard=null;
-  function pushHistory(){const html=root.innerHTML;if(history[historyIndex]===html)return;history=history.slice(0,historyIndex+1);history.push(html);if(history.length>60)history.shift();historyIndex=history.length-1;}
+  let history=[];let historyIndex=0;let historyTimer=null;let multiSelected=new Set();let formatClipboard=null;
+  function historySnapshot(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
+  function pushHistory(){const snapshot=historySnapshot();if(history[historyIndex]===snapshot)return;history=history.slice(0,historyIndex+1);history.push(snapshot);if(history.length>60)history.shift();historyIndex=history.length-1;}
   function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(pushHistory,250);}
-  function restoreHistory(i){if(i<0||i>=history.length)return;historyIndex=i;root.innerHTML=history[i];selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
-  window.xingtuUndo=function(){clearTimeout(historyTimer);if(historyIndex>0)restoreHistory(historyIndex-1);};
-  window.xingtuRedo=function(){clearTimeout(historyTimer);if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
+  function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
+
  function notifySelection(kind){
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
