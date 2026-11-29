@@ -153,10 +153,9 @@ private fun xingtuV4CanvasHtml(): String = """
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:transparent;color:#333;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-html,body{width:100%;min-height:100%;}body{overflow-x:hidden;position:relative;background:transparent}
-#canvas{position:relative;isolation:isolate;width:calc(100% - 34px);max-width:640px;min-height:calc(100vh - 28px);margin:15px auto 24px;padding:30px 22px 120px;background:#fff;border-radius:5px;box-shadow:0 3px 16px rgba(37,48,41,.08);outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
-#canvas:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-color:var(--xingtu-bg-color,transparent);border-radius:inherit}
-#canvas:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--xingtu-bg-image,none);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:var(--xingtu-bg-opacity,1);border-radius:inherit}
+html,body{width:100%;min-height:100%;}body{overflow-x:hidden;position:relative;background:transparent;isolation:isolate}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--xingtu-bg-color,#F3F5F7);background-image:var(--xingtu-bg-image,none);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:var(--xingtu-bg-opacity,1)}
+#canvas{position:relative;z-index:1;isolation:isolate;width:calc(100% - 34px);max-width:640px;min-height:calc(100vh - 28px);margin:15px auto 24px;padding:30px 22px 120px;background:#fff;border-radius:5px;box-shadow:0 3px 16px rgba(37,48,41,.08);outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
 #canvas>*{position:relative;z-index:1}
 #canvas:empty:before{content:"从这里开始写文章…";color:#b8bdb9}
 #canvas>*{max-width:100%;box-sizing:border-box}
@@ -532,11 +531,12 @@ window.xingtuSetCanvasRatio=function(ratio){
    root.style.minHeight=baseHeight>0?baseHeight+'px':'calc(100vh - 28px)';
   }
   root.style.backgroundColor=String(s.canvasColor||'#FFFFFF');
-  const bgColor=String(s.backgroundColor||'#F5F6F7');
+  const bgColor=String(s.backgroundColor||'#F3F5F7');
   const bg=String(s.backgroundImage||'').replace(/[^A-Za-z0-9_.-]/g,'');
-  root.style.setProperty('--xingtu-bg-color',bg?'transparent':bgColor);
-  root.style.setProperty('--xingtu-bg-image',bg?'url("https://xingtu.local/assets/'+bg+'")':'none');
-  root.style.setProperty('--xingtu-bg-opacity',String(Math.max(0,Math.min(100,Number(s.backgroundOpacity)||100))/100));
+  const editorSurface=document.body;
+  editorSurface.style.setProperty('--xingtu-bg-color',bg? 'transparent':bgColor);
+  editorSurface.style.setProperty('--xingtu-bg-image',bg?'url("https://xingtu.local/assets/'+bg+'")':'none');
+  editorSurface.style.setProperty('--xingtu-bg-opacity',String(Math.max(0,Math.min(100,Number(s.backgroundOpacity)||100))/100));
   root.dataset.canvasWidth=String(Math.round(baseWidth*(mode==='95'?0.95:1)));
   root.dataset.canvasHeight=String(Math.round(baseHeight*(mode==='95'?0.95:1)));
   root.dataset.canvasColor=String(s.canvasColor||'#FFFFFF');
