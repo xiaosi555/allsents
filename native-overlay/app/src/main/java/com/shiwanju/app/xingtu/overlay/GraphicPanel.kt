@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.press
 import com.shiwanju.app.xingtu.overlay.ui.sym
@@ -27,8 +28,9 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private enum class GraphicTab(val title: String) {
-    KIND("形状"), COLOR("颜色"), STROKE("描边"), SHADOW("阴影"), SIZE("大小"), CORNER("边角"),
+private enum class GraphicTab(val title: String, val symbol: String) {
+    KIND("形状", "square.grid.2x2"), COLOR("颜色", "paintpalette"), STROKE("描边", "pencil.tip"),
+    SHADOW("阴影", "shadow"), SIZE("大小", "aspectratio"), CORNER("边角", "square"),
 }
 
 /**
@@ -60,16 +62,12 @@ fun GraphicPanel(s: XingtuOverlaySession) {
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     for (item in GraphicTab.entries) {
-                        val on = tab == item
-                        Column(Modifier.tap { tab = item }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.title, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Color.White else Theme.dim, maxLines = 1)
-                            Box(Modifier.size(16.dp, 3.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
-                        }
+                        IconTile(item.symbol, item.title, selected = tab == item) { tab = item }
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(128.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp)) {
             if (tab == GraphicTab.KIND) Kinds(s, selected)
             else if (selected != null) Content(s, tab, selected)
         }
