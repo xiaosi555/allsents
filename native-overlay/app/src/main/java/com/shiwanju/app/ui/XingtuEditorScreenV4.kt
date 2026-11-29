@@ -173,7 +173,7 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
   function historySnapshot(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
   function pushHistory(){const snapshot=historySnapshot();if(history[historyIndex]===snapshot)return;history=history.slice(0,historyIndex+1);history.push(snapshot);if(history.length>60)history.shift();historyIndex=history.length-1;}
   function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(pushHistory,250);}
-  function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
+  function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');notifyChanged();}
 
   window.xingtuUndo=function(){clearTimeout(historyTimer);if(historyIndex>0)restoreHistory(historyIndex-1);};
   window.xingtuRedo=function(){clearTimeout(historyTimer);if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
@@ -203,7 +203,9 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}
   });
   XingtuBridge.layersChanged(JSON.stringify(items));
  }
- function notifyChanged(){scheduleHistory();if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
+ function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
+ window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);if(s.canvasWidth)root.dataset.canvasWidth=s.canvasWidth;if(s.canvasHeight)root.dataset.canvasHeight=s.canvasHeight;if(s.canvasColor)root.dataset.canvasColor=s.canvasColor;pushHistory();notifyLayers();return true;}catch(e){return false;}};
+ function notifyChanged(){scheduleHistory();if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
@@ -469,13 +471,27 @@ window.xingtuSetCanvasRatio=function(ratio){
 };
 
  window.xingtuSetDocumentCanvasSize=function(width,height){
-  const w=Math.max(280,Math.min(1200,Number(width)||375)),h=Math.max(0,Math.min(5000,Number(height)||0));
-  root.style.width=w+'px';root.style.maxWidth='100%';root.style.marginLeft='auto';root.style.marginRight='auto';
-  root.style.minHeight=h>0?h+'px':'100vh';root.dataset.canvasWidth=String(w);root.dataset.canvasHeight=String(h);notifyChanged();return true;
+  const w=Math.max(280,Math.min(1200,Number(width)||680)),h=Math.max(0,Math.min(5000,Number(height)||0));
+  root.style.width=w+'px';root.style.maxWidth='calc(100% - 34px)';root.style.margin='15px auto 24px';
+  root.style.minHeight=h>0?h+'px':'calc(100vh - 28px)';root.dataset.canvasWidth=String(w);root.dataset.canvasHeight=String(h);notifyChanged();return true;
  };
- window.xingtuSetDocumentCanvasColor=function(color){
-  const value=String(color||'#ffffff');if(!/^#[0-9a-fA-F]{6}$/.test(value))return false;
-  root.style.backgroundColor=value;root.dataset.canvasColor=value;notifyChanged();return true;
+ window.xingtuApplyCanvasSettings=function(s){
+  if(!s)return false;const mode=String(s.widthMode||'680');
+  if(mode==='full'){root.style.width='calc(100% - 34px)';root.style.maxWidth='100%';}
+  else if(mode==='92'){root.style.width='92%';root.style.maxWidth='680px';}
+  else if(mode==='680'){root.style.width='100%';root.style.maxWidth='680px';}
+  else if(mode==='custom'){root.style.width=Math.max(280,Math.min(1200,Number(s.width)||680))+'px';root.style.maxWidth='calc(100% - 34px)';}
+  else{root.style.width='calc(100% - 34px)';root.style.maxWidth='640px';}
+  root.style.margin='15px auto 24px';
+  const pads={compact:'18px 14px 80px',normal:'30px 22px 120px',loose:'42px 28px 140px'};
+  root.style.padding=pads[String(s.paddingMode||'normal')]||pads.normal;
+  root.style.minHeight=Number(s.height)>0?Math.min(5000,Number(s.height))+'px':'calc(100vh - 28px)';
+  root.style.backgroundColor=String(s.backgroundColor||'#FFFFFF');
+  const bg=String(s.backgroundImage||'').replace(/[^A-Za-z0-9_.-]/g,'');
+  root.style.backgroundImage=bg?'url("https://xingtu.local/assets/'+bg+'")':'none';
+  root.style.backgroundSize='cover';root.style.backgroundPosition='center';root.style.backgroundRepeat='no-repeat';
+  root.dataset.canvasWidth=String(s.width||680);root.dataset.canvasHeight=String(s.height||0);root.dataset.canvasColor=String(s.backgroundColor||'#FFFFFF');
+  notifyChanged();return true;
  };
  window.xingtuGetDocumentModel=function(){
   return JSON.stringify({schemaVersion:1,type:'document',canvas:{width:Number(root.dataset.canvasWidth)||null,height:Number(root.dataset.canvasHeight)||null,background:root.dataset.canvasColor||'#ffffff'},blocks:Array.from(root.children).map((node,index)=>({id:node.dataset.blockId||(node.dataset.blockId='block-'+(index+1)),type:/^H[1-6]$/.test(node.tagName)?'heading':node.tagName==='BLOCKQUOTE'?'quote':node.tagName==='UL'||node.tagName==='OL'?'list':node.tagName==='TABLE'?'table':node.tagName==='HR'?'divider':node.querySelector('img')?'image':'paragraph',html:node.outerHTML}))});
@@ -522,13 +538,24 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var webReady by remember { mutableStateOf(false) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
-    var canvasWidth by remember { mutableFloatStateOf(375f) }
-    var canvasHeight by remember { mutableFloatStateOf(0f) }
-    var canvasColor by remember { mutableStateOf("#FFFFFF") }
-    var workspaceColor by remember { mutableStateOf("#ECEEEC") }
-    var workspaceOpacity by remember { mutableFloatStateOf(100f) }
-    var workspaceImageFile by remember { mutableStateOf("") }
-    val workspaceBitmap = remember(workspaceImageFile) { workspaceImageFile.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(File(File(context.filesDir, "xingtu_v4_media"), it).absolutePath) }.getOrNull() } }
+    val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
+    var canvasWidth by remember { mutableFloatStateOf(canvasPrefs.getFloat("width", 680f)) }
+    var canvasHeight by remember { mutableFloatStateOf(canvasPrefs.getFloat("height", 0f)) }
+    var canvasWidthMode by remember { mutableStateOf(canvasPrefs.getString("width_mode", "680") ?: "680") }
+    var canvasPaddingMode by remember { mutableStateOf(canvasPrefs.getString("padding_mode", "normal") ?: "normal") }
+    var canvasColor by remember { mutableStateOf(canvasPrefs.getString("background_color", "#FFFFFF") ?: "#FFFFFF") }
+    var canvasBackgroundImageFile by remember { mutableStateOf(canvasPrefs.getString("background_image", "") ?: "") }
+    val savedDocumentState = remember { canvasPrefs.getString("document_state", "") ?: "" }
+    fun canvasSettingsJson(): String = JSONObject().apply {
+        put("widthMode", canvasWidthMode); put("width", canvasWidth.toInt()); put("height", canvasHeight.toInt())
+        put("paddingMode", canvasPaddingMode); put("backgroundColor", canvasColor); put("backgroundImage", canvasBackgroundImageFile)
+    }.toString()
+    fun persistCanvasSettings() {
+        canvasPrefs.edit().putFloat("width", canvasWidth).putFloat("height", canvasHeight)
+            .putString("width_mode", canvasWidthMode).putString("padding_mode", canvasPaddingMode)
+            .putString("background_color", canvasColor).putString("background_image", canvasBackgroundImageFile).apply()
+        webView?.evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
+    }
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
@@ -544,18 +571,19 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var adjustSourceFile by remember { mutableStateOf("") }
     val textPanelStateHolder = rememberSaveableStateHolder()
 
-    val workspaceImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val canvasBackgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             if (!mime.startsWith("image/")) error("请选择图片文件")
-            val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
+            val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
             val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-            val target = File(dir, "workspace_bg_" + vm.newId() + "." + ext)
+            val target = File(dir, "canvas_bg_" + vm.newId() + "." + ext)
             context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } } ?: error("无法读取图片")
             if (target.length() > 25L * 1024 * 1024) { target.delete(); error("背景图片不能超过 25 MB") }
-            workspaceImageFile = target.name
-            vm.toast("已设置工作区背景图片")
-        }.onFailure { vm.toast("背景图片设置失败：" + (it.message ?: "无法读取图片")) }
+            canvasBackgroundImageFile = target.name
+            persistCanvasSettings()
+            vm.toast("画布背景图片已保存")
+        }.onFailure { vm.toast("画布背景设置失败：" + (it.message ?: "无法读取图片")) }
     }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -644,7 +672,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }
                             if (kind == "none") panelVisible = false
                         },
-                        onChanged = { canvasHtml = it },
+                        onChanged = { state -> canvasHtml = state; canvasPrefs.edit().putString("document_state", state).apply() },
                         onImageSelected = { url ->
                             val fileName = Uri.parse(url).lastPathSegment.orEmpty()
                             if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}")) && !fileName.startsWith("adjust_preview_")) selectedImageFile = fileName
@@ -681,7 +709,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }.onFailure { vm.toast("导出失败：" + (it.message ?: "未知错误")) }
                         }
                     ), "XingtuBridge")
-                    webViewClient = XingtuV4AssetClient(ctx) { webReady = true; evaluateJavascript("xingtuRefreshLayers()", null) }
+                    webViewClient = XingtuV4AssetClient(ctx) {
+                        webReady = true
+                        evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", null) {
+                            evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
+                            evaluateJavascript("xingtuRefreshLayers()", null)
+                        }
+                    }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
                     webView = this
                 }
