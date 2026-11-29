@@ -3,6 +3,7 @@ package com.shiwanju.app.xingtu.overlay
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -34,6 +35,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.BitmapImage
+import com.shiwanju.app.xingtu.overlay.FontCategory
+import com.shiwanju.app.xingtu.overlay.FontStore
 
 @Composable
 fun XingtuOverlayPanel(
@@ -67,7 +70,13 @@ fun XingtuOverlayPanel(
 
 @Composable
 private fun OverlayTextControls(session: XingtuOverlaySession) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { FontStore.init(context) }
     var draft by remember(session.selectedId) { mutableStateOf(session.selected?.takeIf { !it.isSticker && !it.isGraphic }?.text ?: "") }
+    var category by remember { mutableStateOf(FontCategory.COMMON) }
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { uri -> FontStore.importFonts(context, listOf(uri))?.let { choice -> session.change { it.copy(fontID = choice.id) } } }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextField(
             value = draft,
@@ -91,6 +100,19 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
             Chip("加粗", session.selected?.bold == true) { session.change { it.copy(bold = !it.bold) } }
             Chip("斜体", session.selected?.italic == true) { session.change { it.copy(italic = !it.italic) } }
             Chip("竖排", session.selected?.vertical == true) { session.change { it.copy(vertical = !it.vertical) } }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FontCategory.entries.forEach { item -> Chip(item.title, category == item) { category = item } }
+            Chip("导入字体", false) { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FontStore.fonts(category).forEach { choice ->
+                val ready = FontStore.isReady(choice)
+                Chip(if (ready) choice.title else "${choice.title} ↓", session.selected?.fontID == choice.id) {
+                    if (ready) session.change { it.copy(fontID = choice.id) }
+                    else FontStore.download(choice) { ok -> if (ok) session.change { it.copy(fontID = choice.id) } }
+                }
+            }
         }
         OverlayColorRow(session.selected?.color ?: OverlayColor.white) { color ->
             if (color != null) session.change { it.copy(color = color) }
