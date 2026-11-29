@@ -530,7 +530,7 @@ window.xingtuSetCanvasRatio=function(ratio){
   root.style.backgroundColor=String(s.canvasColor||'#FFFFFF');
   root.style.backgroundImage='none';
   const bgColor=String(s.backgroundColor||'#F5F6F7');
-  document.body.style.backgroundColor=bgColor;
+  document.body.style.backgroundColor=bg?'#FFFFFF':bgColor;
   const bg=String(s.backgroundImage||'').replace(/[^A-Za-z0-9_.-]/g,'');
   document.body.style.setProperty('--xingtu-bg-image',bg?'url("https://xingtu.local/assets/'+bg+'")':'none');
   document.body.style.setProperty('--xingtu-bg-opacity',String(Math.max(0,Math.min(100,Number(s.backgroundOpacity)||100))/100));
@@ -1182,11 +1182,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             ) {
 
                 TextButton(onClick = {
-                    selected = XingtuV4Selection.NONE
-                    panelTab = "文字"
-                    if (selected == XingtuV4Selection.TEXT) panelTab = "字体"
-                    panelVisible = true
-                    if (webReady && selected != XingtuV4Selection.TEXT) webView?.evaluateJavascript("xingtuAddText()", null)
+                    val hadTextSelection = selected == XingtuV4Selection.TEXT
+                    if (hadTextSelection) {
+                        panelTab = "字体"
+                        panelVisible = true
+                    } else {
+                        panelTab = "文字"
+                        webView?.evaluateJavascript("xingtuAddText()", null)
+                    }
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(22.dp))
