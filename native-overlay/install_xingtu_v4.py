@@ -36,6 +36,10 @@ OVERLAY_ENGINE_FILES = [
     "doodle/DoodleRenderer.kt",
     "doodle/DoodleRuntime.kt",
     "doodle/DoodleSmooth.kt",
+    "FrameEngine.kt",
+    "BackdropEngine.kt",
+    "XingtuFramePanel.kt",
+    "XingtuBackdropPanel.kt",
     "OverlayRenderer.kt",
 ]
 TARGET = UI / "XingtuEditorScreenV4.kt"
@@ -159,6 +163,10 @@ required = {
     "doodle renderer": (check_overlay["doodle/DoodleRenderer.kt"], "object DoodleRenderer"),
     "doodle stroke model": (check_overlay["doodle/Doodle.kt"], "data class DoodleStroke"),
     "doodle controls": (check_overlay["XingtuDoodlePanel.kt"], "fun XingtuDoodlePanel"),
+    "original frame renderer": (check_overlay["FrameEngine.kt"], "data class FrameParams"),
+    "original backdrop renderer": (check_overlay["BackdropEngine.kt"], "data class BackdropParams"),
+    "frame controls": (check_overlay["XingtuFramePanel.kt"], "fun XingtuFramePanel"),
+    "backdrop controls": (check_overlay["XingtuBackdropPanel.kt"], "fun XingtuBackdropPanel"),
 }
 for label, (source, token) in required.items():
     if token not in source:
