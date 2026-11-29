@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.XSlider
 import com.shiwanju.app.xingtu.overlay.ui.sym
@@ -105,10 +106,14 @@ private fun ColorPickerDialog(initial: OverlayColor, onDismiss: () -> Unit, onPi
 
 /** 带名字的小滑块。两个并排放正好一行。 */
 @Composable
-fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier, labelWidth: Dp = 30.dp, onChange: (Float) -> Unit) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, fontSize = 12.sp, color = Theme.dim, maxLines = 1, modifier = Modifier.width(labelWidth))
-        XSlider(value, onChange, range, Modifier.weight(1f))
+fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier, labelWidth: Dp = 48.dp, onChange: (Float) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, fontSize = 12.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            val shown = if (value % 1f == 0f) value.toInt().toString() else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
+            Text(shown, fontSize = 11.sp, color = Theme.dim, maxLines = 1)
+        }
+        XSlider(value, onChange, range, Modifier.fillMaxWidth())
     }
 }
 
