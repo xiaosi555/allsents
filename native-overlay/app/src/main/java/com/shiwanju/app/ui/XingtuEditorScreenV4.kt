@@ -94,16 +94,26 @@ private fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mod
 
 private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
 
+private data class XingtuV4Layer(
+    val id: String,
+    val name: String,
+    val type: String,
+    val depth: Int = 0,
+    val selected: Boolean = false
+)
+
 private class XingtuV4Bridge(
     private val onSelection: (String) -> Unit,
     private val onChanged: (String) -> Unit,
     private val onImageSelected: (String) -> Unit,
+    private val onLayersChanged: (String) -> Unit,
     private val onExport: (String) -> Unit
 ) {
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
     @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(Uri.parse(url).lastPathSegment.orEmpty()) } }
+    @JavascriptInterface fun layersChanged(json: String) { main.post { onLayersChanged(json) } }
     @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
 }
 
@@ -142,7 +152,7 @@ private fun xingtuV4CanvasHtml(): String = """
 <p style="color:#92979d;font-size:12px">通过「＋图片」导入图片，图片会显示在画布中，可选中并调整透明度。</p>
 </div><script>
 (function(){
- const root=document.getElementById('canvas');let selectedText=null,selectedImage=null,selectedImageFrame=null,selectedDecorationId=null;let decorationSeq=0;
+ const root=document.getElementById('canvas');let selectedText=null,selectedImage=null,selectedImageFrame=null,selectedDecorationId=null;let decorationSeq=0,layerSeq=0,layerClipboard=null;
  function notifySelection(kind){
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   if(kind==='text'&&selectedText)selectedText.classList.add('selected');
@@ -151,7 +161,21 @@ private fun xingtuV4CanvasHtml(): String = """
   if(kind==='image'&&window.XingtuBridge&&XingtuBridge.imageSelected)XingtuBridge.imageSelected(selectedImage?selectedImage.src:'');
   if(window.XingtuBridge&&XingtuBridge.selectionChanged)XingtuBridge.selectionChanged(kind);
  }
- function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);}
+ function directLayer(node){let n=node;while(n&&n.parentElement!==root)n=n.parentElement;return n&&n.parentElement===root?n:null;}
+ function ensureLayerId(node){const layer=directLayer(node);if(!layer)return '';if(!layer.dataset.layerId)layer.dataset.layerId='layer-'+(++layerSeq);return layer.dataset.layerId;}
+ function notifyLayers(){
+  if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
+  const items=[];
+  Array.from(root.children).forEach((node,index)=>{
+   const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
+   const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
+   items.push({id,name:img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1)),type:kind,depth:0,selected:kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node)});
+   const frame=node.querySelector('.xingtu-image-frame');
+   if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>items.push({id:el.dataset.decoId||('deco-'+j),name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),type:'decoration',depth:1,selected:el.dataset.selected==='true'}));
+  });
+  XingtuBridge.layersChanged(JSON.stringify(items));
+ }
+ function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);notifyLayers();}
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
  root.addEventListener('click',function(ev){
@@ -220,11 +244,18 @@ private fun xingtuV4CanvasHtml(): String = """
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});
  }
+ window.xingtuReplaceSelectedImage=function(url,alt,notify){
+  let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
+  if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
+  if(!target)return false;
+  target.src=url;target.alt=alt||target.alt||'图片';selectedImage=target;selectedImageFrame=ensureImageFrame(target);
+  if(notify!==false)notifySelection('image');
+  notifyChanged();return true;
+ };
  window.xingtuInsertImage=function(url,alt){
   let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
   if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
-  if(!target)target=root.querySelector('.xingtu-image-frame img:last-of-type')||root.querySelector('img:last-of-type');
-  if(target){selectedImage=target;selectedImage.src=url;selectedImage.alt=alt||target.alt||'图片';selectedImageFrame=ensureImageFrame(selectedImage);selectedDecorationId=null;selectedText=null;notifySelection('image');}
+  if(target){window.xingtuReplaceSelectedImage(url,alt,true);}
   else{const p=document.createElement('p');const img=document.createElement('img');img.src=url;img.alt=alt||'图片';p.appendChild(img);root.appendChild(p);selectedImage=img;selectedText=null;selectedImageFrame=ensureImageFrame(img);notifySelection('image');}
   notifyChanged();
  };
@@ -241,6 +272,50 @@ private fun xingtuV4CanvasHtml(): String = """
  window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();return true;};
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
+ window.xingtuSelectLayer=function(id){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  const img=node.querySelector('img:not([data-deco])');
+  if(img){selectedImage=img;selectedImageFrame=ensureImageFrame(img);selectedText=null;selectedDecorationId=null;notifySelection('image');}
+  else{selectedText=textBlock(node)||node;selectedImage=null;notifySelection('text');}
+  return true;
+ };
+ window.xingtuMoveLayer=function(id,direction){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;const z=Number(el.style.zIndex)||20;el.style.zIndex=String(Math.max(1,z+(Number(direction)>0?1:-1)*5));notifyLayers();notifyChanged();return true;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  const siblings=Array.from(root.children),i=siblings.indexOf(node),j=i+(Number(direction)>0?1:-1);if(j<0||j>=siblings.length)return false;
+  if(Number(direction)>0)root.insertBefore(siblings[j],node);else root.insertBefore(node,siblings[j]);
+  notifyChanged();return true;
+ };
+ function cloneDecoration(el){
+  const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';
+  if(copy.tagName.toLowerCase()==='path'){copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}
+  else{copy.dataset.rotation=el.dataset.rotation||'0';copy.dataset.scale=el.dataset.scale||'1';copy.style.left=Math.min(90,(parseFloat(el.style.left)||50)+6)+'%';copy.style.top=Math.min(90,(parseFloat(el.style.top)||50)+6)+'%';copy.style.outline='none';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}
+  el.parentElement.appendChild(copy);selectImageDecoration(copy);return copy;
+ }
+ window.xingtuCopyLayer=function(id){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el)layerClipboard={kind:'decoration',node:el.cloneNode(true)};return !!el;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;layerClipboard={kind:'layer',node:node.cloneNode(true)};return true;
+ };
+ window.xingtuPasteLayer=function(){
+  if(!layerClipboard)return false;
+  const copy=layerClipboard.node.cloneNode(true);
+  if(layerClipboard.kind==='decoration'){
+   const frame=activeImageFrame();if(!frame)return false;
+   copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';copy.style.left='58%';copy.style.top='56%';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});frame.appendChild(copy);selectImageDecoration(copy);
+  }else{
+   copy.dataset.layerId='layer-'+(++layerSeq);
+   copy.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';if(el.tagName.toLowerCase()!=='path'){bindDecoration(el);el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});}});
+   root.appendChild(copy);const img=copy.querySelector('img:not([data-deco])');if(img){selectedImage=img;selectedImageFrame=ensureImageFrame(img);selectedText=null;notifySelection('image');}else{selectedText=textBlock(copy)||copy;selectedImage=null;notifySelection('text');}
+  }
+  notifyChanged();return true;
+ };
+ window.xingtuDuplicateLayer=function(id){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;cloneDecoration(el);notifyChanged();return true;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  layerClipboard={kind:'layer',node:node.cloneNode(true)};return window.xingtuPasteLayer();
+ };
+
 function addImageOverlay(kind,value){
  const frame=activeImageFrame();if(!frame){if(window.XingtuBridge)XingtuBridge.selectionChanged('none');return null;}
  const el=document.createElement('div');el.dataset.deco='1';el.dataset.kind=kind;el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';el.contentEditable='false';
@@ -357,7 +432,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var canvasHtml by remember { mutableStateOf("") }
+    var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
+    var selectedLayerId by remember { mutableStateOf("") }
     var selectedImageFile by remember { mutableStateOf("") }
+    var adjustPreviewFile by remember { mutableStateOf("") }
     val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
     val overlayBitmap = remember(selectedImageFile) {
         if (selectedImageFile.isBlank()) null else BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$selectedImageFile").absolutePath)
@@ -529,7 +607,16 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         onChanged = { canvasHtml = it },
                         onImageSelected = { url ->
                             val fileName = Uri.parse(url).lastPathSegment.orEmpty()
-                            if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}"))) selectedImageFile = fileName
+                            if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}")) && !fileName.startsWith("adjust_preview_")) selectedImageFile = fileName
+                        },
+                        onLayersChanged = { json ->
+                            layerItems = runCatching {
+                                val array = org.json.JSONArray(json)
+                                List(array.length()) { index ->
+                                    val item = array.getJSONObject(index)
+                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"))
+                                }
+                            }.getOrDefault(emptyList())
                         },
                         onExport = { data ->
                             runCatching {
