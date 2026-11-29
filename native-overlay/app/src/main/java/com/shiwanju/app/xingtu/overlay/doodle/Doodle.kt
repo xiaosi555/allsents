@@ -60,7 +60,7 @@ data class DoodleColor(val r: Float, val g: Float, val b: Float) {
 
 /** 涂鸦面板里画笔的分组。 */
 enum class DoodleCategory(val title: String) {
-    PEN("画笔"), MAKEUP("妆容"), PATTERN("图案");
+    PEN("画笔"), PATTERN("图案");
 
     val brushes: List<DoodleBrush> get() = DoodleBrush.entries.filter { it.category == this }
 }
@@ -69,7 +69,6 @@ enum class DoodleCategory(val title: String) {
 enum class DoodleBrush(val title: String) {
     PEN("圆头笔"), ARROW_PEN("箭头笔"), MARKER("马克笔"), HIGHLIGHTER("荧光笔"), PENCIL("铅笔"), CALLIGRAPHY("毛笔"),
     CRAYON("蜡笔"), CLOUD("云朵"), SPRAY("喷枪"), DASHED("虚线"), RAINBOW("彩虹"), NEON("霓虹"),
-    BROW("眉笔"), EYELINER("眼线"), EYESHADOW("眼影"), BLUSH("腮红"), LIP("口红"), GLOW("高光"),
     STARS("星星"), HEARTS("爱心"), SPARKLES("闪光"), BUBBLES("泡泡"),
     PETALS("樱花"), LEAVES("落叶"), RAINDROPS("雨滴"), SNOWFLAKES("雪花"), NOTES("音符"),
     ARROW("箭头"), LINE("直线"), RECT("方框"), ELLIPSE("圆圈"), BAR("高亮"), NUMBER("序号"), SPOT("聚光"),
@@ -79,7 +78,6 @@ enum class DoodleBrush(val title: String) {
     val category: DoodleCategory?
         get() = when (this) {
             PEN, ARROW_PEN, MARKER, HIGHLIGHTER, PENCIL, CALLIGRAPHY, CRAYON, CLOUD, SPRAY, DASHED, RAINBOW, NEON -> DoodleCategory.PEN
-            BROW, EYELINER, EYESHADOW, BLUSH, LIP, GLOW -> DoodleCategory.MAKEUP
             STARS, HEARTS, SPARKLES, BUBBLES, PETALS, LEAVES, RAINDROPS, SNOWFLAKES, NOTES -> DoodleCategory.PATTERN
             else -> null
         }
@@ -105,17 +103,12 @@ enum class DoodleBrush(val title: String) {
         get() = when (this) {
             PEN, ARROW_PEN, DASHED, RAINBOW, LINE, RECT, ELLIPSE, ARROW -> 1f
             PENCIL -> 0.6f
-            EYELINER -> 0.7f
-            BROW -> 0.9f
             NEON -> 0.9f
             CALLIGRAPHY -> 1.6f
             MARKER -> 1.8f
             HIGHLIGHTER -> 2.6f
             CRAYON -> 2.2f
-            LIP -> 1.6f
             CLOUD, SPRAY -> 3.2f
-            EYESHADOW, GLOW -> 3.5f
-            BLUSH -> 7f
             STARS, HEARTS, SPARKLES, BUBBLES, PETALS, LEAVES, RAINDROPS, SNOWFLAKES, NOTES -> 3.2f
             BAR, NUMBER, SPOT -> 1f
             ERASER -> 2.5f
@@ -126,12 +119,6 @@ enum class DoodleBrush(val title: String) {
         get() = when (this) {
             HIGHLIGHTER -> 0.45f
             MARKER -> 0.9f
-            BROW -> 0.5f
-            EYELINER -> 0.75f
-            EYESHADOW -> 0.45f
-            BLUSH -> 0.35f
-            LIP -> 0.55f
-            GLOW -> 0.4f
             BAR -> 0.4f
             else -> 1f
         }
@@ -139,12 +126,6 @@ enum class DoodleBrush(val title: String) {
     /** 选中这支笔时自动换成的颜色；null = 保持当前颜色。 */
     val defaultColor: DoodleColor?
         get() = when (this) {
-            BROW -> DoodleColor(0.2f, 0.13f, 0.09f)
-            EYELINER -> DoodleColor.black
-            EYESHADOW -> DoodleColor(0.72f, 0.36f, 0.38f)
-            BLUSH -> DoodleColor(0.95f, 0.5f, 0.45f)
-            LIP -> DoodleColor(0.86f, 0.3f, 0.45f)
-            GLOW -> DoodleColor.white
             PETALS -> DoodleColor(1.0f, 0.72f, 0.8f)
             LEAVES -> DoodleColor(0.9f, 0.48f, 0.15f)
             RAINDROPS -> DoodleColor(0.72f, 0.88f, 1.0f)
@@ -194,8 +175,6 @@ data class DoodleStroke(
     val seed: Long = 0,
     val number: Int = 0,
     val jitter: DoodleJitter? = null,
-    val region: List<List<List<PointF>>> = emptyList(),
-    val feather: Float = 0f,
 )
 
 /** 图案笔的随机分布（像 Photoshop 画笔的散布、间距、大小抖动）。 */
