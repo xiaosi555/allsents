@@ -210,8 +210,8 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;
  window.xingtuImportHtml=function(raw){
   const source=String(raw||'').trim();if(!source)return false;
   const box=document.createElement('div');
-  if(/<\\s*[a-z][^>]*>/i.test(source))box.innerHTML=source;
-  else source.split(/\\n{2,}/).filter(Boolean).forEach(line=>{const p=document.createElement('p');p.textContent=line;box.appendChild(p);});
+  if(/<\s*[a-z][^>]*>/i.test(source))box.innerHTML=source;
+  else source.split(/\n{2,}/).filter(Boolean).forEach(line=>{const p=document.createElement('p');p.textContent=line;box.appendChild(p);});
   box.querySelectorAll('script,iframe,object,embed,meta,link').forEach(n=>n.remove());
   box.querySelectorAll('*').forEach(el=>{
    Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||a.name==='contenteditable'||a.name==='draggable')el.removeAttribute(a.name);});
