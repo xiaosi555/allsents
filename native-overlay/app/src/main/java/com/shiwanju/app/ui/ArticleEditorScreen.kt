@@ -2055,14 +2055,18 @@ when (activePanel) {
                         Text("说明：SVG 动画依赖阅读端对 SVG/SMIL 的支持；交互组件以 HTML 原生交互为主，发布前需在公众号预览环境验证。", color = Color(0xFF929892), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                     EditorPanel.STYLE -> {
-                        Text("图文收藏 · 在图文模板卡片上点 ☆ 收藏后统一管理", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("图文收藏 · 按分类管理标题、卡片、SVG、组件等内容；点击条目可预览并编辑源码", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         if (categories.isEmpty() || vm.data.styles.none { it.isFavorite }) Text("暂无收藏。进入「图文模板」，点击模板卡片右上角的 ☆ 即可收藏。", color = Color.Gray, fontSize = 11.sp)
                         else {
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 categories.forEach { category -> EditorTool(category, activeCategory == category) { activeCategory = category } }
                             }
                             FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                categoryStyles.forEach { style -> EditorTool(style.name) { insert(style.html) } }
+                                categoryStyles.forEach { style ->
+                                EditorTool(style.name) {
+                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
+                                }
+                            }
                             }
                             if (selectedBlockHtml.isNotBlank() && !multiSelectMode) {
                                 FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
