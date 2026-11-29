@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.press
 import com.shiwanju.app.xingtu.overlay.ui.sym
@@ -94,11 +95,14 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(top=14.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Chip("我的",category==XingtuStickerCategory.Mine){category=XingtuStickerCategory.Mine}
-            Chip("图形",category==XingtuStickerCategory.Shapes){category=XingtuStickerCategory.Shapes}
-            Chip("标签",category==XingtuStickerCategory.Labels){category=XingtuStickerCategory.Labels}
-            xingtuEmojiSets.forEachIndexed{i,set->Chip(set.first,category==XingtuStickerCategory.Emoji(i)){category=XingtuStickerCategory.Emoji(i)}}
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            IconTile("photo.stack", "我的", selected = category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
+            IconTile("square.grid.2x2", "图形", selected = category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
+            IconTile("tag", "标签", selected = category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
+            xingtuEmojiSets.forEachIndexed { i, set ->
+                val symbol = when (i) { 0 -> "face.smiling"; 1 -> "heart.fill"; 2 -> "hand.raised"; 3 -> "leaf"; 4 -> "cup.and.saucer.fill"; else -> "sparkles" }
+                IconTile(symbol, set.first, selected = category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
+            }
         }
         LazyHorizontalGrid(rows=GridCells.Fixed(2),modifier=Modifier.fillMaxWidth().height(98.dp),contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             when(val current=category) {
