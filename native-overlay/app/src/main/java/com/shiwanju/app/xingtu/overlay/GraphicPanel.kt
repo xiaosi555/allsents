@@ -1,5 +1,6 @@
 package com.shiwanju.app.xingtu.overlay
 
+import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -67,6 +68,14 @@ fun GraphicPanel(s: XingtuOverlaySession) {
                 }
             }
         }
+        PanelSectionTitle(tab.title, when (tab) {
+            GraphicTab.KIND -> "选择形状类型，点击即可添加到画布"
+            GraphicTab.COLOR -> "设置填充颜色与透明度"
+            GraphicTab.STROKE -> "设置轮廓颜色与粗细"
+            GraphicTab.SHADOW -> "调整阴影虚实、距离和方向"
+            GraphicTab.SIZE -> "精确调整形状宽度与高度"
+            GraphicTab.CORNER -> "调整圆角、切角或多边形边数"
+        })
         Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp)) {
             if (tab == GraphicTab.KIND) Kinds(s, selected)
             else if (selected != null) Content(s, tab, selected)
