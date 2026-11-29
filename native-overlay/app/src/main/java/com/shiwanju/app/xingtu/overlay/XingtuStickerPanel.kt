@@ -82,9 +82,13 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
             val bitmap=withContext(Dispatchers.IO){runCatching{context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}}.getOrNull()}
             if(bitmap==null) issue="图片读取失败"
             else {
-                val saved=withContext(Dispatchers.IO){XingtuStickerStore.save(context,bitmap)}
+                val cut=withContext(Dispatchers.Default) {
+                    StickerCut.finish(bitmap) ?: StickerCut.normalized(bitmap) ?: bitmap
+                }
+                val saved=withContext(Dispatchers.IO){XingtuStickerStore.save(context,cut)}
                 if(saved==null) issue="贴纸保存失败"
-                else { shelf=XingtuStickerStore.entries(context); session.addImageSticker(bitmap,dieCut=true) }
+                else { shelf=XingtuStickerStore.entries(context); session.addImageSticker(cut,dieCut=true) }
+                if(cut !== bitmap) bitmap.recycle()
             }
             busy=false
         }
