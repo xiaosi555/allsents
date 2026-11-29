@@ -496,6 +496,24 @@ window.xingtuStartDoodle=function(color,width){
 @Composable
 fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
+    fun remapClassicEditorAssets(source: String): String {
+        val copied = mutableMapOf<String, String>()
+        val pattern = Regex("""https?://editor\\.local/assets/([A-Za-z0-9_-]+)""")
+        return pattern.replace(source) { match ->
+            val id = match.groupValues[1]
+            copied[id] ?: runCatching {
+                val asset = vm.data.mediaAssets.firstOrNull { it.id == id } ?: return@runCatching match.value
+                val mediaRoot = File(context.filesDir, "article_media").canonicalFile
+                val original = File(context.filesDir, asset.relativePath).canonicalFile
+                if (!original.path.startsWith(mediaRoot.path + File.separator) || !original.isFile) return@runCatching match.value
+                val targetRoot = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                val ext = original.extension.takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) } ?: "jpg"
+                val target = File(targetRoot, "import_" + vm.newId() + "." + ext)
+                original.copyTo(target, overwrite = true)
+                "https://xingtu.local/assets/" + target.name
+            }.getOrDefault(match.value).also { copied[id] = it }
+        }
+    }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
     var panelTab by remember { mutableStateOf("字体") }
@@ -887,7 +905,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
                     val html = item?.htmlText
                     val plain = item?.coerceToText(context)?.toString().orEmpty()
-                    val payload = html?.takeIf { it.isNotBlank() } ?: plain
+                    val rawPayload = html?.takeIf { it.isNotBlank() } ?: plain
+                    val payload = if (html?.isNotBlank() == true) remapClassicEditorAssets(rawPayload) else rawPayload
                     if (payload.isBlank()) vm.toast("剪贴板没有内容，请先在排版页复制")
                     else webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(payload)})") { result ->
                         if (result == "true") vm.toast("已导入排版内容") else vm.toast("导入失败，请重新复制")
