@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.BitmapImage
@@ -58,13 +59,21 @@ fun XingtuOverlayPanel(
         Modifier.fillMaxWidth().heightIn(max = 350.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            tabs.forEach { name ->
-                TextButton(onClick = { onTab(name) }) {
-                    Text(name, color = if (tab == name) Theme.accent else Color.White, fontWeight = if (tab == name) FontWeight.Bold else FontWeight.Normal)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val symbols = mapOf(
+                    "文字" to "textformat", "贴纸" to "photo.stack", "形状" to "square.grid.2x2",
+                    "涂鸦" to "paintbrush.pointed", "标记" to "highlighter", "马赛克" to "checkerboard.rectangle",
+                    "边框" to "photo.artframe", "背景" to "rectangle.portrait", "样式" to "slider.horizontal.3",
+                )
+                tabs.forEach { name ->
+                    IconTile(symbols[name] ?: "sparkles", name, selected = tab == name) { onTab(name) }
                 }
             }
-            Spacer(Modifier.weight(1f))
             TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
         }
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
