@@ -525,7 +525,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var canvasWidth by remember { mutableFloatStateOf(375f) }
     var canvasHeight by remember { mutableFloatStateOf(0f) }
     var canvasColor by remember { mutableStateOf("#FFFFFF") }
-    var workspaceColor by remember { mutableStateOf("#343434") }
+    var workspaceColor by remember { mutableStateOf("#ECEEEC") }
     var workspaceOpacity by remember { mutableFloatStateOf(100f) }
     var workspaceImageFile by remember { mutableStateOf("") }
     val workspaceBitmap = remember(workspaceImageFile) { workspaceImageFile.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(File(File(context.filesDir, "xingtu_v4_media"), it).absolutePath) }.getOrNull() } }
