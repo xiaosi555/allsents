@@ -1,0 +1,112 @@
+package com.shiwanju.app.xingtu.overlay
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectTapGestures
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Native Compose canvas using the original photo OverlayRenderer.
+ * The photo and all overlay objects share one image-relative coordinate system.
+ */
+@Composable
+fun XingtuOverlayCanvas(
+    bitmap: Bitmap,
+    session: XingtuOverlaySession,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val source = remember(bitmap) { bitmap.asImageBitmap() }
+    BoxWithConstraints(modifier.background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+        val ratio = bitmap.width.toFloat() / max(bitmap.height, 1)
+        val maxW = maxWidth
+        val maxH = maxHeight
+        val displayW = if (maxW.value / maxH.value > ratio) maxH * ratio else maxW
+        val displayH = displayW / ratio
+        val imageWidthPx = with(density) { displayW.toPx() }.coerceAtLeast(1f)
+        val imageHeightPx = with(density) { displayH.toPx() }.coerceAtLeast(1f)
+        Box(Modifier.size(displayW, displayH).clipToBounds()) {
+            Image(source, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            session.items.forEach { item ->
+                key(item.id) {
+                    val rendered = remember(item.appearance, bitmap.width) {
+                        OverlayRenderer.render(item, bitmap.width, 4096f)
+                    }
+                    if (rendered != null) {
+                        val img = remember(rendered.bitmap) { rendered.bitmap.asImageBitmap() }
+                        val scaleToDisplay = imageWidthPx / bitmap.width / rendered.k
+                        val wPx = rendered.bitmap.width * scaleToDisplay
+                        val hPx = rendered.bitmap.height * scaleToDisplay
+                        val wDp = with(density) { wPx.toDp() }
+                        val hDp = with(density) { hPx.toDp() }
+                        val selected = session.selectedId == item.id
+                        val current by rememberUpdatedState(item)
+                        Box(
+                            Modifier
+                                .offset {
+                                    IntOffset(
+                                        (item.cx * imageWidthPx - wPx / 2f).roundToInt(),
+                                        (item.cy * imageHeightPx - hPx / 2f).roundToInt(),
+                                    )
+                                }
+                                .size(wDp, hDp)
+                                .graphicsLayer { rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat() }
+                                .then(if (selected) Modifier.border(1.dp, Color(0xFF80B5FF)) else Modifier)
+                                .pointerInput(item.id) {
+                                    detectTapGestures(onTap = { session.selectedId = item.id })
+                                }
+                                .pointerInput(item.id, imageWidthPx, imageHeightPx) {
+                                    detectTransformGestures { _, pan, zoom, rotation ->
+                                        session.selectedId = item.id
+                                        val cur = current
+                                        val c = cos(cur.rotation)
+                                        val s = sin(cur.rotation)
+                                        val localX = pan.x * c + pan.y * s
+                                        val localY = -pan.x * s + pan.y * c
+                                        session.update(item.id) {
+                                            it.copy(
+                                                cx = (it.cx + localX / imageWidthPx).coerceIn(-0.1f, 1.1f),
+                                                cy = (it.cy + localY / imageHeightPx).coerceIn(-0.1f, 1.1f),
+                                                scale = (it.scale * zoom).coerceIn(0.2f, 10f),
+                                                rotation = it.rotation + Math.toRadians(rotation.toDouble()).toFloat(),
+                                            )
+                                        }
+                                    }
+                                },
+                        ) {
+                            Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
