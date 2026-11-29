@@ -36,29 +36,27 @@ private fun XingtuV4Parameter(
     suffix: String,
     onValue: (Float) -> Unit
 ) {
-    Row(
-        Modifier.fillMaxWidth().height(30.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
-        Text(label, Modifier.width(54.dp), color = Color(0xFFCCCCCC), fontSize = 11.sp, maxLines = 1)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Color(0xFFCCCCCC), fontSize = 12.sp, maxLines = 1)
+            Text(
+                (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix,
+                color = Color.White, fontSize = 11.sp, textAlign = TextAlign.End
+            )
+        }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValue,
             valueRange = range,
-            modifier = Modifier.weight(1f).height(22.dp),
+            modifier = Modifier.fillMaxWidth().height(32.dp),
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
                 activeTrackColor = Color(0xFF4A91FF),
                 inactiveTrackColor = Color(0xFF4A4A4A)
             )
-        )
-        Text(
-            (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix,
-            Modifier.width(42.dp),
-            color = Color.White,
-            fontSize = 10.sp,
-            textAlign = TextAlign.End
         )
     }
 }
