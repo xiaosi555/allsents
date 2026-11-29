@@ -17,6 +17,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.shiwanju.app.data.StyleModule
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -509,6 +512,64 @@ window.xingtuStartDoodle=function(color,width){
 </script></body></html>
 """.trimIndent()
 
+
+@Composable
+private fun XingtuV4FavoritePreviewDialog(
+    styleName: String, html: String, codeVisible: Boolean,
+    onToggleCode: () -> Unit, onHtmlChange: (String) -> Unit,
+    onInsert: () -> Unit, onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    var previewHeight by remember { mutableIntStateOf(180) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth(.94f).heightIn(max = 720.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF202020)).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(styleName, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                TextButton(onClick = onToggleCode, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (codeVisible) "⌄ 隐藏代码" else "⌘ 查看代码", color = Color(0xFF9BC7FF), fontSize = 11.sp) }
+                TextButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("关闭", color = Color.LightGray, fontSize = 11.sp) }
+            }
+            Text("内容预览", color = Color(0xFFAAAAAA), fontSize = 10.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 420.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).verticalScroll(rememberScrollState())) {
+                AndroidView(
+                    modifier = Modifier.fillMaxWidth().height(previewHeight.dp),
+                    factory = {
+                        WebView(context).apply {
+                            setBackgroundColor(android.graphics.Color.WHITE)
+                            settings.javaScriptEnabled = true
+                            isVerticalScrollBarEnabled = false
+                            isHorizontalScrollBarEnabled = false
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView, url: String?) {
+                                    view.evaluateJavascript("Math.max(document.body.scrollHeight,document.documentElement.scrollHeight).toString()") { raw ->
+                                        raw.trim('"').toIntOrNull()?.let { px ->
+                                            previewHeight = (px / context.resources.displayMetrics.density).toInt().coerceIn(80, 2400)
+                                        }
+                                    }
+                                }
+                            }
+                            loadDataWithBaseURL("https://xingtu.local/", html, "text/html", "UTF-8", null)
+                        }
+                    },
+                    update = { view -> view.loadDataWithBaseURL("https://xingtu.local/", html, "text/html", "UTF-8", null) }
+                )
+            }
+            if (codeVisible) {
+                Text("HTML / CSS（修改后即时更新预览，插入时使用当前代码）", color = Color(0xFFAAAAAA), fontSize = 10.sp, modifier = Modifier.padding(top = 9.dp, bottom = 5.dp))
+                OutlinedTextField(
+                    value = html, onValueChange = onHtmlChange,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 210.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF7FAEFF), unfocusedBorderColor = Color(0xFF555555), cursorColor = Color(0xFF9BC7FF), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onClose) { Text("取消", color = Color.LightGray) }
+                Button(onClick = onInsert) { Text("插入画布") }
+            }
+        }
+    }
+}
+
 @Composable
 fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -534,6 +595,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
+    var favoriteCategoryDialog by remember { mutableStateOf(false) }
+    var favoritePreviewOpen by remember { mutableStateOf(false) }
+    var favoriteCodeVisible by remember { mutableStateOf(false) }
+    var favoriteCategory by remember { mutableStateOf("标题") }
+    var selectedFavorite by remember { mutableStateOf<StyleModule?>(null) }
+    var favoriteHtmlDraft by remember { mutableStateOf("") }
     var textEditing by remember { mutableStateOf(false) }
     var webReady by remember { mutableStateOf(false) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
@@ -871,6 +938,58 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Slider(value = canvasHeight, onValueChange = { canvasHeight = it; persistCanvasSettings() }, valueRange = 0f..2400f)
             }
         }
+
+        if (panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE) {
+            val favoriteItems = vm.data.styles.filter { it.isFavorite }
+            fun matchesFavoriteCategory(style: StyleModule, category: String): Boolean {
+                val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
+                return when (category) {
+                    "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
+                    "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
+                    "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
+                    "布局" -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
+                    else -> true
+                }
+            }
+            val categoryItems = favoriteItems.filter { matchesFavoriteCategory(it, favoriteCategory) }
+            Column(Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 390.dp).background(Color(0xFF181818)).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("图文收藏", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("${favoriteItems.size} 个收藏", color = Color(0xFF929292), fontSize = 10.sp)
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("收起", color = accent, fontSize = 10.sp) }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = { favoriteCategoryDialog = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)) { Text("默认 ▾", color = accent, fontSize = 11.sp) }
+                    listOf("标题", "卡片", "图片", "布局").forEach { category ->
+                        TextButton(onClick = { favoriteCategory = category }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
+                            Text(category, color = if (favoriteCategory == category) accent else Color.White, fontSize = 11.sp)
+                        }
+                    }
+                }
+                if (favoriteItems.isEmpty()) {
+                    Text("暂无收藏。可先在图文模板中收藏标题、卡片、图片或布局内容。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 14.dp))
+                } else if (categoryItems.isEmpty()) {
+                    Text("「${favoriteCategory}」分类暂时没有收藏内容。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 12.dp))
+                } else {
+                    categoryItems.forEach { style ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF252525)).clickable {
+                            val html = remapClassicEditorAssets(style.html)
+                            webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(html)})") { result ->
+                                if (result == "true") vm.toast("已插入「${style.name}」") else vm.toast("插入失败，请检查收藏内容")
+                            }
+                        }.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(style.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(style.category, color = Color(0xFF888888), fontSize = 9.sp)
+                            }
+                            Text("点击插入  ›", color = accent, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+
         if (panelVisible && panelTab == "背景" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("画布背景", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium); Spacer(Modifier.weight(1f)); TextButton(onClick = { persistCanvasSettings(); panelVisible = false }) { Text("完成", color = accent) } }
@@ -943,6 +1062,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
+                TextButton(onClick = { selected = XingtuV4Selection.NONE; panelTab = "图文收藏"; panelVisible = true }, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("☆", color = if (panelVisible && panelTab == "图文收藏") accent else Color.White, fontSize = 21.sp)
+                        Text("图文收藏", color = if (panelVisible && panelTab == "图文收藏") accent else Color.White, fontSize = 10.sp)
+                    }
+                }
                 TextButton(onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
@@ -1015,6 +1141,60 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
+
+    if (favoriteCategoryDialog) {
+        AlertDialog(
+            onDismissRequest = { favoriteCategoryDialog = false },
+            containerColor = Color(0xFF242424),
+            title = { Text("选择收藏分类", color = Color.White, fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("选择要查看的图文收藏分类", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    listOf("标题", "卡片", "图片", "布局").forEach { category ->
+                        TextButton(onClick = {
+                            favoriteCategory = category
+                            favoriteCategoryDialog = false
+                            val item = vm.data.styles.firstOrNull { style ->
+                                if (!style.isFavorite) false else {
+                                    val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
+                                    when (category) {
+                                        "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
+                                        "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
+                                        "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
+                                        else -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
+                                    }
+                                }
+                            }
+                            if (item != null) {
+                                selectedFavorite = item
+                                favoriteHtmlDraft = remapClassicEditorAssets(item.html)
+                                favoriteCodeVisible = false
+                                favoritePreviewOpen = true
+                            } else vm.toast("「$category」分类暂无收藏")
+                        }, modifier = Modifier.fillMaxWidth()) { Text(category, color = Color.White, fontSize = 12.sp) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { favoriteCategoryDialog = false }) { Text("取消", color = accent) } }
+        )
+    }
+    if (favoritePreviewOpen && selectedFavorite != null) {
+        XingtuV4FavoritePreviewDialog(
+            styleName = selectedFavorite?.name ?: "图文收藏",
+            html = favoriteHtmlDraft,
+            codeVisible = favoriteCodeVisible,
+            onToggleCode = { favoriteCodeVisible = !favoriteCodeVisible },
+            onHtmlChange = { favoriteHtmlDraft = it },
+            onInsert = {
+                webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(favoriteHtmlDraft)})") { result ->
+                    if (result == "true") { vm.toast("收藏内容已插入画布"); favoritePreviewOpen = false }
+                    else vm.toast("插入失败，请检查代码")
+                }
+            },
+            onClose = { favoritePreviewOpen = false }
+        )
+    }
+
     if (cropActive) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
         val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
