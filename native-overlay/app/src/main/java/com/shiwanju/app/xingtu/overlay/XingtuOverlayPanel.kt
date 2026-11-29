@@ -56,7 +56,7 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式")
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 350.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +78,7 @@ fun XingtuOverlayPanel(
         }
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 292.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().heightIn(max = 410.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (tab) {
