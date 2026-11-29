@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +45,8 @@ fun XingtuOverlayCanvas(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val source = remember(bitmap) { bitmap.asImageBitmap() }
+    val displayBitmap = remember(bitmap, session.doodleStrokes, session.activeDoodle) { session.preview(bitmap) }
+    val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
     BoxWithConstraints(modifier.background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
         val ratio = bitmap.width.toFloat() / max(bitmap.height, 1)
         val maxW = maxWidth
@@ -55,6 +57,29 @@ fun XingtuOverlayCanvas(
         val imageHeightPx = with(density) { displayH.toPx() }.coerceAtLeast(1f)
         Box(Modifier.size(displayW, displayH).clipToBounds()) {
             Image(source, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            if (session.doodleMode) {
+                Box(
+                    Modifier.fillMaxSize().pointerInput(session.doodleMode, imageWidthPx, imageHeightPx) {
+                        detectDragGestures(
+                            onDragStart = { point ->
+                                session.beginDoodle(
+                                    (point.x / size.width).coerceIn(0f, 1f),
+                                    (point.y / size.height).coerceIn(0f, 1f),
+                                )
+                            },
+                            onDrag = { change, _ ->
+                                session.extendDoodle(
+                                    (change.position.x / size.width).coerceIn(0f, 1f),
+                                    (change.position.y / size.height).coerceIn(0f, 1f),
+                                )
+                                change.consume()
+                            },
+                            onDragEnd = { session.finishDoodle() },
+                            onDragCancel = { session.cancelDoodle() },
+                        )
+                    }
+                )
+            }
             session.items.forEach { item ->
                 key(item.id) {
                     val rendered = remember(item.appearance, bitmap.width) {
