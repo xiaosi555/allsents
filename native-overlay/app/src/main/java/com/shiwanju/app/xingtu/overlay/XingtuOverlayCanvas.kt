@@ -48,7 +48,7 @@ fun XingtuOverlayCanvas(
     val displayBitmap = remember(bitmap, session.doodleStrokes, session.activeDoodle) { session.preview(bitmap) }
     val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
     BoxWithConstraints(modifier.background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
-        val ratio = bitmap.width.toFloat() / max(bitmap.height, 1)
+        val ratio = displayBitmap.width.toFloat() / max(displayBitmap.height, 1)
         val maxW = maxWidth
         val maxH = maxHeight
         val displayW = if (maxW.value / maxH.value > ratio) maxH * ratio else maxW
@@ -83,11 +83,11 @@ fun XingtuOverlayCanvas(
             session.items.forEach { item ->
                 key(item.id) {
                     val rendered = remember(item.appearance, bitmap.width) {
-                        OverlayRenderer.render(item, bitmap.width.toFloat(), 4096f)
+                        OverlayRenderer.render(item, displayBitmap.width.toFloat(), 4096f)
                     }
                     if (rendered != null) {
                         val img = remember(rendered.bitmap) { rendered.bitmap.asImageBitmap() }
-                        val scaleToDisplay = imageWidthPx / bitmap.width / rendered.k
+                        val scaleToDisplay = imageWidthPx / displayBitmap.width / rendered.k
                         val wPx = rendered.bitmap.width * scaleToDisplay
                         val hPx = rendered.bitmap.height * scaleToDisplay
                         val wDp = with(density) { wPx.toDp() }
