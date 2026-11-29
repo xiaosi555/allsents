@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
@@ -23,8 +24,11 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 fun XingtuFramePanel(session: XingtuOverlaySession) {
     val colors=listOf(FrameColor.white,FrameColor.black,FrameColor.hex(0xECEDEF),FrameColor.hex(0xFBFAF6),FrameColor.hex(0xF6F2EA),FrameColor.hex(0x252525),FrameColor.hex(0xD8B7A6))
     Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-            FramePreset.all.forEach { preset -> Chip(preset.title,session.frameParams.style==preset.params.style){session.frameParams=preset.params} }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+            FramePreset.all.forEachIndexed { index, preset ->
+                val symbol = when (index % 5) { 0 -> "crop"; 1 -> "rectangle.portrait"; 2 -> "rectangle"; 3 -> "photo.artframe"; else -> "square" }
+                IconTile(symbol, preset.title, selected = session.frameParams.style == preset.params.style) { session.frameParams = preset.params }
+            }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             colors.forEach { color ->
