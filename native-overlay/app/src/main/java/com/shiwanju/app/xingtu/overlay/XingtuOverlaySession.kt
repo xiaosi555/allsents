@@ -38,6 +38,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     private var mosaicWidth = 1
     private var mosaicHeight = 1
     var doodleBrush by mutableStateOf(DoodleBrush.PEN)
+    private var markerCounter = 0
     var doodleColor by mutableStateOf(DoodleColor.white)
     var doodleWidth by mutableStateOf(0.018f)
     var doodleOpacity by mutableStateOf(1f)
@@ -192,6 +193,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         activeDoodle = DoodleStroke(
             doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity,
             seed = Random.nextLong().let { if (it == 0L) 1L else it },
+            number = if (doodleBrush == DoodleBrush.NUMBER) ++markerCounter else 0,
             jitter = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.PATTERN) doodleJitter else null,
         )
     }
