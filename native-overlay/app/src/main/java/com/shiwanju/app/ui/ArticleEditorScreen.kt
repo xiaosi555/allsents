@@ -404,7 +404,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     val animatedToolPanelHeight = toolPanelHeightDp.coerceIn(100f, 400f).dp
     var showCanvasPopup by remember { mutableStateOf(false) }
     var toolPopupOffset by remember { mutableStateOf(Offset.Zero) }
-    var activeCategory by remember { mutableStateOf("标题") }
+    var activeCategory by remember { mutableStateOf("") }
     var showArticleList by remember { mutableStateOf(false) }
     var showLink by remember { mutableStateOf(false) }
     var linkInsertType by remember { mutableStateOf("link") }
@@ -490,10 +490,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     var editingTemplateContent by remember { mutableStateOf<StyleModule?>(null) }
     var templateHtmlDraft by remember { mutableStateOf("") }
     var deletingTemplate by remember { mutableStateOf<StyleModule?>(null) }
-    var favoriteDraft by remember { mutableStateOf<StyleModule?>(null) }
-    val favoriteCategories = listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")
-    val categories = (favoriteCategories + vm.data.styles.filter { it.isFavorite }.map { it.category.trim() })
-        .filter { it.isNotEmpty() }.distinct()
+    val categories = vm.data.styles.map { it.category.trim() }.filter { it.isNotEmpty() }.distinct()
     val categoryStyles = vm.data.styles.filter { it.category == activeCategory && it.isFavorite }
     val filteredArticles = vm.data.articles.filter { article ->
         (articleFilter == "全部" || (articleFilter == "草稿" && article.status != "complete") || (articleFilter == "已完成" && article.status == "complete") || (articleFilter == "收藏" && article.isFavorite)) &&
@@ -577,21 +574,6 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
     }
     fun insert(fragment: String) {
         runJs("restoreSelection();insertHtml(${JSONObject.quote(fragment)});saveSelection();document.getElementById('editor').focus();")
-    }
-    fun openFavoriteEditor(name: String, category: String, fragment: String, type: String) {
-        val existing = vm.data.styles.firstOrNull { it.isFavorite && it.name == name && it.category == category && it.type == type && it.html == fragment }
-        favoriteDraft = existing ?: StyleModule(
-            id = vm.newId(), name = name, category = category, html = fragment,
-            updatedAt = System.currentTimeMillis().toString(), isFavorite = true, type = type
-        )
-    }
-    fun favoriteSelectedBlock(category: String, type: String) {
-        val fragment = selectedBlockHtml.ifBlank { selectedImageHtml }
-        if (fragment.isBlank()) {
-            vm.toast("请先在画布中选中要收藏的内容")
-            return
-        }
-        openFavoriteEditor("我的${category}", category, fragment, type)
     }
     fun cropSelectedImagePixels(targetRatio: Float) {
         val match = Regex("""https://editor\.local/assets/([A-Za-z0-9_-]+)""").find(selectedImageHtml)
@@ -2009,26 +1991,23 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.COMPONENT -> {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("公众号排版组件 · 插入后可继续编辑", modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 10.sp)
-                            TextButton(onClick = { favoriteSelectedBlock("组件", "component") }) { Text("☆ 收藏选中组件", color = accent, fontSize = 11.sp) }
-                        }
+                        Text("公众号排版组件 · 插入后可继续编辑", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FavoriteEditorTool("编号标题", "组件", "component", "<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>", onFavorite = { openFavoriteEditor("编号标题", "组件", "<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>", "component") }) { insert("<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>") }
-                            FavoriteEditorTool("引用卡片", "组件", "component", "<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>", onFavorite = { openFavoriteEditor("引用卡片", "组件", "<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>", "component") }) { insert("<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>") }
-                            FavoriteEditorTool("提示卡片", "组件", "component", "<section style='margin:18px 0;padding:14px;background:#f1f8f4;border-radius:8px'><p style='margin:0 0 6px;color:#168653;font-weight:700'>温馨提示</p><p style='margin:0'>在这里输入提示内容</p></section>", onFavorite = { openFavoriteEditor("提示卡片", "组件", "<section style='margin:18px 0;padding:14px;background:#f1f8f4;border-radius:8px'><p style='margin:0 0 6px;color:#168653;font-weight:700'>温馨提示</p><p style='margin:0'>在这里输入提示内容</p></section>", "component") }) { insert("<section style='margin:18px 0;padding:14px;background:#f1f8f4;border-radius:8px'><p style='margin:0 0 6px;color:#168653;font-weight:700'>温馨提示</p><p style='margin:0'>在这里输入提示内容</p></section>") }
-                            FavoriteEditorTool("分割线", "组件", "component", "<hr style='border:0;border-top:1px solid #dfe6e1;margin:24px 0'><p><br></p>", onFavorite = { openFavoriteEditor("分割线", "组件", "<hr style='border:0;border-top:1px solid #dfe6e1;margin:24px 0'><p><br></p>", "component") }) { insert("<hr style='border:0;border-top:1px solid #dfe6e1;margin:24px 0'><p><br></p>") }
-                            FavoriteEditorTool("留白", "组件", "component", "<p style='height:24px;margin:0'><br></p>", onFavorite = { openFavoriteEditor("留白", "组件", "<p style='height:24px;margin:0'><br></p>", "component") }) { insert("<p style='height:24px;margin:0'><br></p>") }
-                            FavoriteEditorTool("数字列表", "组件", "component", "<ol><li>第一步</li><li>第二步</li><li>第三步</li></ol>", onFavorite = { openFavoriteEditor("数字列表", "组件", "<ol><li>第一步</li><li>第二步</li><li>第三步</li></ol>", "component") }) { insert("<ol><li>第一步</li><li>第二步</li><li>第三步</li></ol>") }
-                            FavoriteEditorTool("色块标题", "组件", "component", "<h2 style='margin:22px 0 14px;padding:9px 13px;background:#edf6f0;border-left:4px solid #159765;color:#235b43;font-size:19px'>在这里输入标题</h2>", onFavorite = { openFavoriteEditor("色块标题", "组件", "<h2 style='margin:22px 0 14px;padding:9px 13px;background:#edf6f0;border-left:4px solid #159765;color:#235b43;font-size:19px'>在这里输入标题</h2>", "component") }) { insert("<h2 style='margin:22px 0 14px;padding:9px 13px;background:#edf6f0;border-left:4px solid #159765;color:#235b43;font-size:19px'>在这里输入标题</h2>") }
-                            FavoriteEditorTool("边线标题", "组件", "component", "<h2 style='margin:22px 0 14px;padding-bottom:9px;border-bottom:1px solid #159765;color:#333;font-size:20px'>在这里输入标题</h2>", onFavorite = { openFavoriteEditor("边线标题", "组件", "<h2 style='margin:22px 0 14px;padding-bottom:9px;border-bottom:1px solid #159765;color:#333;font-size:20px'>在这里输入标题</h2>", "component") }) { insert("<h2 style='margin:22px 0 14px;padding-bottom:9px;border-bottom:1px solid #159765;color:#333;font-size:20px'>在这里输入标题</h2>") }
-                            FavoriteEditorTool("重点段落", "组件", "component", "<p style='margin:16px 0;padding:12px 14px;background:#fff8e9;color:#805d24;border-radius:5px;line-height:1.9'>在这里输入需要强调的内容</p>", onFavorite = { openFavoriteEditor("重点段落", "组件", "<p style='margin:16px 0;padding:12px 14px;background:#fff8e9;color:#805d24;border-radius:5px;line-height:1.9'>在这里输入需要强调的内容</p>", "component") }) { insert("<p style='margin:16px 0;padding:12px 14px;background:#fff8e9;color:#805d24;border-radius:5px;line-height:1.9'>在这里输入需要强调的内容</p>") }
-                            FavoriteEditorTool("首字下沉", "组件", "component", "<p style='line-height:2'><span style='float:left;font-size:42px;line-height:1;color:#159765;padding:4px 7px 0 0'>拾</span>在这里继续输入正文内容。</p>", onFavorite = { openFavoriteEditor("首字下沉", "组件", "<p style='line-height:2'><span style='float:left;font-size:42px;line-height:1;color:#159765;padding:4px 7px 0 0'>拾</span>在这里继续输入正文内容。</p>", "component") }) { insert("<p style='line-height:2'><span style='float:left;font-size:42px;line-height:1;color:#159765;padding:4px 7px 0 0'>拾</span>在这里继续输入正文内容。</p>") }
-                            FavoriteEditorTool("时间轴", "组件", "component", "<section style='border-left:2px solid #b8d8c6;margin:18px 0;padding-left:16px'><p style='margin:0 0 5px;color:#159765;font-weight:700'>01 · 时间节点</p><p style='margin:0 0 16px'>在这里输入事件内容</p><p style='margin:0 0 5px;color:#159765;font-weight:700'>02 · 时间节点</p><p style='margin:0'>在这里输入事件内容</p></section>", onFavorite = { openFavoriteEditor("时间轴", "组件", "<section style='border-left:2px solid #b8d8c6;margin:18px 0;padding-left:16px'><p style='margin:0 0 5px;color:#159765;font-weight:700'>01 · 时间节点</p><p style='margin:0 0 16px'>在这里输入事件内容</p><p style='margin:0 0 5px;color:#159765;font-weight:700'>02 · 时间节点</p><p style='margin:0'>在这里输入事件内容</p></section>", "component") }) { insert("<section style='border-left:2px solid #b8d8c6;margin:18px 0;padding-left:16px'><p style='margin:0 0 5px;color:#159765;font-weight:700'>01 · 时间节点</p><p style='margin:0 0 16px'>在这里输入事件内容</p><p style='margin:0 0 5px;color:#159765;font-weight:700'>02 · 时间节点</p><p style='margin:0'>在这里输入事件内容</p></section>") }
-                            FavoriteEditorTool("表格", "组件", "component", "<table style='width:100%;border-collapse:collapse'><tr><th style='border:1px solid #ddd;padding:8px'>项目</th><th style='border:1px solid #ddd;padding:8px'>内容</th></tr><tr><td style='border:1px solid #ddd;padding:8px'>项目一</td><td style='border:1px solid #ddd;padding:8px'>填写内容</td></tr></table><p><br></p>", onFavorite = { openFavoriteEditor("表格", "组件", "<table style='width:100%;border-collapse:collapse'><tr><th style='border:1px solid #ddd;padding:8px'>项目</th><th style='border:1px solid #ddd;padding:8px'>内容</th></tr><tr><td style='border:1px solid #ddd;padding:8px'>项目一</td><td style='border:1px solid #ddd;padding:8px'>填写内容</td></tr></table><p><br></p>", "component") }) { insert("<table style='width:100%;border-collapse:collapse'><tr><th style='border:1px solid #ddd;padding:8px'>项目</th><th style='border:1px solid #ddd;padding:8px'>内容</th></tr><tr><td style='border:1px solid #ddd;padding:8px'>项目一</td><td style='border:1px solid #ddd;padding:8px'>填写内容</td></tr></table><p><br></p>") }
-                            FavoriteEditorTool("代码块", "组件", "component", "<pre style='padding:12px;background:#f4f5f4;white-space:pre-wrap;font-family:monospace;font-size:13px'>在此输入代码或等宽文本</pre>", onFavorite = { openFavoriteEditor("代码块", "组件", "<pre style='padding:12px;background:#f4f5f4;white-space:pre-wrap;font-family:monospace;font-size:13px'>在此输入代码或等宽文本</pre>", "component") }) { insert("<pre style='padding:12px;background:#f4f5f4;white-space:pre-wrap;font-family:monospace;font-size:13px'>在此输入代码或等宽文本</pre>") }
-                            FavoriteEditorTool("关注引导", "组件", "component", "<section style='margin:24px 0;padding:18px 14px;text-align:center;background:#f3f8f4;border:1px solid #dcebe1'><p style='margin:0 0 6px;font-weight:700;color:#28724e'>感谢阅读</p><p style='margin:0;font-size:13px;color:#77857c'>关注「拾万句」，查看更多内容</p></section>", onFavorite = { openFavoriteEditor("关注引导", "组件", "<section style='margin:24px 0;padding:18px 14px;text-align:center;background:#f3f8f4;border:1px solid #dcebe1'><p style='margin:0 0 6px;font-weight:700;color:#28724e'>感谢阅读</p><p style='margin:0;font-size:13px;color:#77857c'>关注「拾万句」，查看更多内容</p></section>", "component") }) { insert("<section style='margin:24px 0;padding:18px 14px;text-align:center;background:#f3f8f4;border:1px solid #dcebe1'><p style='margin:0 0 6px;font-weight:700;color:#28724e'>感谢阅读</p><p style='margin:0;font-size:13px;color:#77857c'>关注「拾万句」，查看更多内容</p></section>") }
-                            FavoriteEditorTool("作者简介", "组件", "component", "<section style='margin:22px 0;padding:14px;background:#f6f7f6'><p style='margin:0 0 5px;font-weight:700'>关于作者</p><p style='margin:0;font-size:13px;color:#777'>在这里填写作者简介</p></section>", onFavorite = { openFavoriteEditor("作者简介", "组件", "<section style='margin:22px 0;padding:14px;background:#f6f7f6'><p style='margin:0 0 5px;font-weight:700'>关于作者</p><p style='margin:0;font-size:13px;color:#777'>在这里填写作者简介</p></section>", "component") }) { insert("<section style='margin:22px 0;padding:14px;background:#f6f7f6'><p style='margin:0 0 5px;font-weight:700'>关于作者</p><p style='margin:0;font-size:13px;color:#777'>在这里填写作者简介</p></section>") }
+                            EditorTool("编号标题") { insert("<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>") }
+                            EditorTool("引用卡片") { insert("<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>") }
+                            EditorTool("提示卡片") { insert("<section style='margin:18px 0;padding:14px;background:#f1f8f4;border-radius:8px'><p style='margin:0 0 6px;color:#168653;font-weight:700'>温馨提示</p><p style='margin:0'>在这里输入提示内容</p></section>") }
+                            EditorTool("分割线") { insert("<hr style='border:0;border-top:1px solid #dfe6e1;margin:24px 0'><p><br></p>") }
+                            EditorTool("留白") { insert("<p style='height:24px;margin:0'><br></p>") }
+                            EditorTool("数字列表") { insert("<ol><li>第一步</li><li>第二步</li><li>第三步</li></ol>") }
+                            EditorTool("色块标题") { insert("<h2 style='margin:22px 0 14px;padding:9px 13px;background:#edf6f0;border-left:4px solid #159765;color:#235b43;font-size:19px'>在这里输入标题</h2>") }
+                            EditorTool("边线标题") { insert("<h2 style='margin:22px 0 14px;padding-bottom:9px;border-bottom:1px solid #159765;color:#333;font-size:20px'>在这里输入标题</h2>") }
+                            EditorTool("重点段落") { insert("<p style='margin:16px 0;padding:12px 14px;background:#fff8e9;color:#805d24;border-radius:5px;line-height:1.9'>在这里输入需要强调的内容</p>") }
+                            EditorTool("首字下沉") { insert("<p style='line-height:2'><span style='float:left;font-size:42px;line-height:1;color:#159765;padding:4px 7px 0 0'>拾</span>在这里继续输入正文内容。</p>") }
+                            EditorTool("时间轴") { insert("<section style='border-left:2px solid #b8d8c6;margin:18px 0;padding-left:16px'><p style='margin:0 0 5px;color:#159765;font-weight:700'>01 · 时间节点</p><p style='margin:0 0 16px'>在这里输入事件内容</p><p style='margin:0 0 5px;color:#159765;font-weight:700'>02 · 时间节点</p><p style='margin:0'>在这里输入事件内容</p></section>") }
+                            EditorTool("表格") { insert("<table style='width:100%;border-collapse:collapse'><tr><th style='border:1px solid #ddd;padding:8px'>项目</th><th style='border:1px solid #ddd;padding:8px'>内容</th></tr><tr><td style='border:1px solid #ddd;padding:8px'>项目一</td><td style='border:1px solid #ddd;padding:8px'>填写内容</td></tr></table><p><br></p>") }
+                            EditorTool("代码块") { insert("<pre style='padding:12px;background:#f4f5f4;white-space:pre-wrap;font-family:monospace;font-size:13px'>在此输入代码或等宽文本</pre>") }
+                            EditorTool("关注引导") { insert("<section style='margin:24px 0;padding:18px 14px;text-align:center;background:#f3f8f4;border:1px solid #dcebe1'><p style='margin:0 0 6px;font-weight:700;color:#28724e'>感谢阅读</p><p style='margin:0;font-size:13px;color:#77857c'>关注「拾万句」，查看更多内容</p></section>") }
+                            EditorTool("作者简介") { insert("<section style='margin:22px 0;padding:14px;background:#f6f7f6'><p style='margin:0 0 5px;font-weight:700'>关于作者</p><p style='margin:0;font-size:13px;color:#777'>在这里填写作者简介</p></section>") }
                             EditorTool("视频链接卡") { dialogValue = ""; linkInsertType = "video"; showLink = true }
                             EditorTool("音频链接卡") { dialogValue = ""; linkInsertType = "audio"; showLink = true }
                             if (selectedBlockHtml.contains("<table", true)) {
@@ -2040,33 +2019,26 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.SVG -> {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("SVG 与交互组件 · 插入后可在画布中继续编辑", modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 10.sp)
-                            TextButton(onClick = { favoriteSelectedBlock("SVG", "svg") }) { Text("☆ 收藏选中SVG", color = accent, fontSize = 11.sp) }
-                        }
+                        Text("SVG 与交互组件 · 插入后可在画布中继续编辑", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FavoriteEditorTool("SVG 呼吸圆点", "SVG", "svg", "<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>", onFavorite = { openFavoriteEditor("SVG 呼吸圆点", "SVG", "<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>", "svg") }) { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>") }
-                            FavoriteEditorTool("SVG 流动线条", "SVG", "svg", "<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>", onFavorite = { openFavoriteEditor("SVG 流动线条", "SVG", "<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>", "svg") }) { insert("<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>") }
-                            FavoriteEditorTool("SVG 跳动标题", "SVG", "svg", "<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='54' viewBox='0 0 320 54'><text x='160' y='37' text-anchor='middle' font-size='24' font-weight='700' fill='#159765'>拾万句<animate attributeName='opacity' values='1;.55;1' dur='2s' repeatCount='indefinite'/></text></svg></section>", onFavorite = { openFavoriteEditor("SVG 跳动标题", "SVG", "<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='54' viewBox='0 0 320 54'><text x='160' y='37' text-anchor='middle' font-size='24' font-weight='700' fill='#159765'>拾万句<animate attributeName='opacity' values='1;.55;1' dur='2s' repeatCount='indefinite'/></text></svg></section>", "svg") }) { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='54' viewBox='0 0 320 54'><text x='160' y='37' text-anchor='middle' font-size='24' font-weight='700' fill='#159765'>拾万句<animate attributeName='opacity' values='1;.55;1' dur='2s' repeatCount='indefinite'/></text></svg></section>") }
-                            FavoriteEditorTool("点击展开内容", "SVG", "svg", "<details style='margin:16px 0;padding:13px 15px;background:#f3f7f4;border-radius:7px'><summary style='color:#168653;font-weight:700;cursor:pointer'>点击展开 / 收起</summary><p style='margin:10px 0 0;line-height:1.8'>这里填写点击后显示的补充内容。</p></details>", onFavorite = { openFavoriteEditor("点击展开内容", "SVG", "<details style='margin:16px 0;padding:13px 15px;background:#f3f7f4;border-radius:7px'><summary style='color:#168653;font-weight:700;cursor:pointer'>点击展开 / 收起</summary><p style='margin:10px 0 0;line-height:1.8'>这里填写点击后显示的补充内容。</p></details>", "svg") }) { insert("<details style='margin:16px 0;padding:13px 15px;background:#f3f7f4;border-radius:7px'><summary style='color:#168653;font-weight:700;cursor:pointer'>点击展开 / 收起</summary><p style='margin:10px 0 0;line-height:1.8'>这里填写点击后显示的补充内容。</p></details>") }
-                            FavoriteEditorTool("横向滑动卡片", "SVG", "svg", "<section style='display:flex;gap:10px;overflow-x:auto;white-space:normal;margin:16px 0;padding-bottom:8px'><div style='flex:0 0 78%;padding:16px;background:#f0f7f2;border-radius:8px'>卡片 01<br><span style='color:#888;font-size:12px'>左右滑动查看更多</span></div><div style='flex:0 0 78%;padding:16px;background:#f7f4ed;border-radius:8px'>卡片 02<br><span style='color:#888;font-size:12px'>第二张内容</span></div><div style='flex:0 0 78%;padding:16px;background:#f1f4fa;border-radius:8px'>卡片 03<br><span style='color:#888;font-size:12px'>第三张内容</span></div></section>", onFavorite = { openFavoriteEditor("横向滑动卡片", "SVG", "<section style='display:flex;gap:10px;overflow-x:auto;white-space:normal;margin:16px 0;padding-bottom:8px'><div style='flex:0 0 78%;padding:16px;background:#f0f7f2;border-radius:8px'>卡片 01<br><span style='color:#888;font-size:12px'>左右滑动查看更多</span></div><div style='flex:0 0 78%;padding:16px;background:#f7f4ed;border-radius:8px'>卡片 02<br><span style='color:#888;font-size:12px'>第二张内容</span></div><div style='flex:0 0 78%;padding:16px;background:#f1f4fa;border-radius:8px'>卡片 03<br><span style='color:#888;font-size:12px'>第三张内容</span></div></section>", "svg") }) { insert("<section style='display:flex;gap:10px;overflow-x:auto;white-space:normal;margin:16px 0;padding-bottom:8px'><div style='flex:0 0 78%;padding:16px;background:#f0f7f2;border-radius:8px'>卡片 01<br><span style='color:#888;font-size:12px'>左右滑动查看更多</span></div><div style='flex:0 0 78%;padding:16px;background:#f7f4ed;border-radius:8px'>卡片 02<br><span style='color:#888;font-size:12px'>第二张内容</span></div><div style='flex:0 0 78%;padding:16px;background:#f1f4fa;border-radius:8px'>卡片 03<br><span style='color:#888;font-size:12px'>第三张内容</span></div></section>") }
-                            FavoriteEditorTool("序列步骤", "SVG", "svg", "<section style='margin:18px 0;padding:14px;background:#f5f8f6;border-radius:8px'><p style='margin:0 0 10px;color:#159765;font-weight:700'>01　第一步</p><p style='margin:0 0 14px'>填写第一步说明</p><p style='margin:0 0 10px;color:#159765;font-weight:700'>02　第二步</p><p style='margin:0'>填写第二步说明</p></section>", onFavorite = { openFavoriteEditor("序列步骤", "SVG", "<section style='margin:18px 0;padding:14px;background:#f5f8f6;border-radius:8px'><p style='margin:0 0 10px;color:#159765;font-weight:700'>01　第一步</p><p style='margin:0 0 14px'>填写第一步说明</p><p style='margin:0 0 10px;color:#159765;font-weight:700'>02　第二步</p><p style='margin:0'>填写第二步说明</p></section>", "svg") }) { insert("<section style='margin:18px 0;padding:14px;background:#f5f8f6;border-radius:8px'><p style='margin:0 0 10px;color:#159765;font-weight:700'>01　第一步</p><p style='margin:0 0 14px'>填写第一步说明</p><p style='margin:0 0 10px;color:#159765;font-weight:700'>02　第二步</p><p style='margin:0'>填写第二步说明</p></section>") }
+                            EditorTool("SVG 呼吸圆点") { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>") }
+                            EditorTool("SVG 流动线条") { insert("<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>") }
+                            EditorTool("SVG 跳动标题") { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='54' viewBox='0 0 320 54'><text x='160' y='37' text-anchor='middle' font-size='24' font-weight='700' fill='#159765'>拾万句<animate attributeName='opacity' values='1;.55;1' dur='2s' repeatCount='indefinite'/></text></svg></section>") }
+                            EditorTool("点击展开内容") { insert("<details style='margin:16px 0;padding:13px 15px;background:#f3f7f4;border-radius:7px'><summary style='color:#168653;font-weight:700;cursor:pointer'>点击展开 / 收起</summary><p style='margin:10px 0 0;line-height:1.8'>这里填写点击后显示的补充内容。</p></details>") }
+                            EditorTool("横向滑动卡片") { insert("<section style='display:flex;gap:10px;overflow-x:auto;white-space:normal;margin:16px 0;padding-bottom:8px'><div style='flex:0 0 78%;padding:16px;background:#f0f7f2;border-radius:8px'>卡片 01<br><span style='color:#888;font-size:12px'>左右滑动查看更多</span></div><div style='flex:0 0 78%;padding:16px;background:#f7f4ed;border-radius:8px'>卡片 02<br><span style='color:#888;font-size:12px'>第二张内容</span></div><div style='flex:0 0 78%;padding:16px;background:#f1f4fa;border-radius:8px'>卡片 03<br><span style='color:#888;font-size:12px'>第三张内容</span></div></section>") }
+                            EditorTool("序列步骤") { insert("<section style='margin:18px 0;padding:14px;background:#f5f8f6;border-radius:8px'><p style='margin:0 0 10px;color:#159765;font-weight:700'>01　第一步</p><p style='margin:0 0 14px'>填写第一步说明</p><p style='margin:0 0 10px;color:#159765;font-weight:700'>02　第二步</p><p style='margin:0'>填写第二步说明</p></section>") }
                         }
                         Text("说明：SVG 动画依赖阅读端对 SVG/SMIL 的支持；交互组件以 HTML 原生交互为主，发布前需在公众号预览环境验证。", color = Color(0xFF929892), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                     EditorPanel.STYLE -> {
-                        Text("图文收藏 · 按分类管理标题、卡片、SVG、组件等内容；点击条目可预览并编辑源码", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("图文收藏 · 在图文模板卡片上点 ☆ 收藏后统一管理", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         if (categories.isEmpty() || vm.data.styles.none { it.isFavorite }) Text("暂无收藏。进入「图文模板」，点击模板卡片右上角的 ☆ 即可收藏。", color = Color.Gray, fontSize = 11.sp)
                         else {
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 categories.forEach { category -> EditorTool(category, activeCategory == category) { activeCategory = category } }
                             }
                             FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                categoryStyles.forEach { style ->
-                                EditorTool(style.name) {
-                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
-                                }
-                            }
+                                categoryStyles.forEach { style -> EditorTool(style.name) { insert(style.html) } }
                             }
                             if (selectedBlockHtml.isNotBlank() && !multiSelectMode) {
                                 FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2915,29 +2887,6 @@ when (activePanel) {
         }
     }
 
-    favoriteDraft?.let { draft ->
-        FavoriteStyleEditorDialog(
-            style = draft,
-            categories = categories,
-            onDismiss = { favoriteDraft = null },
-            onInsert = { fragment -> insert(fragment); favoriteDraft = null },
-            onSave = { name, category, html ->
-                val savedStyle = draft.copy(
-                    name = name.trim().ifBlank { "未命名收藏" },
-                    category = category.trim().ifBlank { "其他" },
-                    html = html,
-                    isFavorite = true,
-                    updatedAt = System.currentTimeMillis().toString()
-                )
-                if (vm.saveStyle(savedStyle)) {
-                    activeCategory = savedStyle.category
-                    vm.toast("已保存到图文收藏 · ${savedStyle.category}")
-                    favoriteDraft = null
-                }
-            }
-        )
-    }
-
     if (showLayoutBuilder) {
         Dialog(onDismissRequest = { showLayoutBuilder = false }) {
             Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
@@ -3306,43 +3255,6 @@ private fun editorToolGlyph(label: String): String {
 }
 
 @Composable
-private fun FavoriteEditorTool(
-    label: String,
-    category: String,
-    type: String,
-    html: String,
-    onFavorite: () -> Unit,
-    onInsert: () -> Unit
-) {
-    val dark = LocalEditorToolDark.current
-    Box(
-        modifier = Modifier
-            .widthIn(min = 62.dp)
-            .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (dark) Color(0xFF222222) else AppColors.Field)
-            .border(1.dp, if (dark) Color.Transparent else AppColors.Line, RoundedCornerShape(10.dp))
-            .clickable(onClick = onInsert)
-            .padding(horizontal = 7.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(editorToolGlyph(label), color = if (dark) Color(0xFFDDDDDD) else AppColors.TextMain,
-                fontSize = 19.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
-            Text(label, color = if (dark) Color(0xFFDDDDDD) else AppColors.TextMain,
-                fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(
-            "☆",
-            modifier = Modifier.align(Alignment.TopEnd).clickable(onClick = onFavorite).padding(start = 4.dp, bottom = 4.dp),
-            color = AppColors.Theme,
-            fontSize = 13.sp,
-            lineHeight = 14.sp
-        )
-    }
-}
-
-@Composable
 private fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {
     val dark = LocalEditorToolDark.current
     Column(
@@ -3366,107 +3278,6 @@ private fun EditorTool(label: String, selected: Boolean = false, onClick: () -> 
 }
 
 
-
-private class FavoritePreviewBridge(private val onHeight: (Int) -> Unit) {
-    private val main = Handler(Looper.getMainLooper())
-    @JavascriptInterface fun reportHeight(value: String) {
-        val height = value.toIntOrNull()?.coerceIn(48, 12000) ?: 96
-        main.post { onHeight(height) }
-    }
-}
-
-@Composable
-private fun FavoriteStyleEditorDialog(
-    style: StyleModule,
-    categories: List<String>,
-    onDismiss: () -> Unit,
-    onInsert: (String) -> Unit,
-    onSave: (String, String, String) -> Unit
-) {
-    var name by remember(style.id) { mutableStateOf(style.name) }
-    var category by remember(style.id) { mutableStateOf(style.category.ifBlank { "其他" }) }
-    var html by remember(style.id) { mutableStateOf(style.html) }
-    var showCode by remember(style.id) { mutableStateOf(false) }
-    var previewHeight by remember(style.id) { mutableIntStateOf(96) }
-    var previewWebView by remember(style.id) { mutableStateOf<WebView?>(null) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.94f).heightIn(max = 760.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF202020)
-        ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("保存到图文收藏", modifier = Modifier.weight(1f), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { showCode = !showCode }) {
-                        Text(if (showCode) "隐藏代码" else "〈/〉 查看此部分代码", color = Color(0xFF8DBBFF), fontSize = 11.sp)
-                    }
-                }
-                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("收藏名称") })
-                Text("选择收藏分类", color = Color(0xFFBBBBBB), fontSize = 11.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    (categories + listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")).distinct().forEach { item ->
-                        FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
-                    }
-                }
-                Text("内容预览", color = Color(0xFFBBBBBB), fontSize = 11.sp)
-                Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(8.dp)) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxWidth().height(previewHeight.dp),
-                        factory = { ctx ->
-                            WebView(ctx).apply {
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = false
-                                setBackgroundColor(android.graphics.Color.WHITE)
-                                addJavascriptInterface(FavoritePreviewBridge { h -> previewHeight = h }, "FavoritePreview")
-                                webViewClient = object : WebViewClient() {
-                                    override fun onPageFinished(view: WebView, url: String?) {
-                                        view.evaluateJavascript(
-                                            "(function(){var h=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,document.body.offsetHeight);FavoritePreview.reportHeight(String(Math.ceil(h)));})();",
-                                            null
-                                        )
-                                    }
-                                }
-                                previewWebView = this
-                                loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(html), "text/html", "UTF-8", null)
-                            }
-                        },
-                        update = { view ->
-                            if (view.tag != html) {
-                                view.tag = html
-                                view.loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(html), "text/html", "UTF-8", null)
-                            }
-                        }
-                    )
-                }
-                if (showCode) {
-                    Text("源码编辑 · 修改后上方预览会同步更新", color = Color(0xFFBBBBBB), fontSize = 11.sp)
-                    OutlinedTextField(
-                        value = html,
-                        onValueChange = { html = it; previewWebView?.let { view ->
-                            view.tag = it
-                            view.loadDataWithBaseURL("https://editor.local/", "<meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:8px;box-sizing:border-box;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}*{box-sizing:border-box}</style>" + sanitizeArticleHtml(it), "text/html", "UTF-8", null)
-                        } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp),
-                        minLines = 8,
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFE2E2E2), fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color(0xFFE2E2E2),
-                            unfocusedTextColor = Color(0xFFE2E2E2),
-                            focusedBorderColor = Color(0xFF5D94D6),
-                            unfocusedBorderColor = Color(0xFF555555)
-                        )
-                    )
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text("取消", color = Color(0xFFAAAAAA)) }
-                    TextButton(onClick = { onInsert(html) }) { Text("插入画布", color = Color(0xFFBBBBBB)) }
-                    TextButton(onClick = { onSave(name, category, html) }) { Text("保存收藏", color = Color(0xFF8DBBFF)) }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun EditorInputDialog(title: String, hint: String, value: String, onChange: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {

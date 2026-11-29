@@ -125,12 +125,6 @@ icon_composable + "@Composable\nprivate fun EditorTool(label: String, selected: 
 "vector icon renderer"
 )
 once(
-"""            Text(editorToolGlyph(label), color = if (dark) Color(0xFFDDDDDD) else AppColors.TextMain,
-                fontSize = 19.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)""",
-"""            EditorVectorIcon(label, if (dark) Color(0xFFDDDDDD) else AppColors.TextMain, Modifier.size(22.dp))""",
-"replace glyph icon in favorite preset tiles"
-)
-once(
 """        Text(editorToolGlyph(label), color = if (selected) AppColors.Theme else if (dark) Color(0xFFDDDDDD) else AppColors.TextMain,
             fontSize = 19.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)""",
 """        EditorVectorIcon(label, if (selected) AppColors.Theme else if (dark) Color(0xFFDDDDDD) else AppColors.TextMain, Modifier.size(22.dp))""",
