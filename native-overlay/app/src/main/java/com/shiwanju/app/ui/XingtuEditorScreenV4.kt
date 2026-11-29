@@ -711,10 +711,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     ), "XingtuBridge")
                     webViewClient = XingtuV4AssetClient(ctx) {
                         webReady = true
-                        evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", null) {
+                        evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", android.webkit.ValueCallback { _ ->
                             evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
                             evaluateJavascript("xingtuRefreshLayers()", null)
-                        }
+                        })
                     }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
                     webView = this
