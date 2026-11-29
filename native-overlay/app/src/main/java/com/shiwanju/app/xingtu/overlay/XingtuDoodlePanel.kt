@@ -16,6 +16,7 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColorWell
 import com.shiwanju.app.xingtu.overlay.ui.IconTile
+import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
@@ -76,13 +77,15 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                 MiniSlider("数量", session.doodleJitter.count, 1f..8f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(count = it) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
             MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f)){session.doodleWidth=it}
             MiniSlider("浓度",session.doodleOpacity,0.1f..1f,Modifier.weight(1f)){session.doodleOpacity=it}
-            Chip("撤销",false){session.undoDoodle()}
-            Chip("重做",false){session.redoDoodle()}
-            if (!markerOnly) Chip("自动圆润",session.doodleSmooth){session.doodleSmooth = !session.doodleSmooth}
-            Chip("清空",false){session.clearDoodle()}
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
+            Chip("撤销",false,symbol="arrow.uturn.backward"){session.undoDoodle()}
+            Chip("重做",false,symbol="arrow.uturn.forward"){session.redoDoodle()}
+            if (!markerOnly) Chip("自动圆润",session.doodleSmooth,symbol="sparkles"){session.doodleSmooth = !session.doodleSmooth}
+            Chip("清空",false,symbol="trash"){session.clearDoodle()}
         }
     }
 }
