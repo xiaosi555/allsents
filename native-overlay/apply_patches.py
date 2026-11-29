@@ -1026,7 +1026,7 @@ patch("ui/LayoutScreen.kt",[
 ('''private fun thumbFor(name: String, index: Int) = THUMBS.firstOrNull { name.contains(it.key) } ?: THUMBS[index % THUMBS.size]''',
 '''private fun thumbFor(name: String, index: Int) = THUMBS.firstOrNull { name.contains(it.key) } ?: THUMBS[index % THUMBS.size]
 
-/** Render each template as a real 3:4 WebView preview and reuse it until its data changes. */
+/** Render every imported layout with its own template, then fit the complete rendered page into this card. */
 @Composable
 fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifier = Modifier) {
     val html = remember(layout.id, layout.content, vm.data.files, vm.data.accounts, vm.ui.copyLines, vm.ui.imgPool) {
@@ -1039,16 +1039,56 @@ fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifi
             imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), gifId = null, gifContent = "",
             mediaOrder = emptyList(), previewEmoji = "")
         val body = PreviewEngine.render(vm.data, previewState)
-        "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'><style>html,body{margin:0;padding:0;width:100%;min-height:100%;overflow:hidden;background:#fff}body{font-family:Arial,sans-serif}img{max-width:100%;height:auto}</style></head><body>$body</body></html>"
+        "<!doctype html><html><head><meta name='viewport' content='width=375,initial-scale=1,maximum-scale=1'><style>html,body{margin:0!important;padding:0!important;width:375px!important;min-height:0;overflow:hidden!important;background:#fff}body{font-family:Arial,sans-serif;transform-origin:top left}img{max-width:100%;height:auto}</style></head><body>$body</body></html>"
+    }
+    fun fitFullPreview(view: WebView) {
+        val density = view.resources.displayMetrics.density.coerceAtLeast(1f)
+        val availableWidth = (view.width / density).coerceAtLeast(1f)
+        val availableHeight = (view.height / density).coerceAtLeast(1f)
+        val script = """
+            (function(){
+              var root=document.documentElement, body=document.body;
+              if(!body) return;
+              var baseWidth=375, fitW=$availableWidth, fitH=$availableHeight;
+              body.style.width=baseWidth+'px';
+              body.style.maxWidth='none';
+              body.style.transformOrigin='top left';
+              var fit=function(){
+                body.style.transform='none';
+                var fullHeight=Math.max(body.scrollHeight,root.scrollHeight,1);
+                var scale=Math.min(fitW/baseWidth,fitH/fullHeight);
+                scale=Math.max(0.01,scale);
+                body.style.transform='scale('+scale+')';
+                root.style.width=(baseWidth*scale)+'px';
+                root.style.height=(fullHeight*scale)+'px';
+                root.style.overflow='hidden';
+              };
+              fit();
+              Array.prototype.forEach.call(document.images,function(img){
+                if(!img.complete) img.addEventListener('load',fit,{once:true});
+              });
+              setTimeout(fit,100);
+              setTimeout(fit,450);
+            })();
+        """.trimIndent()
+        view.evaluateJavascript(script, null)
     }
     AndroidView(factory = { context ->
         WebView(context).apply {
-            settings.javaScriptEnabled = false
+            settings.javaScriptEnabled = true
             settings.domStorageEnabled = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = false
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
             setBackgroundColor(android.graphics.Color.WHITE)
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) {
+                    view.post { fitFullPreview(view) }
+                }
+            }
             tag = html
             loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
         }
@@ -1056,6 +1096,8 @@ fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifi
         if (view.tag != html) {
             view.tag = html
             view.loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
+        } else {
+            view.post { fitFullPreview(view) }
         }
     })
 }''')
