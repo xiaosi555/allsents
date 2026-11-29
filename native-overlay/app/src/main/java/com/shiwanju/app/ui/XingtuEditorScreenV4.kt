@@ -477,6 +477,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
     BackHandler(enabled = true) {
         when {
+            textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
             panelVisible -> panelVisible = false
             selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
             else -> onBack()
@@ -518,6 +519,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     addJavascriptInterface(XingtuV4Bridge(
                         onSelection = { kind ->
                             selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image" -> XingtuV4Selection.IMAGE; "decoration" -> XingtuV4Selection.DECORATION; else -> XingtuV4Selection.NONE }
+                            if (kind != "text" && textEditing) {
+                                textEditing = false
+                                webView?.evaluateJavascript("xingtuEndTextEdit()", null)
+                            }
                             if (kind == "none") panelVisible = false
                         },
                         onChanged = { canvasHtml = it },
@@ -567,7 +572,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         }
         if (selected == XingtuV4Selection.TEXT) {
-            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
                 listOf("字体", "样式", "排版", "透明度").forEach { item ->
                     XingtuV4ToolButton(when(item){"字体"->"文";"样式"->"✎";"排版"->"☷";else->"◐"}, item, if (panelTab == item) accent else Color.White) {
@@ -577,7 +582,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedText()", null); selected = XingtuV4Selection.NONE; textEditing = false }
             }
         } else if (selected == XingtuV4Selection.IMAGE) {
-            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
                 XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustActive = true } else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
