@@ -28,6 +28,9 @@ OVERLAY_ENGINE_FILES = [
     "GraphicPanel.kt",
     "XingtuOverlayCanvas.kt",
     "XingtuOverlayPanel.kt",
+    "TextPanel.kt",
+    "XingtuStickerPanel.kt",
+    "XingtuStickerStore.kt",
     "OverlayRenderer.kt",
 ]
 TARGET = UI / "XingtuEditorScreenV4.kt"
@@ -145,6 +148,9 @@ required = {
     "original font store": (check_overlay["FontStore.kt"], "object FontStore"),
     "native overlay canvas": (check_overlay["XingtuOverlayCanvas.kt"], "fun XingtuOverlayCanvas"),
     "native overlay panel": (check_overlay["XingtuOverlayPanel.kt"], "fun XingtuOverlayPanel"),
+    "original typography panel": (check_overlay["TextPanel.kt"], "fun TextPanel(s: XingtuOverlaySession)"),
+    "sticker categories": (check_overlay["XingtuStickerPanel.kt"], "fun XingtuStickerPanel"),
+    "persistent sticker shelf": (check_overlay["XingtuStickerStore.kt"], "object XingtuStickerStore"),
 }
 for label, (source, token) in required.items():
     if token not in source:
