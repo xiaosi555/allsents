@@ -221,15 +221,6 @@ patch("ui/ArticleEditorScreen.kt", [
 """    var templateSearchText by remember { mutableStateOf("") }
     var templateLibraryOrigin by remember { mutableStateOf("mine") }
     var templateLibraryTab by remember { mutableStateOf("full") }""", "template origin state"),
-("""    val favoriteCategories = listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")
-    val categories = (favoriteCategories + vm.data.styles.filter { it.isFavorite }.map { it.category.trim() })
-        .filter { it.isNotEmpty() }.distinct()
-    val categoryStyles = vm.data.styles.filter { it.category == activeCategory && it.isFavorite }""",
-"""    val favoriteCategories = listOf("标题", "卡片", "SVG", "组件", "布局", "图片", "其他")
-    val categories = (favoriteCategories + vm.data.styleCategories.sortedBy { it.sortOrder }.map { it.name } +
-        vm.data.styles.filter { it.isFavorite }.map { it.category.trim() }).filter { it.isNotEmpty() }.distinct()
-    val selectedStyleCategory = vm.data.styleCategories.firstOrNull { it.name == activeCategory }
-    val categoryStyles = vm.data.styles.filter { (if (selectedStyleCategory != null) it.categoryId == selectedStyleCategory.id else it.category == activeCategory) && it.isFavorite }""", "editor category IDs"),("""    val templateLibraryItems = vm.data.styles.filter { style ->
         when (templateLibraryTab) {""",
 """    val templateLibraryItems = vm.data.styles.filter { style ->
         style.origin == templateLibraryOrigin && when (templateLibraryTab) {""", "official/user filtering"),
