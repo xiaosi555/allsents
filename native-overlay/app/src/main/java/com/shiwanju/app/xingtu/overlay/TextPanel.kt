@@ -53,14 +53,14 @@ internal val problemColor = Color(1f, 0.45f, 0.4f)
  */
 @Composable
 fun TextPanel(s: XingtuOverlaySession) {
-    var tab by remember { mutableStateOf(TextTab.PRESET) }
+    var primary by remember { mutableStateOf("花字") }
+    var styleTab by remember { mutableStateOf(TextTab.COLOR) }
     var fontCategory by remember { mutableStateOf(FontCategory.COMMON) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
-            // 字体文件可能很大，读写放到后台
             val font = withContext(Dispatchers.IO) { FontStore.importFonts(context, uris) }
             if (font != null) {
                 fontCategory = FontCategory.MINE
@@ -69,43 +69,91 @@ fun TextPanel(s: XingtuOverlaySession) {
         }
     }
     val selected = s.selected?.takeIf { !it.isSticker }
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.clip(CircleShape).background(Theme.accent).press { s.addText() }.padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(sym("plus"), null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                Text("文字", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
-            }
-            Box(Modifier.weight(1f)) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+    val activeTab = when (primary) {
+        "花字" -> TextTab.PRESET
+        "字体" -> TextTab.FONT
+        "排版" -> TextTab.LAYOUT
+        else -> styleTab
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("花字", "字体", "样式", "排版").forEach { label ->
+                val on = primary == label
+                Column(
+                    Modifier.clickable { primary = label }.padding(horizontal = 9.dp).height(38.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom,
                 ) {
-                    for (item in TextTab.entries) {
-                        IconTile(item.symbol, item.title, selected = tab == item) { tab = item }
-                    }
+                    Text(label, color = if (on) Color.White else Color(0xFF9A9A9A), fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                    Spacer(Modifier.height(5.dp))
+                    Box(Modifier.width(22.dp).height(2.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
                 }
             }
         }
-        if (selected != null) {
-            PanelSectionTitle(tab.title, when (tab) {
-                TextTab.PRESET -> "选择预设效果，快速套用文字样式"
-                TextTab.FONT -> "管理字体分类与自定义字体"
-                TextTab.COLOR -> "调整文字颜色与透明度"
-                TextTab.STROKE -> "设置描边颜色与轮廓粗细"
-                TextTab.SHADOW -> "调整阴影颜色、距离和方向"
-                TextTab.BOX -> "设置文字底色、形状与留白"
-                TextTab.GLOW -> "控制发光颜色、范围和强度"
-                TextTab.LAYOUT -> "调整对齐、字距、行距与文字方向"
-            })
+        if (primary == "样式") {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(
+                    "文本" to TextTab.COLOR,
+                    "描边" to TextTab.STROKE,
+                    "阴影" to TextTab.SHADOW,
+                    "发光" to TextTab.GLOW,
+                    "背景" to TextTab.BOX,
+                ).forEach { (label, item) ->
+                    val on = styleTab == item
+                    Text(
+                        label,
+                        color = if (on) Color.White else Color(0xFF9A9A9A),
+                        fontSize = 13.sp,
+                        fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                        modifier = Modifier.clickable { styleTab = item }.padding(horizontal = 9.dp, vertical = 7.dp),
+                    )
+                }
+            }
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when (primary) {
+                    "花字" -> "花字效果"
+                    "字体" -> "字体选择"
+                    "排版" -> "文字排版"
+                    else -> when (activeTab) {
+                        TextTab.COLOR -> "文本"
+                        TextTab.STROKE -> "描边"
+                        TextTab.SHADOW -> "阴影"
+                        TextTab.GLOW -> "发光"
+                        TextTab.BOX -> "背景"
+                        else -> "文字样式"
+                    }
+                },
+                color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.weight(1f))
+            if (primary == "字体") {
+                Text(
+                    "导入字体",
+                    color = Theme.accent,
+                    fontSize = 12.sp,
+                    modifier = Modifier.clickable {
+                        importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
+                    }.padding(4.dp),
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 196.dp)) {
             if (selected != null) {
-                Content(s, tab, selected, fontCategory, { fontCategory = it }) {
+                Content(s, activeTab, selected, fontCategory, { fontCategory = it }) {
                     importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
                 }
+            } else {
+                Text("先在画布中选择文字，调整效果会实时预览", color = Color(0xFF999999), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
     }
