@@ -26,10 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Chip
-import com.taoo.xiutu.ui.Theme
-import com.taoo.xiutu.ui.press
-import com.taoo.xiutu.ui.sym
-import com.taoo.xiutu.ui.tap
+import com.shiwanju.app.xingtu.overlay.ui.Theme
+import com.shiwanju.app.xingtu.overlay.ui.press
+import com.shiwanju.app.xingtu.overlay.ui.sym
+import com.shiwanju.app.xingtu.overlay.ui.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,7 +48,7 @@ internal val problemColor = Color(1f, 0.45f, 0.4f)
  * 所有设置都作用在画面上选中的那段文字上，可以随意组合。
  */
 @Composable
-fun TextPanel(s: XingtuOverlaySession) {
+fun TextPanel(s: XingtuXingtuOverlaySession) {
     var tab by remember { mutableStateOf(TextTab.PRESET) }
     var fontCategory by remember { mutableStateOf(FontCategory.COMMON) }
     val context = LocalContext.current
@@ -101,7 +101,7 @@ fun TextPanel(s: XingtuOverlaySession) {
 
 @Composable
 private fun Content(
-    s: OverlaySession, tab: TextTab, item: OverlayItem,
+    s: XingtuOverlaySession, tab: TextTab, item: OverlayItem,
     category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit,
 ) {
     val pad = Modifier.padding(horizontal = 16.dp)
@@ -208,7 +208,7 @@ private fun Toggle(symbol: String, on: Boolean, onClick: () -> Unit) {
 // MARK: 花字
 
 @Composable
-private fun Presets(s: OverlaySession, item: OverlayItem) {
+private fun Presets(s: XingtuOverlaySession, item: OverlayItem) {
     EdgeRow(spacing = 10.dp, verticalAlignment = Alignment.Top) {
         for (preset in OverlayPreset.all) {
             Column(
@@ -227,7 +227,7 @@ private fun Presets(s: OverlaySession, item: OverlayItem) {
 // MARK: 字体
 
 @Composable
-private fun FontPicker(s: OverlaySession, item: OverlayItem, category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit) {
+private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (c in FontCategory.entries) {
@@ -253,7 +253,7 @@ private fun FontPicker(s: OverlaySession, item: OverlayItem, category: FontCateg
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FontChip(s: OverlaySession, choice: FontChoice, item: OverlayItem) {
+private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayItem) {
     val on = item.fontID == choice.id
     val ready = FontStore.isReady(choice)
     val progress = FontStore.progress(choice)
@@ -286,7 +286,7 @@ private fun FontChip(s: OverlaySession, choice: FontChoice, item: OverlayItem) {
     }
 }
 
-private fun pick(s: OverlaySession, choice: FontChoice) {
+private fun pick(s: XingtuOverlaySession, choice: FontChoice) {
     FontStore.note = null
     if (FontStore.isReady(choice)) {
         s.change { it.copy(fontID = choice.id) }
