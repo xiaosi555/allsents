@@ -1031,11 +1031,11 @@ patch("ui/LayoutScreen.kt",[
 fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifier = Modifier) {
     val html = remember(layout.id, layout.content, vm.data.files, vm.data.accounts, vm.ui.copyLines, vm.ui.imgPool) {
         val textModule = vm.data.files.text.firstOrNull()
-        val sample = textModule?.content.orEmpty().split(Regex("\\\\r?\\\\n")).map { it.trim() }.filter { it.isNotEmpty() }.take(3)
+        val sample = vm.ui.copyLines.ifEmpty { TextUtil.splitEntries(textModule?.content) }
             .ifEmpty { listOf("生活中值得记录的每一个瞬间", "把平凡的日子写成喜欢的模样", "愿每一次表达都有温度") }
         val imageModule = vm.data.files.image.firstOrNull()
-        val images = vm.data.files.image.flatMap { TextUtil.imageUrls(it.content) }.take(12)
-        val previewState = vm.ui.copy(layoutId = layout.id, quantity = 3, copyModuleId = textModule?.id, copyLines = sample,
+        val images = vm.data.files.image.flatMap { TextUtil.imageUrls(it.content) }
+        val previewState = vm.ui.copy(layoutId = layout.id, quantity = sample.size.coerceAtLeast(1), copyModuleId = textModule?.id, copyLines = sample,
             imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), gifId = null, gifContent = "",
             mediaOrder = emptyList(), previewEmoji = "")
         val body = PreviewEngine.render(vm.data, previewState)
@@ -3330,10 +3330,13 @@ patch("ui/LayoutScreen.kt",[
         val textModule = vm.data.files.text.firstOrNull()''',
 '''    val html = remember(layout, vm.data.files, vm.data.accounts, vm.ui.copyLines, vm.ui.imgPool) {
         val textModule = vm.data.files.text.firstOrNull()'''),
-    ('''        val previewState = vm.ui.copy(layoutId = layout.id, quantity = 3, copyModuleId = textModule?.id, copyLines = sample,
-            imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), historyHtml = "", gifId = null, gifContent = "",
+    ('''        val previewState = vm.ui.copy(layoutId = layout.id, quantity = sample.size.coerceAtLeast(1), copyModuleId = textModule?.id, copyLines = sample,
+            imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), gifId = null, gifContent = "",
             mediaOrder = emptyList(), previewEmoji = "")
-        val body = PreviewEngine.render(vm.data, previewState)''',
+        val previewData = if (vm.data.layout.any { it.id == layout.id })
+            vm.data.copy(layout = vm.data.layout.map { if (it.id == layout.id) layout else it })
+            else vm.data.copy(layout = vm.data.layout + layout)
+        val body = PreviewEngine.render(previewData, previewState)''',
 '''        val emojiSample = vm.data.emoji.firstOrNull()?.let { TextUtil.splitEntries(it.content).firstOrNull() }.orEmpty()
         val previewState = vm.ui.copy(layoutId = layout.id, quantity = 3, copyModuleId = textModule?.id, copyLines = sample,
             imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), historyHtml = "", gifId = null, gifContent = "",
