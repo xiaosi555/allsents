@@ -1,7 +1,12 @@
 package com.shiwanju.app.ui
 
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -77,12 +82,14 @@ private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
 private class XingtuV4Bridge(
     private val onSelection: (String) -> Unit,
     private val onChanged: (String) -> Unit,
-    private val onImageSelected: (String) -> Unit
+    private val onImageSelected: (String) -> Unit,
+    private val onExport: (String) -> Unit
 ) {
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
     @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(url.substringAfterLast('/')) } }
+    @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
 }
 
 private class XingtuV4AssetClient(private val context: Context, private val onReady: () -> Unit) : WebViewClient() {
@@ -244,6 +251,43 @@ window.xingtuDecorationCommand=function(command,value){
  selectImageDecoration(el);notifyChanged();
 };
 window.xingtuDeleteSelectedDecoration=function(){const el=selectedImageDecoration();if(el)el.remove();selectedDecorationId=null;if(window.XingtuBridge)XingtuBridge.selectionChanged('image');notifyChanged();};
+window.xingtuExportImage=async function(){
+ try{
+  const frame=activeImageFrame();const img=frame&&frame.querySelector(':scope > img');
+  if(!frame||!img)throw new Error('请先选中一张图片');
+  if(!img.complete)await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('原图加载失败'));});
+  const rect=frame.getBoundingClientRect(),scale=Math.max(1,Math.min(3,(img.naturalWidth||rect.width)/Math.max(1,img.getBoundingClientRect().width)));
+  const width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
+  const bg=getComputedStyle(frame).backgroundColor;
+  if(bg&&bg!=='rgba(0, 0, 0, 0)') {ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);}
+  const ir=img.getBoundingClientRect(),fr=frame.getBoundingClientRect(),ix=(ir.left-fr.left)*scale,iy=(ir.top-fr.top)*scale,iw=ir.width*scale,ih=ir.height*scale;
+  ctx.save();ctx.globalAlpha=Number(getComputedStyle(img).opacity)||1;ctx.drawImage(img,ix,iy,iw,ih);ctx.restore();
+  const nodes=Array.from(frame.querySelectorAll('[data-deco]')).filter(el=>el.dataset.kind!=='doodle');
+  for(const el of nodes){
+   const r=el.getBoundingClientRect(),x=(r.left-fr.left+r.width/2)*scale,y=(r.top-fr.top+r.height/2)*scale;
+   const style=getComputedStyle(el),angle=(Number(el.dataset.rotation)||0)*Math.PI/180,sc=Number(el.dataset.scale)||1;
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(sc,sc);ctx.globalAlpha=Number(style.opacity)||1;
+   if(el.tagName.toLowerCase()==='img'){
+    if(!el.complete)await new Promise((resolve,reject)=>{el.onload=resolve;el.onerror=()=>reject(new Error('贴纸加载失败'));});
+    ctx.drawImage(el,-r.width*scale/2,-r.height*scale/2,r.width*scale,r.height*scale);
+   }else{
+    const fontSize=parseFloat(style.fontSize)||24;ctx.font=style.font;ctx.textAlign='center';ctx.textBaseline='middle';
+    const txt=el.textContent||'';const metrics=ctx.measureText(txt);const padL=parseFloat(style.paddingLeft)||0,padR=parseFloat(style.paddingRight)||0,padT=parseFloat(style.paddingTop)||0,padB=parseFloat(style.paddingBottom)||0;
+    const bw=Math.max(r.width,metrics.width+padL+padR)*scale,bh=Math.max(r.height,fontSize+padT+padB)*scale;
+    if(style.backgroundColor&&style.backgroundColor!=='rgba(0, 0, 0, 0)'){ctx.fillStyle=style.backgroundColor;ctx.fillRect(-bw/2,-bh/2,bw,bh);}
+    ctx.font=style.font.replace(/(\d+(?:\.\d+)?)px/,(_,n)=>(Number(n)*scale)+'px');
+    if(style.textShadow&&style.textShadow!=='none'){ctx.shadowColor=style.color;ctx.shadowBlur=fontSize*.45*scale;}
+    if(style.webkitTextStrokeWidth&&style.webkitTextStrokeWidth!=='0px'){ctx.lineWidth=3*scale;ctx.strokeStyle=style.webkitTextStrokeColor||'#fff';ctx.strokeText(txt,0,0);}
+    ctx.fillStyle=style.color||'#fff';ctx.fillText(txt,0,0);
+   }
+   ctx.restore();
+  }
+  const svg=frame.querySelector('svg#xingtu-doodle-layer');
+  if(svg){const xml=new XMLSerializer().serializeToString(svg);const blob=new Blob([xml],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);try{const overlay=new Image();await new Promise((resolve,reject)=>{overlay.onload=resolve;overlay.onerror=reject;overlay.src=url;});ctx.drawImage(overlay,0,0,width,height);}finally{URL.revokeObjectURL(url);}}
+  const data=canvas.toDataURL('image/png');if(window.XingtuBridge&&XingtuBridge.exportReady)XingtuBridge.exportReady(data);
+ }catch(e){if(window.XingtuBridge&&XingtuBridge.exportReady)XingtuBridge.exportReady('ERROR:'+String(e&&e.message||e));}
+};
 window.xingtuSetFrame=function(kind){
  const frame=activeImageFrame();if(!frame)return;
  frame.style.boxShadow=kind==='film'?'inset 0 0 0 12px #171717, inset 0 0 0 15px #eee':kind==='polaroid'?'0 0 0 12px #fff, 0 3px 12px #0003':kind==='stamp'?'0 0 0 10px #fff, 0 0 0 12px #333':'0 0 0 7px #fff';notifyChanged();
@@ -416,6 +460,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             Text("醒图 4.0", color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Text("文字 / 图片编辑", color = muted, fontSize = 11.sp)
+            TextButton(onClick = {
+                if (webReady) webView?.evaluateJavascript("xingtuExportImage()", null)
+                else vm.toast("画布正在加载，请稍后再试")
+            }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("导出", color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         }
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(7.dp)).border(1.dp, AppColors.Line, RoundedCornerShape(7.dp)),
@@ -435,7 +483,29 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             if (kind == "none") panelVisible = false
                         },
                         onChanged = { canvasHtml = it },
-                        onImageSelected = { selectedImageFile = it }
+                        onImageSelected = { selectedImageFile = it },
+                        onExport = { data ->
+                            runCatching {
+                                if (data.startsWith("ERROR:")) error(data.removePrefix("ERROR:"))
+                                val bytes = Base64.decode(data.substringAfter(','), Base64.DEFAULT)
+                                if (bytes.isEmpty() || bytes.size > 40 * 1024 * 1024) error("导出图片数据无效或过大")
+                                val values = ContentValues().apply {
+                                    put(MediaStore.Images.Media.DISPLAY_NAME, "醒图_" + System.currentTimeMillis() + ".png")
+                                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/醒图")
+                                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                                    }
+                                }
+                                val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("无法创建相册文件")
+                                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("无法写入图片")
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                                    context.contentResolver.update(uri, done, null, null)
+                                }
+                                vm.toast("图片已保存到相册 / Pictures/醒图")
+                            }.onFailure { vm.toast("导出失败：" + (it.message ?: "未知错误")) }
+                        }
                     ), "XingtuBridge")
                     webViewClient = XingtuV4AssetClient(ctx) { webReady = true }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
