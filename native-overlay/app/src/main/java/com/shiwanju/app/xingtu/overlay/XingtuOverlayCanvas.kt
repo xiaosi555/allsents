@@ -45,7 +45,7 @@ fun XingtuOverlayCanvas(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle) { session.preview(bitmap) }
+    val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle, session.mosaicRevision) { session.preview(bitmap) }
     val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
     BoxWithConstraints(modifier.background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
         val ratio = displayBitmap.width.toFloat() / max(displayBitmap.height, 1)
@@ -57,25 +57,23 @@ fun XingtuOverlayCanvas(
         val imageHeightPx = with(density) { displayH.toPx() }.coerceAtLeast(1f)
         Box(Modifier.size(displayW, displayH).clipToBounds()) {
             Image(source, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            if (session.doodleMode) {
+            if (session.doodleMode || session.mosaicMode) {
                 Box(
-                    Modifier.fillMaxSize().pointerInput(session.doodleMode, imageWidthPx, imageHeightPx) {
+                    Modifier.fillMaxSize().pointerInput(session.doodleMode, session.mosaicMode, imageWidthPx, imageHeightPx) {
                         detectDragGestures(
                             onDragStart = { point ->
-                                session.beginDoodle(
-                                    (point.x / size.width).coerceIn(0f, 1f),
-                                    (point.y / size.height).coerceIn(0f, 1f),
-                                )
+                                val nx = (point.x / size.width).coerceIn(0f, 1f)
+                                val ny = (point.y / size.height).coerceIn(0f, 1f)
+                                if (session.mosaicMode) session.beginMosaic(nx, ny) else session.beginDoodle(nx, ny)
                             },
                             onDrag = { change, _ ->
-                                session.extendDoodle(
-                                    (change.position.x / size.width).coerceIn(0f, 1f),
-                                    (change.position.y / size.height).coerceIn(0f, 1f),
-                                )
+                                val nx = (change.position.x / size.width).coerceIn(0f, 1f)
+                                val ny = (change.position.y / size.height).coerceIn(0f, 1f)
+                                if (session.mosaicMode) session.extendMosaic(nx, ny) else session.extendDoodle(nx, ny)
                                 change.consume()
                             },
-                            onDragEnd = { session.finishDoodle() },
-                            onDragCancel = { session.cancelDoodle() },
+                            onDragEnd = { if (session.mosaicMode) session.finishMosaic() else session.finishDoodle() },
+                            onDragCancel = { if (session.mosaicMode) session.cancelMosaic() else session.cancelDoodle() },
                         )
                     }
                 )
