@@ -241,19 +241,6 @@ patch("ui/ArticleEditorScreen.kt", [
 """                                    .put("thumbnail", style.thumbnail).put("tags", org.json.JSONArray(style.tags)).put("origin", style.origin))""", "template package origin export"),
 ("""                        isFavorite = row.optBoolean("isFavorite", false), type = type, thumbnail = idMap[row.optString("thumbnail")] ?: row.optString("thumbnail").take(200), tags = safeTags""",
 """                        isFavorite = row.optBoolean("isFavorite", false), type = type, thumbnail = idMap[row.optString("thumbnail")] ?: row.optString("thumbnail").take(200), tags = safeTags, origin = "user" """, "imported templates stay user-owned"),
-("""                            FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                categoryStyles.forEach { style ->
-                                EditorTool(style.name) {
-                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
-                                }
-                            }
-                            }""",
-"""                            FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                categoryStyles.forEach { style ->
-                                    openFavoriteEditor(style.name, style.category, style.html, style.type)
-                                }
-                            }
-                            if (categoryStyles.isEmpty()) Text("该分类暂时没有收藏内容", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))""", "empty category state")
 ])
 
 print("Style category IDs, legacy migration, official/user separation and category ordering applied.")
