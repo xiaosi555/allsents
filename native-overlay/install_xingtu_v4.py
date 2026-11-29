@@ -86,8 +86,8 @@ gradle_source = gradle.read_text(encoding="utf-8")
 face_dependency = 'implementation("com.google.mlkit:face-detection:16.1.7")'
 if face_dependency not in gradle_source:
     gradle_source, dep_count = re.subn(
-        r'(?m)^dependencies\\s*\\{\\s*',
-        lambda match: match.group(0) + "    " + face_dependency + "\\n",
+        r'(?m)^dependencies\s*\{\s*',
+        lambda match: match.group(0) + "    " + face_dependency + "\n",
         gradle_source,
         count=1,
     )
