@@ -552,10 +552,10 @@ window.xingtuStartDoodle=function(color,width){
 private fun XingtuV4FavoritePreviewDialog(
     styleName: String, html: String, codeVisible: Boolean,
     onToggleCode: () -> Unit, onHtmlChange: (String) -> Unit,
-    onInsert: () -> Unit, onClose: () -> Unit
+    onSave: () -> Unit, onInsert: () -> Unit, onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    var previewHeight by remember { mutableIntStateOf(180) }
+    var previewHeight by remember(html) { mutableIntStateOf(80) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth(.94f).heightIn(max = 720.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF202020)).padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -577,7 +577,7 @@ private fun XingtuV4FavoritePreviewDialog(
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     view.evaluateJavascript("Math.max(document.body.scrollHeight,document.documentElement.scrollHeight).toString()") { raw ->
                                         raw.trim('"').toIntOrNull()?.let { px ->
-                                            previewHeight = (px / context.resources.displayMetrics.density).toInt().coerceIn(80, 2400)
+                                            previewHeight = (px / context.resources.displayMetrics.density).toInt().coerceIn(48, 2400)
                                         }
                                     }
                                 }
@@ -612,6 +612,7 @@ private fun XingtuV4FavoritePreviewDialog(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onClose) { Text("取消", color = Color.LightGray) }
+                TextButton(onClick = onSave) { Text("保存修改", color = Color(0xFF9BC7FF)) }
                 Button(onClick = onInsert) { Text("插入画布") }
             }
         }
@@ -644,10 +645,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
     var favoriteCategoryDialog by remember { mutableStateOf(false) }
-    var favoriteItemsDialog by remember { mutableStateOf(false) }
     var favoritePreviewOpen by remember { mutableStateOf(false) }
     var favoriteCodeVisible by remember { mutableStateOf(false) }
-    var favoriteCategory by remember { mutableStateOf("标题") }
+    var favoriteCategory by remember { mutableStateOf("默认") }
     var selectedFavorite by remember { mutableStateOf<StyleModule?>(null) }
     var favoriteHtmlDraft by remember { mutableStateOf("") }
     var textEditing by remember { mutableStateOf(false) }
@@ -921,14 +921,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     else {
                                         val chosen = layerItems.filter { it.selected }
                                         val rootCount = chosen.count { it.depth == 0 }
-                                        val category = when {
-                                            rootCount > 1 -> "布局"
-                                            chosen.any { it.type == "image" } -> "图片"
-                                            chosen.any { it.type == "text" } -> "标题"
-                                            else -> "图层"
-                                        }
                                         val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
-                                        vm.saveStyle(StyleModule(vm.newId(), title, category, html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
+                                        vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
                                         vm.toast("已收藏 ${rootCount.coerceAtLeast(1)} 个图层")
                                         webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
                                     }
@@ -1028,15 +1022,20 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
         if (panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE) {
             val favoriteItems = vm.data.styles.filter { it.isFavorite }
+            val knownCategories = listOf("标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
             fun matchesFavoriteCategory(style: StyleModule, category: String): Boolean {
-                val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
+                val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ") + " " + style.html.take(1200)).lowercase(Locale.ROOT)
                 return when (category) {
-                    "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
-                    "图层" -> style.category.contains("图层") || style.type == "layer"
-                    "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
-                    "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
-                    "布局" -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
-                    else -> true
+                    "默认" -> style.category.isBlank() || style.category == "默认" || style.category !in knownCategories
+                    "标题" -> style.category == "标题" || listOf("标题", "heading", "title").any { source.contains(it) }
+                    "图层" -> style.category == "图层" || style.type == "layer"
+                    "卡片" -> style.category == "卡片" || listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
+                    "图片" -> style.category == "图片" || listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
+                    "布局" -> style.category == "布局" || listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
+                    "SVG" -> style.category == "SVG" || style.html.contains("<svg", ignoreCase = true) || source.contains("svg")
+                    "组件" -> style.category in listOf("组件", "组合组件", "自定义组件") ||
+                        style.type in listOf("component", "combination") || listOf("组件", "component", "模块").any { source.contains(it) }
+                    else -> false
                 }
             }
             val categoryItems = favoriteItems.filter { matchesFavoriteCategory(it, favoriteCategory) }
@@ -1047,31 +1046,30 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Text("${favoriteItems.size} 个收藏", color = Color(0xFF929292), fontSize = 10.sp)
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("收起", color = accent, fontSize = 10.sp) }
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { favoriteCategoryDialog = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)) { Text("默认 ▾", color = accent, fontSize = 11.sp) }
-                    listOf("标题", "卡片", "图片", "布局", "图层").forEach { category ->
-                        TextButton(onClick = { favoriteCategory = category }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层").forEach { category ->
+                        TextButton(onClick = { favoriteCategory = category }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
                             Text(category, color = if (favoriteCategory == category) accent else Color.White, fontSize = 11.sp)
                         }
                     }
                 }
                 if (favoriteItems.isEmpty()) {
-                    Text("暂无收藏。可先在图文模板中收藏标题、卡片、图片或布局内容。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 14.dp))
+                    Text("暂无收藏。可先收藏画布中的文字、图片、SVG 或组件。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 14.dp))
                 } else if (categoryItems.isEmpty()) {
                     Text("「${favoriteCategory}」分类暂时没有收藏内容。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 12.dp))
                 } else {
                     categoryItems.forEach { style ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF252525)).clickable {
-                            val html = remapClassicEditorAssets(style.html)
-                            webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(html)})") { result ->
-                                if (result == "true") vm.toast("已插入「${style.name}」") else vm.toast("插入失败，请检查收藏内容")
-                            }
+                            selectedFavorite = style
+                            favoriteHtmlDraft = remapClassicEditorAssets(style.html)
+                            favoriteCodeVisible = false
+                            favoriteCategoryDialog = true
                         }.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(style.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                                Text(style.category, color = Color(0xFF888888), fontSize = 9.sp)
+                                Text(style.category.ifBlank { "默认" }, color = Color(0xFF888888), fontSize = 9.sp)
                             }
-                            Text("点击插入  ›", color = accent, fontSize = 10.sp)
+                            Text("分类 / 预览  ›", color = accent, fontSize = 10.sp)
                         }
                     }
                 }
@@ -1231,73 +1229,37 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     }
 
     if (favoriteCategoryDialog) {
+        val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
         AlertDialog(
             onDismissRequest = { favoriteCategoryDialog = false },
             containerColor = Color(0xFF242424),
             title = { Text("选择收藏分类", color = Color.White, fontSize = 16.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("选择要查看的图文收藏分类", color = Color(0xFFAAAAAA), fontSize = 11.sp)
-                    listOf("标题", "卡片", "图片", "布局", "图层").forEach { category ->
-                        TextButton(onClick = {
-                            favoriteCategory = category
-                            favoriteCategoryDialog = false
-                            val hasItems = vm.data.styles.any { style ->
-                                if (!style.isFavorite) false else {
-                                    val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
-                                    when (category) {
-                                        "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
-                    "图层" -> style.category.contains("图层") || style.type == "layer"
-                                        "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
-                                        "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
-                                        else -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
+                    Text("将「${selectedFavorite?.name ?: "当前内容"}」归入图文收藏：", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    categories.forEach { category ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .background(if (favoriteCategory == category) Color(0xFF303A48) else Color.Transparent)
+                                .clickable {
+                                    favoriteCategory = category
+                                    selectedFavorite?.let { target ->
+                                        vm.saveStyle(target.copy(category = category, html = favoriteHtmlDraft, isFavorite = true))
                                     }
+                                    favoriteCategoryDialog = false
+                                    favoritePreviewOpen = true
                                 }
-                            }
-                            if (hasItems) favoriteItemsDialog = true else vm.toast("「$category」分类暂无收藏")
-                        }, modifier = Modifier.fillMaxWidth()) { Text(category, color = Color.White, fontSize = 12.sp) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { favoriteCategoryDialog = false }) { Text("取消", color = accent) } }
-        )
-    }
-    if (favoriteItemsDialog) {
-        val categoryFavorites = vm.data.styles.filter { style ->
-            if (!style.isFavorite) false else {
-                val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
-                when (favoriteCategory) {
-                    "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
-                    "图层" -> style.category.contains("图层") || style.type == "layer"
-                    "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
-                    "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
-                    else -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
-                }
-            }
-        }
-        AlertDialog(
-            onDismissRequest = { favoriteItemsDialog = false },
-            containerColor = Color(0xFF242424),
-            title = { Text("图文收藏 · $favoriteCategory", color = Color.White, fontSize = 15.sp) },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    categoryFavorites.forEach { style ->
-                        TextButton(onClick = {
-                            selectedFavorite = style
-                            favoriteHtmlDraft = remapClassicEditorAssets(style.html)
-                            favoriteCodeVisible = false
-                            favoriteItemsDialog = false
-                            favoritePreviewOpen = true
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(style.name, color = Color.White, fontSize = 12.sp)
-                                Text(style.category, color = Color(0xFF999999), fontSize = 9.sp)
-                            }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(category, color = if (favoriteCategory == category) Color(0xFF9BC7FF) else Color.White, fontSize = 12.sp)
+                            Spacer(Modifier.weight(1f))
+                            if (favoriteCategory == category) Text("✓", color = Color(0xFF9BC7FF), fontSize = 13.sp)
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { favoriteItemsDialog = false }) { Text("关闭", color = accent) } }
+            confirmButton = { TextButton(onClick = { favoriteCategoryDialog = false }) { Text("取消", color = accent) } }
         )
     }
     if (favoritePreviewOpen && selectedFavorite != null) {
@@ -1307,7 +1269,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             codeVisible = favoriteCodeVisible,
             onToggleCode = { favoriteCodeVisible = !favoriteCodeVisible },
             onHtmlChange = { favoriteHtmlDraft = it },
+            onSave = {
+                selectedFavorite?.let { target ->
+                    vm.saveStyle(target.copy(html = favoriteHtmlDraft, isFavorite = true))
+                    vm.toast("已保存收藏内容修改")
+                }
+            },
             onInsert = {
+                selectedFavorite?.let { target -> vm.saveStyle(target.copy(html = favoriteHtmlDraft, isFavorite = true)) }
                 webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(favoriteHtmlDraft)})") { result ->
                     if (result == "true") { vm.toast("收藏内容已插入画布"); favoritePreviewOpen = false }
                     else vm.toast("插入失败，请检查代码")
