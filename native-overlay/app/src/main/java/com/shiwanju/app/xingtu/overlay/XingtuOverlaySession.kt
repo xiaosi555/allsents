@@ -16,6 +16,8 @@ import com.shiwanju.app.xingtu.overlay.doodle.DoodleRenderer
  * Keeps the original OverlayItem objects as the single source of truth for preview and export.
  */
 class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
+    var frameParams by mutableStateOf(FrameParams())
+    var backdropParams by mutableStateOf(BackdropParams())
     var items by mutableStateOf(initial)
         private set
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
@@ -143,6 +145,11 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     /** Preview and export use the same text/sticker/shape and doodle model. */
-    fun preview(base: Bitmap): Bitmap = renderDoodle(base)
-    fun composite(base: Bitmap): Bitmap = renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, base))
+    fun imageWithEffects(base: Bitmap): Bitmap {
+        val withBackdrop = backdropParams.apply(base)
+        return frameParams.apply(withBackdrop)
+    }
+
+    fun preview(base: Bitmap): Bitmap = renderDoodle(imageWithEffects(base))
+    fun composite(base: Bitmap): Bitmap = renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, imageWithEffects(base)))
 }
