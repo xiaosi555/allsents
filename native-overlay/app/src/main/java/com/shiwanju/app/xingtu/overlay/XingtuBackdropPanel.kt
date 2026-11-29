@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.shiwanju.app.xingtu.overlay.ui.Chip
-import com.shiwanju.app.xingtu.overlay.ui.MiniSlider
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
