@@ -135,6 +135,7 @@ private fun xingtuV4CanvasHtml(): String = """
   if(deco){selectedText=null;selectedImage=null;root.querySelectorAll('[data-deco]').forEach(n=>n.style.outline='none');deco.style.outline='1px dashed #3987f7';notifySelection('decoration');return;}
   const image=ev.target&&ev.target.closest?ev.target.closest('img'):null;
   if(image){selectedImage=image;selectedText=null;notifySelection('image');return;}
+  if(ev.target&&ev.target.closest&&ev.target.closest('.xingtu-image-frame'))return;
   const block=textBlock(ev.target);
   if(block&&root.contains(block)){selectedText=block;selectedImage=null;notifySelection('text');}
   else{selectedText=null;selectedImage=null;notifySelection('none');}
@@ -221,7 +222,7 @@ window.xingtuSetCanvasRatio=function(ratio){
  const frame=activeImageFrame();if(!frame)return;
  const img=selectedImage;if(!img)return;
  const ratios={square:'1 / 1',portrait:'4 / 5',landscape:'16 / 9'};
- if(ratio==='original'){img.style.aspectRatio='auto';img.style.objectFit='contain';}
+ if(ratio==='original'){img.style.aspectRatio='auto';img.style.objectFit='contain';img.style.width='';frame.style.width='fit-content';}
  else{img.style.aspectRatio=ratios[ratio]||'auto';img.style.objectFit='cover';img.style.width='100%';frame.style.width='min(100%, 420px)';}
  notifyChanged();
 };
