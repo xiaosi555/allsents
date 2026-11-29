@@ -250,9 +250,14 @@ fun XingtuV4TextEditorPanel(
                     when (styleTab) {
                         "文本" -> {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("粗体" to "bold", "斜体" to "italic", "下划线" to "underline", "删除线" to "strikeThrough").forEach { (label, cmd) ->
-                                    TextButton(onClick = { onCommand(cmd, null) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
-                                        Text(label, color = Color.White, fontSize = 10.sp)
+                                listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
+                                    Column(
+                                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF292929)).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(pair.first, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(label, color = Color(0xFFCCCCCC), fontSize = 10.sp)
                                     }
                                 }
                             }
