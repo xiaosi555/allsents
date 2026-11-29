@@ -1022,7 +1022,7 @@ patch("ui/LayoutScreen.kt",[
         }
     }
 }'''),
-('import androidx.compose.ui.unit.sp','import androidx.compose.ui.unit.sp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport android.webkit.WebView\nimport android.webkit.WebViewClient\nimport com.shiwanju.app.data.LayoutItem\nimport com.shiwanju.app.engine.PreviewEngine'),
+('import androidx.compose.ui.unit.sp','import androidx.compose.ui.unit.sp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport android.webkit.WebView\nimport android.webkit.WebViewClient\nimport android.widget.FrameLayout\nimport android.widget.ImageView\nimport android.graphics.Bitmap\nimport android.graphics.BitmapFactory\nimport android.graphics.Canvas\nimport android.graphics.Color\nimport android.view.ViewGroup\nimport java.io.File\nimport com.shiwanju.app.data.LayoutItem\nimport com.shiwanju.app.engine.PreviewEngine'),
 ('''private fun thumbFor(name: String, index: Int) = THUMBS.firstOrNull { name.contains(it.key) } ?: THUMBS[index % THUMBS.size]''',
 '''private fun thumbFor(name: String, index: Int) = THUMBS.firstOrNull { name.contains(it.key) } ?: THUMBS[index % THUMBS.size]
 
@@ -1039,7 +1039,7 @@ fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifi
             imgModuleId = imageModule?.id, imgPool = images, historyIds = emptyList(), gifId = null, gifContent = "",
             mediaOrder = emptyList(), previewEmoji = "")
         val body = PreviewEngine.render(vm.data, previewState)
-        "<!doctype html><html><head><meta name='viewport' content='width=375,initial-scale=1,maximum-scale=1'><style>html,body{margin:0!important;padding:0!important;width:375px!important;min-height:0;overflow:hidden!important;background:#fff}body{font-family:Arial,sans-serif;transform-origin:top left}img{max-width:100%;height:auto}</style></head><body>$body</body></html>"
+        "<!doctype html><html><head><meta name='viewport' content='width=375,initial-scale=1,maximum-scale=1'><style>html,body{margin:0!important;padding:0!important;width:375px!important;min-height:0;overflow:hidden!important;background:#fff}body{box-sizing:border-box!important;width:375px!important;padding:8px!important;font-family:Arial,sans-serif;transform-origin:top left}img{max-width:100%;height:auto}</style></head><body>$body</body></html>"
     }
     fun fitFullPreview(view: WebView) {
         val density = view.resources.displayMetrics.density.coerceAtLeast(1f)
@@ -1073,34 +1073,52 @@ fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifi
         """.trimIndent()
         view.evaluateJavascript(script, null)
     }
+    val cacheKey = "layout-preview-v3-" + Integer.toHexString(html.hashCode())
     AndroidView(factory = { context ->
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = false
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.useWideViewPort = true
-            settings.loadWithOverviewMode = false
-            isVerticalScrollBarEnabled = false
-            isHorizontalScrollBarEnabled = false
-            setBackgroundColor(android.graphics.Color.WHITE)
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String?) {
-                    view.post { fitFullPreview(view) }
+        FrameLayout(context).apply { setBackgroundColor(Color.WHITE); tag = "" }
+    }, modifier = modifier, update = { frame ->
+        if (frame.tag != cacheKey) {
+            frame.tag = cacheKey
+            frame.removeAllViews()
+            val cacheDir = File(frame.context.filesDir, "layout_preview_cache").apply { mkdirs() }
+            val cacheFile = File(cacheDir, "$cacheKey.jpg")
+            if (cacheFile.isFile && cacheFile.length() > 0L) {
+                val bitmap = BitmapFactory.decodeFile(cacheFile.absolutePath)
+                if (bitmap != null) frame.addView(ImageView(frame.context).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.WHITE) }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            } else {
+                val web = WebView(frame.context).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = false
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = false
+                    isVerticalScrollBarEnabled = false
+                    isHorizontalScrollBarEnabled = false
+                    setBackgroundColor(Color.WHITE)
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            view.post {
+                                fitFullPreview(view)
+                                view.postDelayed({
+                                    if (view.width > 0 && view.height > 0 && view.parent === frame) try {
+                                        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.RGB_565)
+                                        view.draw(Canvas(bitmap))
+                                        cacheFile.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out) }
+                                        frame.removeAllViews()
+                                        frame.addView(ImageView(frame.context).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.WHITE) }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                                        view.destroy()
+                                    } catch (_: Exception) { }
+                                }, 900L)
+                            }
+                        }
+                    }
+                    loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
                 }
+                frame.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
-            tag = html
-            loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
         }
-    }, modifier = modifier, update = { view ->
-        if (view.tag != html) {
-            view.tag = html
-            view.loadDataWithBaseURL("https://preview.local/", html, "text/html", "UTF-8", null)
-        } else {
-            view.post { fitFullPreview(view) }
-        }
-    })
-}''')
+    })''')
 ])
 
 
