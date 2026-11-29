@@ -62,7 +62,7 @@ fun XingtuOverlayPanel(
         }
         when (tab) {
             "文字" -> TextPanel(session)
-            "贴纸" -> OverlayStickerControls(session)
+            "贴纸" -> XingtuStickerPanel(session)
             "形状" -> GraphicPanel(session)
             else -> OverlayStyleControls(session)
         }
