@@ -1118,7 +1118,8 @@ fun RenderedLayoutPreview(vm: AppViewModel, layout: LayoutItem, modifier: Modifi
                 frame.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
         }
-    })''')
+    })
+}''')
 ])
 
 
