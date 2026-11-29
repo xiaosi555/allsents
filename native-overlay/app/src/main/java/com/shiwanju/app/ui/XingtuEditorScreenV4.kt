@@ -616,7 +616,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
             }
         }
-        if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.DECORATION) {
+        if (panelVisible && selected == XingtuV4Selection.DECORATION) {
             XingtuOverlayPanel(
                 session = overlaySession,
                 tab = panelTab,
@@ -640,7 +640,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             )
         }
-        if (panelVisible && panelTab == "图层") {
+        if (panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION) {
             Column(
                 Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
