@@ -163,8 +163,6 @@ enum class DoodleBrush(val title: String) {
  * opacity 是整笔的不透明度（一笔之内自己叠到自己不会变深）。
  * seed：带随机散布的笔，预览和导出用同一个种子，画出来才一样。
  * jitter：图案笔的随机分布；null = 默认值。
- * region：妆容笔只画在这些范围里（五官）。每一项是一块：第一圈是外轮廓，后面的是挖掉的洞。归一化坐标。
- * feather：范围边缘的羽化宽度（以图片长边为 1）。
  */
 data class DoodleStroke(
     val brush: DoodleBrush,
