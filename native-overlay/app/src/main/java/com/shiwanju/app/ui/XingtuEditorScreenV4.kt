@@ -596,6 +596,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
     var favoriteCategoryDialog by remember { mutableStateOf(false) }
+    var favoriteItemsDialog by remember { mutableStateOf(false) }
     var favoritePreviewOpen by remember { mutableStateOf(false) }
     var favoriteCodeVisible by remember { mutableStateOf(false) }
     var favoriteCategory by remember { mutableStateOf("标题") }
@@ -1154,7 +1155,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         TextButton(onClick = {
                             favoriteCategory = category
                             favoriteCategoryDialog = false
-                            val item = vm.data.styles.firstOrNull { style ->
+                            val hasItems = vm.data.styles.any { style ->
                                 if (!style.isFavorite) false else {
                                     val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
                                     when (category) {
@@ -1165,17 +1166,49 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     }
                                 }
                             }
-                            if (item != null) {
-                                selectedFavorite = item
-                                favoriteHtmlDraft = remapClassicEditorAssets(item.html)
-                                favoriteCodeVisible = false
-                                favoritePreviewOpen = true
-                            } else vm.toast("「$category」分类暂无收藏")
+                            if (hasItems) favoriteItemsDialog = true else vm.toast("「$category」分类暂无收藏")
                         }, modifier = Modifier.fillMaxWidth()) { Text(category, color = Color.White, fontSize = 12.sp) }
                     }
                 }
             },
             confirmButton = { TextButton(onClick = { favoriteCategoryDialog = false }) { Text("取消", color = accent) } }
+        )
+    }
+    if (favoriteItemsDialog) {
+        val categoryFavorites = vm.data.styles.filter { style ->
+            if (!style.isFavorite) false else {
+                val source = (style.category + " " + style.name + " " + style.tags.joinToString(" ")).lowercase(Locale.ROOT)
+                when (favoriteCategory) {
+                    "标题" -> listOf("标题", "heading", "title").any { source.contains(it) }
+                    "卡片" -> listOf("卡片", "引用", "提示", "card", "quote").any { source.contains(it) }
+                    "图片" -> listOf("图片", "图集", "相册", "image", "photo").any { source.contains(it) }
+                    else -> listOf("布局", "分栏", "组合", "layout", "column").any { source.contains(it) }
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { favoriteItemsDialog = false },
+            containerColor = Color(0xFF242424),
+            title = { Text("图文收藏 · $favoriteCategory", color = Color.White, fontSize = 15.sp) },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    categoryFavorites.forEach { style ->
+                        TextButton(onClick = {
+                            selectedFavorite = style
+                            favoriteHtmlDraft = remapClassicEditorAssets(style.html)
+                            favoriteCodeVisible = false
+                            favoriteItemsDialog = false
+                            favoritePreviewOpen = true
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(style.name, color = Color.White, fontSize = 12.sp)
+                                Text(style.category, color = Color(0xFF999999), fontSize = 9.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { favoriteItemsDialog = false }) { Text("关闭", color = accent) } }
         )
     }
     if (favoritePreviewOpen && selectedFavorite != null) {
