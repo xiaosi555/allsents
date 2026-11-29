@@ -52,7 +52,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit)
  var state by remember(source){mutableStateOf(CropState())}
  var ratio by remember(source){mutableStateOf(cropRatios[0])}
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
- Column(Modifier.fillMaxSize().background(Color(0xFF111111))){
+ Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(Color(0xFF111111))){
   Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onCancel){Text("取消",color=Color.White)};Text("裁剪",color=Color.White,fontSize=16.sp);Spacer(Modifier.weight(1f));TextButton(onClick={onConfirm(state.apply(source))}){Text("完成",color=Color(0xFF80B5FF))}}
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){state=state.copy(box=it)}
   Column(Modifier.fillMaxWidth().background(Color(0xFF1B1B1B)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
