@@ -631,7 +631,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             },
                             onCss = { property, value ->
                                 webView?.evaluateJavascript("xingtuApplyTextStyle(${JSONObject.quote(property)},${JSONObject.quote(value)})", null)
-                            }
+                            },
+                            onTab = { nextTab -> panelTab = nextTab }
                         )
                     }
                 }
