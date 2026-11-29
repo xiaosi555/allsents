@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.press
 import com.shiwanju.app.xingtu.overlay.ui.sym
@@ -36,8 +37,10 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class TextTab(val title: String) {
-    PRESET("花字"), FONT("字体"), COLOR("颜色"), STROKE("描边"), SHADOW("阴影"), BOX("底色"), GLOW("发光"), LAYOUT("排版"),
+private enum class TextTab(val title: String, val symbol: String) {
+    PRESET("花字", "sparkles"), FONT("字体", "textformat"), COLOR("颜色", "paintpalette"),
+    STROKE("描边", "pencil.tip"), SHADOW("阴影", "shadow"), BOX("底色", "square"),
+    GLOW("发光", "sun.max"), LAYOUT("排版", "text.alignleft"),
 }
 
 /** 出错时的红字。 */
@@ -80,16 +83,12 @@ fun TextPanel(s: XingtuOverlaySession) {
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     for (item in TextTab.entries) {
-                        val on = tab == item
-                        Column(Modifier.tap { tab = item }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.title, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Color.White else Theme.dim, maxLines = 1)
-                            Box(Modifier.size(16.dp, 3.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
-                        }
+                        IconTile(item.symbol, item.title, selected = tab == item) { tab = item }
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(128.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp)) {
             if (selected != null) {
                 Content(s, tab, selected, fontCategory, { fontCategory = it }) {
                     importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
