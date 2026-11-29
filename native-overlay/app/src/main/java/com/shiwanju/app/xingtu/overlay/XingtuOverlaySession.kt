@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.UUID
-import android.graphics.PointF
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
 import com.shiwanju.app.xingtu.overlay.doodle.DoodleStroke
@@ -39,16 +38,6 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         private set
     var activeDoodle by mutableStateOf<DoodleStroke?>(null)
         private set
-    var makeupRegion by mutableStateOf<List<List<List<PointF>>>>(emptyList())
-        private set
-    var makeupFeather by mutableStateOf(0f)
-        private set
-
-    fun setMakeupRegion(region: List<List<List<PointF>>>, feather: Float) {
-        makeupRegion = region
-        makeupFeather = feather
-    }
-
     val selected: OverlayItem? get() = selectedId?.let { id -> items.firstOrNull { it.id == id } }
 
     fun replace(items: List<OverlayItem>, selectId: String? = null) {
@@ -136,16 +125,10 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun clearSelection() { selectedId = null }
 
     fun beginDoodle(x: Float, y: Float) {
-        if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP && makeupRegion.isEmpty()) {
-            activeDoodle = null
-            return
-        }
         activeDoodle = DoodleStroke(
             doodleBrush, listOf(PointF(x, y)), doodleWidth, doodleColor, doodleOpacity,
             seed = Random.nextLong().let { if (it == 0L) 1L else it },
             jitter = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.PATTERN) doodleJitter else null,
-            region = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupRegion else emptyList(),
-            feather = if (doodleBrush.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.MAKEUP) makeupFeather else 0f,
         )
     }
 
