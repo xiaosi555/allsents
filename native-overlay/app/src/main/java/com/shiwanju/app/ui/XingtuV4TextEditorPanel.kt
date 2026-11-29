@@ -90,7 +90,8 @@ private fun XingtuV4ColorPalette(
 fun XingtuV4TextEditorPanel(
     tab: String,
     onCommand: (String, String?) -> Unit,
-    onCss: (String, String) -> Unit
+    onCss: (String, String) -> Unit,
+    onTab: (String) -> Unit = {}
 ) {
     var styleTab by rememberSaveable { mutableStateOf("文本") }
     var selectedColor by rememberSaveable { mutableStateOf("#222222") }
@@ -135,12 +136,28 @@ fun XingtuV4TextEditorPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().fillMaxHeight().background(Color(0xFF181818)),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        Modifier.fillMaxWidth().fillMaxHeight().background(Color(0xFF181818)).padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Row(
+            Modifier.fillMaxWidth().height(38.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("字体", "样式", "排版", "透明度").forEach { item ->
+                Column(
+                    Modifier.clickable { onTab(item) }.padding(horizontal = 10.dp).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Text(item, color = if (tab == item) Color.White else Color(0xFF929292), fontSize = 14.sp, fontWeight = if (tab == item) FontWeight.SemiBold else FontWeight.Normal)
+                    Box(Modifier.padding(top = 5.dp).width(22.dp).height(2.dp).clip(CircleShape).background(if (tab == item) Color(0xFF80B5FF) else Color.Transparent))
+                }
+            }
+        }
         if (tab == "样式") {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(32.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(34.dp),
                 horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
