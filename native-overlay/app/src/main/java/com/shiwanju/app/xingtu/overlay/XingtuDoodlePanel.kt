@@ -31,7 +31,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                     DoodleBrush.PEN -> "paintbrush.pointed"
                     DoodleBrush.ARROW_PEN, DoodleBrush.ARROW -> "arrow.up.right"
                     DoodleBrush.MARKER, DoodleBrush.HIGHLIGHTER, DoodleBrush.BAR -> "highlighter"
-                    DoodleBrush.PENCIL -> "pencil.tip"
+                    DoodleBrush.PENCIL, DoodleBrush.CRAYON -> "pencil.tip"
                     DoodleBrush.CALLIGRAPHY -> "scribble.variable"
                     DoodleBrush.CLOUD -> "cloud.fog"
                     DoodleBrush.SPRAY -> "sun.max"
