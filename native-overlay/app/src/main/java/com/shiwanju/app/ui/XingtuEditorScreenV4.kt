@@ -432,7 +432,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
-            val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "边框", "背景", "比例")
+            val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "样式", "边框", "背景", "比例")
             val actions = when (panelTab) {
                 "文字" -> listOf("标题文字", "副标题", "花字")
                 "贴纸" -> listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "📷", "相册导入")
