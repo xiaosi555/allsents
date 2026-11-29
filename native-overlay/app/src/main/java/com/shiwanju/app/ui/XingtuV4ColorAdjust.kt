@@ -95,7 +95,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF111111))) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(Color(0xFF111111))) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onCancel) { Text("取消", color = Color.White) }
             Spacer(Modifier.weight(1f))
