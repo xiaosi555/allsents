@@ -283,6 +283,9 @@ html,body{width:100%;min-height:100%;}body{overflow-x:hidden}#canvas{width:100%;
   selectedText.getBoundingClientRect();notifyChanged();return true;
  };
  window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();return true;};
+ window.xingtuAlignSelectedImage=function(mode){const frame=activeImageFrame();if(!frame)return false;frame.style.marginLeft=mode==='left'?'0':'auto';frame.style.marginRight=mode==='right'?'0':'auto';frame.style.width='fit-content';notifyChanged();return true;};
+ window.xingtuSetImageRadius=function(value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.borderRadius=Math.max(0,Number(value)||0)+'px';notifyChanged();return true;};
+ window.xingtuSetImageBorder=function(width,color){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.border=(Math.max(0,Number(width)||0))+'px solid '+(color||'#ffffff');notifyChanged();return true;};
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
  window.xingtuToggleMultiLayer=function(id){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);notifyLayers();};
@@ -526,11 +529,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 7.dp)) { Text("返回", color = ink, fontSize = 13.sp) }
             Text("醒图 4.0", color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Text("文字 / 图片编辑", color = muted, fontSize = 11.sp)
-            TextButton(onClick = {
-                if (webReady) webView?.evaluateJavascript("xingtuExportImage()", null)
-                else vm.toast("画布正在加载，请稍后再试")
-            }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("导出", color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↶ 撤销", color = if (webReady) ink else muted, fontSize = 13.sp) }
+            TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("↷ 重做", color = if (webReady) ink else muted, fontSize = 13.sp) }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp)) {
         AndroidView(
@@ -624,12 +624,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
                 XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
-                XingtuV4ToolButton("◐", "透明度/大小") { panelVisible = true }
+                XingtuV4ToolButton("◐", "调整") { panelTab = "调整"; panelVisible = true }
+                XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
+                XingtuV4ToolButton("⇧", "导出", accent) { if (webReady) webView?.evaluateJavascript("xingtuExportImage()", null) else vm.toast("画布正在加载") }
                 XingtuV4ToolButton("✧", "装饰", accent) {
                     if (overlayBitmap != null) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }
                     else vm.toast("图片读取失败，请重新选择图片")
                 }
-                XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
             }
         }
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
@@ -668,7 +669,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋", "格式刷" to "▤", "应用格式" to "✓", "删除多选" to "⌫", "撤销" to "↶", "重做" to "↷").forEach { (label, symbol) ->
+                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋", "格式刷" to "▤", "应用格式" to "✓", "删除多选" to "⌫").forEach { (label, symbol) ->
                         TextButton(
                             onClick = {
                                 val id = selectedLayerId
@@ -681,8 +682,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     "格式刷" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(id)})", null)
                                     "应用格式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
                                     "删除多选" -> webView?.evaluateJavascript("xingtuDeleteMulti()", null)
-                                    "撤销" -> webView?.evaluateJavascript("xingtuUndo()", null)
-                                    "重做" -> webView?.evaluateJavascript("xingtuRedo()", null)
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -749,13 +748,26 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("图片透明度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp)
+                    Text("调整", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("透明度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
                 Slider(value = imageOpacity, onValueChange = { imageOpacity = it; webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${it / 100f})", null) }, valueRange = 0f..100f)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("图片宽度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp)
-                }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("大小", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp) }
                 Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("对齐", color = Color.White, fontSize = 11.sp)
+                    listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, mode) ->
+                        TextButton(onClick = { webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = accent, fontSize = 10.sp) }
+                    }
+                }
+                var radius by remember { mutableFloatStateOf(0f) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("圆角", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = radius, onValueChange = { radius = it; webView?.evaluateJavascript("xingtuSetImageRadius($it)", null) }, valueRange = 0f..48f)
+                var borderWidth by remember { mutableFloatStateOf(0f) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("边框", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f)
             }
         }
         if (!panelVisible && selected == XingtuV4Selection.NONE) {
