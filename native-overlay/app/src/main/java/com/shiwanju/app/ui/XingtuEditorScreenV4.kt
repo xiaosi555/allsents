@@ -131,6 +131,8 @@ private fun xingtuV4CanvasHtml(): String = """
  function notifyChanged(){if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(root.innerHTML);}
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.addEventListener('click',function(ev){
+  const deco=ev.target&&ev.target.closest?ev.target.closest('[data-deco]'):null;
+  if(deco){selectedText=null;selectedImage=null;root.querySelectorAll('[data-deco]').forEach(n=>n.style.outline='none');deco.style.outline='1px dashed #3987f7';notifySelection('decoration');return;}
   const image=ev.target&&ev.target.closest?ev.target.closest('img'):null;
   if(image){selectedImage=image;selectedText=null;notifySelection('image');return;}
   const block=textBlock(ev.target);
@@ -180,6 +182,17 @@ window.xingtuAddImageSticker=function(url,alt){
  el.onload=function(){notifyChanged();};
  el.addEventListener('pointerdown',function(ev){ev.preventDefault();const r=root.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,l=parseFloat(el.style.left)||50,t=parseFloat(el.style.top)||42;el.style.outline='1px dashed #3987f7';if(window.XingtuBridge)XingtuBridge.selectionChanged('decoration');el.setPointerCapture(ev.pointerId);function mv(e){el.style.left=(l+(e.clientX-sx)/r.width*100)+'%';el.style.top=(t+(e.clientY-sy)/r.height*100)+'%';}function up(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);notifyChanged();}el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});
  root.appendChild(el);if(window.XingtuBridge)XingtuBridge.selectionChanged('decoration');notifyChanged();
+};
+window.xingtuDecorationCommand=function(command,value){
+ const el=root.querySelector('[data-deco][style*="dashed"]');if(!el)return;
+ if(command==='delete'){el.remove();}
+ else if(command==='duplicate'){const copy=el.cloneNode(true);copy.style.left='58%';copy.style.top='50%';copy.style.outline='none';root.appendChild(copy);}
+ else if(command==='enlarge'||command==='reduce'){const n=parseFloat(getComputedStyle(el).fontSize)||48;el.style.fontSize=Math.max(12,n+(command==='enlarge'?6:-6))+'px';if(el.tagName==='IMG')el.style.width=Math.max(36,(parseFloat(el.style.width)||120)+(command==='enlarge'?16:-16))+'px';}
+ else if(command==='color'){el.style.color=value;el.style.fill=value;}
+ else if(command==='shadow'){el.style.textShadow='0 2px 10px #0008';}
+ else if(command==='edit'){const next=prompt('编辑装饰文字',el.textContent||'');if(next!==null)el.textContent=next;}
+ else if(command==='opacity'){el.style.opacity=value;}
+ el.style.outline='1px dashed #3987f7';notifyChanged();
 };
 window.xingtuDeleteSelectedDecoration=function(){const el=root.querySelector('[data-deco][style*="dashed"]');if(el)el.remove();root.querySelectorAll('[data-deco]').forEach(n=>n.style.outline='none');notifyChanged();};
 window.xingtuSetFrame=function(kind){root.style.boxShadow=kind==='film'?'inset 0 0 0 14px #171717, inset 0 0 0 17px #eee':kind==='polaroid'?'inset 0 0 0 18px #fff, 0 3px 12px #0003':kind==='stamp'?'inset 0 0 0 12px #fff, inset 0 0 0 14px #333':'inset 0 0 0 8px #fff';notifyChanged();};
@@ -389,6 +402,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 "形状" -> listOf("heart", "star", "arrow", "bubble", "circle", "square")
                 "涂鸦" -> listOf("红色画笔", "白色画笔", "荧光笔")
                 "标记" -> listOf("arrow", "box", "circle", "number", "highlight", "spotlight")
+                "样式" -> listOf("编辑", "放大", "缩小", "白色", "黑色", "红色", "蓝色", "阴影", "复制", "删除")
                 "边框" -> listOf("白边", "film", "polaroid", "stamp")
                 "背景" -> listOf("white", "cream", "black", "pink", "blue", "gradient", "dots", "stripes")
                 else -> listOf("原比例", "square", "portrait", "landscape")
@@ -410,6 +424,18 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 "标记" -> webView?.evaluateJavascript("xingtuAddDecoration('mark',${JSONObject.quote(item)})", null)
                                 "边框" -> webView?.evaluateJavascript("xingtuSetFrame(${JSONObject.quote(if (item == "白边") "white" else item)})", null)
                                 "背景" -> webView?.evaluateJavascript("xingtuSetBackdrop(${JSONObject.quote(item)})", null)
+                                "样式" -> when (item) {
+                                    "编辑" -> webView?.evaluateJavascript("xingtuDecorationCommand('edit')", null)
+                                    "放大" -> webView?.evaluateJavascript("xingtuDecorationCommand('enlarge')", null)
+                                    "缩小" -> webView?.evaluateJavascript("xingtuDecorationCommand('reduce')", null)
+                                    "白色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ffffff')", null)
+                                    "黑色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#222222')", null)
+                                    "红色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#ff3b30')", null)
+                                    "蓝色" -> webView?.evaluateJavascript("xingtuDecorationCommand('color','#3987f7')", null)
+                                    "阴影" -> webView?.evaluateJavascript("xingtuDecorationCommand('shadow')", null)
+                                    "复制" -> webView?.evaluateJavascript("xingtuDecorationCommand('duplicate')", null)
+                                    else -> webView?.evaluateJavascript("xingtuDecorationCommand('delete')", null)
+                                }
                                 else -> webView?.evaluateJavascript("xingtuSetCanvasRatio(${JSONObject.quote(item)})", null)
                             }
                         }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) { Text(item, color = Color.White, fontSize = 12.sp) }
