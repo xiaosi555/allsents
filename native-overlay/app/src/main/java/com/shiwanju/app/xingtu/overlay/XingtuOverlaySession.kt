@@ -136,6 +136,19 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         return append(copy)
     }
 
+    fun move(id: String, direction: Int): Boolean {
+        val from = items.indexOfFirst { it.id == id }
+        if (from < 0) return false
+        val to = (from + direction.coerceIn(-1, 1)).coerceIn(0, items.lastIndex)
+        if (from == to) return false
+        val reordered = items.toMutableList()
+        val item = reordered.removeAt(from)
+        reordered.add(to, item)
+        items = reordered
+        selectedId = id
+        return true
+    }
+
     fun clearSelection() { selectedId = null }
 
 
