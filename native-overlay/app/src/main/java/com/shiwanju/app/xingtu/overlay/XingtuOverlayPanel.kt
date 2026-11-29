@@ -114,10 +114,23 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
                 }
             }
         }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OverlayPreset.all.forEach { preset ->
+                Chip(preset.title, false) { session.change { current -> preset.applied(current) } }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("左对齐", session.selected?.align == OverlayAlign.LEFT) { session.change { it.copy(align = OverlayAlign.LEFT) } }
+            Chip("居中", session.selected?.align == OverlayAlign.CENTER) { session.change { it.copy(align = OverlayAlign.CENTER) } }
+            Chip("右对齐", session.selected?.align == OverlayAlign.RIGHT) { session.change { it.copy(align = OverlayAlign.RIGHT) } }
+        }
         OverlayColorRow(session.selected?.color ?: OverlayColor.white) { color ->
             if (color != null) session.change { it.copy(color = color) }
         }
         MiniSlider("字号", session.selected?.size ?: 0.07f, 0.02f..0.2f) { v -> session.change { it.copy(size = v) } }
+        MiniSlider("字距", session.selected?.letterSpacing ?: 0f, -0.2f..2f) { v -> session.change { it.copy(letterSpacing = v) } }
+        MiniSlider("行距", session.selected?.lineSpacing ?: 0f, -0.3f..2f) { v -> session.change { it.copy(lineSpacing = v) } }
+        MiniSlider("文本框", session.selected?.wrap ?: 0f, 0f..30f) { v -> session.change { it.copy(wrap = v) } }
     }
 }
 
