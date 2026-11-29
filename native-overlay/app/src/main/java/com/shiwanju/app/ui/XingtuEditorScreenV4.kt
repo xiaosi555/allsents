@@ -566,7 +566,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             val composed = overlaySession.composite(sourceBitmap)
                             val output = File(context.filesDir, "xingtu_v4_media/decorated_${vm.newId()}.png")
                             output.outputStream().use { stream -> composed.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream) }
-                            composed.recycle()
+                            if (composed !== sourceBitmap) composed.recycle()
                             webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote("https://xingtu.local/assets/${output.name}")},'')", null)
                             selected = XingtuV4Selection.IMAGE
                             panelVisible = false
