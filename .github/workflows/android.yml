@@ -276,7 +276,7 @@ jobs:
         run: python3 native-overlay/fix_status_bar.py
 
 
-      - name: Add standalone default homepage and unified back stack
+      - name: Add standalone default homepage and nested back-stack handling
         if: steps.source.outputs.present == 'true'
         run: python3 apply_home_navigation.py
 
