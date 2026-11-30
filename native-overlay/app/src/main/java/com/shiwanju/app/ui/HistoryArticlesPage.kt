@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -193,7 +193,7 @@ fun HistoryArticlesPage(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF6F6F6)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "返回", tint = Color(0xFFAAAAAA)) }
+            IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(20.dp)) }
             Text("历史文章", Modifier.weight(1f), color = Color(0xFF222222), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             IconButton(onClick = { searching = !searching; search = "" }) { Icon(Icons.Default.Search, "搜索", tint = Color(0xFFAAAAAA)) }
             Box {
