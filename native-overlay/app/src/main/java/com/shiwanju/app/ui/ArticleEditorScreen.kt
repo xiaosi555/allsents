@@ -1003,8 +1003,8 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { saveDocument(onComplete = onBack) }) {
-                Icon(Icons.Outlined.ArrowBack, "返回", tint = ink)
+            IconButton(onClick = { saveDocument(onComplete = onBack) }, modifier = Modifier.size(44.dp)) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(20.dp))
             }
             Column(Modifier.weight(1f).padding(start = 2.dp)) {
                 BasicTextField(
