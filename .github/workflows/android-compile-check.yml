@@ -172,6 +172,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/ensure_article_editor_route.py
 
+      - name: Add Xingtu-inspired app home page and navigation routes
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_home_page.py
+
       - name: Apply object-aware editor bottom navigation v2
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_editor_bottom_nav_v2.py
