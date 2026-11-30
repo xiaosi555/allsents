@@ -276,9 +276,9 @@ jobs:
         run: python3 native-overlay/fix_status_bar.py
 
 
-      - name: Apply redesigned home hub and verify page routing
+      - name: Add standalone default homepage and unified back stack
         if: steps.source.outputs.present == 'true'
-        run: python3 native-overlay/redesign_home.py
+        run: python3 apply_home_navigation.py
 
       - name: Finalize Android resources and version
         if: steps.source.outputs.present == 'true'
