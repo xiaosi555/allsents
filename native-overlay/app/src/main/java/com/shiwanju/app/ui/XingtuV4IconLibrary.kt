@@ -190,6 +190,24 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "收藏" -> { path(.50f,.12f,.82f,.28f,.76f,.86f,.50f,.68f,.24f,.86f,.18f,.28f,.50f,.12f) }
             "组件" -> { rect(.12f,.12f,.32f,.32f); rect(.56f,.12f,.32f,.32f); rect(.12f,.56f,.32f,.32f); rect(.56f,.56f,.32f,.32f) }
             "列表" -> { line(.36f,.24f,.84f,.24f); line(.36f,.50f,.84f,.50f); line(.36f,.76f,.84f,.76f); drawCircle(tint,w*.045f,Offset(w*.18f,h*.24f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.50f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.76f)) }
+            "排版" -> { line(.22f,.20f,.78f,.20f); line(.22f,.38f,.78f,.38f); line(.22f,.56f,.62f,.56f); line(.22f,.74f,.70f,.74f) }
+            "更多" -> { drawCircle(tint,w*.055f,Offset(w*.20f,h*.5f)); drawCircle(tint,w*.055f,Offset(w*.50f,h*.5f)); drawCircle(tint,w*.055f,Offset(w*.80f,h*.5f)) }
+            "我的","公众号账号" -> { drawCircle(tint,w*.16f,Offset(w*.5f,h*.30f),style=stroke); path(.18f,.86f,.18f,.76f,.28f,.62f,.50f,.58f,.72f,.62f,.82f,.76f,.82f,.86f) }
+            "悬浮窗" -> { rect(.12f,.18f,.62f,.62f); rect(.30f,.34f,.58f,.50f) }
+            "边距" -> { path(.18f,.38f,.18f,.18f,.38f,.18f); path(.62f,.18f,.82f,.18f,.82f,.38f); path(.18f,.62f,.18f,.82f,.38f,.82f); path(.62f,.82f,.82f,.82f,.82f,.62f); line(.5f,.28f,.5f,.72f) }
+            "文案" -> { line(.18f,.22f,.82f,.22f); line(.18f,.42f,.82f,.42f); line(.18f,.62f,.68f,.62f); line(.18f,.82f,.74f,.82f) }
+            "版式" -> { rect(.12f,.14f,.76f,.72f); line(.12f,.40f,.88f,.40f); line(.48f,.40f,.48f,.86f) }
+            "emoji" -> { drawCircle(tint,w*.36f,Offset(w*.5f,h*.5f),style=stroke); drawCircle(tint,w*.035f,Offset(w*.38f,h*.42f)); drawCircle(tint,w*.035f,Offset(w*.62f,h*.42f)); path(.34f,.60f,.42f,.68f,.58f,.68f,.66f,.60f) }
+            "动图" -> { rect(.12f,.18f,.76f,.64f); path(.44f,.34f,.44f,.66f,.68f,.50f,.44f,.34f) }
+            "往期","历史" -> { drawCircle(tint,w*.36f,Offset(w*.5f,h*.5f),style=stroke); path(.50f,.27f,.50f,.50f,.68f,.60f); path(.18f,.30f,.18f,.12f,.36f,.12f) }
+            "朋友圈版" -> { drawCircle(tint,w*.36f,Offset(w*.5f,h*.5f),style=stroke); drawCircle(tint,w*.13f,Offset(w*.5f,h*.5f),style=stroke) }
+            "卡片版" -> { rect(.14f,.12f,.72f,.76f,.08f); line(.14f,.36f,.86f,.36f); line(.25f,.52f,.75f,.52f); line(.25f,.68f,.62f,.68f) }
+            "抖音版" -> { path(.58f,.16f,.58f,.66f,.52f,.78f,.38f,.82f,.26f,.74f,.26f,.62f,.38f,.54f,.50f,.58f); path(.58f,.16f,.72f,.30f,.84f,.34f) }
+            "备份" -> { rect(.16f,.20f,.68f,.68f,.08f); path(.30f,.42f,.30f,.32f,.42f,.24f,.62f,.24f,.74f,.32f); path(.66f,.24f,.74f,.32f,.66f,.40f) }
+            "JSON" -> { path(.38f,.18f,.24f,.18f,.24f,.82f,.38f,.82f); path(.62f,.18f,.76f,.18f,.76f,.82f,.62f,.82f) }
+            "本地保存" -> { rect(.24f,.10f,.52f,.80f,.08f); line(.38f,.24f,.62f,.24f); line(.40f,.76f,.60f,.76f) }
+            "警告" -> { path(.50f,.12f,.90f,.84f,.10f,.84f,.50f,.12f); line(.50f,.38f,.50f,.60f); drawCircle(tint,w*.035f,Offset(w*.5f,h*.72f)) }
+            "提示" -> { drawCircle(tint,w*.38f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.44f,.50f,.68f); drawCircle(tint,w*.035f,Offset(w*.5f,h*.30f)) }
             else -> { rect(.14f,.14f,.72f,.72f,.08f); line(.28f,.5f,.72f,.5f) }
         }
     }
