@@ -1083,8 +1083,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                                 Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
                                 if (item.depth == 0 && item.type != "spacer") {
-                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
-                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
+                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
+                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
                                 }
                                 TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.visible) "显示" else "隐藏", if (item.visible) accent else Color.Gray, Modifier.size(16.dp)); Text(if (item.visible) "显示" else "隐藏", color = if (item.visible) accent else Color.Gray, fontSize = 9.sp) } }
                                 TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.locked) "锁定" else "解锁", if (item.locked) Color(0xFFE0A45A) else Color.Gray, Modifier.size(16.dp)); Text(if (item.locked) "锁定" else "解锁", color = if (item.locked) Color(0xFFE0A45A) else Color.Gray, fontSize = 9.sp) } }
@@ -1104,7 +1104,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(Color(0xFF242424)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("画布", "背景").forEach { tab ->
                         Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSubTab == tab) Color(0xFF3A4655) else Color.Transparent).clickable { canvasSubTab = tab }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(tab, color = if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), fontSize = 12.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon(if (tab == "画布") "画布" else "背景", if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), Modifier.size(17.dp)); Text(tab, color = if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), fontSize = 12.sp) }
                         }
                     }
                 }
@@ -1189,7 +1189,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层").forEach { category ->
                         TextButton(onClick = { favoriteCategory = category }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)) {
-                            Text(category, color = if (favoriteCategory == category) accent else Color.White, fontSize = 11.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { XingtuV4DockIcon(when(category) { "默认" -> "列表"; "标题" -> "标题"; "卡片" -> "组件"; "图片" -> "图片"; "布局" -> "画布"; "SVG" -> "编辑"; "组件" -> "组件"; else -> "图层" }, if (favoriteCategory == category) accent else Color.White, Modifier.size(16.dp)); Text(category, color = if (favoriteCategory == category) accent else Color.White, fontSize = 11.sp) }
                         }
                     }
                 }
@@ -1209,7 +1209,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 Text(style.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                                 Text(style.category.ifBlank { "默认" }, color = Color(0xFF888888), fontSize = 9.sp)
                             }
-                            Text("分类 / 预览  ›", color = accent, fontSize = 10.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) { XingtuV4DockIcon("预览", accent, Modifier.size(15.dp)); Text("分类 / 预览", color = accent, fontSize = 10.sp) }
                         }
                     }
                 }
