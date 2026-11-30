@@ -28,7 +28,7 @@ import androidx.compose.foundation.lazy.items
 private val HomeBg = Color(0xFF111315)
 private val HomeCard = Color(0xFF1D2225)
 private val HomeDim = Color(0xFF929BA1)
-private val HomeAccent = Color(0xFFB7F34A)
+private val HomeAccent: Color get() = AppColors.Theme
 
 @Composable
 fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
@@ -102,7 +102,7 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
                             }
                             Text(article.title.ifBlank { "未命名文章" }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
-                            Text(article.updatedAt.ifBlank { "草稿" }, color = HomeDim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                            Text("最近编辑", color = HomeDim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 }
