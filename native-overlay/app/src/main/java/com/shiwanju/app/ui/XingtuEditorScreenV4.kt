@@ -60,12 +60,52 @@ import java.io.File
 import java.util.Locale
 
 
+private fun xingtuV4IconForLabel(label: String): String = when (label) {
+    "Aa" -> "文字"
+    "字体" -> "字体"
+    "样式" -> "编辑"
+    "排版" -> "列表"
+    "透明度" -> "透明度"
+    "删除", "删除多选" -> "删除"
+    "替换", "图片" -> "图片"
+    "调色" -> "调色"
+    "裁剪" -> "裁剪"
+    "调整" -> "设置"
+    "装饰" -> "装饰"
+    "导出" -> "导出"
+    "上移", "前插空行" -> "顺序"
+    "下移", "后插空行" -> "顺序"
+    "复制", "创建副本" -> "复制"
+    "粘贴", "应用格式" -> "确认"
+    "格式刷" -> "编辑"
+    "全选" -> "列表"
+    "收藏", "图文收藏" -> "收藏"
+    "显示" -> "显示"
+    "隐藏" -> "隐藏"
+    "锁定" -> "锁定"
+    "解锁" -> "解锁"
+    "对齐", "左对齐", "居中", "右对齐" -> "对齐"
+    "圆角" -> "圆角"
+    "边框" -> "边框"
+    "阴影" -> "阴影"
+    "背景", "背景图片" -> "背景"
+    "画布" -> "画布"
+    "完成", "确认" -> "确认"
+    "收起", "关闭" -> "关闭"
+    "添加", "添加图片" -> "添加"
+    "移除", "移除图片" -> "删除"
+    "重置", "恢复默认" -> "刷新"
+    "原始", "95％", "全宽", "尺寸", "大小" -> "尺寸"
+    "颜色", "画布颜色", "背景颜色" -> "颜色"
+    "搜索" -> "搜索"
+    else -> "编辑"
+}
 @Composable
 private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Color.White, onClick: () -> Unit) {
     TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(symbol, color = tint, fontSize = 19.sp, lineHeight = 21.sp)
-            Text(label, color = tint, fontSize = 10.sp, lineHeight = 12.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            XingtuV4DockIcon(xingtuV4IconForLabel(label), tint, Modifier.size(22.dp))
+            Text(label, color = tint, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
         }
     }
 }
@@ -990,7 +1030,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }
                         }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(symbol, color = if (label == "收藏") accent else Color.White, fontSize = 17.sp)
+                                XingtuV4DockIcon(xingtuV4IconForLabel(label), if (label == "收藏") accent else Color.White, Modifier.size(20.dp))
                                 Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
                             }
                         }
@@ -1016,7 +1056,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             contentPadding = PaddingValues(horizontal = 1.dp, vertical = 2.dp)
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(symbol, color = if (selectedLayerId.isNotBlank()) Color.White else Color(0xFF777777), fontSize = 17.sp)
+                                XingtuV4DockIcon(xingtuV4IconForLabel(label), if (selectedLayerId.isNotBlank()) Color.White else Color(0xFF777777), Modifier.size(19.dp))
                                 Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp, maxLines = 1)
                             }
                         }
@@ -1037,8 +1077,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     .padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(if (item.type == "image") "▧" else if (item.type == "decoration") "✧" else if (item.type == "spacer") "↕" else "T", color = if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), fontSize = 14.sp)
-                                Text("☑", color = if (item.selected) accent else Color(0xFF777777), modifier = Modifier.clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) }, fontSize = 13.sp)
+                                XingtuV4DockIcon(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "间距" else "文字", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
+                                XingtuV4DockIcon("确认", if (item.selected) accent else Color(0xFF777777), Modifier.size(16.dp).clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) })
                                 Spacer(Modifier.width(8.dp))
                                 Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                                 Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
@@ -1046,8 +1086,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
                                     TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) }
                                 }
-                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(0.dp)) { Text(if (item.visible) "显示" else "隐藏", color = if (item.visible) accent else Color.Gray, fontSize = 9.sp) }
-                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(0.dp)) { Text(if (item.locked) "锁定" else "解锁", color = if (item.locked) Color(0xFFE0A45A) else Color.Gray, fontSize = 9.sp) }
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.visible) "显示" else "隐藏", if (item.visible) accent else Color.Gray, Modifier.size(16.dp)); Text(if (item.visible) "显示" else "隐藏", color = if (item.visible) accent else Color.Gray, fontSize = 9.sp) } }
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.locked) "锁定" else "解锁", if (item.locked) Color(0xFFE0A45A) else Color.Gray, Modifier.size(16.dp)); Text(if (item.locked) "锁定" else "解锁", color = if (item.locked) Color(0xFFE0A45A) else Color.Gray, fontSize = 9.sp) } }
                             }
                         }
                     }
