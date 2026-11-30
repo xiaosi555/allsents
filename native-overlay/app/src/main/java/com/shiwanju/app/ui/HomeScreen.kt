@@ -83,9 +83,9 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = HomeAccent.copy(alpha = .85f), modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(28.dp))
             }
             // Entry cards overlap the lower edge of the hero. Every card uses the same fixed height.
-            Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(150.dp).offset(y = (-24).dp)) {
                 Row(
-                    Modifier.fillMaxWidth().offset(y = (-24).dp),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Column(
