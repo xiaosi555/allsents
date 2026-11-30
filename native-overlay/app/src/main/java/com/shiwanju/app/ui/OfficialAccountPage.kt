@@ -126,7 +126,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF0F0F0)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
+            IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(20.dp)) }
             Text("公众号", Modifier.weight(1f), fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
             Box {
