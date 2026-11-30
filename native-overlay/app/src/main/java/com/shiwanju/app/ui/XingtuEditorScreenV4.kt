@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -762,13 +764,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             .background(AppColors.Bg)
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 5.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    XingtuV4DockIcon("返回", ink, Modifier.size(20.dp))
-                    Text("返回", color = ink, fontSize = 11.sp)
-                }
+            IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(20.dp))
             }
-            Text("醒图 4.0", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
