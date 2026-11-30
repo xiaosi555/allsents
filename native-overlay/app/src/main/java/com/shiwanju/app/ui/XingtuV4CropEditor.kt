@@ -1,0 +1,246 @@
+package com.shiwanju.app.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas as BCanvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.*
+
+private data class CropBox(val x:Float=0f,val y:Float=0f,val w:Float=1f,val h:Float=1f){val r get()=x+w;val b get()=y+h}
+private data class CropState(val flip:Boolean=false,val flipV:Boolean=false,val turns:Int=0,val straighten:Float=0f,val box:CropBox=CropBox()){
+ fun size(w:Int,h:Int)=if(turns%2!=0) h to w else w to h
+ private fun matrix(w:Int,h:Int):Matrix{
+  val m=Matrix()
+  if(flip){m.postScale(-1f,1f);m.postTranslate(w.toFloat(),0f)}
+  if(flipV){m.postScale(1f,-1f);m.postTranslate(0f,h.toFloat())}
+  val t=((turns%4)+4)%4
+  if(t!=0){m.postRotate(90f*t);val r=RectF(0f,0f,w.toFloat(),h.toFloat());m.mapRect(r);m.postTranslate(-r.left,-r.top)}
+  val(ow,oh)=size(w,h)
+  if(abs(straighten)>.01f){val a=abs(Math.toRadians(straighten.toDouble()));val s=(cos(a)+sin(a)*max(ow.toDouble()/oh,oh.toDouble()/ow)).toFloat();m.postTranslate(-ow/2f,-oh/2f);m.postRotate(straighten);m.postScale(s,s);m.postTranslate(ow/2f,oh/2f)}
+  return m
+ }
+ fun preview(src:Bitmap):Bitmap{if(!flip&&!flipV&&turns%4==0&&abs(straighten)<.01f)return src;val(w,h)=size(src.width,src.height);return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888).also{BCanvas(it).drawBitmap(src,matrix(src.width,src.height),Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))}}
+ fun apply(src:Bitmap):Bitmap{val(w,h)=size(src.width,src.height);val l=floor(box.x*w).toInt().coerceIn(0,w-1);val t=floor(box.y*h).toInt().coerceIn(0,h-1);val r=ceil(box.r*w).toInt().coerceIn(l+1,w);val b=ceil(box.b*h).toInt().coerceIn(t+1,h);if(!flip&&!flipV&&turns%4==0&&abs(straighten)<.01f)return Bitmap.createBitmap(src,l,t,r-l,b-t);val m=matrix(src.width,src.height);m.postTranslate(-l.toFloat(),-t.toFloat());return Bitmap.createBitmap(r-l,b-t,Bitmap.Config.ARGB_8888).also{BCanvas(it).drawBitmap(src,m,Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))}}
+}
+private data class CropRatio(val name:String,val ratio:Float?)
+private val cropRatios=listOf(CropRatio("自由",null),CropRatio("原始",0f),CropRatio("1:1",1f),CropRatio("3:4",.75f),CropRatio("4:3",4f/3),CropRatio("9:16",9f/16),CropRatio("16:9",16f/9),CropRatio("2:3",2f/3),CropRatio("3:2",1.5f))
+
+@Composable
+fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit){
+ var state by remember(source){mutableStateOf(CropState())}
+ var ratio by remember(source){mutableStateOf(cropRatios[0])}
+ val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
+ Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(Color(0xFF111111))){
+  Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onCancel){Text("取消",color=Color.White)};Text("裁剪",color=Color.White,fontSize=16.sp);Spacer(Modifier.weight(1f));TextButton(onClick={onConfirm(state.apply(source))}){Text("完成",color=Color(0xFF80B5FF))}}
+  CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){state=state.copy(box=it)}
+  Column(Modifier.fillMaxWidth().background(Color(0xFF1B1B1B)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=Color.White,fontSize=12.sp);Slider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f).height(32.dp));Text("${state.straighten.toInt()}°",color=Color.White,fontSize=11.sp);TextButton(onClick={state=CropState();ratio=cropRatios[0]}){Text("还原",color=Color(0xFF80B5FF))}}
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){TextButton(onClick={state=state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w));ratio=cropRatios[0]}){Text("↻ 旋转",color=Color.White)};TextButton(onClick={state=state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r))}){Text("↔ 水平翻转",color=Color.White)};TextButton(onClick={state=state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b))}){Text("↕ 垂直翻转",color=Color.White)}}
+   Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    cropRatios.chunked(5).forEach { row ->
+     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+      row.forEach { item ->
+       Column(Modifier.weight(1f).clickable {
+        ratio = item
+        val target = item.ratio?.let { if (it == 0f) { val (ow, oh) = state.size(source.width, source.height); ow.toFloat() / oh } else it }
+        if (target == null) state = state.copy(box = CropBox()) else {
+         val (w, h) = state.size(source.width, source.height)
+         val n = target * h / w
+         val cw = if (n >= 1) 1f else n
+         val ch = if (n >= 1) 1 / n else 1f
+         state = state.copy(box = CropBox((1-cw)/2, (1-ch)/2, cw, ch))
+        }
+       }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        val shapeRatio = item.ratio?.let { if (it == 0f) source.width.toFloat() / source.height else it } ?: 1f
+        val iconW = if (shapeRatio >= 1f) 27.dp else (27f * shapeRatio).coerceAtLeast(10f).dp
+        val iconH = if (shapeRatio < 1f) 27.dp else (27f / shapeRatio).coerceAtLeast(10f).dp
+        Box(Modifier.size(34.dp, 30.dp), contentAlignment = Alignment.Center) {
+         Box(Modifier.width(iconW).height(iconH).border(if (ratio == item) 2.dp else 1.2.dp, if (ratio == item) Color(0xFF80B5FF) else Color(0xFFB0B0B0), RoundedCornerShape(4.dp)))
+        }
+        Text(item.name, color = if (ratio == item) Color(0xFF80B5FF) else Color.LightGray, fontSize = 10.sp, maxLines = 1)
+       }
+      }
+      repeat(5-row.size) { Spacer(Modifier.weight(1f)) }
+     }
+    }
+   }
+  }
+ }
+}
+
+@Composable
+private fun CropPreviewCanvas(
+ bitmap:Bitmap,
+ box:CropBox,
+ locked:Float?,
+ modifier:Modifier=Modifier,
+ onChange:(CropBox)->Unit
+){
+ val image=remember(bitmap){bitmap.asImageBitmap()}
+ val boxState=rememberUpdatedState(box)
+ val lockedState=rememberUpdatedState(locked)
+ val changeState=rememberUpdatedState(onChange)
+ Canvas(
+  modifier.pointerInput(bitmap){
+   awaitEachGesture {
+    val down=awaitFirstDown(requireUnconsumed=false)
+    val margin=24.dp.toPx()
+    val scale=min(
+     max(1f,size.width-margin*2)/bitmap.width,
+     max(1f,size.height-margin*2)/bitmap.height
+    )
+    val iw=bitmap.width*scale
+    val ih=bitmap.height*scale
+    val img=Rect((size.width-iw)/2,(size.height-ih)/2,(size.width+iw)/2,(size.height+ih)/2)
+    val current=boxState.value
+    val frame=Rect(
+     img.left+current.x*img.width,
+     img.top+current.y*img.height,
+     img.left+current.r*img.width,
+     img.top+current.b*img.height
+    )
+    val aspect=lockedState.value
+    val handle=cropHitTest(down.position,frame,aspect==null, density)
+    if(handle==null) return@awaitEachGesture
+    down.consume()
+    while(true){
+     val event=awaitPointerEvent()
+     val change=event.changes.firstOrNull{it.id==down.id}?:break
+     if(!change.pressed) break
+     val dx=(change.position.x-down.position.x)/img.width
+     val dy=(change.position.y-down.position.y)/img.height
+     changeState.value(cropUpdated(handle,current,dx,dy,aspect))
+     change.consume()
+    }
+   }
+  }
+ ){
+  val margin=24.dp.toPx()
+  val scale=min(
+   max(1f,size.width-margin*2)/bitmap.width,
+   max(1f,size.height-margin*2)/bitmap.height
+  )
+  val iw=bitmap.width*scale
+  val ih=bitmap.height*scale
+  val img=Rect((size.width-iw)/2,(size.height-ih)/2,(size.width+iw)/2,(size.height+ih)/2)
+  drawImage(
+   image,
+   dstOffset=androidx.compose.ui.unit.IntOffset(img.left.roundToInt(),img.top.roundToInt()),
+   dstSize=androidx.compose.ui.unit.IntSize(iw.roundToInt(),ih.roundToInt())
+  )
+  val l=img.left+box.x*img.width
+  val t=img.top+box.y*img.height
+  val r=img.left+box.r*img.width
+  val b=img.top+box.b*img.height
+  val frame=Rect(l,t,r,b)
+  val shade=Path().apply{
+   fillType=PathFillType.EvenOdd
+   addRect(img)
+   addRect(frame)
+  }
+  drawPath(shade,Color.Black.copy(alpha=.62f))
+  for(i in 1..2){
+   val x=l+(r-l)*i/3
+   val y=t+(b-t)*i/3
+   drawLine(Color.White.copy(alpha=.45f),Offset(x,t),Offset(x,b),.5f* density)
+   drawLine(Color.White.copy(alpha=.45f),Offset(l,y),Offset(r,y),.5f* density)
+  }
+  drawRect(Color.White,Offset(l,t),Size(r-l,b-t),style=androidx.compose.ui.graphics.drawscope.Stroke(1f*density))
+  val corner=minOf(22f*density,(r-l)/3,(b-t)/3)
+  listOf(
+   Triple(Offset(l,t),1f,1f),Triple(Offset(r,t),-1f,1f),
+   Triple(Offset(l,b),1f,-1f),Triple(Offset(r,b),-1f,-1f)
+  ).forEach{(p,sx,sy)->
+   drawLine(Color.White,Offset(p.x+sx*corner,p.y),p,3.5f*density)
+   drawLine(Color.White,p,Offset(p.x,p.y+sy*corner),3.5f*density)
+  }
+ }
+}
+
+private enum class CropHandle{MOVE,TOP_LEFT,TOP_RIGHT,BOTTOM_LEFT,BOTTOM_RIGHT,LEFT,RIGHT,TOP,BOTTOM}
+private const val CROP_MIN_SIDE=.08f
+
+private fun cropHitTest(p:Offset,frame:Rect,edges:Boolean,density:Float):CropHandle?{
+ val corner=34f*density
+ val edge=24f*density
+ fun near(a:Offset)=kotlin.math.hypot(p.x-a.x,p.y-a.y)<corner
+ if(near(frame.topLeft))return CropHandle.TOP_LEFT
+ if(near(frame.topRight))return CropHandle.TOP_RIGHT
+ if(near(frame.bottomLeft))return CropHandle.BOTTOM_LEFT
+ if(near(frame.bottomRight))return CropHandle.BOTTOM_RIGHT
+ if(edges){
+  val inX=p.x>frame.left&&p.x<frame.right
+  val inY=p.y>frame.top&&p.y<frame.bottom
+  if(inY&&kotlin.math.abs(p.x-frame.left)<edge)return CropHandle.LEFT
+  if(inY&&kotlin.math.abs(p.x-frame.right)<edge)return CropHandle.RIGHT
+  if(inX&&kotlin.math.abs(p.y-frame.top)<edge)return CropHandle.TOP
+  if(inX&&kotlin.math.abs(p.y-frame.bottom)<edge)return CropHandle.BOTTOM
+ }
+ return if(frame.contains(p))CropHandle.MOVE else null
+}
+
+private fun cropUpdated(handle:CropHandle,s:CropBox,dx:Float,dy:Float,aspect:Float?):CropBox{
+ if(handle==CropHandle.MOVE){
+  val x=(s.x+dx).coerceIn(0f,1f-s.w)
+  val y=(s.y+dy).coerceIn(0f,1f-s.h)
+  return s.copy(x=x,y=y)
+ }
+ if(aspect!=null)return cropLockedCorner(handle,s,dx,dy,aspect)
+ var x0=s.x
+ var y0=s.y
+ var x1=s.r
+ var y1=s.b
+ when(handle){
+  CropHandle.LEFT,CropHandle.TOP_LEFT,CropHandle.BOTTOM_LEFT->x0=(x0+dx).coerceIn(0f,x1-CROP_MIN_SIDE)
+  CropHandle.RIGHT,CropHandle.TOP_RIGHT,CropHandle.BOTTOM_RIGHT->x1=(x1+dx).coerceIn(x0+CROP_MIN_SIDE,1f)
+  else->{}
+ }
+ when(handle){
+  CropHandle.TOP,CropHandle.TOP_LEFT,CropHandle.TOP_RIGHT->y0=(y0+dy).coerceIn(0f,y1-CROP_MIN_SIDE)
+  CropHandle.BOTTOM,CropHandle.BOTTOM_LEFT,CropHandle.BOTTOM_RIGHT->y1=(y1+dy).coerceIn(y0+CROP_MIN_SIDE,1f)
+  else->{}
+ }
+ return CropBox(x0,y0,x1-x0,y1-y0)
+}
+
+private fun cropLockedCorner(handle:CropHandle,s:CropBox,dx:Float,dy:Float,aspect:Float):CropBox{
+ val sx=if(handle==CropHandle.TOP_RIGHT||handle==CropHandle.BOTTOM_RIGHT)1f else -1f
+ val sy=if(handle==CropHandle.BOTTOM_LEFT||handle==CropHandle.BOTTOM_RIGHT)1f else -1f
+ val ax=if(sx>0)s.x else s.r
+ val ay=if(sy>0)s.y else s.b
+ val maxW=if(sx>0)1f-ax else ax
+ val maxH=if(sy>0)1f-ay else ay
+ var w=max(s.w+sx*dx,(s.h+sy*dy)*aspect)
+ w=min(w,maxW)
+ w=min(w,maxH*aspect)
+ w=max(w,CROP_MIN_SIDE)
+ w=min(w,maxW)
+ w=min(w,maxH*aspect)
+ val h=w/aspect
+ return CropBox(if(sx>0)ax else ax-w,if(sy>0)ay else ay-h,w,h)
+}
