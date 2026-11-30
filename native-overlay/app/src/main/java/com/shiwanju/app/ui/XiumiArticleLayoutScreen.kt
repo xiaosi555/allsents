@@ -271,7 +271,7 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
  }
  Column(Modifier.fillMaxSize().background(Color(0xFFF2F3F4))) {
   Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
-   IconButton(onClick={if(dirty) save();onBack()}) { Icon(Icons.Outlined.ArrowBack,contentDescription="返回") }
+   IconButton(onClick={if(dirty) save();onBack()}, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(20.dp)) }
    Column(Modifier.width(104.dp)) { Text("秀米式图文排版",fontSize=15.sp,fontWeight=FontWeight.SemiBold,maxLines=1); Text(if(dirty) "未保存" else "编辑器",fontSize=10.sp,color=Color.Gray) }
    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
    TextButton(onClick={showArticlePicker=true}) { Text("文章") }
