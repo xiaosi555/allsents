@@ -84,8 +84,8 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
             }
             // Original entry layout: two main cards in the first row, four compact cards in the second row.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                MainHomeCard("文案页", "文案整理与排版", Icons.Outlined.EditNote, Color(0xFF202629), Color.White, Modifier.weight(1f)) { vm.screen = "layout" }
-                MainHomeCard("文章页", "自由编辑与设计", Icons.Outlined.Article, Color(0xFF293323), Color.White, Modifier.weight(1f)) { vm.screen = "xingtu_article_editor" }
+                MainHomeCard("文案页", Icons.Outlined.EditNote, Color(0xFF202629), Color.White, Modifier.weight(1f)) { vm.screen = "layout" }
+                MainHomeCard("文章页", Icons.Outlined.Article, Color(0xFF293323), Color.White, Modifier.weight(1f)) { vm.screen = "xingtu_article_editor" }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 SmallHomeCard("拾万句", Icons.Outlined.Forum, Modifier.weight(1f)) { vm.screen = "official_account" }
@@ -153,7 +153,7 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
 }
 
 @Composable
-private fun MainHomeCard(title: String, subtitle: String, icon: ImageVector, background: Color, foreground: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun MainHomeCard(title: String, icon: ImageVector, background: Color, foreground: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier.height(94.dp).clip(RoundedCornerShape(14.dp)).background(background)
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
@@ -161,10 +161,7 @@ private fun MainHomeCard(title: String, subtitle: String, icon: ImageVector, bac
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(27.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = foreground, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(subtitle, color = foreground.copy(alpha = .7f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        Text(title, color = foreground, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
