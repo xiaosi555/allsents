@@ -347,7 +347,7 @@ jobs:
               package = "package com.shiwanju.app.ui"
               if package not in source:
                   raise SystemExit("Article editor package declaration not found; refusing unsafe patch")
-              source = source.replace(package, marker + "\\n\\n" + package, 1)
+              source = source.replace(package, marker + chr(10) + chr(10) + package, 1)
               path.write_text(source, encoding="utf-8")
           print("Material 3 ExperimentalMaterial3Api opt-in merged and verified for ArticleEditorScreen.kt")
           PY
