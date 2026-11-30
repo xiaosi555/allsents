@@ -1243,25 +1243,25 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("调整", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon("设置", Color.White, Modifier.size(17.dp)); Text("调整", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("透明度", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("透明度", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("透明度", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
                 Slider(value = imageOpacity, onValueChange = { imageOpacity = it; webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${it / 100f})", null) }, valueRange = 0f..100f)
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("大小", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("尺寸", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("大小", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp) }
                 Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("对齐", color = Color.White, fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("对齐", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("对齐", color = Color.White, fontSize = 11.sp) }
                     listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, mode) ->
                         TextButton(onClick = { webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = accent, fontSize = 10.sp) }
                     }
                 }
                 var radius by remember { mutableFloatStateOf(0f) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("圆角", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("圆角", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("圆角", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = Color.White, fontSize = 10.sp) }
                 Slider(value = radius, onValueChange = { radius = it; webView?.evaluateJavascript("xingtuSetImageRadius($it)", null) }, valueRange = 0f..48f)
                 var borderWidth by remember { mutableFloatStateOf(0f) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("边框", color = Color.White, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("边框", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("边框", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
                 Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f)
             }
         }
