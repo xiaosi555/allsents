@@ -110,7 +110,7 @@ private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Colo
     }
 }
 @Composable
-private fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
+internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
