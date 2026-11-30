@@ -334,7 +334,7 @@ jobs:
           material = "androidx.compose.material3.ExperimentalMaterial3Api::class"
           # Kotlin permits only one @file:OptIn annotation. Merge into an existing
           # file-level opt-in instead of adding a second non-repeatable annotation.
-          match = re.search(r"(?m)^@file:OptIn\\(([^)\\n]*)\\)", source)
+          match = re.search(r"(?m)^@file:OptIn\(([^)\n]*)\)", source)
           if match:
               entries = [entry.strip() for entry in match.group(1).split(",") if entry.strip()]
               if material not in entries:
