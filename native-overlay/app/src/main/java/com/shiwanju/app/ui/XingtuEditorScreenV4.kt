@@ -1272,12 +1272,16 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
     if (favoriteCategoryDialog) {
         val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
+        fun categoryOfFavorite(style: StyleModule): String {
+            val raw = style.category.trim()
+            return when (raw) {
+                "标题", "卡片", "图片", "布局", "SVG", "组件", "图层" -> raw
+                "组合组件", "自定义组件" -> "组件"
+                else -> if (raw.isBlank() && style.type == "layer") "图层" else "默认"
+            }
+        }
         val favoriteCounts = categories.associateWith { category ->
-            vm.data.styles.count { it.isFavorite && when (category) {
-                "默认" -> it.category.isBlank() || it.category !in listOf("标题", "卡片", "图片", "布局", "SVG", "组件", "图层", "组合组件", "自定义组件")
-                "组件" -> it.category in listOf("组件", "组合组件", "自定义组件")
-                else -> it.category == category
-            } }
+            vm.data.styles.count { it.isFavorite && categoryOfFavorite(it) == category }
         }
         Dialog(onDismissRequest = { favoriteCategoryDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxWidth(.90f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF222222)).padding(16.dp)) {
