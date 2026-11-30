@@ -2,7 +2,7 @@ name: Android Kotlin Compile Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/xingtu4-unified-favorites]
   workflow_dispatch:
 
 permissions:
