@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebView
+import android.webkit.WebViewClient
 
 private val HomeBg = Color(0xFF111315)
 private val HomeCard = Color(0xFF1D2225)
@@ -40,16 +43,45 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
             Text("让文字，自然成篇", color = HomeDim, fontSize = 12.sp)
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Box(Modifier.fillMaxWidth().height(166.dp).clip(RoundedCornerShape(18.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF343B36), Color(0xFF1B2420), Color(0xFF202629)))).padding(20.dp)) {
-                Column(Modifier.align(Alignment.CenterStart)) {
+            Box(Modifier.fillMaxWidth().height(166.dp).clip(RoundedCornerShape(18.dp))) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { context ->
+                        WebView(context).apply {
+                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            settings.javaScriptEnabled = false
+                            settings.domStorageEnabled = false
+                            isVerticalScrollBarEnabled = false
+                            isHorizontalScrollBarEnabled = false
+                            webViewClient = WebViewClient()
+                            val html = """
+                                <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+                                <style>
+                                  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#202629}
+                                  .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:fade 18s infinite}
+                                  .slide:nth-child(1){animation-delay:0s}.slide:nth-child(2){animation-delay:6s}.slide:nth-child(3){animation-delay:12s}
+                                  @keyframes fade{0%,30%{opacity:1}36%,96%{opacity:0}100%{opacity:1}}
+                                  .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,14,12,.84),rgba(9,14,12,.28) 75%),linear-gradient(0deg,rgba(8,12,10,.22),transparent)}
+                                </style></head><body>
+                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/9/99/20200526_191824-ANIMATION.gif">
+                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/1/13/Mountains.gif">
+                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/d/db/20200521_192212_001-ANIMATION.gif">
+                                <div class="shade"></div></body></html>
+                            """.trimIndent()
+                            loadDataWithBaseURL("https://commons.wikimedia.org/", html, "text/html", "UTF-8", null)
+                        }
+                    },
+                    update = {}
+                )
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xAA101713), Color.Transparent))))
+                Column(Modifier.align(Alignment.CenterStart).padding(20.dp)) {
                     Text("SHIWANJU  ·  CREATE", color = HomeAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
                     Spacer(Modifier.height(12.dp))
-                    Text("让每一句文案\n都有自己的表达", color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+                    Text("让每一句文案\\n都有自己的表达", color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text("文案整理 · 版式设计 · 文章创作", color = Color(0xFFCAD2CC), fontSize = 12.sp)
                 }
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = HomeAccent.copy(alpha = .65f), modifier = Modifier.align(Alignment.TopEnd).size(42.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = HomeAccent.copy(alpha = .85f), modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(28.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 MainHomeCard("文案页", "文案整理与排版", Icons.Outlined.EditNote, Color(0xFF080909), Color.White, Modifier.weight(1f)) { vm.screen = "layout" }
