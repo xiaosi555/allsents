@@ -1035,7 +1035,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(if (saved) accent else Color(0xFFE0A23B)))
-                    Text("醒图 · " + if (saved) "已保存" else "自动保存中", color = AppColors.TextDim, fontSize = 10.sp, modifier = Modifier.padding(start = 5.dp))
+                    Text("文章页 · " + if (saved) "已保存" else "自动保存中", color = AppColors.TextDim, fontSize = 10.sp, modifier = Modifier.padding(start = 5.dp))
                 }
             }
             IconButton(onClick = { runJs("undoEditor()") }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Undo, contentDescription = "撤销", tint = Color(0xFF59625C), modifier = Modifier.size(20.dp)) }
