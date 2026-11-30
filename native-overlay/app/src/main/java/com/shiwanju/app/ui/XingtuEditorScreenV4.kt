@@ -807,13 +807,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}")) && !fileName.startsWith("adjust_preview_")) selectedImageFile = fileName
                         },
                         onLayersChanged = { json ->
-                            layerItems = runCatching {
+                            val updated = runCatching {
                                 val array = org.json.JSONArray(json)
                                 List(array.length()) { index ->
                                     val item = array.getJSONObject(index)
                                     XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("visible", true), item.optBoolean("locked", false))
                                 }
                             }.getOrDefault(emptyList())
+                            layerItems = updated
+                            val active = updated.firstOrNull { it.selected }?.id.orEmpty()
+                            if (active.isNotBlank()) selectedLayerId = active
+                            else if (updated.none { it.id == selectedLayerId }) selectedLayerId = ""
                         },
                         onExport = { data ->
                             runCatching {
