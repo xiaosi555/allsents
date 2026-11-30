@@ -76,7 +76,7 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
                 Column(Modifier.align(Alignment.CenterStart).padding(20.dp)) {
                     Text("SHIWANJU  ·  CREATE", color = HomeAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
                     Spacer(Modifier.height(12.dp))
-                    Text("让每一句文案\\n都有自己的表达", color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+                    Text("让每一句文案\n都有自己的表达", color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text("文案整理 · 版式设计 · 文章创作", color = Color(0xFFCAD2CC), fontSize = 12.sp)
                 }
