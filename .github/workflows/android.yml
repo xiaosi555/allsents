@@ -322,6 +322,25 @@ jobs:
           echo "=== Text2EditorPanel references ==="
           grep -n -A18 -B3 'Text2EditorPanel(' source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/ArticleEditorScreen.kt | head -60
 
+      - name: Declare Material 3 experimental API opt-in for article editor
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/ArticleEditorScreen.kt")
+          source = path.read_text(encoding="utf-8")
+          marker = "@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)"
+          if marker not in source:
+              # File annotations must precede the package declaration.
+              package = "package com.shiwanju.app.ui"
+              if package not in source:
+                  raise SystemExit("Article editor package declaration not found; refusing unsafe patch")
+              source = source.replace(package, marker + "\\n\\n" + package, 1)
+              path.write_text(source, encoding="utf-8")
+          print("Material 3 ExperimentalMaterial3Api opt-in verified for ArticleEditorScreen.kt")
+          PY
+
       - name: Build debug APK
         if: steps.source.outputs.present == 'true'
         run: gradle --no-daemon -p source/ShiWanJu-Android :app:assembleDebug
