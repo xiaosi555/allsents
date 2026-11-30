@@ -7,9 +7,12 @@ VM = ROOT / "ui/AppViewModel.kt"
 MAIN = ROOT / "MainActivity.kt"
 MY = ROOT / "ui/MyScreens.kt"
 LAYOUT = ROOT / "ui/LayoutScreen.kt"
+V4 = ROOT / "ui/XingtuEditorScreenV4.kt"
+ARTICLE = ROOT / "ui/ArticleEditorScreen.kt"
+XIUMI = ROOT / "ui/XiumiArticleLayoutScreen.kt"
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
-for p in (VM, MAIN, MY, LAYOUT, HOME, GRADLE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, GRADLE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
@@ -144,6 +147,93 @@ layout = layout.replace('onClick = { vm.screen = "xiumi_article_layout" }', 'onC
 layout = layout.replace('onClick = { vm.screen = "xingtu_article_editor_v4" }', 'onClick = { vm.navigateScreen("xingtu_article_editor_v4") }', 1)
 layout = layout.replace('if (k == "my") vm.screen = "my" else vm.switchTab(k)', 'if (k == "my") vm.navigateScreen("my") else vm.switchTab(k)', 1)
 LAYOUT.write_text(layout, encoding="utf-8")
+
+# Make each editor's visible Back button use the same hierarchy as Android system Back.
+v4 = V4.read_text(encoding="utf-8")
+old_v4_back = '''    BackHandler(enabled = cropActive) { cropActive = false }
+    BackHandler(enabled = adjustActive) {
+        val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
+        val url = "https://xingtu.local/assets/" + original.name
+        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
+        adjustActive = false
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
+            panelVisible -> panelVisible = false
+            selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
+            else -> onBack()
+        }
+    }
+'''
+new_v4_back = '''    fun handleEditorBack() {
+        when {
+            cropActive -> cropActive = false
+            adjustActive -> {
+                val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
+                val url = "https://xingtu.local/assets/" + original.name
+                webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
+                adjustActive = false
+            }
+            textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
+            panelVisible -> panelVisible = false
+            selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = true) { handleEditorBack() }
+'''
+if old_v4_back in v4:
+    v4 = v4.replace(old_v4_back, new_v4_back, 1)
+elif "fun handleEditorBack()" not in v4:
+    raise SystemExit("Xingtu 4.0 back-handler anchor missing")
+v4 = v4.replace('TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 5.dp))', 'TextButton(onClick = { handleEditorBack() }, contentPadding = PaddingValues(horizontal = 5.dp))', 1)
+V4.write_text(v4, encoding="utf-8")
+
+article = ARTICLE.read_text(encoding="utf-8")
+old_article_back = '''    BackHandler {
+        when {
+            showArticleList -> showArticleList = false
+            previewMode -> {
+                previewMode = false
+                editor?.evaluateJavascript("setEditable(true);setPreviewInfo('','','','');", null)
+            }
+            else -> saveDocument(onComplete = onBack)
+        }
+    }
+'''
+new_article_back = '''    fun handleArticleBack() {
+        when {
+            showArticleList -> showArticleList = false
+            previewMode -> {
+                previewMode = false
+                editor?.evaluateJavascript("setEditable(true);setPreviewInfo('','','','');", null)
+            }
+            else -> saveDocument(onComplete = onBack)
+        }
+    }
+    BackHandler { handleArticleBack() }
+'''
+if old_article_back in article:
+    article = article.replace(old_article_back, new_article_back, 1)
+elif "fun handleArticleBack()" not in article:
+    raise SystemExit("Article editor back-handler anchor missing")
+article = article.replace('IconButton(onClick = { saveDocument(onComplete = onBack) })', 'IconButton(onClick = { handleArticleBack() })', 1)
+ARTICLE.write_text(article, encoding="utf-8")
+
+xiumi = XIUMI.read_text(encoding="utf-8")
+old_xiumi_back = ' BackHandler { if(dirty) save(); onBack() }'
+new_xiumi_back = ''' fun handleXiumiBack() {
+  if(preview) preview=false else { if(dirty) save(); onBack() }
+ }
+ BackHandler { handleXiumiBack() }'''
+if old_xiumi_back in xiumi:
+    xiumi = xiumi.replace(old_xiumi_back, new_xiumi_back, 1)
+elif "fun handleXiumiBack()" not in xiumi:
+    raise SystemExit("Xiumi editor back-handler anchor missing")
+xiumi = xiumi.replace('IconButton(onClick={if(dirty) save();onBack()})', 'IconButton(onClick={handleXiumiBack()})', 1)
+XIUMI.write_text(xiumi, encoding="utf-8")
 
 # Add the GIF decoder; otherwise Coil would only display each animation's first frame.
 gradle = GRADLE.read_text(encoding="utf-8")
