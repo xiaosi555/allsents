@@ -82,33 +82,16 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
                 }
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = HomeAccent.copy(alpha = .85f), modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(28.dp))
             }
-            // Entry cards overlap the lower edge of the hero. Every card uses the same fixed height.
-            Box(Modifier.fillMaxWidth().height(140.dp).offset(y = (-20).dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(
-                        Modifier.weight(1.02f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MainHomeCard("文案页", Icons.Outlined.EditNote, Color(0xFF202629), Color.White, Modifier.fillMaxWidth()) { vm.screen = "layout" }
-                        MainHomeCard("文章页", Icons.Outlined.Article, Color(0xFF293323), Color.White, Modifier.fillMaxWidth()) { vm.screen = "xingtu_article_editor" }
-                    }
-                    Column(
-                        Modifier.weight(1.38f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmallHomeCard("拾万句", Icons.Outlined.Forum, Modifier.weight(1f)) { vm.screen = "official_account" }
-                            SmallHomeCard("文案记录", Icons.Outlined.Notes, Modifier.weight(1f)) { vm.screen = "my_texts" }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmallHomeCard("版式", Icons.Outlined.ViewQuilt, Modifier.weight(1f)) { vm.screen = "my_layouts" }
-                            SmallHomeCard("更多", Icons.Outlined.Apps, Modifier.weight(1f)) { vm.screen = "my_more" }
-                        }
-                    }
-                }
+            // Original entry layout: two main cards in the first row, four compact cards in the second row.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                MainHomeCard("文案页", "文案整理与排版", Icons.Outlined.EditNote, Color(0xFF202629), Color.White, Modifier.weight(1f)) { vm.screen = "layout" }
+                MainHomeCard("文章页", "自由编辑与设计", Icons.Outlined.Article, Color(0xFF293323), Color.White, Modifier.weight(1f)) { vm.screen = "xingtu_article_editor" }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                SmallHomeCard("拾万句", Icons.Outlined.Forum, Modifier.weight(1f)) { vm.screen = "official_account" }
+                SmallHomeCard("文案记录", Icons.Outlined.Notes, Modifier.weight(1f)) { vm.screen = "my_texts" }
+                SmallHomeCard("版式", Icons.Outlined.ViewQuilt, Modifier.weight(1f)) { vm.screen = "my_layouts" }
+                SmallHomeCard("更多", Icons.Outlined.Apps, Modifier.weight(1f)) { vm.screen = "my_more" }
             }
             val tools = listOf(
                 "批量修图" to Icons.Outlined.AutoFixHigh, "画质超清" to Icons.Outlined.HighQuality,
@@ -170,30 +153,26 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
 }
 
 @Composable
-private fun MainHomeCard(
-    title: String,
-    icon: ImageVector,
-    background: Color,
-    foreground: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
+private fun MainHomeCard(title: String, subtitle: String, icon: ImageVector, background: Color, foreground: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.height(76.dp).clip(RoundedCornerShape(14.dp)).background(background)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp),
+        modifier.height(94.dp).clip(RoundedCornerShape(14.dp)).background(background)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(25.dp))
-        Text(title, color = foreground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(27.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = foreground, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(subtitle, color = foreground.copy(alpha = .7f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @Composable
 private fun SmallHomeCard(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.height(76.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF202629))
-            .clickable(onClick = onClick).padding(vertical = 9.dp, horizontal = 4.dp),
+        modifier.height(78.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF202629))
+            .clickable(onClick = onClick).padding(vertical = 9.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
