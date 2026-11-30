@@ -88,7 +88,7 @@ main_path.write_text(main, encoding="utf-8")
 home = (UI / "HomeScreen.kt").read_text(encoding="utf-8")
 checks = {
     "main 文案页 entry": 'MainHomeCard("文案页"' in home and 'vm.screen = "layout"' in home,
-    "main 文章页 entry": 'MainHomeCard("文章页"' in home and 'vm.screen = "xingtu_article_editor"' in home,
+    "main 文章页 entry": 'MainHomeCard("文章页"' in home and 'vm.screen = "xingtu_article_editor_v4"' in home,
     "公众号 page entry": 'SmallHomeCard("拾万句"' in home and 'vm.screen = "official_account"' in home,
     "文案记录 entry": 'SmallHomeCard("文案记录"' in home and 'vm.screen = "my_texts"' in home,
     "版式 entry": 'SmallHomeCard("版式"' in home and 'vm.screen = "my_layouts"' in home,
