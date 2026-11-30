@@ -80,13 +80,13 @@ if removed > 1:
     raise SystemExit("Found multiple legacy XiumiArticleEditorScreen wrappers.")
 if "fun XiumiArticleEditorScreen" in editor:
     raise SystemExit("Legacy XiumiArticleEditorScreen alias remains in ArticleEditorScreen.kt.")
-# Make the restored editor visibly identify itself as 醒图.
+# Make the editor route visibly identify itself as 文章页.
 editor = editor.replace(
     'Text(if (saved) "已保存" else "自动保存中", color = AppColors.TextDim, fontSize = 10.sp, modifier = Modifier.padding(start = 5.dp))',
-    'Text("醒图 · " + if (saved) "已保存" else "自动保存中", color = AppColors.TextDim, fontSize = 10.sp, modifier = Modifier.padding(start = 5.dp))'
+    'Text("文章页 · " + if (saved) "已保存" else "自动保存中", color = AppColors.TextDim, fontSize = 10.sp, modifier = Modifier.padding(start = 5.dp))'
 )
-if "醒图 · " not in editor:
-    raise SystemExit("醒图 editor identity label was not applied.")
+if "文章页 · " not in editor or "醒图 · " in editor:
+    raise SystemExit("文章页 editor identity label was not applied cleanly.")
 EDITOR.write_text(editor, encoding="utf-8")
 
 # Add the camera entry immediately LEFT of Edit; keep the Xiumi palette entry RIGHT of Edit.
@@ -139,4 +139,4 @@ if "fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit)" not in X
     raise SystemExit("Independent XiumiArticleLayoutScreen composable is missing.")
 if '"article_editor"' in check_main:
     raise SystemExit("Generic article_editor route remains; use the explicit 醒图 route.")
-print("Verified separate editors: 醒图 camera -> ArticleEditorScreen; 秀米 palette -> XiumiArticleLayoutScreen; Edit remains between them.")
+print("Verified separate editors: 文章页 route -> ArticleEditorScreen; 秀米 palette -> XiumiArticleLayoutScreen; Edit remains between them.")
