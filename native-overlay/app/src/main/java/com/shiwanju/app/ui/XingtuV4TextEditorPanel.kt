@@ -157,13 +157,15 @@ fun XingtuV4TextEditorPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             listOf("字体", "样式", "排版", "透明度").forEach { item ->
+                val active = tab == item
                 Column(
                     Modifier.clickable { onTab(item) }.padding(horizontal = 10.dp).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom
                 ) {
-                    Text(item, color = if (tab == item) Color.White else Color(0xFF929292), fontSize = 14.sp, fontWeight = if (tab == item) FontWeight.SemiBold else FontWeight.Normal)
-                    Box(Modifier.padding(top = 5.dp).width(22.dp).height(2.dp).clip(CircleShape).background(if (tab == item) Color(0xFF80B5FF) else Color.Transparent))
+                    XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else Color(0xFF929292), Modifier.size(19.dp))
+                    Text(item, color = if (active) Color.White else Color(0xFF929292), fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                    Box(Modifier.padding(top = 3.dp).width(22.dp).height(2.dp).clip(CircleShape).background(if (active) Color(0xFF80B5FF) else Color.Transparent))
                 }
             }
         }
@@ -174,9 +176,11 @@ fun XingtuV4TextEditorPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
-                    Column(Modifier.clickable { styleTab = item }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(item, color = if (styleTab == item) Color.White else Color(0xFF888888), fontSize = 12.sp)
-                        Box(Modifier.padding(top = 3.dp).width(20.dp).height(2.dp).background(if (styleTab == item) Color(0xFF4A91FF) else Color.Transparent))
+                    val active = styleTab == item
+                    Column(Modifier.clickable { styleTab = item }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        XingtuV4DockIcon(when(item) { "文本" -> "文字"; "描边" -> "边框"; "阴影" -> "阴影"; "发光" -> "装饰"; else -> "背景" }, if (active) Color(0xFF80B5FF) else Color(0xFF888888), Modifier.size(17.dp))
+                        Text(item, color = if (active) Color.White else Color(0xFF888888), fontSize = 10.sp)
+                        Box(Modifier.padding(top = 1.dp).width(20.dp).height(2.dp).background(if (active) Color(0xFF4A91FF) else Color.Transparent))
                     }
                 }
             }
