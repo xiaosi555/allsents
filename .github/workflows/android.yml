@@ -2,7 +2,7 @@ name: Android APK Build
 
 on:
   push:
-    branches: [feature/xingtu4-unified-favorites]
+    branches: [feature/xingtu4-unified-favorites, fix/global-navigation-statusbar-r8]
   workflow_dispatch:
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
@@ -351,6 +351,10 @@ jobs:
               path.write_text(source, encoding="utf-8")
           print("Material 3 ExperimentalMaterial3Api opt-in merged and verified for ArticleEditorScreen.kt")
           PY
+
+      - name: Apply global navigation, system bar and R8 fixes
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/fix_global_navigation_statusbar_r8.py
 
       - name: Build debug APK
         if: steps.source.outputs.present == 'true'
