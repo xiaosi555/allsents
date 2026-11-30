@@ -330,15 +330,26 @@ jobs:
           from pathlib import Path
           path = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/ArticleEditorScreen.kt")
           source = path.read_text(encoding="utf-8")
-          marker = "@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)"
-          if marker not in source:
-              # File annotations must precede the package declaration.
+          import re
+          material = "androidx.compose.material3.ExperimentalMaterial3Api::class"
+          # Kotlin permits only one @file:OptIn annotation. Merge into an existing
+          # file-level opt-in instead of adding a second non-repeatable annotation.
+          match = re.search(r"(?m)^@file:OptIn\\(([^)\\n]*)\\)", source)
+          if match:
+              entries = [entry.strip() for entry in match.group(1).split(",") if entry.strip()]
+              if material not in entries:
+                  entries.append(material)
+                  merged = "@file:OptIn(" + ", ".join(entries) + ")"
+                  source = source[:match.start()] + merged + source[match.end():]
+                  path.write_text(source, encoding="utf-8")
+          else:
+              marker = "@file:OptIn(" + material + ")"
               package = "package com.shiwanju.app.ui"
               if package not in source:
                   raise SystemExit("Article editor package declaration not found; refusing unsafe patch")
-              source = source.replace(package, marker + "\n\n" + package, 1)
+              source = source.replace(package, marker + "\\n\\n" + package, 1)
               path.write_text(source, encoding="utf-8")
-          print("Material 3 ExperimentalMaterial3Api opt-in verified for ArticleEditorScreen.kt")
+          print("Material 3 ExperimentalMaterial3Api opt-in merged and verified for ArticleEditorScreen.kt")
           PY
 
       - name: Build debug APK
