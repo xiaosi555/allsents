@@ -18,6 +18,14 @@ for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, GRADLE):
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
+# Bundle default carousel artwork locally so the top slideshow works without network access.
+RESOURCE_SOURCE = Path("native-overlay/app/src/main/res/drawable")
+RESOURCE_TARGET = Path("source/ShiWanJu-Android/app/src/main/res/drawable")
+for name in ("home_banner_1.xml", "home_banner_2.xml", "home_banner_3.xml"):
+    source_asset = RESOURCE_SOURCE / name
+    if not source_asset.is_file():
+        raise SystemExit(f"Missing bundled homepage artwork: {source_asset}")
+    shutil.copy2(source_asset, RESOURCE_TARGET / name)
 vm = VM.read_text(encoding="utf-8")
 if "mutableStateListOf" not in vm:
     anchor = "import androidx.compose.runtime.mutableStateOf\n"
