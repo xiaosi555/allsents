@@ -1,5 +1,6 @@
 package com.shiwanju.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,6 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -215,7 +219,7 @@ fun XingtuV4IconLibraryScreen(onBack: () -> Unit = {}) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     rowItems.forEach { item ->
                         Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { }.padding(vertical = 8.dp, horizontal = 5.dp),
+                            Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).padding(vertical = 8.dp, horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
