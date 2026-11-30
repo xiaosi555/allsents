@@ -183,6 +183,9 @@ jobs:
       - name: Add Xingtu-inspired app home page and navigation routes
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_home_page.py
+      - name: Install independent Xingtu 4.0 framework
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_xingtu_v4.py
       # Validate that camera/Edit/palette entries resolve to different Compose screens.
 
 
