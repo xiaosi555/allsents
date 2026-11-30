@@ -57,14 +57,14 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
                                 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
                                 <style>
                                   *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#202629}
-                                  .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:fade 18s infinite}
-                                  .slide:nth-child(1){animation-delay:0s}.slide:nth-child(2){animation-delay:6s}.slide:nth-child(3){animation-delay:12s}
+                                  .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:fade 21s infinite}
+                                  .slide:nth-child(1){animation-delay:0s}.slide:nth-child(2){animation-delay:7s}.slide:nth-child(3){animation-delay:14s}
                                   @keyframes fade{0%,30%{opacity:1}36%,96%{opacity:0}100%{opacity:1}}
                                   .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,14,12,.84),rgba(9,14,12,.28) 75%),linear-gradient(0deg,rgba(8,12,10,.22),transparent)}
                                 </style></head><body>
-                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/9/99/20200526_191824-ANIMATION.gif">
-                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/1/13/Mountains.gif">
-                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/d/db/20200521_192212_001-ANIMATION.gif">
+                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/1/14/Sunrise-ANIMATION.gif">
+                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/f/f9/Sunset_Half_Dome_timelapse.gif">
+                                <img class="slide" src="https://upload.wikimedia.org/wikipedia/commons/5/59/Nature.gif">
                                 <div class="shade"></div></body></html>
                             """.trimIndent()
                             loadDataWithBaseURL("https://commons.wikimedia.org/", html, "text/html", "UTF-8", null)
@@ -83,21 +83,21 @@ fun HomeScreen(vm: AppViewModel, onOpenMy: () -> Unit) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = HomeAccent.copy(alpha = .85f), modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(28.dp))
             }
             // Entry cards overlap the lower edge of the hero. Every card uses the same fixed height.
-            Box(Modifier.fillMaxWidth().height(150.dp).offset(y = (-24).dp)) {
+            Box(Modifier.fillMaxWidth().height(140.dp).offset(y = (-20).dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Column(
                         Modifier.weight(1.02f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MainHomeCard("文案页", Icons.Outlined.EditNote, Color(0xFF202629), Color.White, Modifier.fillMaxWidth()) { vm.screen = "layout" }
                         MainHomeCard("文章页", Icons.Outlined.Article, Color(0xFF293323), Color.White, Modifier.fillMaxWidth()) { vm.screen = "xingtu_article_editor" }
                     }
                     Column(
                         Modifier.weight(1.38f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SmallHomeCard("拾万句", Icons.Outlined.Forum, Modifier.weight(1f)) { vm.screen = "official_account" }
@@ -179,7 +179,7 @@ private fun MainHomeCard(
     onClick: () -> Unit
 ) {
     Row(
-        modifier.height(82.dp).clip(RoundedCornerShape(14.dp)).background(background)
+        modifier.height(76.dp).clip(RoundedCornerShape(14.dp)).background(background)
             .clickable(onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -192,7 +192,7 @@ private fun MainHomeCard(
 @Composable
 private fun SmallHomeCard(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.height(82.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF202629))
+        modifier.height(76.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF202629))
             .clickable(onClick = onClick).padding(vertical = 9.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
