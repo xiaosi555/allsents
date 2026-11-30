@@ -16,15 +16,15 @@ shutil.copy2(
 # Let the existing My page open directly at one of its established subpages.
 my_path = UI / "MyScreens.kt"
 my = my_path.read_text(encoding="utf-8")
-sig = re.search(r"@Composable\\s+fun MyScreen\\(vm: AppViewModel\\)\\s*\\{", my)
+sig = re.search(r"@Composable\s+fun MyScreen\(vm: AppViewModel\)\s*\{", my)
 if not sig:
     raise SystemExit("Home page patch: MyScreen composable signature not found")
 my = my[:sig.start()] + my[sig.start():].replace(
     sig.group(0),
-    '@Composable\\nfun MyScreen(vm: AppViewModel, initialRoute: String = "home") {',
+    '@Composable\nfun MyScreen(vm: AppViewModel, initialRoute: String = "home") {',
     1
 )
-route_pattern = re.compile(r'var route by remember \\{ mutableStateOf\\("home"\\) \\}')
+route_pattern = re.compile(r'var route by remember \{ mutableStateOf\("home"\) \}')
 if not route_pattern.search(my):
     raise SystemExit("Home page patch: MyScreen initial route state not found")
 my = route_pattern.sub('var route by remember(initialRoute) { mutableStateOf(initialRoute) }', my, count=1)
@@ -42,9 +42,9 @@ for imp in (
         anchor = "import com.shiwanju.app.ui.LayoutScreen"
         if anchor not in main:
             raise SystemExit("Home page patch: MainActivity import anchor missing")
-        main = main.replace(anchor, anchor + "\\n" + imp, 1)
+        main = main.replace(anchor, anchor + "\n" + imp, 1)
 
-dispatcher = re.search(r'when\\s*\\(\\s*vm\\.screen\\s*\\)\\s*\\{', main)
+dispatcher = re.search(r'when\s*\(\s*vm\.screen\s*\)\s*\{', main)
 if not dispatcher:
     raise SystemExit("Home page patch: MainActivity screen dispatcher not found")
 open_brace = main.find("{", dispatcher.start())
@@ -80,7 +80,7 @@ if 'LaunchedEffect(Unit) { if (vm.screen == "layout") vm.screen = "home" }' not 
     anchor = "        setContent {"
     if anchor not in main:
         raise SystemExit("Home page patch: setContent anchor missing")
-    main = main.replace(anchor, anchor + '\\n            LaunchedEffect(Unit) { if (vm.screen == "layout") vm.screen = "home" }', 1)
+    main = main.replace(anchor, anchor + '\n            LaunchedEffect(Unit) { if (vm.screen == "layout") vm.screen = "home" }', 1)
 
 main_path.write_text(main, encoding="utf-8")
 
