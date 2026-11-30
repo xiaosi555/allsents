@@ -130,7 +130,13 @@ old_tool = '''                            Box(Modifier.size(54.dp).clip(RoundedC
                                 Icon(icon, contentDescription = null, tint = HomeAccent.copy(alpha = .9f), modifier = Modifier.size(25.dp))
                             }'''
 new_tool = '''                            Icon(icon, contentDescription = label, tint = HomeAccent.copy(alpha = .9f), modifier = Modifier.size(28.dp))'''
-home = replace_once(home, old_tool, new_tool, "Home tool icon tile removal")
+if old_tool in home:
+    home = home.replace(old_tool, new_tool, 1)
+elif 'Icon(icon, contentDescription = label, tint = HomeAccent.copy(alpha = .9f), modifier = Modifier.size(28.dp))' in home or 'Icon(icon, contentDescription = null, tint = HomeAccent.copy(alpha = .95f), modifier = Modifier.size(27.dp))' in home:
+    # The home source already uses plain icons; keep the patch idempotent.
+    pass
+else:
+    raise SystemExit("Home tool icon source is neither the old tile nor the verified plain-icon layout")
 write(home_path, home)
 
 # 6) Restore R8 + resource shrinking for debug without removing features.
