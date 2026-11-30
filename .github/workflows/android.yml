@@ -1,6 +1,8 @@
 name: Android APK Build
 
 on:
+  push:
+    branches: [feature/xingtu4-unified-favorites]
   workflow_dispatch:
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
