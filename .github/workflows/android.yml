@@ -2,7 +2,7 @@ name: Android APK Build
 
 on:
   push:
-    branches: [feature/xingtu-4.0-framework]
+    branches: [feature/xingtu-4.0-framework, feature/homepage-1494]
   workflow_dispatch:
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
