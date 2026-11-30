@@ -44,7 +44,7 @@ if 'private val screenHistory = mutableStateListOf("home")' not in vm:
 ''', 1)
 VM.write_text(vm, encoding="utf-8")
 
-# Root navigation stack. Child editors' BackHandlers remain higher priority for panels and keyboard.
+# Root navigation stack. Child editors keep priority for their own panels, selections and keyboard.
 main = MAIN.read_text(encoding="utf-8")
 if "import androidx.activity.compose.BackHandler" not in main:
     anchor = "import androidx.activity.compose.setContent\n"
@@ -88,7 +88,7 @@ if "HomeHubScreen { vm.navigateScreen(it) }" not in main or "vm.goBackScreen()" 
     raise SystemExit("MainActivity root navigation/back-stack installation failed")
 MAIN.write_text(main, encoding="utf-8")
 
-# MyScreen remains visually the same; its nested destinations now pop in entry order.
+# MyScreen stays visually unchanged; nested destinations now pop in entry order.
 my = MY.read_text(encoding="utf-8")
 my = my.replace('fun MyScreen(vm: AppViewModel) {', 'fun MyScreen(vm: AppViewModel, initialRoute: String = "home") {', 1)
 old_local = '''    var route by remember { mutableStateOf("home") }
@@ -114,8 +114,30 @@ if 'var route by remember' in my or 'vm.screen = "layout"' in my:
     raise SystemExit("Legacy MyScreen single-route back logic remains")
 MY.write_text(my, encoding="utf-8")
 
-# Reuse the existing LayoutScreen; only its home logo and existing page entry taps use the stack.
+# Keep the existing LayoutScreen UI. Add hierarchical back for its edit overlay:
+# close the topmost floating window first, then the remaining window, then edit mode.
 layout = LAYOUT.read_text(encoding="utf-8")
+if "import androidx.activity.compose.BackHandler" not in layout:
+    package_anchor = "package com.shiwanju.app.ui\n"
+    if package_anchor not in layout:
+        raise SystemExit("LayoutScreen package anchor missing")
+    layout = layout.replace(package_anchor, package_anchor + "import androidx.activity.compose.BackHandler\n", 1)
+edit_overlay_anchor = '    var front by remember { mutableStateOf("settings") }\n'
+edit_overlay_back = '''    var front by remember { mutableStateOf("settings") }
+    BackHandler(enabled = vm.editing) {
+        when {
+            front == "title" && vm.showTitle -> vm.showTitle = false
+            front == "settings" && vm.showSettings -> vm.showSettings = false
+            vm.showTitle -> vm.showTitle = false
+            vm.showSettings -> vm.showSettings = false
+            else -> vm.toggleEditing()
+        }
+    }
+'''
+if edit_overlay_anchor in layout:
+    layout = layout.replace(edit_overlay_anchor, edit_overlay_back, 1)
+elif "BackHandler(enabled = vm.editing)" not in layout:
+    raise SystemExit("LayoutScreen EditOverlay back-handler anchor missing")
 layout = layout.replace('''Image(painter = painterResource(R.drawable.app_logo), contentDescription = "拾万句", contentScale = ContentScale.Fit, modifier = Modifier.size(width = 28.dp, height = 27.dp))''', '''Image(painter = painterResource(R.drawable.app_logo), contentDescription = "首页", contentScale = ContentScale.Fit, modifier = Modifier.size(width = 28.dp, height = 27.dp).clickable { vm.navigateScreen("home") })''', 1)
 layout = layout.replace('onClick = { vm.screen = "xingtu_article_editor" }', 'onClick = { vm.navigateScreen("xingtu_article_editor") }', 1)
 layout = layout.replace('onClick = { vm.screen = "xiumi_article_layout" }', 'onClick = { vm.navigateScreen("xiumi_article_layout") }', 1)
@@ -123,7 +145,7 @@ layout = layout.replace('onClick = { vm.screen = "xingtu_article_editor_v4" }', 
 layout = layout.replace('if (k == "my") vm.screen = "my" else vm.switchTab(k)', 'if (k == "my") vm.navigateScreen("my") else vm.switchTab(k)', 1)
 LAYOUT.write_text(layout, encoding="utf-8")
 
-# Coil GIF decoder is necessary; without it Coil only renders the first frame.
+# Add the GIF decoder; otherwise Coil would only display each animation's first frame.
 gradle = GRADLE.read_text(encoding="utf-8")
 gif_dependency = 'implementation("io.coil-kt:coil-gif:2.7.0")'
 if gif_dependency not in gradle:
@@ -137,4 +159,4 @@ for path in (MAIN, MY, LAYOUT):
     source = path.read_text(encoding="utf-8")
     if re.search(r'vm\.screen\s*(?<!=)=(?!=)', source):
         raise SystemExit(f"Direct root-screen assignment remains in {path}")
-print("Installed separate default home, root navigation stack, nested MyScreen stack, and animated carousel.")
+print("Installed separate default home, root navigation stack, nested MyScreen stack, and hierarchical editor back.")
