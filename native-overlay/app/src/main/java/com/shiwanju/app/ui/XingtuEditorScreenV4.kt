@@ -247,7 +247,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   return frame;
  }
  function activeImageFrame(){if(selectedImageFrame&&root.contains(selectedImageFrame))return selectedImageFrame;return selectedImage&&root.contains(selectedImage)?(selectedImageFrame=ensureImageFrame(selectedImage)):null;}
- function selectImageDecoration(el){if(!el)return;const frame=el.closest('.xingtu-image-frame');if(!frame)return;selectedImageFrame=frame;selectedImage=frame.querySelector('img');selectedDecorationId=el.dataset.decoId||null;selectedText=null;frame.querySelectorAll('[data-deco]').forEach(n=>{n.dataset.selected=n===el?'true':'false';n.style.outline=n===el?'1px dashed #3987f7':'none';});notifySelection('decoration');notifyLayers();}
+ function selectImageDecoration(el){if(!el)return;const frame=el.closest('.xingtu-image-frame');if(!frame)return;selectedImageFrame=frame;selectedImage=frame.querySelector('img');selectedDecorationId=el.dataset.decoId||null;selectedText=null;frame.querySelectorAll('[data-deco]').forEach(n=>{n.dataset.selected=n===el?'true':'false';n.style.outline=n===el?'1px dashed #3987f7':'none';});notifySelection('decoration');}
  function decorationTransform(el){const r=Number(el.dataset.rotation)||0,sc=Math.max(.25,Math.min(4,Number(el.dataset.scale)||1));el.style.transform='translate(-50%,-50%) rotate('+r+'deg) scale('+sc+')';}
  function bindDecoration(el){
   const active=new Map();let start=null;
@@ -818,8 +818,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }.getOrDefault(emptyList())
                             layerItems = updated
                             val active = updated.firstOrNull { it.active }?.id.orEmpty()
-                            if (active.isNotBlank()) selectedLayerId = active
-                            else if (updated.none { it.id == selectedLayerId }) selectedLayerId = ""
+                            selectedLayerId = active
                         },
                         onExport = { data ->
                             runCatching {
