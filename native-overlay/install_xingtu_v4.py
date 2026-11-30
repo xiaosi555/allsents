@@ -13,6 +13,7 @@ OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuEdi
 PANEL_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4TextEditorPanel.kt"
 CROP_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4CropEditor.kt"
 COLOR_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4ColorAdjust.kt"
+ICON_LIBRARY_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4IconLibrary.kt"
 OVERLAY_ENGINE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/xingtu/overlay"
 OVERLAY_ENGINE_FILES = [
     "OverlayModel.kt",
@@ -49,6 +50,7 @@ TARGET = UI / "XingtuEditorScreenV4.kt"
 PANEL_TARGET = UI / "XingtuV4TextEditorPanel.kt"
 CROP_TARGET = UI / "XingtuV4CropEditor.kt"
 COLOR_TARGET = UI / "XingtuV4ColorAdjust.kt"
+ICON_LIBRARY_TARGET = UI / "XingtuV4IconLibrary.kt"
 PHOTO_ENGINE = ROOT / "native-overlay/app/src/main/java/com/taoo/xiutu"
 PHOTO_ENGINE_TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/taoo/xiutu"
 PHOTO_ENGINE_FILES = [
@@ -61,7 +63,7 @@ PHOTO_ENGINE_FILES = [
     "tools/adjust/AdjustRender.kt",
 ]
 
-for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, ICON_LIBRARY_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
@@ -70,6 +72,7 @@ shutil.copy2(OVERLAY, TARGET)
 shutil.copy2(PANEL_OVERLAY, PANEL_TARGET)
 shutil.copy2(CROP_OVERLAY, CROP_TARGET)
 shutil.copy2(COLOR_OVERLAY, COLOR_TARGET)
+shutil.copy2(ICON_LIBRARY_OVERLAY, ICON_LIBRARY_TARGET)
 for relative in PHOTO_ENGINE_FILES:
     target = PHOTO_ENGINE_TARGET / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -156,6 +159,7 @@ check_screen = TARGET.read_text(encoding="utf-8")
 check_panel = PANEL_TARGET.read_text(encoding="utf-8")
 check_crop = CROP_TARGET.read_text(encoding="utf-8")
 check_color = COLOR_TARGET.read_text(encoding="utf-8")
+check_icon_library = ICON_LIBRARY_TARGET.read_text(encoding="utf-8")
 check_engine = {relative: (PHOTO_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in PHOTO_ENGINE_FILES}
 check_overlay = {relative: (OVERLAY_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in OVERLAY_ENGINE_FILES}
 required = {
