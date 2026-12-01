@@ -70,4 +70,3 @@ MY.write_text(my, encoding="utf-8")
 for path in RETIRED:
     path.unlink()
 print("APK-only exclusion complete: 历史文章、old 醒图 and 秀米 screens removed from build workspace; repository sources untouched.")
-print("Removed 我的-page 历史文章 entry:", removed_history)
