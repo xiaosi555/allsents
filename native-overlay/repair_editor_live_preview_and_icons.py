@@ -125,9 +125,9 @@ icon_composable + "@Composable\nprivate fun EditorTool(label: String, selected: 
 "vector icon renderer"
 )
 once(
-"""        Text(editorToolGlyph(label), color = if (selected) AppColors.Theme else if (dark) Color(0xFFDDDDDD) else AppColors.TextMain,
+"""        Text(editorToolGlyph(label), color = if (selected) AppColors.Theme else if (dark) AppColors.MyDim else AppColors.TextMain,
             fontSize = 19.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)""",
-"""        EditorVectorIcon(label, if (selected) AppColors.Theme else if (dark) Color(0xFFDDDDDD) else AppColors.TextMain, Modifier.size(22.dp))""",
+"""        EditorVectorIcon(label, if (selected) AppColors.Theme else if (dark) AppColors.MyDim else AppColors.TextMain, Modifier.size(22.dp))""",
 "replace glyph icons in secondary panels"
 )
 once(
@@ -136,8 +136,8 @@ once(
 "replace glyph icons in text/image selection dock"
 )
 once(
-"""Text(editorToolGlyph(item), color = Color(0xFFDDDDDD), fontSize = 18.sp, lineHeight = 20.sp)""",
-"""EditorVectorIcon(item, Color(0xFFDDDDDD), Modifier.size(20.dp))""",
+"""Text(editorToolGlyph(item), color = AppColors.MyDim, fontSize = 18.sp, lineHeight = 20.sp)""",
+"""EditorVectorIcon(item, AppColors.MyDim, Modifier.size(20.dp))""",
 "replace glyph icons in persistent primary dock"
 )
 
