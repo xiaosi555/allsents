@@ -104,13 +104,13 @@ my = MY.read_text(encoding="utf-8")
 my = my.replace('fun MyScreen(vm: AppViewModel) {', 'fun MyScreen(vm: AppViewModel, initialRoute: String = "home") {', 1)
 # Normalize the nested MyScreen route/back stack against the generated source.
 my, route_decl_count = re.subn(
-    r'var route by remember\\s*\\{\\s*mutableStateOf\\("home"\\)\\s*\\}',
-    'val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }\\n    val route = routeStack.last()\\n    fun pushRoute(destination: String) { if (destination != route) routeStack.add(destination) }\\n    fun popRoute() { if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex) else vm.goBackScreen() }',
+    r'var route by remember\s*\{\s*mutableStateOf\("home"\)\s*\}',
+    'val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }\n    val route = routeStack.last()\n    fun pushRoute(destination: String) { if (destination != route) routeStack.add(destination) }\n    fun popRoute() { if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex) else vm.goBackScreen() }',
     my, count=1,
 )
 if route_decl_count == 1:
     my = re.sub(
-        r'BackHandler\\s*\\{\\s*if\\s*\\(route\\s*==\\s*"home"\\)\\s*\\{\\s*vm\\.screen\\s*=\\s*"layout"\\s*\\}\\s*else\\s*route\\s*=\\s*"home"\\s*\\}',
+        r'BackHandler\s*\{\s*if\s*\(route\s*==\s*"home"\)\s*\{\s*vm\.screen\s*=\s*"layout"\s*\}\s*else\s*route\s*=\s*"home"\s*\}',
         'BackHandler { popRoute() }', my, count=1,
     )
 my = my.replace('if (route == "official") { OfficialAccountPage { route = "home" } }',
