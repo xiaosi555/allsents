@@ -42,8 +42,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val adjustAccent = Color(0xFF80B5FF)
-private val adjustText = Color(0xFFE8E8E8)
-private val adjustMuted = Color(0xFF9AA0A6)
+private val adjustText get() = AppColors.MyText
+private val adjustMuted get() = AppColors.MyDim
 
 @Composable
 fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit) {
@@ -97,11 +97,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(Color(0xFF111111))) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(AppColors.MyBg)) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onCancel) { Text("取消", color = Color.White) }
+            TextButton(onClick = onCancel) { Text("取消", color = AppColors.MyText) }
             Spacer(Modifier.weight(1f))
-            Text("调色", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("调色", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = {
                 scope.launch {
@@ -154,7 +154,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     AdjustGroup.entries.forEach { item ->
                         TextButton(onClick = { group = item; selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS }) {
-                            Text(item.title, color = if (group == item) adjustAccent else Color.LightGray, fontSize = 13.sp)
+                            Text(item.title, color = if (group == item) adjustAccent else AppColors.MyDim, fontSize = 13.sp)
                         }
                     }
                 }
@@ -168,11 +168,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             is AdjustItem.Key -> {
                                 val key = item.key
                                 Surface(
-                                    color = if (selectedKey == key) adjustAccent.copy(alpha = .2f) else Color(0xFF292929),
+                                    color = if (selectedKey == key) adjustAccent.copy(alpha = .2f) else AppColors.MyCard,
                                     shape = CircleShape, modifier = Modifier.widthIn(min = 62.dp).clickable { selectedKey = key }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.size(26.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else Color(0xFF383838)), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(26.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else AppColors.Field), contentAlignment = Alignment.Center) {
                                             Icon(sym(adjustSymbol(key.title)), contentDescription = key.title, tint = if (selectedKey == key) adjustAccent else adjustMuted, modifier = Modifier.size(18.dp))
                                         }
                                         Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
@@ -309,7 +309,7 @@ private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatin
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, color = adjustText, fontSize = 12.sp)
-            Text((value * 100).roundToInt().toString(), color = Color.White, fontSize = 11.sp)
+            Text((value * 100).roundToInt().toString(), color = AppColors.MyText, fontSize = 11.sp)
         }
         Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.fillMaxWidth().height(32.dp))
     }
