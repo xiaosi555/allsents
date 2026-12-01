@@ -269,6 +269,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/fix_status_bar.py
 
+      - name: Restore default homepage and hierarchical navigation
+        if: steps.source.outputs.present == 'true'
+        run: python3 apply_home_navigation.py
+
 
       - name: Finalize Android resources and version
         if: steps.source.outputs.present == 'true'
