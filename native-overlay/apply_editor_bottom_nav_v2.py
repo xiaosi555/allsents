@@ -235,7 +235,7 @@ new_dock = """                Row(
                                 },
                                 contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
                             ) {
-                                Text(item, color = if (item in listOf("编辑", "字体", "样式", "排版", "透明度", "加图", "加字")) AppColors.Theme else Color(0xFFDDDDDD), fontSize = 11.sp, maxLines = 1)
+                                Text(item, color = if (item in listOf("编辑", "字体", "样式", "排版", "透明度", "加图", "加字")) AppColors.Theme else AppColors.MyDim, fontSize = 11.sp, maxLines = 1)
                             }
                         }
                     }
