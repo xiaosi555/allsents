@@ -1,6 +1,8 @@
 package com.shiwanju.app.ui
 
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -146,6 +148,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     var input by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
     var syncedAt by remember { mutableStateOf("") }
+    var showArticleInfo by remember { mutableStateOf(false) }
 
     fun save(items: List<OfficialArticle>) {
         val unique = items.distinctBy { it.url }
@@ -217,6 +220,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("添加文章链接") }, onClick = { menu = false; adding = true })
                     DropdownMenuItem(text = { Text("刷新文章列表") }, onClick = { menu = false; scope.launch { refresh() } })
+                    DropdownMenuItem(text = { Text("查看文章资料（临时）") }, onClick = { menu = false; showArticleInfo = true })
                 }
             }
         }
@@ -301,6 +305,80 @@ fun OfficialAccountPage(onBack: () -> Unit) {
             }
             CompactProfileVisibility(showCompactProfile, Modifier.align(Alignment.TopCenter))
         }
+    }
+    if (showArticleInfo) {
+        val exportText = articles.joinToString("\n\n") { item ->
+            "标题：${item.title.ifBlank { "标题待获取" }}\n封面：${item.cover.ifBlank { "封面待获取" }}\n地址：${item.url}"
+        }
+        AlertDialog(
+            onDismissRequest = { showArticleInfo = false },
+            title = {
+                Column {
+                    Text("文章资料（13篇）", fontWeight = FontWeight.SemiBold)
+                    Text("封面图片和文章地址均可点击打开；复制后发给我即可固化到代码。", color = Color.Gray, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+            },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 500.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(articles, key = { "info-" + it.url }) { item ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            if (item.cover.isNotBlank()) {
+                                AsyncImage(
+                                    model = item.cover,
+                                    contentDescription = "点击打开封面图片",
+                                    modifier = Modifier.size(width = 88.dp, height = 62.dp).clip(RoundedCornerShape(7.dp)).clickable {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.cover))) }
+                                    },
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Box(Modifier.size(width = 88.dp, height = 62.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFFE8F3E8)), contentAlignment = Alignment.Center) {
+                                    Text("无封面", color = Color.Gray, fontSize = 11.sp)
+                                }
+                            }
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(item.title.ifBlank { "标题待获取" }, color = Color(0xFF202020), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    item.cover.ifBlank { "封面链接待获取" },
+                                    color = Color(0xFF1685D1),
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.clickable(enabled = item.cover.isNotBlank()) {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.cover))) }
+                                    }
+                                )
+                                Text(
+                                    item.url,
+                                    color = Color(0xFF1685D1),
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.clickable {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url))) }
+                                    }
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = Color(0xFFEFEFEF))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("公众号文章资料", exportText))
+                    notice = "文章资料已复制，可以粘贴发给我。"
+                    showArticleInfo = false
+                }) { Text("复制全部资料", color = FeedGreen) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showArticleInfo = false }) { Text("关闭") }
+            }
+        )
     }
     if (adding) AlertDialog(
         onDismissRequest = { adding = false },
