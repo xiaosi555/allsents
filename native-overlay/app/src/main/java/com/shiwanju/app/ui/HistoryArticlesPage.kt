@@ -191,7 +191,7 @@ fun HistoryArticlesPage(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF6F6F6)).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF6F6F6)).systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "返回", tint = Color(0xFFAAAAAA)) }
             Text("历史文章", Modifier.weight(1f), color = Color(0xFF222222), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
