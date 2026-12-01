@@ -1,0 +1,1419 @@
+package com.shiwanju.app.ui
+
+import android.content.ContentValues
+import android.content.ClipboardManager
+import android.content.ClipData
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
+import android.os.Handler
+import android.os.Looper
+import android.net.Uri
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.shiwanju.app.data.StyleModule
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONObject
+import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
+import java.io.File
+import java.util.Locale
+
+
+@Composable
+private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Color.White, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            XingtuV4DockIcon(xingtuV4IconForLabel(label), tint, Modifier.size(22.dp))
+            Text(label, color = tint, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
+        }
+    }
+}
+
+private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
+
+private data class XingtuV4Layer(
+    val id: String,
+    val name: String,
+    val type: String,
+    val depth: Int = 0,
+    val selected: Boolean = false,
+    val active: Boolean = false,
+    val visible: Boolean = true,
+    val locked: Boolean = false
+)
+
+private class XingtuV4Bridge(
+    private val onSelection: (String) -> Unit,
+    private val onChanged: (String) -> Unit,
+    private val onImageSelected: (String) -> Unit,
+    private val onLayersChanged: (String) -> Unit,
+    private val onExport: (String) -> Unit
+) {
+    private val main = Handler(Looper.getMainLooper())
+    @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
+    @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
+    @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(Uri.parse(url).lastPathSegment.orEmpty()) } }
+    @JavascriptInterface fun layersChanged(json: String) { main.post { onLayersChanged(json) } }
+    @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
+}
+
+private class XingtuV4AssetClient(private val context: Context, private val onReady: () -> Unit) : WebViewClient() {
+    override fun onPageFinished(view: WebView?, url: String?) {
+        super.onPageFinished(view, url)
+        onReady()
+    }
+    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+        val uri = request?.url ?: return null
+        if (uri.host != "xingtu.local" || !uri.path.orEmpty().startsWith("/assets/")) return null
+        val name = uri.lastPathSegment?.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,120}")) } ?: return null
+        val root = File(context.filesDir, "xingtu_v4_media").canonicalFile
+        val file = File(root, name).canonicalFile
+        if (!file.path.startsWith(root.path + File.separator) || !file.isFile) return null
+        val mime = when (file.extension.lowercase(Locale.ROOT)) {
+            "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"
+            "heic", "heif" -> "image/heic"; else -> "image/jpeg"
+        }
+        return runCatching { WebResourceResponse(mime, null, file.inputStream()) }.getOrNull()
+    }
+}
+
+private fun xingtuV4CanvasHtml(): String = """
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:transparent;color:#333;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+html,body{width:100%;min-height:100%;}body{overflow-x:hidden;position:relative;background:transparent;isolation:isolate}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--xingtu-bg-color,#F3F5F7);background-image:var(--xingtu-bg-image,none);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:var(--xingtu-bg-opacity,1)}
+#canvas{position:relative;z-index:1;isolation:isolate;width:calc(100% - 34px);max-width:640px;min-height:calc(100vh - 28px);margin:15px auto 24px;padding:30px 22px 120px;background:#fff;border-radius:5px;box-shadow:0 3px 16px rgba(37,48,41,.08);outline:none;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+#canvas>*{position:relative;z-index:1}
+#canvas:empty:before{content:"从这里开始写文章…";color:#b8bdb9}
+#canvas>*{max-width:100%;box-sizing:border-box}
+#canvas h1{font-size:26px;line-height:1.4;margin:24px 0 16px}#canvas h2{font-size:21px;line-height:1.5;margin:22px 0 14px}
+#canvas h3{font-size:18px;line-height:1.5;margin:18px 0 12px}#canvas p{margin:0 0 14px}
+#canvas blockquote{margin:18px 0;padding:10px 14px;border-left:3px solid #159765;background:#f4f8f5;color:#66716a}
+#canvas img{max-width:100%;height:auto;display:block;margin:12px auto}
+#canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{border:1px solid #dfe4e0;padding:8px;min-width:24px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+#canvas a{color:#16865a;text-decoration:underline}#canvas hr{border:0;border-top:1px solid #e1e5e2;margin:22px 0}
+#canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
+#canvas .selected{outline:1px dashed #159765;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #159765;outline-offset:2px}
+</style></head><body>
+<div id="canvas" contenteditable="true">
+<p>点击文字对象即可选中。你可以直接编辑文字，再使用下方字体、样式、排版和透明度面板。</p>
+<p style="color:#92979d;font-size:12px">通过「＋图片」导入图片，图片会显示在画布中，可选中并调整透明度。</p>
+</div><script>
+(function(){
+ const root=document.getElementById('canvas');let selectedText=null,selectedImage=null,selectedImageFrame=null,selectedDecorationId=null;let decorationSeq=0,layerSeq=0,layerClipboard=null;
+  let history=[];let historyIndex=0;let historyTimer=null;let multiSelected=new Set();let formatClipboard=null;
+  function historySnapshot(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
+  function pushHistory(){const snapshot=historySnapshot();if(history[historyIndex]===snapshot)return;history=history.slice(0,historyIndex+1);history.push(snapshot);if(history.length>60)history.shift();historyIndex=history.length-1;}
+  function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(pushHistory,250);}
+  function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');notifyChanged();}
+
+  window.xingtuUndo=function(){clearTimeout(historyTimer);if(historyIndex>0)restoreHistory(historyIndex-1);};
+  window.xingtuRedo=function(){clearTimeout(historyTimer);if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
+
+ function notifySelection(kind){
+  root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+  root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
+  if(kind!=='decoration')selectedDecorationId=null;
+  if(kind==='text'&&selectedText)selectedText.classList.add('selected');
+  if(kind==='image'&&selectedImage)selectedImage.classList.add('selected');
+  if(kind==='decoration'&&selectedDecorationId){const frame=selectedImageFrame;const deco=frame&&frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]');if(deco)deco.dataset.selected='true';}
+  if(kind==='image'&&window.XingtuBridge&&XingtuBridge.imageSelected)XingtuBridge.imageSelected(selectedImage?selectedImage.src:'');
+  if(window.XingtuBridge&&XingtuBridge.selectionChanged)XingtuBridge.selectionChanged(kind);
+  notifyLayers();
+ }
+ function directLayer(node){let n=node;while(n&&n.parentElement!==root)n=n.parentElement;return n&&n.parentElement===root?n:null;}
+ function ensureLayerId(node){const layer=directLayer(node);if(!layer)return '';if(!layer.dataset.layerId)layer.dataset.layerId='layer-'+(++layerSeq);return layer.dataset.layerId;}
+ function notifyLayers(){
+  if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
+  const items=[];
+  Array.from(root.children).forEach((node,index)=>{
+   const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
+   const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
+   const isSpacer=node.dataset.emptySpacer==='1';
+   const active=!selectedDecorationId&&(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node));
+   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),type:isSpacer?'spacer':kind,depth:0,active,selected:multiSelected.has(id)||active,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
+   const frame=node.querySelector('.xingtu-image-frame');
+   if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>{
+    if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);
+    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),type:'decoration',depth:1,active:decoActive,selected:multiSelected.has(el.dataset.decoId)||decoActive,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
+   });
+  });
+  XingtuBridge.layersChanged(JSON.stringify(items));
+ }
+ function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
+ window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);if(s.canvasWidth)root.dataset.canvasWidth=s.canvasWidth;if(s.canvasHeight)root.dataset.canvasHeight=s.canvasHeight;if(s.canvasColor)root.dataset.canvasColor=s.canvasColor;pushHistory();notifyLayers();return true;}catch(e){return false;}};
+ function notifyChanged(){scheduleHistory();if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
+ window.xingtuRefreshLayers=function(){notifyLayers();};
+ function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
+ root.contentEditable='false';
+ root.addEventListener('click',function(ev){
+  const deco=ev.target&&ev.target.closest?ev.target.closest('[data-deco]'):null;
+  if(deco){const frame=deco.closest('.xingtu-image-frame');if(frame){selectedImageFrame=frame;selectedImage=frame.querySelector('img');}selectedText=null;selectImageDecoration(deco);return;}
+  const image=ev.target&&ev.target.closest?ev.target.closest('img'):null;
+  if(image){selectedImage=image;selectedImageFrame=ensureImageFrame(image);selectedDecorationId=null;selectedText=null;notifySelection('image');return;}
+  if(ev.target&&ev.target.closest&&ev.target.closest('.xingtu-image-frame'))return;
+  const block=textBlock(ev.target);
+  if(block&&root.contains(block)){selectedText=block;selectedImage=null;notifySelection('text');}
+  else{selectedText=null;selectedImage=null;notifySelection('none');}
+ });
+ root.addEventListener('input',notifyChanged);
+ window.xingtuImportHtml=function(raw){
+  const source=String(raw||'').trim();if(!source)return false;
+  const box=document.createElement('div');
+  if(/<\s*[a-z][^>]*>/i.test(source))box.innerHTML=source;
+  else source.split(/\n{2,}/).filter(Boolean).forEach(line=>{const p=document.createElement('p');p.textContent=line;box.appendChild(p);});
+  box.querySelectorAll('script,iframe,object,embed,meta,link').forEach(n=>n.remove());
+  box.querySelectorAll('*').forEach(el=>{
+   Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name)||a.name==='contenteditable'||a.name==='draggable')el.removeAttribute(a.name);});
+   ['selected','selected-block','selected-image','drop-before','drop-after','text2-selection-preview'].forEach(c=>el.classList.remove(c));
+   el.removeAttribute('data-selected');el.removeAttribute('data-layer-id');el.removeAttribute('data-deco-id');
+   el.style.maxWidth='100%';el.style.boxSizing='border-box';
+   if(el.tagName==='IMG'){el.style.maxWidth='100%';if(!el.style.height)el.style.height='auto';el.removeAttribute('width');}
+   if(el.tagName==='TABLE'){el.style.maxWidth='100%';el.style.tableLayout=el.style.tableLayout||'fixed';}
+  });
+  const fragment=document.createDocumentFragment();while(box.firstChild)fragment.appendChild(box.firstChild);
+  if(root.children.length===2&&root.textContent.includes('点击文字对象即可选中'))root.innerHTML='';
+  root.appendChild(fragment);
+  Array.from(root.children).forEach((el,index)=>{el.dataset.blockId=el.dataset.blockId||'import-'+Date.now()+'-'+index;});
+  selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
+  notifySelection('none');notifyChanged();return true;
+ };
+ window.xingtuAddText=function(){
+  const p=document.createElement('p');p.textContent='在这里输入文字';root.appendChild(p);
+  selectedText=p;selectedImage=null;notifySelection('text');notifyChanged();
+ };
+ window.xingtuBeginTextEdit=function(){
+  if(!selectedText||!root.contains(selectedText))return false;
+  root.contentEditable='true';selectedText.contentEditable='true';selectedText.focus();
+  try{const r=document.createRange();r.selectNodeContents(selectedText);r.collapse(false);const s=window.getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}
+  return true;
+ };
+ window.xingtuEndTextEdit=function(){
+  if(selectedText)selectedText.contentEditable='false';root.contentEditable='false';
+  if(document.activeElement)document.activeElement.blur();
+ };
+ function ensureImageFrame(img){
+  if(!img||!root.contains(img))return null;
+  let frame=img.closest('.xingtu-image-frame');
+  if(!frame){
+   frame=document.createElement('div');frame.className='xingtu-image-frame';
+   frame.style.cssText='position:relative;display:block;width:fit-content;max-width:100%;margin:16px auto;line-height:0;overflow:visible;';
+   img.parentNode.insertBefore(frame,img);frame.appendChild(img);
+   img.style.margin='0';img.style.display='block';img.style.maxWidth='100%';
+  }
+  return frame;
+ }
+ function activeImageFrame(){if(selectedImageFrame&&root.contains(selectedImageFrame))return selectedImageFrame;return selectedImage&&root.contains(selectedImage)?(selectedImageFrame=ensureImageFrame(selectedImage)):null;}
+ function selectImageDecoration(el){if(!el)return;const frame=el.closest('.xingtu-image-frame');if(!frame)return;selectedImageFrame=frame;selectedImage=frame.querySelector('img');selectedDecorationId=el.dataset.decoId||null;selectedText=null;frame.querySelectorAll('[data-deco]').forEach(n=>{n.dataset.selected=n===el?'true':'false';n.style.outline=n===el?'1px dashed #3987f7':'none';});notifySelection('decoration');}
+ function decorationTransform(el){const r=Number(el.dataset.rotation)||0,sc=Math.max(.25,Math.min(4,Number(el.dataset.scale)||1));el.style.transform='translate(-50%,-50%) rotate('+r+'deg) scale('+sc+')';}
+ function bindDecoration(el){
+  const active=new Map();let start=null;
+  el.addEventListener('pointerdown',function(ev){
+   ev.preventDefault();ev.stopPropagation();selectImageDecoration(el);
+   const frame=el.closest('.xingtu-image-frame');if(!frame)return;
+   try{el.setPointerCapture(ev.pointerId);}catch(_){}
+   active.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+   if(active.size===1){start={left:parseFloat(el.style.left)||50,top:parseFloat(el.style.top)||50,x:ev.clientX,y:ev.clientY,scale:Number(el.dataset.scale)||1,rotation:Number(el.dataset.rotation)||0};}
+   else if(active.size===2){const a=[...active.values()];start={multi:true,distance:Math.max(1,Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y)),angle:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)*180/Math.PI,scale:Number(el.dataset.scale)||1,rotation:Number(el.dataset.rotation)||0};}
+  });
+  el.addEventListener('pointermove',function(ev){
+   if(!active.has(ev.pointerId))return;
+   active.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+   const frame=el.closest('.xingtu-image-frame'),r=frame&&frame.getBoundingClientRect();if(!r||!start)return;
+   if(active.size>=2&&start.multi){
+    const a=[...active.values()],distance=Math.max(1,Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y)),angle=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)*180/Math.PI;
+    el.dataset.scale=String(Math.max(.25,Math.min(4,start.scale*distance/start.distance)));
+    el.dataset.rotation=String(start.rotation+angle-start.angle);decorationTransform(el);
+   }else if(active.size===1&&!start.multi){
+    el.style.left=Math.max(0,Math.min(100,start.left+(ev.clientX-start.x)/r.width*100))+'%';
+    el.style.top=Math.max(0,Math.min(100,start.top+(ev.clientY-start.y)/r.height*100))+'%';
+   }
+  });
+  function end(ev){active.delete(ev.pointerId);if(active.size===1){const a=[...active.values()][0];start={left:parseFloat(el.style.left)||50,top:parseFloat(el.style.top)||50,x:a.x,y:a.y,scale:Number(el.dataset.scale)||1,rotation:Number(el.dataset.rotation)||0};}else if(active.size===0){start=null;notifyChanged();}}
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});
+ }
+ window.xingtuReplaceSelectedImage=function(url,alt,notify){
+  let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
+  if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
+  if(!target)return false;
+  target.src=url;target.alt=alt||target.alt||'图片';selectedImage=target;selectedImageFrame=ensureImageFrame(target);
+  if(notify!==false)notifySelection('image');
+  notifyChanged();return true;
+ };
+ window.xingtuInsertImage=function(url,alt){
+  let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
+  if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
+  if(target){window.xingtuReplaceSelectedImage(url,alt,true);}
+  else{const p=document.createElement('p');const img=document.createElement('img');img.src=url;img.alt=alt||'图片';p.appendChild(img);root.appendChild(p);selectedImage=img;selectedText=null;selectedImageFrame=ensureImageFrame(img);notifySelection('image');}
+  notifyChanged();
+ };
+ window.xingtuApplyTextStyle=function(property,value){
+  if(!selectedText||!root.contains(selectedText))return false;
+  selectedText.style.setProperty(property,String(value));selectedText.getBoundingClientRect();notifyChanged();return true;
+ };
+ window.xingtuApplyTextCommand=function(command,value){
+  if(!selectedText||!root.contains(selectedText))return false;
+  const css={bold:['font-weight','700'],italic:['font-style','italic'],underline:['text-decoration-line','underline'],strikeThrough:['text-decoration-line','line-through'],justifyLeft:['text-align','left'],justifyCenter:['text-align','center'],justifyRight:['text-align','right'],justifyFull:['text-align','justify']}[command];
+  if(command==='fontName')selectedText.style.fontFamily=value||'sans-serif';else if(css)selectedText.style.setProperty(css[0],css[1]);else return false;
+  selectedText.getBoundingClientRect();notifyChanged();return true;
+ };
+ window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();return true;};
+ window.xingtuAlignSelectedImage=function(mode){const frame=activeImageFrame();if(!frame)return false;frame.style.marginLeft=mode==='left'?'0':'auto';frame.style.marginRight=mode==='right'?'0':'auto';frame.style.width='fit-content';notifyChanged();return true;};
+ window.xingtuSetImageRadius=function(value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.borderRadius=Math.max(0,Number(value)||0)+'px';notifyChanged();return true;};
+ window.xingtuSetImageBorder=function(width,color){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.border=(Math.max(0,Number(width)||0))+'px solid '+(color||'#ffffff');notifyChanged();return true;};
+ window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
+ window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
+ window.xingtuToggleMultiLayer=function(id){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);notifyLayers();};
+ window.xingtuSelectAllLayers=function(){
+  multiSelected.clear();
+  Array.from(root.children).forEach(node=>{
+   multiSelected.add(ensureLayerId(node));
+   node.querySelectorAll('[data-deco]').forEach(el=>{if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);multiSelected.add(el.dataset.decoId);});
+  });
+  notifyLayers();return multiSelected.size;
+ };
+ window.xingtuClearMultiSelection=function(){multiSelected.clear();notifyLayers();};
+ window.xingtuSelectedLayersHtml=function(){
+  const ids=multiSelected.size?multiSelected:new Set([directLayer(selectedImage||selectedText)].filter(Boolean).map(ensureLayerId));
+  if(!ids.size)return '';
+  const out=[];
+  Array.from(root.children).forEach(node=>{
+   const id=ensureLayerId(node),selectedDecos=Array.from(node.querySelectorAll('[data-deco]')).filter(el=>ids.has(el.dataset.decoId));
+   if(ids.has(id)){
+    const clone=node.cloneNode(true);clone.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+    clone.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});out.push(clone.outerHTML);
+   }else if(selectedDecos.length){
+    const clone=node.cloneNode(true);
+    clone.querySelectorAll('[data-deco]').forEach(el=>{if(!selectedDecos.some(src=>src.dataset.decoId===el.dataset.decoId))el.remove();else{el.dataset.selected='false';el.style.outline='none';}});
+    clone.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));out.push(clone.outerHTML);
+   }
+  });
+  return out.join('');
+ };
+ window.xingtuInsertEmptyLine=function(id,where){
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node||!root.contains(node))return false;
+  const p=document.createElement('p');p.dataset.emptySpacer='1';p.dataset.layerId='layer-'+(++layerSeq);
+  p.style.cssText='display:block;width:100%;height:24px;min-height:24px;margin:0;padding:0;line-height:24px;';p.innerHTML='<br>';
+  if(where==='before')root.insertBefore(p,node);else node.insertAdjacentElement('afterend',p);
+  selectedText=p;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('text');notifyChanged();return true;
+ };
+ window.xingtuSetLayerVisibility=function(id,v){
+  const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;
+  if(v){if(e.dataset.layerDisplaySaved!==undefined){e.style.display=e.dataset.layerDisplaySaved;delete e.dataset.layerDisplaySaved;}else e.style.removeProperty('display');}
+  else{if(e.dataset.layerDisplaySaved===undefined)e.dataset.layerDisplaySaved=e.style.display||'';e.style.display='none';}
+  if(!v&&String(id).startsWith('deco-')&&selectedDecorationId===id){selectedDecorationId=null;notifySelection(selectedImage?'image':'none');}else if(!v&&((selectedImage&&directLayer(selectedImage)===e)||(selectedText&&directLayer(selectedText)===e))){selectedImage=null;selectedText=null;selectedDecorationId=null;notifySelection('none');}
+  notifyChanged();return true;
+ };
+ window.xingtuSetLayerLocked=function(id,v){
+  const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;
+  e.dataset.layerLocked=v?'1':'0';
+  if(v){if(e.dataset.layerPointerSaved===undefined)e.dataset.layerPointerSaved=e.style.pointerEvents||'';e.style.pointerEvents='none';}
+  else{e.style.pointerEvents=e.dataset.layerPointerSaved||'';delete e.dataset.layerPointerSaved;}
+  if(!String(id).startsWith('deco-'))e.contentEditable=v?'false':'';
+  notifyLayers();notifyChanged();return true;
+ };
+ window.xingtuFormatPaint=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;const cs=getComputedStyle(e),props=['color','backgroundColor','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','textAlign','textDecoration','textTransform','textShadow','borderColor','borderStyle','borderWidth','borderRadius','opacity'];const styles={};props.forEach(p=>{styles[p]=cs[p];});formatClipboard={styles};return true;};
+ window.xingtuApplyFormatPaint=function(){if(!formatClipboard)return false;const ids=multiSelected.size?Array.from(multiSelected):[selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"")].filter(Boolean);let applied=0;ids.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e){Object.entries(formatClipboard.styles).forEach(([p,v])=>{if(v)e.style[p]=v;});applied++;}});if(applied){notifyChanged();return true;}return false;};
+ window.xingtuDeleteLayer=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.remove();multiSelected.delete(id);if(String(id).startsWith('deco-')&&selectedDecorationId===id){selectedDecorationId=null;notifySelection(selectedImage?'image':'none');}else if(!String(id).startsWith('deco-')){if(selectedImage&&directLayer(selectedImage)===e)selectedImage=null;if(selectedText&&directLayer(selectedText)===e)selectedText=null;if(!selectedImage&&!selectedText)notifySelection('none');}notifyChanged();return true;};
+ window.xingtuDeleteMulti=function(){const ids=Array.from(multiSelected);ids.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e)e.remove();});multiSelected.clear();selectedImage=null;selectedText=null;selectedImageFrame=null;selectedDecorationId=null;notifySelection('none');notifyChanged();};
+ window.xingtuSelectLayer=function(id){
+  multiSelected.clear();
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  const img=node.querySelector('img:not([data-deco])');
+  if(img){selectedImage=img;selectedImageFrame=ensureImageFrame(img);selectedText=null;selectedDecorationId=null;notifySelection('image');}
+  else{selectedText=textBlock(node)||node;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;notifySelection('text');}
+  notifyLayers();return true;
+ };
+ window.xingtuMoveLayer=function(id,direction){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;const z=Number(el.style.zIndex)||20;el.style.zIndex=String(Math.max(1,z+(Number(direction)>0?1:-1)*5));notifyLayers();notifyChanged();return true;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  const siblings=Array.from(root.children),i=siblings.indexOf(node),j=i+(Number(direction)>0?1:-1);if(j<0||j>=siblings.length)return false;
+  if(Number(direction)>0)root.insertBefore(siblings[j],node);else root.insertBefore(node,siblings[j]);
+  notifyChanged();return true;
+ };
+ function cloneDecoration(el){
+  const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';
+  if(copy.tagName.toLowerCase()==='path'){copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}
+  else{copy.dataset.rotation=el.dataset.rotation||'0';copy.dataset.scale=el.dataset.scale||'1';copy.style.left=Math.min(90,(parseFloat(el.style.left)||50)+6)+'%';copy.style.top=Math.min(90,(parseFloat(el.style.top)||50)+6)+'%';copy.style.outline='none';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}
+  el.parentElement.appendChild(copy);selectImageDecoration(copy);return copy;
+ }
+ window.xingtuCopyLayer=function(id){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el)layerClipboard={kind:'decoration',node:el.cloneNode(true)};return !!el;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;layerClipboard={kind:'layer',node:node.cloneNode(true)};return true;
+ };
+ window.xingtuPasteLayer=function(){
+  if(!layerClipboard)return false;
+  const copy=layerClipboard.node.cloneNode(true);
+  if(layerClipboard.kind==='decoration'){
+   const frame=activeImageFrame();if(!frame)return false;
+   copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';copy.style.left='58%';copy.style.top='56%';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});frame.appendChild(copy);selectImageDecoration(copy);
+  }else{
+   copy.dataset.layerId='layer-'+(++layerSeq);
+   copy.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';if(el.tagName.toLowerCase()!=='path'){bindDecoration(el);el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});}});
+   root.appendChild(copy);const img=copy.querySelector('img:not([data-deco])');if(img){selectedImage=img;selectedImageFrame=ensureImageFrame(img);selectedText=null;notifySelection('image');}else{selectedText=textBlock(copy)||copy;selectedImage=null;notifySelection('text');}
+  }
+  notifyChanged();return true;
+ };
+ window.xingtuDuplicateLayer=function(id){
+  if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;cloneDecoration(el);notifyChanged();return true;}
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
+  layerClipboard={kind:'layer',node:node.cloneNode(true)};return window.xingtuPasteLayer();
+ };
+
+function addImageOverlay(kind,value){
+ const frame=activeImageFrame();if(!frame){if(window.XingtuBridge)XingtuBridge.selectionChanged('none');return null;}
+ const el=document.createElement('div');el.dataset.deco='1';el.dataset.kind=kind;el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';el.contentEditable='false';
+ el.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;cursor:move;user-select:none;touch-action:none;line-height:1.2;white-space:nowrap;';
+ if(kind==='text'){el.textContent=value||'拾光时刻';el.style.cssText+='font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 8px #333;padding:8px 12px;';}
+ else if(kind==='emoji'){el.textContent=value||'✨';el.style.fontSize='48px';}
+ else if(kind==='shape'){const shapes={heart:'♥',star:'★',arrow:'➜',bubble:'▱',circle:'●',square:'■'};el.textContent=shapes[value]||'★';el.style.cssText+='font-size:58px;color:#ff6688;text-shadow:0 2px 8px #0005;';}
+ else if(kind==='mark'){const marks={arrow:'↗',box:'□',circle:'◯',number:'①',highlight:'▰',spotlight:'✦'};el.textContent=marks[value]||'↗';el.style.cssText+='font-size:58px;color:#ff3b30;font-weight:800;text-shadow:0 1px 3px #fff;';}
+ function select(){selectImageDecoration(el);}
+ bindDecoration(el);
+ el.addEventListener('click',function(ev){ev.stopPropagation();select();});frame.appendChild(el);select();notifyChanged();return el;
+}
+window.xingtuAddDecoration=function(kind,value){addImageOverlay(kind,value);};
+window.xingtuAddImageSticker=function(url,alt){
+ const frame=activeImageFrame();if(!frame)return;
+ const el=document.createElement('img');el.src=url;el.alt=alt||'贴纸';el.dataset.deco='1';el.dataset.kind='sticker';el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';el.contentEditable='false';
+ el.style.cssText='position:absolute;left:50%;top:50%;width:110px;height:auto;max-width:70%;z-index:25;cursor:move;touch-action:none;transform:translate(-50%,-50%);';
+ bindDecoration(el);
+ el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});frame.appendChild(el);selectImageDecoration(el);notifyChanged();
+};
+function selectedImageDecoration(){const frame=activeImageFrame();return frame?(frame.querySelector('[data-deco][data-selected="true"]')||frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]')):null;}
+window.xingtuDecorationCommand=function(command,value){
+ const el=selectedImageDecoration();if(!el)return;
+ if(command==='delete'){el.remove();selectedDecorationId=null;if(window.XingtuBridge)XingtuBridge.selectionChanged('image');}
+ else if(command==='duplicate'){const copy=el.cloneNode(true);copy.dataset.decoId='deco-'+(++decorationSeq);copy.dataset.selected='false';if(el.tagName.toLowerCase()==='path'){copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}else{copy.dataset.rotation=el.dataset.rotation||'0';copy.dataset.scale=el.dataset.scale||'1';copy.style.left='58%';copy.style.top='56%';copy.style.outline='none';bindDecoration(copy);copy.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(copy);});}el.parentElement.appendChild(copy);selectImageDecoration(copy);}
+ else if(command==='enlarge'||command==='reduce'){const factor=command==='enlarge'?1.12:0.89;el.dataset.scale=String(Math.max(.25,Math.min(4,(Number(el.dataset.scale)||1)*factor)));decorationTransform(el);}
+ else if(command==='color'){el.style.color=value;el.style.fill=value;}
+ else if(command==='stroke'){el.style.webkitTextStroke='1.5px '+value;el.style.paintOrder='stroke fill';}
+ else if(command==='textBackground'){el.style.background='rgba(0,0,0,.58)';el.style.padding='7px 12px';el.style.borderRadius='7px';}
+ else if(command==='clearBackground'){el.style.background='transparent';el.style.padding='0';el.style.borderRadius='0';}
+ else if(command==='glow'){el.style.textShadow='0 0 5px currentColor,0 0 14px currentColor,0 0 24px currentColor';}
+ else if(command==='rotateLeft'||command==='rotateRight'){const angle=(Number(el.dataset.rotation)||0)+(command==='rotateRight'?15:-15);el.dataset.rotation=String(angle);decorationTransform(el);}
+ else if(command==='shadow'){el.style.textShadow='0 2px 10px #0008';}
+ else if(command==='edit'){const next=prompt('编辑装饰文字',el.textContent||'');if(next!==null)el.textContent=next;}
+ else if(command==='opacity'){el.style.opacity=value;}
+ selectImageDecoration(el);notifyChanged();
+};
+window.xingtuDeleteSelectedDecoration=function(){const el=selectedImageDecoration();if(el)el.remove();selectedDecorationId=null;if(window.XingtuBridge)XingtuBridge.selectionChanged('image');notifyChanged();};
+window.xingtuExportImage=async function(){
+ try{
+  const frame=activeImageFrame();const img=frame&&frame.querySelector(':scope > img');
+  if(!frame||!img)throw new Error('请先选中一张图片');
+  if(!img.complete)await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('原图加载失败'));});
+  const rect=frame.getBoundingClientRect(),scale=Math.max(1,Math.min(3,(img.naturalWidth||rect.width)/Math.max(1,img.getBoundingClientRect().width)));
+  const width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
+  const bg=getComputedStyle(frame).backgroundColor;
+  if(bg&&bg!=='rgba(0, 0, 0, 0)') {ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);}
+  const ir=img.getBoundingClientRect(),fr=frame.getBoundingClientRect(),ix=(ir.left-fr.left)*scale,iy=(ir.top-fr.top)*scale,iw=ir.width*scale,ih=ir.height*scale;
+  ctx.save();ctx.globalAlpha=Number(getComputedStyle(img).opacity)||1;ctx.drawImage(img,ix,iy,iw,ih);ctx.restore();
+  const nodes=Array.from(frame.querySelectorAll('[data-deco]')).filter(el=>el.dataset.kind!=='doodle');
+  for(const el of nodes){
+   const r=el.getBoundingClientRect(),x=(r.left-fr.left+r.width/2)*scale,y=(r.top-fr.top+r.height/2)*scale;
+   const style=getComputedStyle(el),angle=(Number(el.dataset.rotation)||0)*Math.PI/180,sc=Number(el.dataset.scale)||1;
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(sc,sc);ctx.globalAlpha=Number(style.opacity)||1;
+   if(el.tagName.toLowerCase()==='img'){
+    if(!el.complete)await new Promise((resolve,reject)=>{el.onload=resolve;el.onerror=()=>reject(new Error('贴纸加载失败'));});
+    ctx.drawImage(el,-r.width*scale/2,-r.height*scale/2,r.width*scale,r.height*scale);
+   }else{
+    const fontSize=parseFloat(style.fontSize)||24;ctx.font=style.font;ctx.textAlign='center';ctx.textBaseline='middle';
+    const txt=el.textContent||'';const metrics=ctx.measureText(txt);const padL=parseFloat(style.paddingLeft)||0,padR=parseFloat(style.paddingRight)||0,padT=parseFloat(style.paddingTop)||0,padB=parseFloat(style.paddingBottom)||0;
+    const bw=Math.max(r.width,metrics.width+padL+padR)*scale,bh=Math.max(r.height,fontSize+padT+padB)*scale;
+    if(style.backgroundColor&&style.backgroundColor!=='rgba(0, 0, 0, 0)'){ctx.fillStyle=style.backgroundColor;ctx.fillRect(-bw/2,-bh/2,bw,bh);}
+    ctx.font=style.font.replace(/(\d+(?:\.\d+)?)px/,(_,n)=>(Number(n)*scale)+'px');
+    if(style.textShadow&&style.textShadow!=='none'){ctx.shadowColor=style.color;ctx.shadowBlur=fontSize*.45*scale;}
+    if(style.webkitTextStrokeWidth&&style.webkitTextStrokeWidth!=='0px'){ctx.lineWidth=3*scale;ctx.strokeStyle=style.webkitTextStrokeColor||'#fff';ctx.strokeText(txt,0,0);}
+    ctx.fillStyle=style.color||'#fff';ctx.fillText(txt,0,0);
+   }
+   ctx.restore();
+  }
+  const svg=frame.querySelector('svg#xingtu-doodle-layer');
+  if(svg){const xml=new XMLSerializer().serializeToString(svg);const blob=new Blob([xml],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);try{const overlay=new Image();await new Promise((resolve,reject)=>{overlay.onload=resolve;overlay.onerror=reject;overlay.src=url;});ctx.drawImage(overlay,0,0,width,height);}finally{URL.revokeObjectURL(url);}}
+  const data=canvas.toDataURL('image/png');if(window.XingtuBridge&&XingtuBridge.exportReady)XingtuBridge.exportReady(data);
+ }catch(e){if(window.XingtuBridge&&XingtuBridge.exportReady)XingtuBridge.exportReady('ERROR:'+String(e&&e.message||e));}
+};
+window.xingtuSetFrame=function(kind){
+ const frame=activeImageFrame();if(!frame)return;
+ frame.style.boxShadow=kind==='film'?'inset 0 0 0 12px #171717, inset 0 0 0 15px #eee':kind==='polaroid'?'0 0 0 12px #fff, 0 3px 12px #0003':kind==='stamp'?'0 0 0 10px #fff, 0 0 0 12px #333':'0 0 0 7px #fff';notifyChanged();
+};
+window.xingtuSetBackdrop=function(kind){
+ const frame=activeImageFrame();if(!frame)return;
+ const colors={white:'#fff',cream:'#f4eadb',black:'#171717',pink:'#ffe2eb',blue:'#e3f1ff',gradient:'linear-gradient(135deg,#fbc2eb,#a6c1ee)',dots:'radial-gradient(#bbb 1px,transparent 1px)',stripes:'repeating-linear-gradient(45deg,#eee 0 8px,#fff 8px 16px)'};
+ frame.style.background=colors[kind]||'#fff';frame.style.padding='dots'===kind||'stripes'===kind?'12px':'8px';if(kind==='dots')frame.style.backgroundSize='14px 14px';notifyChanged();
+};
+window.xingtuSetCanvasRatio=function(ratio){
+ const frame=activeImageFrame();if(!frame)return;
+ const img=selectedImage;if(!img)return;
+ const ratios={square:'1 / 1',portrait:'4 / 5',landscape:'16 / 9'};
+ if(ratio==='original'){img.style.aspectRatio='auto';img.style.objectFit='contain';img.style.width='';frame.style.width='fit-content';}
+ else{img.style.aspectRatio=ratios[ratio]||'auto';img.style.objectFit='cover';img.style.width='100%';frame.style.width='min(100%, 420px)';}
+ notifyChanged();
+};
+
+ window.xingtuSetDocumentCanvasSize=function(width,height){
+  const w=Math.max(280,Math.min(1200,Number(width)||680)),h=Math.max(0,Math.min(5000,Number(height)||0));
+  root.style.width=w+'px';root.style.maxWidth='calc(100% - 34px)';root.style.margin='15px auto 24px';
+  root.style.minHeight=h>0?h+'px':'calc(100vh - 28px)';root.dataset.canvasWidth=String(w);root.dataset.canvasHeight=String(h);notifyChanged();return true;
+ };
+ window.xingtuApplyCanvasSettings=function(s){
+  if(!s)return false;
+  const mode=String(s.canvasSizeMode||'original');
+  const baseWidth=Math.max(280,Math.min(1200,Number(s.originalWidth)||640));
+  const baseHeight=Math.max(0,Math.min(5000,Number(s.originalHeight)||0));
+  if(mode==='full'){
+   root.style.zoom='1';root.style.width='100%';root.style.maxWidth='none';root.style.margin='0';
+   root.style.minHeight=baseHeight>0?baseHeight+'px':'calc(100vh - 28px)';
+  }else{
+   const ratio=mode==='95'?0.95:1;
+   root.style.zoom=String(ratio);
+   root.style.width='min(calc(100% - 34px), '+baseWidth+'px)';
+   root.style.maxWidth='none';root.style.margin='15px auto 24px';
+   root.style.minHeight=baseHeight>0?baseHeight+'px':'calc(100vh - 28px)';
+  }
+  root.style.backgroundColor=String(s.canvasColor||'#FFFFFF');
+  const bgColor=String(s.backgroundColor||'#F3F5F7');
+  const bg=String(s.backgroundImage||'').replace(/[^A-Za-z0-9_.-]/g,'');
+  const editorSurface=document.body;
+  editorSurface.style.setProperty('--xingtu-bg-color',bg? 'transparent':bgColor);
+  editorSurface.style.setProperty('--xingtu-bg-image',bg?'url("https://xingtu.local/assets/'+bg+'")':'none');
+  editorSurface.style.setProperty('--xingtu-bg-opacity',String(Math.max(0,Math.min(100,Number(s.backgroundOpacity)||100))/100));
+  root.dataset.canvasWidth=String(Math.round(baseWidth*(mode==='95'?0.95:1)));
+  root.dataset.canvasHeight=String(Math.round(baseHeight*(mode==='95'?0.95:1)));
+  root.dataset.canvasColor=String(s.canvasColor||'#FFFFFF');
+  notifyChanged();return true;
+ };
+ window.xingtuGetDocumentModel=function(){
+  return JSON.stringify({schemaVersion:1,type:'document',canvas:{width:Number(root.dataset.canvasWidth)||null,height:Number(root.dataset.canvasHeight)||null,background:root.dataset.canvasColor||'#ffffff'},blocks:Array.from(root.children).map((node,index)=>({id:node.dataset.blockId||(node.dataset.blockId='block-'+(index+1)),type:/^H[1-6]$/.test(node.tagName)?'heading':node.tagName==='BLOCKQUOTE'?'quote':node.tagName==='UL'||node.tagName==='OL'?'list':node.tagName==='TABLE'?'table':node.tagName==='HR'?'divider':node.querySelector('img')?'image':'paragraph',html:node.outerHTML}))});
+ };
+ window.xingtuUndoDoodle=function(){const frame=activeImageFrame();const svg=frame&&frame.querySelector('#xingtu-doodle-layer');const paths=svg&&svg.querySelectorAll('path');if(paths&&paths.length){paths[paths.length-1].remove();selectedDecorationId=null;notifyChanged();}};
+window.xingtuStartDoodle=function(color,width){
+ const frame=activeImageFrame();if(!frame)return;
+ let svg=frame.querySelector('#xingtu-doodle-layer');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='xingtu-doodle-layer';svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:30;touch-action:none;';frame.appendChild(svg);}
+ let drawing=false,path=null;svg.onpointerdown=function(e){if(e.target&&e.target.closest&&e.target.closest('[data-deco]'))return;drawing=true;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path=document.createElementNS('http://www.w3.org/2000/svg','path');path.dataset.deco='1';path.dataset.kind='doodle';path.dataset.decoId='deco-'+(++decorationSeq);path.dataset.selected='false';path.addEventListener('pointerdown',function(ev){ev.stopPropagation();selectImageDecoration(path);});path.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(path);});path.setAttribute('d','M'+x+' '+y);path.setAttribute('fill','none');path.setAttribute('stroke',color||'#ff3b30');path.setAttribute('stroke-width',String(width||8));path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);svg.setPointerCapture(e.pointerId);};
+ svg.onpointermove=function(e){if(!drawing||!path)return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*1000;path.setAttribute('d',path.getAttribute('d')+' L'+x+' '+y);};
+ svg.onpointerup=function(){drawing=false;path=null;notifyChanged();};
+};
+})();
+ pushHistory();
+</script></body></html>
+""".trimIndent()
+
+
+@Composable
+private fun XingtuV4FavoritePreviewDialog(
+    styleName: String, html: String, codeVisible: Boolean,
+    onToggleCode: () -> Unit, onHtmlChange: (String) -> Unit,
+    onSave: () -> Unit, onInsert: () -> Unit, onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    var previewHeight by remember(html) { mutableIntStateOf(180) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth(.94f).heightIn(min = 440.dp, max = 760.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF202020)).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(styleName, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("图文收藏预览", color = Color(0xFF858585), fontSize = 9.sp)
+                }
+                TextButton(onClick = onToggleCode, contentPadding = PaddingValues(horizontal = 7.dp)) { Text(if (codeVisible) "收起代码" else "编辑代码", color = Color(0xFF9BC7FF), fontSize = 10.sp) }
+                TextButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("关闭", color = Color.LightGray, fontSize = 10.sp) }
+            }
+            Spacer(Modifier.height(9.dp))
+            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 260.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).verticalScroll(rememberScrollState())) {
+                AndroidView(
+                    modifier = Modifier.fillMaxWidth().height(previewHeight.dp),
+                    factory = {
+                        WebView(context).apply {
+                            setBackgroundColor(android.graphics.Color.WHITE)
+                            settings.javaScriptEnabled = true
+                            isVerticalScrollBarEnabled = false
+                            isHorizontalScrollBarEnabled = false
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView, url: String?) {
+                                    view.evaluateJavascript("Math.max(document.body.scrollHeight,document.documentElement.scrollHeight).toString()") { raw ->
+                                        raw.trim('"').toIntOrNull()?.let { px ->
+                                            previewHeight = (px / context.resources.displayMetrics.density).toInt().coerceIn(120, 2400)
+                                        }
+                                    }
+                                }
+                                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                                    val uri = request?.url ?: return null
+                                    if (uri.host != "xingtu.local" || !uri.path.orEmpty().startsWith("/assets/")) return null
+                                    val name = uri.lastPathSegment?.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,120}")) } ?: return null
+                                    val root = File(context.filesDir, "xingtu_v4_media").canonicalFile
+                                    val file = File(root, name).canonicalFile
+                                    if (!file.path.startsWith(root.path + File.separator) || !file.isFile) return null
+                                    val mime = when (file.extension.lowercase(Locale.ROOT)) {
+                                        "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"
+                                        "heic", "heif" -> "image/heic"; else -> "image/jpeg"
+                                    }
+                                    return runCatching { WebResourceResponse(mime, null, file.inputStream()) }.getOrNull()
+                                }
+                            }
+                            loadDataWithBaseURL("https://xingtu.local/", html, "text/html", "UTF-8", null)
+                        }
+                    },
+                    update = { view -> view.loadDataWithBaseURL("https://xingtu.local/", html, "text/html", "UTF-8", null) }
+                )
+            }
+            if (codeVisible) {
+                Text("HTML / CSS · 修改后同步预览", color = Color(0xFFAAAAAA), fontSize = 9.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                OutlinedTextField(
+                    value = html, onValueChange = onHtmlChange,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF7FAEFF), unfocusedBorderColor = Color(0xFF555555), cursorColor = Color(0xFF9BC7FF), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                )
+            }
+            Spacer(Modifier.height(7.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onSave, modifier = Modifier.weight(1f)) { Text("保存修改", color = Color(0xFF9BC7FF), fontSize = 11.sp) }
+                Button(onClick = onInsert, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) { Text("插入画布", fontSize = 11.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    fun remapClassicEditorAssets(source: String): String {
+        val copied = mutableMapOf<String, String>()
+        val pattern = Regex("""https?://editor\.local/assets/([A-Za-z0-9_-]+)""")
+        return pattern.replace(source) { match ->
+            val id = match.groupValues[1]
+            copied[id] ?: runCatching {
+                val asset = vm.data.mediaAssets.firstOrNull { it.id == id } ?: return@runCatching match.value
+                val mediaRoot = File(context.filesDir, "article_media").canonicalFile
+                val original = File(context.filesDir, asset.relativePath).canonicalFile
+                if (!original.path.startsWith(mediaRoot.path + File.separator) || !original.isFile) return@runCatching match.value
+                val targetRoot = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                val ext = original.extension.takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) } ?: "jpg"
+                val target = File(targetRoot, "import_" + vm.newId() + "." + ext)
+                original.copyTo(target, overwrite = true)
+                "https://xingtu.local/assets/" + target.name
+            }.getOrDefault(match.value).also { copied[id] = it }
+        }
+    }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
+    var panelTab by remember { mutableStateOf("字体") }
+    var panelVisible by remember { mutableStateOf(false) }
+    var favoriteCategoryDialog by remember { mutableStateOf(false) }
+    var favoritePreviewOpen by remember { mutableStateOf(false) }
+    var favoriteCodeVisible by remember { mutableStateOf(false) }
+    var favoriteCategory by remember { mutableStateOf("默认") }
+    var selectedFavorite by remember { mutableStateOf<StyleModule?>(null) }
+    var favoriteHtmlDraft by remember { mutableStateOf("") }
+    var textEditing by remember { mutableStateOf(false) }
+    var webReady by remember { mutableStateOf(false) }
+    var imageOpacity by remember { mutableFloatStateOf(100f) }
+    var imageWidth by remember { mutableFloatStateOf(100f) }
+    val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
+    var canvasSizeMode by remember { mutableStateOf(canvasPrefs.getString("canvas_size_mode", "original") ?: "original") }
+    var canvasColor by remember { mutableStateOf(canvasPrefs.getString("canvas_color", "#FFFFFF") ?: "#FFFFFF") }
+    var canvasBackgroundColor by remember { mutableStateOf(canvasPrefs.getString("background_color_v2", "#F3F5F7") ?: "#F3F5F7") }
+    var canvasBackgroundImageFile by remember { mutableStateOf(canvasPrefs.getString("background_image", "") ?: "") }
+    var canvasBackgroundOpacity by remember { mutableFloatStateOf(canvasPrefs.getFloat("background_opacity", 100f)) }
+    var canvasSubTab by remember { mutableStateOf("画布") }
+    val savedDocumentState = remember { canvasPrefs.getString("document_state", "") ?: "" }
+    fun canvasSettingsJson(): String = JSONObject().apply {
+        put("canvasSizeMode", canvasSizeMode); put("originalWidth", 640); put("originalHeight", 0)
+        put("canvasColor", canvasColor); put("backgroundColor", canvasBackgroundColor)
+        put("backgroundImage", canvasBackgroundImageFile); put("backgroundOpacity", canvasBackgroundOpacity)
+    }.toString()
+    fun persistCanvasSettings() {
+        canvasPrefs.edit().putString("canvas_size_mode", canvasSizeMode)
+            .putString("canvas_color", canvasColor).putString("background_color_v2", canvasBackgroundColor)
+            .putString("background_image", canvasBackgroundImageFile).putFloat("background_opacity", canvasBackgroundOpacity).apply()
+        webView?.evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
+    }
+    var canvasHtml by remember { mutableStateOf("") }
+    var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
+    var selectedLayerId by remember { mutableStateOf("") }
+    var selectedImageFile by remember { mutableStateOf("") }
+    var adjustPreviewFile by remember { mutableStateOf("") }
+    val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
+    val overlayBitmap = remember(selectedImageFile) {
+        if (selectedImageFile.isBlank()) null else BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$selectedImageFile").absolutePath)
+    }
+    var stickerImportMode by remember { mutableStateOf(false) }
+    var cropActive by remember { mutableStateOf(false) }
+    var adjustActive by remember { mutableStateOf(false) }
+    var adjustSourceFile by remember { mutableStateOf("") }
+    val textPanelStateHolder = rememberSaveableStateHolder()
+
+    val canvasBackgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (!mime.startsWith("image/")) error("请选择图片文件")
+            val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
+            val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+            val target = File(dir, "canvas_bg_" + vm.newId() + "." + ext)
+            context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } } ?: error("无法读取图片")
+            if (target.length() > 25L * 1024 * 1024) { target.delete(); error("背景图片不能超过 25 MB") }
+            canvasBackgroundImageFile = target.name
+            persistCanvasSettings()
+            vm.toast("背景图片已添加")
+        }.onFailure { vm.toast("画布背景设置失败：" + (it.message ?: "无法读取图片")) }
+    }
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (!mime.startsWith("image/")) error("请选择图片文件")
+            val ext = when (mime.lowercase(Locale.ROOT)) {
+                "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"
+                "image/heic" -> "heic"; else -> "jpg"
+            }
+            val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+            var id = vm.newId()
+            var target = File(dir, "$id.$ext")
+            while (target.exists()) { id = vm.newId(); target = File(dir, "$id.$ext") }
+            context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+                ?: error("无法读取图片")
+            if (target.length() > 25L * 1024 * 1024) { target.delete(); error("图片文件过大（最大 25 MB）") }
+            val url = "https://xingtu.local/assets/" + target.name
+            if (stickerImportMode) {
+                webView?.evaluateJavascript("xingtuAddImageSticker(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                stickerImportMode = false
+                selected = XingtuV4Selection.DECORATION
+            } else {
+                selectedImageFile = target.name
+                webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                selected = XingtuV4Selection.IMAGE
+            }
+            panelVisible = false
+        }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
+    }
+
+    BackHandler(enabled = cropActive) { cropActive = false }
+    BackHandler(enabled = adjustActive) {
+        val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
+        val url = "https://xingtu.local/assets/" + original.name
+        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
+        adjustActive = false
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
+            panelVisible -> panelVisible = false
+            selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
+            else -> onBack()
+        }
+    }
+
+    val ink = AppColors.TextMain
+    val muted = AppColors.TextDim
+    val accent = AppColors.Theme
+    Box(Modifier.fillMaxSize()) {
+    Column(
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .imePadding()
+            .background(AppColors.Bg)
+    ) {
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    XingtuV4DockIcon("返回", ink, Modifier.size(20.dp))
+                    Text("返回", color = ink, fontSize = 11.sp)
+                }
+            }
+            Text("醒图 4.0", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    XingtuV4DockIcon("撤销", if(webReady) ink else muted, Modifier.size(19.dp))
+                    Text("撤销", color = if (webReady) ink else muted, fontSize = 11.sp)
+                }
+            }
+            TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    XingtuV4DockIcon("重做", if(webReady) ink else muted, Modifier.size(19.dp))
+                    Text("重做", color = if (webReady) ink else muted, fontSize = 11.sp)
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFECEEEC))) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize().zIndex(0f),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.loadsImagesAutomatically = true
+                    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    isVerticalScrollBarEnabled = true
+                    isHorizontalScrollBarEnabled = false
+                    addJavascriptInterface(XingtuV4Bridge(
+                        onSelection = { kind ->
+                            selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image", "decoration" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
+                            if (kind != "text" && textEditing) {
+                                textEditing = false
+                                webView?.evaluateJavascript("xingtuEndTextEdit()", null)
+                            }
+                            if (kind == "none") panelVisible = false
+                        },
+                        onChanged = { state -> canvasHtml = state; canvasPrefs.edit().putString("document_state", state).apply() },
+                        onImageSelected = { url ->
+                            val fileName = Uri.parse(url).lastPathSegment.orEmpty()
+                            if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}")) && !fileName.startsWith("adjust_preview_")) selectedImageFile = fileName
+                        },
+                        onLayersChanged = { json ->
+                            val updated = runCatching {
+                                val array = org.json.JSONArray(json)
+                                List(array.length()) { index ->
+                                    val item = array.getJSONObject(index)
+                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false))
+                                }
+                            }.getOrDefault(emptyList())
+                            layerItems = updated
+                            val active = updated.firstOrNull { it.active }?.id.orEmpty()
+                            selectedLayerId = active
+                        },
+                        onExport = { data ->
+                            runCatching {
+                                if (data.startsWith("ERROR:")) error(data.removePrefix("ERROR:"))
+                                val bytes = Base64.decode(data.substringAfter(','), Base64.DEFAULT)
+                                if (bytes.isEmpty() || bytes.size > 40 * 1024 * 1024) error("导出图片数据无效或过大")
+                                val values = ContentValues().apply {
+                                    put(MediaStore.Images.Media.DISPLAY_NAME, "醒图_" + System.currentTimeMillis() + ".png")
+                                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/醒图")
+                                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                                    }
+                                }
+                                val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("无法创建相册文件")
+                                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("无法写入图片")
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                                    context.contentResolver.update(uri, done, null, null)
+                                }
+                                vm.toast("图片已保存到相册 / Pictures/醒图")
+                            }.onFailure { vm.toast("导出失败：" + (it.message ?: "未知错误")) }
+                        }
+                    ), "XingtuBridge")
+                    webViewClient = XingtuV4AssetClient(ctx) {
+                        webReady = true
+                        evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", android.webkit.ValueCallback { _ ->
+                            evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
+                            evaluateJavascript("xingtuRefreshLayers()", null)
+                        })
+                    }
+                    loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
+                    webView = this
+                }
+            },
+            update = { webView = it }
+        )
+        if (selected == XingtuV4Selection.DECORATION) {
+            val sourceBitmap = overlayBitmap
+            if (sourceBitmap != null) {
+                XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize().zIndex(1f))
+            } else {
+                Box(Modifier.fillMaxSize().background(Color(0xFF111111)), contentAlignment = Alignment.Center) {
+                    Text("图片读取失败，请返回重新选择图片", color = Color.White, fontSize = 13.sp)
+                }
+            }
+        }
+        }
+        if (selected == XingtuV4Selection.TEXT) {
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
+                listOf("字体", "样式", "排版", "透明度").forEach { item ->
+                    XingtuV4ToolButton(when(item){"字体"->"文";"样式"->"✎";"排版"->"☷";else->"◐"}, item, if (panelTab == item) accent else Color.White) {
+                        textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null); panelTab = item; panelVisible = true
+                    }
+                }
+                XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedText()", null); selected = XingtuV4Selection.NONE; textEditing = false }
+            }
+        } else if (selected == XingtuV4Selection.IMAGE) {
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
+                XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("◐", "调整") { panelTab = "调整"; panelVisible = true }
+                XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
+                XingtuV4ToolButton("⇧", "导出", accent) { if (webReady) webView?.evaluateJavascript("xingtuExportImage()", null) else vm.toast("画布正在加载") }
+                XingtuV4ToolButton("✧", "装饰", accent) {
+                    if (overlayBitmap != null) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }
+                    else vm.toast("图片读取失败，请重新选择图片")
+                }
+            }
+        }
+        if (panelVisible && selected == XingtuV4Selection.DECORATION) {
+            XingtuOverlayPanel(
+                session = overlaySession,
+                tab = panelTab,
+                onTab = { panelTab = it },
+                onFinish = {
+                    val sourceBitmap = overlayBitmap
+                    if (sourceBitmap != null) {
+                        runCatching {
+                            val composed = overlaySession.composite(sourceBitmap)
+                            val output = File(context.filesDir, "xingtu_v4_media/decorated_${vm.newId()}.png")
+                            output.outputStream().use { stream -> composed.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream) }
+                            if (composed !== sourceBitmap) composed.recycle()
+                            selectedImageFile = output.name
+                            webView?.evaluateJavascript("xingtuReplaceSelectedImage(${JSONObject.quote("https://xingtu.local/assets/${output.name}")},${JSONObject.quote(output.name)},true)", null)
+                            selected = XingtuV4Selection.IMAGE
+                            panelVisible = false
+                        }.onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                    } else {
+                        vm.toast("当前图片无法读取")
+                    }
+                }
+            )
+        }
+        if (panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("图层", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("选择对象并调整顺序", color = Color(0xFF999999), fontSize = 10.sp)
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("全选" to "☑", "收藏" to "☆").forEach { (label, symbol) ->
+                        TextButton(onClick = {
+                            if (label == "全选") {
+                                webView?.evaluateJavascript("xingtuSelectAllLayers()", null)
+                                vm.toast("已全选画布图层")
+                            } else {
+                                webView?.evaluateJavascript("xingtuSelectedLayersHtml()") { raw ->
+                                    val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
+                                    if (html.isBlank()) vm.toast("请先选择要收藏的图层")
+                                    else {
+                                        val chosen = layerItems.filter { it.selected }
+                                        val rootCount = chosen.count { it.depth == 0 }
+                                        val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
+                                        vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
+                                        vm.toast("已收藏 ${rootCount.coerceAtLeast(1)} 个图层")
+                                        webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
+                                    }
+                                }
+                            }
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                XingtuV4DockIcon(xingtuV4IconForLabel(label), if (label == "收藏") accent else Color.White, Modifier.size(20.dp))
+                                Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋", "格式刷" to "▤", "应用格式" to "✓", "删除多选" to "⌫").forEach { (label, symbol) ->
+                        TextButton(
+                            onClick = {
+                                val id = selectedLayerId
+                                when (label) {
+                                    "上移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
+                                    "下移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
+                                    "复制" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null)
+                                    "粘贴" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
+                                    "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null)
+                                    "格式刷" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(id)})", null)
+                                    "应用格式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
+                                    "删除多选" -> webView?.evaluateJavascript("xingtuDeleteMulti()", null)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 1.dp, vertical = 2.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                XingtuV4DockIcon(xingtuV4IconForLabel(label), if (selectedLayerId.isNotBlank()) Color.White else Color(0xFF777777), Modifier.size(19.dp))
+                                Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (layerItems.isEmpty()) {
+                        Text("画布中还没有可管理的图层", color = Color(0xFF999999), fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
+                    } else {
+                        layerItems.forEach { item ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                                    .background(if (selectedLayerId == item.id || item.selected) Color(0xFF303846) else Color(0xFF222222))
+                                    .clickable {
+                                        selectedLayerId = item.id
+                                        webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                    }
+                                    .padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                XingtuV4DockIcon(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "间距" else "文字", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
+                                XingtuV4DockIcon("确认", if (item.selected) accent else Color(0xFF777777), Modifier.size(16.dp).clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) })
+                                Spacer(Modifier.width(8.dp))
+                                Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = Color(0xFF888888), fontSize = 9.sp)
+                                if (item.depth == 0 && item.type != "spacer") {
+                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
+                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
+                                }
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.visible) "隐藏" else "显示", if (item.visible) accent else Color.Gray, Modifier.size(16.dp)); Text(if (item.visible) "隐藏" else "显示", color = if (item.visible) accent else Color.Gray, fontSize = 9.sp) } }
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.locked) "解锁" else "锁定", if (item.locked) Color(0xFFE0A45A) else Color.Gray, Modifier.size(16.dp)); Text(if (item.locked) "解锁" else "锁定", color = if (item.locked) Color(0xFFE0A45A) else Color.Gray, fontSize = 9.sp) } }
+                                TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(item.id)})", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("删除", Color(0xFFE07B7B), Modifier.size(16.dp)); Text("删除", color = Color(0xFFE07B7B), fontSize = 9.sp) } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("画布设置", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) }
+                }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(Color(0xFF242424)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("画布", "背景").forEach { tab ->
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSubTab == tab) Color(0xFF3A4655) else Color.Transparent).clickable { canvasSubTab = tab }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon(if (tab == "画布") "画布" else "背景", if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), Modifier.size(17.dp)); Text(tab, color = if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), fontSize = 12.sp) }
+                        }
+                    }
+                }
+                if (canvasSubTab == "画布") {
+                Text("画布颜色", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                val canvasColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    canvasColorPalette.forEach { (hex, label) ->
+                        Column(Modifier.width(54.dp).clickable { canvasColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasColor == hex) 2.dp else 1.dp, if(canvasColor == hex) accent else Color(0xFF777777), RoundedCornerShape(7.dp)))
+                            Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
+                        }
+                    }
+                }
+                    Text("画布大小", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf("原始" to "original", "95％" to "95", "全宽" to "full").forEach { (label, mode) ->
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSizeMode == mode) Color(0xFF354456) else Color(0xFF252525)).clickable { canvasSizeMode = mode; persistCanvasSettings() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(label, color = if(canvasSizeMode == mode) Color(0xFFBBD7FF) else Color.White, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    Text("宽度与高度按相同比例同步调整，保持画布比例。", color = Color(0xFF858585), fontSize = 9.sp)
+                } else {
+                Text("背景颜色", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                val canvasBackgroundColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    canvasBackgroundColorPalette.forEach { (hex, label) ->
+                        Column(Modifier.width(54.dp).clickable(enabled = canvasBackgroundImageFile.isBlank()) { canvasBackgroundColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasBackgroundColor == hex) 2.dp else 1.dp, if(canvasBackgroundColor == hex) accent else Color(0xFF777777), RoundedCornerShape(7.dp)))
+                            Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
+                        }
+                    }
+                }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("背景图片", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(if(canvasBackgroundImageFile.isNotBlank()) "已添加" else "未添加", color = Color(0xFF888888), fontSize = 10.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { canvasBackgroundPicker.launch(arrayOf("image/*")) }) { Text("＋ 添加图片", color = accent, fontSize = 11.sp) }
+                        TextButton(onClick = { canvasBackgroundImageFile = ""; persistCanvasSettings() }, enabled = canvasBackgroundImageFile.isNotBlank()) { Text("移除图片", color = if(canvasBackgroundImageFile.isNotBlank()) Color(0xFFBBBBBB) else Color.Gray, fontSize = 11.sp) }
+                    }
+                    if(canvasBackgroundImageFile.isNotBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("图片透明度", color = Color.White, fontSize = 10.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("${canvasBackgroundOpacity.toInt()}%", color = Color.White, fontSize = 10.sp)
+                        }
+                        Slider(value = canvasBackgroundOpacity, onValueChange = { canvasBackgroundOpacity = it; persistCanvasSettings() }, valueRange = 0f..100f)
+                    }
+                    Text("选择背景图片后，背景颜色自动停用；移除图片后恢复颜色背景。", color = Color(0xFF858585), fontSize = 9.sp)
+                }
+            }
+        }
+
+        if (panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE) {
+            val favoriteItems = vm.data.styles.filter { it.isFavorite }
+            val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
+            fun categoryOf(style: StyleModule): String {
+                val raw = style.category.trim()
+                return when (raw) {
+                    "标题", "卡片", "图片", "布局", "SVG", "组件", "图层" -> raw
+                    "组合组件", "自定义组件" -> "组件"
+                    else -> if (raw.isBlank() && style.type == "layer") "图层" else "默认"
+                }
+            }
+            val categoryItems = favoriteItems.filter { categoryOf(it) == favoriteCategory }
+            val categoryCounts = categories.associateWith { category -> favoriteItems.count { categoryOf(it) == category } }
+            Column(Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 410.dp).background(Color(0xFF181818)).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("图文收藏", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("按分组整理并快速插入画布", color = Color(0xFF858585), fontSize = 9.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("${favoriteItems.size} 项", color = Color(0xFF929292), fontSize = 10.sp)
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("收起", color = accent, fontSize = 10.sp) }
+                }
+                Spacer(Modifier.height(8.dp))
+                categories.chunked(4).forEach { rowCategories ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowCategories.forEach { category ->
+                            val active = favoriteCategory == category
+                            Column(
+                                Modifier.weight(1f).padding(bottom = 6.dp).clip(RoundedCornerShape(9.dp))
+                                    .background(if (active) Color(0xFF26384C) else Color(0xFF242424))
+                                    .border(if (active) 1.dp else 0.5.dp, if (active) Color(0xFF6EA9EF) else Color(0xFF343434), RoundedCornerShape(9.dp))
+                                    .clickable { favoriteCategory = category }.padding(vertical = 8.dp, horizontal = 3.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                XingtuV4DockIcon(when(category) { "默认" -> "列表"; "标题" -> "标题"; "卡片" -> "组件"; "图片" -> "图片"; "布局" -> "画布"; "SVG" -> "编辑"; "组件" -> "组件"; else -> "图层" }, if (active) accent else Color(0xFFB8B8B8), Modifier.size(17.dp))
+                                Text(category, color = if (active) Color(0xFFB9D8FF) else Color.White, fontSize = 10.sp, maxLines = 1)
+                                Text("${categoryCounts[category] ?: 0}", color = if (active) accent else Color(0xFF777777), fontSize = 9.sp)
+                            }
+                        }
+                        repeat(4 - rowCategories.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(favoriteCategory, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(5.dp))
+                    Text("${categoryItems.size} 项", color = Color(0xFF858585), fontSize = 9.sp)
+                }
+                if (favoriteItems.isEmpty()) {
+                    Text("暂无收藏。可先收藏画布中的文字、图片或组件。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 14.dp))
+                } else if (categoryItems.isEmpty()) {
+                    Text("这个分组还是空的。选择其他分组，或将已有收藏移动到这里。", color = Color(0xFF999999), fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
+                } else {
+                    categoryItems.forEach { style ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF252525)).clickable {
+                            selectedFavorite = style
+                            favoriteHtmlDraft = remapClassicEditorAssets(style.html)
+                            favoriteCodeVisible = false
+                            favoriteCategory = categoryOf(style)
+                            favoriteCategoryDialog = true
+                        }.padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(style.name.ifBlank { "未命名收藏" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(categoryOf(style) + " · 点击管理", color = Color(0xFF888888), fontSize = 9.sp, maxLines = 1)
+                            }
+                            Text("查看", color = accent, fontSize = 10.sp)
+                            Spacer(Modifier.width(3.dp))
+                            XingtuV4DockIcon("预览", accent, Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+
+        if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
+            textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
+                if (panelVisible) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
+                        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(panelTab, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
+                        }
+                        XingtuV4TextEditorPanel(
+                            tab = panelTab,
+                            onCommand = { name, value ->
+                                val valueJson = value?.let { JSONObject.quote(it) } ?: "null"
+                                webView?.evaluateJavascript("xingtuApplyTextCommand(${JSONObject.quote(name)},$valueJson)", null)
+                            },
+                            onCss = { property, value ->
+                                webView?.evaluateJavascript("xingtuApplyTextStyle(${JSONObject.quote(property)},${JSONObject.quote(value)})", null)
+                            },
+                            onTab = { nextTab -> panelTab = nextTab }
+                        )
+                    }
+                }
+            }
+        } else if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon("设置", Color.White, Modifier.size(17.dp)); Text("调整", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("透明度", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("透明度", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Slider(value = imageOpacity, onValueChange = { imageOpacity = it; webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${it / 100f})", null) }, valueRange = 0f..100f)
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("尺寸", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("大小", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("对齐", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("对齐", color = Color.White, fontSize = 11.sp) }
+                    listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, mode) ->
+                        TextButton(onClick = { webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = accent, fontSize = 10.sp) }
+                    }
+                }
+                var radius by remember { mutableFloatStateOf(0f) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("圆角", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("圆角", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = radius, onValueChange = { radius = it; webView?.evaluateJavascript("xingtuSetImageRadius($it)", null) }, valueRange = 0f..48f)
+                var borderWidth by remember { mutableFloatStateOf(0f) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("边框", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("边框", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f)
+            }
+        }
+        if (selected == XingtuV4Selection.NONE) {
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                TextButton(onClick = {
+                    val hadTextSelection = selected == XingtuV4Selection.TEXT
+                    if (hadTextSelection) {
+                        panelTab = "字体"
+                        panelVisible = true
+                    } else {
+                        panelTab = "文字"
+                        webView?.evaluateJavascript("xingtuAddText()", null)
+                    }
+                }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(22.dp))
+                        Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    if (selected == XingtuV4Selection.IMAGE) { panelTab = "图片"; panelVisible = true }
+                    else imagePicker.launch(arrayOf("image/*"))
+                }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        XingtuV4DockIcon("图片", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(22.dp))
+                        Text("图片", color = if(selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 10.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    selected = XingtuV4Selection.NONE
+                    panelTab = "图层"; selectedLayerId = ""; panelVisible = true
+                    webView?.evaluateJavascript("xingtuRefreshLayers()", null)
+                }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        XingtuV4DockIcon("图层", if(panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(22.dp))
+                        Text("图层", color = if(panelTab == "图层" && panelVisible) accent else Color.White, fontSize = 10.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    selected = XingtuV4Selection.NONE; panelTab = "图文收藏"; panelVisible = true
+                }, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        XingtuV4DockIcon("图文收藏", if(panelTab == "图文收藏" && panelVisible) accent else Color.White, Modifier.size(22.dp))
+                        Text("图文收藏", color = if(panelTab == "图文收藏" && panelVisible) accent else Color.White, fontSize = 9.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    selected = XingtuV4Selection.NONE
+                    panelTab = "画布"; canvasSubTab = "画布"; panelVisible = true
+                }, modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        XingtuV4DockIcon("画布", if(panelTab == "画布" && panelVisible) accent else Color.White, Modifier.size(22.dp))
+                        Text("画布", color = if(panelTab == "画布" && panelVisible) accent else Color.White, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+
+    if (favoriteCategoryDialog) {
+        val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
+        fun categoryOfFavorite(style: StyleModule): String {
+            val raw = style.category.trim()
+            return when (raw) {
+                "标题", "卡片", "图片", "布局", "SVG", "组件", "图层" -> raw
+                "组合组件", "自定义组件" -> "组件"
+                else -> if (raw.isBlank() && style.type == "layer") "图层" else "默认"
+            }
+        }
+        val favoriteCounts = categories.associateWith { category ->
+            vm.data.styles.count { it.isFavorite && categoryOfFavorite(it) == category }
+        }
+        Dialog(onDismissRequest = { favoriteCategoryDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxWidth(.90f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF222222)).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("移动到分组", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text("选择后会直接移动这条收藏，不会复制", color = Color(0xFF929292), fontSize = 10.sp)
+                    }
+                    TextButton(onClick = { favoriteCategoryDialog = false }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", color = Color(0xFFAAAAAA), fontSize = 11.sp) }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(selectedFavorite?.name ?: "当前收藏", color = Color(0xFFE6E6E6), fontSize = 12.sp, maxLines = 1)
+                Spacer(Modifier.height(10.dp))
+                categories.chunked(2).forEach { rowCategories ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowCategories.forEach { category ->
+                            val active = favoriteCategory == category
+                            Row(
+                                Modifier.weight(1f).padding(bottom = 7.dp).clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) Color(0xFF293B50) else Color(0xFF2B2B2B))
+                                    .border(if (active) 1.dp else 0.5.dp, if (active) Color(0xFF78B2F5) else Color(0xFF393939), RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        favoriteCategory = category
+                                        selectedFavorite?.let { target ->
+                                            val categorized = target.copy(category = category, html = favoriteHtmlDraft, isFavorite = true)
+                                            selectedFavorite = categorized
+                                            vm.saveStyle(categorized)
+                                        }
+                                        favoriteCategoryDialog = false
+                                        favoritePreviewOpen = true
+                                    }.padding(horizontal = 11.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(category, color = if (active) Color(0xFFB9D8FF) else Color.White, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                                Spacer(Modifier.weight(1f))
+                                Text("${favoriteCounts[category] ?: 0}", color = if (active) accent else Color(0xFF777777), fontSize = 10.sp)
+                                if (active) { Spacer(Modifier.width(5.dp)); Text("✓", color = accent, fontSize = 12.sp) }
+                            }
+                        }
+                        if (rowCategories.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+    if (favoritePreviewOpen && selectedFavorite != null) {
+        XingtuV4FavoritePreviewDialog(
+            styleName = selectedFavorite?.name ?: "图文收藏",
+            html = favoriteHtmlDraft,
+            codeVisible = favoriteCodeVisible,
+            onToggleCode = { favoriteCodeVisible = !favoriteCodeVisible },
+            onHtmlChange = { favoriteHtmlDraft = it },
+            onSave = {
+                selectedFavorite?.let { target ->
+                    vm.saveStyle(target.copy(html = favoriteHtmlDraft, isFavorite = true))
+                    vm.toast("已保存收藏内容修改")
+                }
+            },
+            onInsert = {
+                selectedFavorite?.let { target -> vm.saveStyle(target.copy(html = favoriteHtmlDraft, isFavorite = true)) }
+                webView?.evaluateJavascript("xingtuImportHtml(${JSONObject.quote(favoriteHtmlDraft)})") { result ->
+                    if (result == "true") { vm.toast("收藏内容已插入画布"); favoritePreviewOpen = false }
+                    else vm.toast("插入失败，请检查代码")
+                }
+            },
+            onClose = { favoritePreviewOpen = false }
+        )
+    }
+
+    if (cropActive) {
+        val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
+        val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
+        if (cropBitmap != null) {
+            XingtuV4CropEditor(source = cropBitmap, onCancel = { cropActive = false }, onConfirm = { cropped ->
+                runCatching {
+                    val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                    val output = File(dir, "crop_" + vm.newId() + ".png")
+                    output.outputStream().use { stream -> if (!cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("裁剪图片保存失败") }
+                    selectedImageFile = output.name
+                    val url = "https://xingtu.local/assets/" + output.name
+                    webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ",true)", null)
+                    cropActive = false
+                    selected = XingtuV4Selection.IMAGE
+                }.onFailure { vm.toast("裁剪失败：" + (it.message ?: "无法保存图片")) }
+            })
+        } else {
+            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = Color.White)
+                TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+            }
+        }
+    }
+    if (adjustActive) {
+        val originalFile = remember(adjustSourceFile) { File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile) }
+        val originalBitmap = remember(adjustSourceFile) { runCatching { BitmapFactory.decodeFile(originalFile.absolutePath) }.getOrNull() }
+        if (originalBitmap != null) {
+            XingtuV4ColorAdjustEditor(
+                source = originalBitmap,
+                onCancel = {
+                    val url = "https://xingtu.local/assets/" + originalFile.name
+                    webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(originalFile.name) + ",true)", null)
+                    adjustActive = false
+                },
+                onPreview = { preview ->
+                    runCatching {
+                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val previewName = adjustPreviewFile.ifBlank { "adjust_preview_" + vm.newId() + ".png" }.also { adjustPreviewFile = it }
+                        val output = File(dir, previewName)
+                        output.outputStream().use { stream -> if (!preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, stream)) error("调色预览保存失败") }
+                        val url = "https://xingtu.local/assets/" + previewName + "?v=" + System.nanoTime()
+                        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + ",\"调色预览\",false)", null)
+                    }.onFailure { vm.toast("调色预览失败：" + (it.message ?: "未知错误")) }
+                },
+                onConfirm = { adjusted ->
+                    runCatching {
+                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val output = File(dir, "adjust_" + vm.newId() + ".png")
+                        output.outputStream().use { stream -> if (!adjusted.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("调色图片保存失败") }
+                        selectedImageFile = output.name
+                        val url = "https://xingtu.local/assets/" + output.name
+                        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(output.name) + ",true)", null)
+                        adjustActive = false
+                        selected = XingtuV4Selection.IMAGE
+                    }.onFailure { vm.toast("调色失败：" + (it.message ?: "无法保存图片")) }
+                }
+            )
+        } else {
+            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = Color.White)
+                TextButton(onClick = { adjustActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+            }
+        }
+    }
+    }
+}

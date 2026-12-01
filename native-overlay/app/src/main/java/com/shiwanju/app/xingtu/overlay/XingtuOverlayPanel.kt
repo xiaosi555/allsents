@@ -1,0 +1,264 @@
+package com.shiwanju.app.xingtu.overlay
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.shiwanju.app.xingtu.overlay.ui.IconTile
+import com.shiwanju.app.xingtu.overlay.ui.Chip
+import com.shiwanju.app.xingtu.overlay.ui.Theme
+import com.shiwanju.app.xingtu.overlay.BitmapImage
+import com.shiwanju.app.xingtu.overlay.FontCategory
+import com.shiwanju.app.xingtu.overlay.FontStore
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleBrush
+import com.shiwanju.app.xingtu.overlay.doodle.DoodleColor
+
+@Composable
+fun XingtuOverlayPanel(
+    session: XingtuOverlaySession,
+    sourceBitmap: Bitmap? = null,
+    tab: String,
+    onTab: (String) -> Unit,
+    onFinish: () -> Unit,
+) {
+    val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val symbols = mapOf(
+                    "文字" to "textformat", "贴纸" to "photo.stack", "形状" to "square.grid.2x2",
+                    "涂鸦" to "paintbrush.pointed", "标记" to "highlighter", "马赛克" to "checkerboard.rectangle",
+                    "边框" to "photo.artframe", "背景" to "rectangle.portrait", "样式" to "slider.horizontal.3", "图层" to "square.stack.3d.up",
+                )
+                tabs.forEach { name ->
+                    IconTile(symbols[name] ?: "sparkles", name, selected = tab == name) { onTab(name) }
+                }
+            }
+            TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
+        }
+        LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 410.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (tab) {
+                "文字" -> TextPanel(session)
+                "贴纸" -> XingtuStickerPanel(session)
+                "形状" -> GraphicPanel(session)
+                "涂鸦" -> XingtuDoodlePanel(session)
+                "标记" -> XingtuDoodlePanel(session, markerOnly = true)
+                "马赛克" -> XingtuMosaicPanel(session)
+                "边框" -> XingtuFramePanel(session)
+                "背景" -> XingtuBackdropPanel(session)
+                "图层" -> OverlayLayerPanel(session)
+                else -> OverlayStyleControls(session)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlayLayerPanel(session: XingtuOverlaySession) {
+    var copiedId by remember(session) { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("上移", false) { session.selectedId?.let { session.move(it, 1) } }
+            Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
+            Chip("复制", false) { copiedId = session.selectedId }
+            Chip("粘贴", false) { copiedId?.let { session.duplicate(it) } }
+            Chip("创建副本", false) { session.selectedId?.let { session.duplicate(it) } }
+            Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
+        }
+        if (session.items.isEmpty()) {
+            Text("还没有装饰图层，先添加文字、贴纸或形状", color = Color(0xFF999999), fontSize = 12.sp)
+        } else {
+            session.items.asReversed().forEachIndexed { index, item ->
+                val label = when {
+                    item.isGraphic -> item.graphic?.kind?.title ?: "形状"
+                    item.isImage -> "图片贴纸"
+                    item.isSticker -> item.text.ifBlank { "贴纸" }
+                    else -> item.text.ifBlank { "文字" }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(CircleShape)
+                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .18f) else Color(0xFF292929))
+                        .clickable { session.selectedId = item.id }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
+                    Spacer(Modifier.size(8.dp))
+                    Text(label, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text("第 ${session.items.size - index} 层", color = Color(0xFF999999), fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlayTextControls(session: XingtuOverlaySession) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { FontStore.init(context) }
+    var draft by remember(session.selectedId) { mutableStateOf(session.selected?.takeIf { !it.isSticker && !it.isGraphic }?.text ?: "") }
+    var category by remember { mutableStateOf(FontCategory.COMMON) }
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { uri -> FontStore.importFonts(context, listOf(uri))?.let { choice -> session.change { it.copy(fontID = choice.id) } } }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextField(
+            value = draft,
+            onValueChange = { value ->
+                draft = value
+                session.selected?.takeIf { !it.isSticker && !it.isGraphic }?.let { selected ->
+                    session.update(selected.id) { it.copy(text = value) }
+                }
+            },
+            placeholder = { Text("输入装饰文字", color = Color.Gray) },
+            singleLine = false,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF292929), unfocusedContainerColor = Color(0xFF292929),
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("添加文字", false) { session.addText(draft.ifBlank { "输入文字" }); draft = "" }
+            Chip("加粗", session.selected?.bold == true) { session.change { it.copy(bold = !it.bold) } }
+            Chip("斜体", session.selected?.italic == true) { session.change { it.copy(italic = !it.italic) } }
+            Chip("竖排", session.selected?.vertical == true) { session.change { it.copy(vertical = !it.vertical) } }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FontCategory.entries.forEach { item -> Chip(item.title, category == item) { category = item } }
+            Chip("导入字体", false) { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FontStore.fonts(category).forEach { choice ->
+                val ready = FontStore.isReady(choice)
+                Chip(if (ready) choice.title else "${choice.title} ↓", session.selected?.fontID == choice.id) {
+                    if (ready) session.change { it.copy(fontID = choice.id) }
+                    else FontStore.download(choice) { ok -> if (ok) session.change { it.copy(fontID = choice.id) } }
+                }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OverlayPreset.all.forEach { preset ->
+                Chip(preset.title, false) { session.change { current -> preset.applied(current) } }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("左对齐", session.selected?.align == OverlayAlign.LEFT) { session.change { it.copy(align = OverlayAlign.LEFT) } }
+            Chip("居中", session.selected?.align == OverlayAlign.CENTER) { session.change { it.copy(align = OverlayAlign.CENTER) } }
+            Chip("右对齐", session.selected?.align == OverlayAlign.RIGHT) { session.change { it.copy(align = OverlayAlign.RIGHT) } }
+        }
+        OverlayColorRow(session.selected?.color ?: OverlayColor.white) { color ->
+            if (color != null) session.change { it.copy(color = color) }
+        }
+        MiniSlider("字号", session.selected?.size ?: 0.07f, 0.02f..0.2f) { v -> session.change { it.copy(size = v) } }
+        MiniSlider("字距", session.selected?.letterSpacing ?: 0f, -0.2f..2f) { v -> session.change { it.copy(letterSpacing = v) } }
+        MiniSlider("行距", session.selected?.lineSpacing ?: 0f, -0.3f..2f) { v -> session.change { it.copy(lineSpacing = v) } }
+        MiniSlider("文本框", session.selected?.wrap ?: 0f, 0f..30f) { v -> session.change { it.copy(wrap = v) } }
+    }
+}
+
+@Composable
+private fun OverlayStickerControls(session: XingtuOverlaySession) {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()?.let { session.addImageSticker(it, dieCut = true) }
+    }
+    val stickers = listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "☀️", "🌙", "💎", "👑", "⚡")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            stickers.forEach { sticker ->
+                TextButton(onClick = { session.addSticker(sticker) }) { Text(sticker, fontSize = 26.sp) }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            StickerArt.all.forEach { piece ->
+                val image = remember(piece.id) { StickerArt.image(piece, 144) }
+                Column(
+                    Modifier.clip(CircleShape).background(Color(0xFF292929)).clickable {
+                        image?.let { session.addImageSticker(it, dieCut = true) }
+                    }.padding(7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (image != null) BitmapImage(image, Modifier.size(42.dp))
+                    Text(piece.title, color = Color.White, fontSize = 10.sp)
+                }
+            }
+            TextButton(onClick = { picker.launch(arrayOf("image/*")) }) { Text("相册导入", color = Theme.accent, fontSize = 12.sp) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("复制", false) { session.selectedId?.let { session.duplicate(it) } }
+            Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
+        }
+    }
+}
+
+@Composable
+private fun OverlayStyleControls(session: XingtuOverlaySession) {
+    val selected = session.selected
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (selected == null) {
+            Text("先在画布中选中一个装饰对象", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        } else {
+            OverlayColorRow(selected.color) { color -> if (color != null) session.change { it.copy(color = color) } }
+            OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true) { color ->
+                session.change { if (color == null) it.copy(strokeOn = false) else it.copy(strokeOn = true, strokeColor = color) }
+            }
+            MiniSlider("描边", selected.strokeWidth, 0f..1f) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("透明度", selected.opacity, 0.05f..1f) { v -> session.change { it.copy(opacity = v) } }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("阴影", selected.shadowOn) { session.change { it.copy(shadowOn = !it.shadowOn) } }
+                Chip("底色", selected.boxOn) { session.change { it.copy(boxOn = !it.boxOn) } }
+                Chip("发光", selected.glowOn) { session.change { it.copy(glowOn = !it.glowOn) } }
+                Chip("复制", false) { session.selectedId?.let { session.duplicate(it) } }
+                Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
+            }
+        }
+    }
+}
