@@ -51,7 +51,7 @@ private fun XingtuV4Parameter(
             valueRange = range,
             modifier = Modifier.weight(1f).height(32.dp),
             colors = SliderDefaults.colors(
-                thumbColor = Color.White,
+                thumbColor = AppColors.MyText,
                 activeTrackColor = Color(0xFF80B5FF),
                 inactiveTrackColor = Color(0xFF454545)
             )
