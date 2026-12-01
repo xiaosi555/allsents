@@ -89,7 +89,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom,
                 ) {
-                    Text(label, color = if (on) Color.White else Color(0xFF9A9A9A), fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(label, color = if (on) Theme.text else Theme.dim, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                     Spacer(Modifier.height(5.dp))
                     Box(Modifier.width(22.dp).height(2.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
                 }
@@ -154,7 +154,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                     importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
                 }
             } else {
-                Text("先在画布中选择文字，调整效果会实时预览", color = Color(0xFF999999), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                Text("先在画布中选择文字，调整效果会实时预览", color = Theme.dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
     }
@@ -255,7 +255,7 @@ private fun TextToggle(title: String, on: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(50.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color.White else Theme.chip).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.Black else Color.White, maxLines = 1) }
+    ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Theme.onAccent else Color.White, maxLines = 1) }
 }
 
 @Composable
