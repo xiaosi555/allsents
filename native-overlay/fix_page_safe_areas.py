@@ -7,6 +7,8 @@ def edit(relative, old, new, expected=1):
         raise SystemExit(f"Required page source missing: {path}")
     source = path.read_text(encoding="utf-8")
     count = source.count(old)
+    if count == 0 and new in source:
+        return
     if count != expected:
         raise SystemExit(f"{relative}: expected {expected} anchor(s), found {count}: {old}")
     path.write_text(source.replace(old, new, expected), encoding="utf-8")
