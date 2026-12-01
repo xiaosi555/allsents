@@ -112,13 +112,12 @@ new_local = '''    val routeStack = remember(initialRoute) { mutableStateListOf(
     fun popRoute() { if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex) else vm.goBackScreen() }
     BackHandler { popRoute() }
 
-    if (route == "official") { OfficialAccountPage { popRoute() } } else if (route == "history_articles") { HistoryArticlesPage { popRoute() } } else Column'''
+    if (route == "official") { OfficialAccountPage { popRoute() } } else Column'''
 if old_local in my:
     my = my.replace(old_local, new_local, 1)
 my = my.replace('''            IconButton(onClick = { if (route == "home") { vm.screen = "layout" } else route = "home" }) {''', '''            IconButton(onClick = { popRoute() }) {''', 1)
 my = my.replace('''                "official" -> OfficialAccountPage { popRoute() }
-                else -> HomePage(vm) { pushRoute(it) }''', '''                "history_articles" -> HistoryArticlesPage { popRoute() }
-                "official" -> OfficialAccountPage { popRoute() }
+                else -> HomePage(vm) { pushRoute(it) }''', '''                "official" -> OfficialAccountPage { popRoute() }
                 else -> HomePage(vm) { pushRoute(it) }''', 1)
 if 'var route by remember' in my or 'vm.screen = "layout"' in my:
     raise SystemExit("Legacy MyScreen single-route back logic remains")
