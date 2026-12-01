@@ -34,7 +34,7 @@ edit("ui/OfficialAccountPage.kt",
 # Independent Xiumi editor was the only primary full-screen editor without a
 # root inset. Add it once; leave its internal canvas/toolbar spacing untouched.
 edit("ui/XiumiArticleLayoutScreen.kt",
-     "Column(Modifier.fillMaxSize().background(Color(0xFFF2F3F4))) {",
+     "Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {",
      "Column(Modifier.fillMaxSize().background(Color(0xFFF2F3F4)).systemBarsPadding()) {")
 
 # Verify the five main routes have one root system-bars inset.
@@ -44,7 +44,7 @@ checks = {
     "ui/HistoryArticlesPage.kt": ".background(Color(0xFFF6F6F6)).systemBarsPadding()",
     "ui/OfficialAccountPage.kt": ".background(Color(0xFFF0F0F0)).systemBarsPadding()",
     "ui/ArticleEditorScreen.kt": ".background(pageBg).systemBarsPadding()",
-    "ui/XiumiArticleLayoutScreen.kt": ".background(Color(0xFFF2F3F4)).systemBarsPadding()",
+    "ui/XiumiArticleLayoutScreen.kt": ".background(AppColors.MyBg).systemBarsPadding()",
 }
 for relative, marker in checks.items():
     if marker not in (ROOT / relative).read_text(encoding="utf-8"):
