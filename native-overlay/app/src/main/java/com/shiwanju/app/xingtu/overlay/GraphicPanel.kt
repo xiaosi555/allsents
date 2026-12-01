@@ -114,7 +114,7 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
                 },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                val fg = if (on) Theme.accent else Color.White
+                val fg = if (on) Theme.accent else Theme.text
                 Box(
                     Modifier.size(64.dp, 56.dp).clip(RoundedCornerShape(12.dp)).background(Theme.chip)
                         .border(2.dp, if (on) Theme.accent else Color.Transparent, RoundedCornerShape(12.dp)),
