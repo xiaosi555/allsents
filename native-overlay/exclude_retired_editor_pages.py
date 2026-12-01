@@ -60,76 +60,11 @@ if "醒图文章编辑器" in layout or "秀米式文章排版" in layout:
     raise SystemExit("Retired editor buttons remain in LayoutScreen")
 LAYOUT.write_text(layout, encoding="utf-8")
 
-# Remove retired HistoryArticlesPage references without deleting arbitrary Kotlin lines.
-# A source line can contain nested Compose expressions; deleting it by symbol match
-# can leave unmatched braces or detach a Modifier expression.
+# History navigation is removed by the source-generation patches before this stage.
+# Assert that no call sites remain, then remove the retired screen from the APK workspace.
 my = MY.read_text(encoding="utf-8")
-my = re.sub(r"(?m)^import .*HistoryArticlesPage.*\n", "", my)
-my = my.replace(' else if (route == "history_articles") { HistoryArticlesPage { popRoute() } }', "")
-my = my.replace('                "history_articles" -> HistoryArticlesPage { popRoute() }\n', "")
-if "HistoryArticlesPage" in my:
-    raise SystemExit("HistoryArticlesPage references remain in generated MyScreens.kt; refusing to delete its Kotlin source")
-removed_history = 0
-lines = my.splitlines(keepends=True)
-my = "".join(line for line in my_lines if "HistoryArticlesPage" not in line)
-if "HistoryArticlesPage" in my:
-    raise SystemExit("HistoryArticlesPage references remain in generated MyScreens.kt")
-lines = my.splitlines(keepends=True)
-kept = lines
-my = "".join(kept)
-if removed_history == 0 and "历史文章" in my:
-    token = '"历史文章"'
-    pos = my.find(token)
-    candidates = list(re.finditer(r"(?m)^\s*([A-Z][A-Za-z0-9_]*(?:Row|Item|Entry|Card|Action|Button|Tile|Link|Option))\s*\(", my[:pos]))
-    if candidates:
-        call = candidates[-1]
-        open_pos = my.find("(", call.start())
-        depth = 0
-        close_pos = -1
-        in_string = False
-        escaped = False
-        for i in range(open_pos, len(my)):
-            ch = my[i]
-            if in_string:
-                if escaped: escaped = False
-                elif ch == "\\": escaped = True
-                elif ch == '"': in_string = False
-                continue
-            if ch == '"': in_string = True
-            elif ch == "(": depth += 1
-            elif ch == ")":
-                depth -= 1
-                if depth == 0:
-                    close_pos = i + 1
-                    break
-        if close_pos > 0:
-            tail = close_pos
-            while tail < len(my) and my[tail] in " \t\r\n": tail += 1
-            if tail < len(my) and my[tail] == "{":
-                depth = 0
-                in_string = False
-                escaped = False
-                for i in range(tail, len(my)):
-                    ch = my[i]
-                    if in_string:
-                        if escaped: escaped = False
-                        elif ch == "\\": escaped = True
-                        elif ch == '"': in_string = False
-                        continue
-                    if ch == '"': in_string = True
-                    elif ch == "{": depth += 1
-                    elif ch == "}":
-                        depth -= 1
-                        if depth == 0:
-                            close_pos = i + 1
-                            break
-            line_start = my.rfind("\n", 0, call.start()) + 1
-            line_end = my.find("\n", close_pos)
-            if line_end < 0: line_end = len(my)
-            my = my[:line_start] + my[line_end + (1 if line_end < len(my) else 0):]
-            removed_history = 1
-if removed_history == 0 and "历史文章" in my:
-    raise SystemExit("Could not safely remove the 我的-page 历史文章 entry; inspect MyScreens.kt")
+if "HistoryArticlesPage" in my or '"history_articles"' in my or "历史文章" in my:
+    raise SystemExit("Retired history page references or entry remain in generated MyScreens.kt")
 MY.write_text(my, encoding="utf-8")
 
 for path in RETIRED:
