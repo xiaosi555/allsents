@@ -1,6 +1,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="rectangle"><gradient android:angle="0" android:startColor="#263B35" android:centerColor="#668477" android:endColor="#D1BDA0"/></shape></item>
-    <item android:gravity="right|center_vertical" android:width="260dp" android:height="260dp"><shape android:shape="oval"><solid android:color="#33FFFFFF"/></shape></item>
-    <item android:gravity="right|center_vertical" android:right="52dp" android:width="170dp" android:height="170dp"><shape android:shape="oval"><solid android:color="#227A927F"/></shape></item>
-    <item android:gravity="bottom" android:height="72dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#007A927F" android:endColor="#557A927F"/></shape></item>
+    <item><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#DDE9E1" android:centerColor="#B9CEC1" android:endColor="#8FA99B"/></shape></item>
+    <item android:gravity="top|right" android:width="190dp" android:height="190dp" android:right="26dp" android:top="12dp"><shape android:shape="oval"><solid android:color="#55F7FAF5"/></shape></item>
+    <item android:gravity="top|right" android:width="122dp" android:height="122dp" android:right="60dp" android:top="46dp"><shape android:shape="oval"><solid android:color="#88E5D9B9"/></shape></item>
+    <item android:gravity="bottom" android:width="420dp" android:height="150dp" android:left="-80dp"><shape android:shape="oval"><gradient android:angle="90" android:startColor="#789889" android:endColor="#557D8C7C"/></shape></item>
+    <item android:gravity="bottom|right" android:width="360dp" android:height="112dp" android:right="-90dp"><shape android:shape="oval"><solid android:color="#66839B8B"/></shape></item>
 </layer-list>
