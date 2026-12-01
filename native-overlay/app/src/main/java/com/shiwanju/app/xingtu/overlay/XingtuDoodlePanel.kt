@@ -64,7 +64,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             DoodleColor.palette.forEach { color ->
                 Box(Modifier.size(30.dp).clip(CircleShape).background(Color(color.r,color.g,color.b))
-                    .then(if(color==session.doodleColor) Modifier.padding(3.dp).background(Color.White,CircleShape) else Modifier)
+                    .then(if(color==session.doodleColor) Modifier.padding(3.dp).background(Theme.text,CircleShape) else Modifier)
                     .tap { session.doodleColor=color })
             }
             DoodleColorWell(session.doodleColor) { session.doodleColor = it }
