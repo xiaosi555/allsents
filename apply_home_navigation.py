@@ -105,7 +105,7 @@ my = my.replace('fun MyScreen(vm: AppViewModel) {', 'fun MyScreen(vm: AppViewMod
 old_local = '''    var route by remember { mutableStateOf("home") }
     BackHandler { if (route == "home") { vm.screen = "layout" } else route = "home" }
 
-    if (route == "official") { OfficialAccountPage { popRoute() } } else Column'''
+    if (route == "official") { OfficialAccountPage { route = "home" } } else Column'''
 new_local = '''    val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }
     val route = routeStack.last()
     fun pushRoute(destination: String) { if (destination != route) routeStack.add(destination) }
@@ -116,8 +116,8 @@ new_local = '''    val routeStack = remember(initialRoute) { mutableStateListOf(
 if old_local in my:
     my = my.replace(old_local, new_local, 1)
 my = my.replace('''            IconButton(onClick = { if (route == "home") { vm.screen = "layout" } else route = "home" }) {''', '''            IconButton(onClick = { popRoute() }) {''', 1)
-my = my.replace('''                "official" -> OfficialAccountPage { popRoute() }
-                else -> HomePage(vm) { pushRoute(it) }''', '''                "official" -> OfficialAccountPage { popRoute() }
+my = my.replace('''                "official" -> OfficialAccountPage { route = "home" }
+                else -> HomePage(vm) { route = it }''', '''                "official" -> OfficialAccountPage { popRoute() }
                 else -> HomePage(vm) { pushRoute(it) }''', 1)
 if 'var route by remember' in my or 'vm.screen = "layout"' in my:
     raise SystemExit("Legacy MyScreen single-route back logic remains")
