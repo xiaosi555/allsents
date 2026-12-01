@@ -243,7 +243,7 @@ dialog = r'''
                             "image-opacity" -> "图片透明度"; "border" -> "图片边框"; "radius" -> "图片圆角"
                             "shadow" -> "图片阴影"; "flip" -> "图片翻转"; "image-align" -> "图片对齐"
                             "background" -> "设为背景图"; else -> "编辑"
-                        }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        }, color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { activeObjectDialog = "" }) { Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = Color.LightGray) }
                     }
                     when (activeObjectDialog) {
@@ -251,11 +251,11 @@ dialog = r'''
                             Text("字号", color = Color.LightGray, fontSize = 12.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 listOf("14", "16", "18", "20", "24", "28", "32").forEach { size ->
-                                    TextButton(onClick = { runJs("styleSelectionOrParagraph('fontSize','${size}px')") }) { Text(size, color = Color.White) }
+                                    TextButton(onClick = { runJs("styleSelectionOrParagraph('fontSize','${size}px')") }) { Text(size, color = AppColors.MyText) }
                                 }
                             }
                             listOf("PingFang SC" to "苹方", "Microsoft YaHei" to "微软雅黑", "SimSun" to "宋体", "SimHei" to "黑体", "KaiTi" to "楷体").forEach { (font, name) ->
-                                TextButton(onClick = { runJs("styleSelectionOrParagraph('fontFamily',${JSONObject.quote(font)})"); activeObjectDialog = "" }) { Text(name, color = Color.White) }
+                                TextButton(onClick = { runJs("styleSelectionOrParagraph('fontFamily',${JSONObject.quote(font)})"); activeObjectDialog = "" }) { Text(name, color = AppColors.MyText) }
                             }
                         }
                         "style" -> {
@@ -264,7 +264,7 @@ dialog = r'''
                                     "fontWeight" -> runJs("styleSelectionOrParagraph('fontWeight','bold')")
                                     "fontStyle" -> runJs("styleSelectionOrParagraph('fontStyle','italic')")
                                     else -> runJs("styleSelectionOrParagraph('textDecoration','underline')")
-                                } }) { Text(label, color = Color.White) }
+                                } }) { Text(label, color = AppColors.MyText) }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("#222222", "#666666", "#159765", "#C84B4B", "#3978B7", "#D69A35").forEach { hex ->
@@ -274,10 +274,10 @@ dialog = r'''
                         }
                         "layout", "text-align" -> {
                             listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right", "两端对齐" to "justify").forEach { (label, value) ->
-                                TextButton(onClick = { runJs("styleSelectedParagraph('textAlign','$value')"); if (activeObjectDialog == "text-align") activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                                TextButton(onClick = { runJs("styleSelectedParagraph('textAlign','$value')"); if (activeObjectDialog == "text-align") activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                             }
                             if (activeObjectDialog == "layout") listOf("行距 1.6" to "1.6", "行距 1.8" to "1.8", "行距 2.0" to "2").forEach { (label, value) ->
-                                TextButton(onClick = { runJs("styleSelectedParagraph('lineHeight','$value')") }) { Text(label, color = Color.White) }
+                                TextButton(onClick = { runJs("styleSelectedParagraph('lineHeight','$value')") }) { Text(label, color = AppColors.MyText) }
                             }
                         }
                         "text-opacity" -> {
@@ -289,7 +289,7 @@ dialog = r'''
                             TextButton(onClick = { activeObjectDialog = ""; imageReplacementPicker.launch(arrayOf("image/*")) }) { Text("从相册选择", color = AppColors.Theme) }
                         }
                         "crop" -> {
-                            listOf("1:1", "4:3", "16:9").forEach { ratio -> TextButton(onClick = { runJs("cropSelectedImage('$ratio')"); activeObjectDialog = "" }) { Text("裁剪为 $ratio", color = Color.White) } }
+                            listOf("1:1", "4:3", "16:9").forEach { ratio -> TextButton(onClick = { runJs("cropSelectedImage('$ratio')"); activeObjectDialog = "" }) { Text("裁剪为 $ratio", color = AppColors.MyText) } }
                             TextButton(onClick = { runJs("resetSelectedImageCrop()"); activeObjectDialog = "" }) { Text("恢复原始比例", color = Color.LightGray) }
                         }
                         "color" -> {
@@ -310,17 +310,17 @@ dialog = r'''
                             TextButton(onClick = { imageRadius = 0f; runJs("previewSelectedImageRadius('0px');commitSelectedImageStyle()") }) { Text("直角", color = AppColors.Theme) }
                         }
                         "border" -> listOf("无边框" to "0", "细边框" to "1px solid #dfe5e1", "主题色边框" to "2px solid #159765").forEach { (label, value) ->
-                            TextButton(onClick = { runJs("setSelectedImageBorder('$value')"); activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                            TextButton(onClick = { runJs("setSelectedImageBorder('$value')"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }
                         "shadow" -> listOf("无阴影" to "none", "轻阴影" to "0 2px 6px rgba(0,0,0,.14)", "中阴影" to "0 4px 14px rgba(0,0,0,.22)", "强阴影" to "0 8px 24px rgba(0,0,0,.28)").forEach { (label, value) ->
-                            TextButton(onClick = { runJs("setSelectedImageShadow(${JSONObject.quote(value)})"); activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                            TextButton(onClick = { runJs("setSelectedImageShadow(${JSONObject.quote(value)})"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }
                         "flip" -> {
-                            TextButton(onClick = { runJs("flipSelectedImage('horizontal')") }) { Text("水平翻转", color = Color.White) }
-                            TextButton(onClick = { runJs("flipSelectedImage('vertical')") }) { Text("垂直翻转", color = Color.White) }
+                            TextButton(onClick = { runJs("flipSelectedImage('horizontal')") }) { Text("水平翻转", color = AppColors.MyText) }
+                            TextButton(onClick = { runJs("flipSelectedImage('vertical')") }) { Text("垂直翻转", color = AppColors.MyText) }
                         }
                         "image-align" -> listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, value) ->
-                            TextButton(onClick = { runJs("alignSelectedImage('$value')"); activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                            TextButton(onClick = { runJs("alignSelectedImage('$value')"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }
                         "background" -> {
                             Text("将图片转换为段落背景图", color = Color.LightGray, fontSize = 12.sp)
