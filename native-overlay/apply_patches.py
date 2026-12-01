@@ -3424,12 +3424,12 @@ if 'if (route == "official")' not in _my:
     _my = _my.replace(_root, '    if (route == "official") { OfficialAccountPage { route = "home" } } else Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {', 1)
 _title_line = next((line for line in _my.splitlines() if "val title = when (route)" in line), None)
 if _title_line and '"official" -> "公众号"' not in _title_line:
-    _my = _my.replace(_title_line, _title_line.replace('; else -> "我的" }', '; "official" -> "公众号"; "history_articles" -> "历史文章"; else -> "我的" }'), 1)
+    _my = _my.replace(_title_line, _title_line.replace('; else -> "我的" }', '; "official" -> "公众号"; else -> "我的" }'), 1)
 _route_anchor = '                else -> HomePage(vm) { route = it }'
 if '"official" -> OfficialAccountPage' not in _my:
     if _route_anchor not in _my:
         raise SystemExit("Official account integration: MyScreen route anchor missing")
-    _my = _my.replace(_route_anchor, '                "history_articles" -> HistoryArticlesPage { route = "home" }\n                "official" -> OfficialAccountPage { route = "home" }\n' + _route_anchor, 1)
+    _my = _my.replace(_route_anchor, '                "official" -> OfficialAccountPage { route = "home" }\n' + _route_anchor, 1)
 _home_start = _my.find("private fun HomePage")
 _home_end = _my.find("// ---------------------------------------------------------------------- 账号", _home_start)
 if _home_start < 0 or _home_end < 0:
@@ -3441,7 +3441,6 @@ if 'ListRow("公众号"' not in _home:
     if index < 0:
         raise SystemExit("Official account integration: HomePage backup row missing")
     lines.insert(index, '    ListRow("公众号", "拾万句公众号文章与链接") { go("official") }')
-    lines.insert(index + 1, '    ListRow("历史文章", "通过 wechat_spider 读取公众号历史文章") { go("history_articles") }')
     _my = _my[:_home_start] + "\n".join(lines) + "\n" + _my[_home_end:]
 _my_path.write_text(_my, encoding="utf-8")
 print("Official account feed route and My-page entry connected.")
@@ -3454,34 +3453,12 @@ shutil.copy2(history_page, java/"ui/HistoryArticlesPage.kt")
 _my_path = java/"ui/MyScreens.kt"
 _my = _my_path.read_text(encoding="utf-8")
 _root = '    Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {'
-if 'if (route == "history_articles")' not in _my:
-    old = '    if (route == "official") { OfficialAccountPage { route = "home" } } else Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {'
-    new = '    if (route == "official") { OfficialAccountPage { route = "home" } } else if (route == "history_articles") { HistoryArticlesPage { route = "home" } } else Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {'
-    if old not in _my:
-        raise SystemExit("History articles integration: special page route anchor missing")
-    _my = _my.replace(old, new, 1)
-
 _title_line = next((line for line in _my.splitlines() if "val title = when (route)" in line), None)
-if _title_line and '"history_articles" -> "历史文章"' not in _title_line:
-    _my = _my.replace(_title_line, _title_line.replace('; "official" -> "公众号";', '; "official" -> "公众号"; "history_articles" -> "历史文章";'), 1)
-
-_route_anchor = '                "official" -> OfficialAccountPage { route = "home" }'
-if '"history_articles" -> HistoryArticlesPage' not in _my:
-    if _route_anchor not in _my:
-        raise SystemExit("History articles integration: route switch anchor missing")
-    _my = _my.replace(_route_anchor, _route_anchor + '\n                "history_articles" -> HistoryArticlesPage { route = "home" }', 1)
-
 _home_start = _my.find("private fun HomePage")
 _home_end = _my.find("// ---------------------------------------------------------------------- 账号", _home_start)
 if _home_start < 0 or _home_end < 0:
     raise SystemExit("History articles integration: HomePage section missing")
 _home = _my[_home_start:_home_end]
-if 'ListRow("历史文章"' not in _home:
-    anchor = '    ListRow("公众号", "拾万句公众号文章与链接") { go("official") }'
-    if anchor not in _home:
-        raise SystemExit("History articles integration: official account entry missing")
-    _home = _home.replace(anchor, anchor + '\n    ListRow("历史文章", "使用 wechat_spider 测试历史文章采集") { go("history_articles") }', 1)
-    _my = _my[:_home_start] + _home + _my[_home_end:]
 if "private fun HomeGroupRow(" not in _my:
     _helper = """
 @Composable
