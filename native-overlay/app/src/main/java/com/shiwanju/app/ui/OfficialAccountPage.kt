@@ -121,7 +121,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     }
     suspend fun refresh() {
         if (busy) return
-        if (articles.isEmpty()) { importUrl(FIRST_ARTICLE); return }
+        if (articles.isEmpty()) { PRESET_ARTICLE_URLS.forEach { importUrl(it) }; return }
         busy = true
         val updated = withContext(Dispatchers.IO) { articles.map { old -> runCatching { OfficialArticleImporter.fetch(old.url) }.getOrDefault(old) } }
         save(updated)
@@ -228,7 +228,6 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                                 if (!opened) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url))) }
                             }
                     ) {
-                        Text(article.publishedAt.ifBlank { "文章" }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), color = Color.LightGray, fontSize = 14.sp)
                         val coverUrl = article.cover
                         if (coverUrl.isBlank()) {
                             Box(Modifier.fillMaxWidth().height(180.dp).background(Color(0xFFE8F3E8)), contentAlignment = Alignment.Center) {
