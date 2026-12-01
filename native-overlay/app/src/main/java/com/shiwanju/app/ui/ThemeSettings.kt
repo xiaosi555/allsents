@@ -50,11 +50,11 @@ fun ThemeSettingsPage(vm: AppViewModel) {
                 Text("主题色", color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AppColors.MyCard).padding(16.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                Box(Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFF2F5F6)), contentAlignment = Alignment.Center) {
-                    Column(Modifier.fillMaxWidth(.82f).clip(RoundedCornerShape(13.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(18.dp)).background(AppColors.MyBg), contentAlignment = Alignment.Center) {
+                    Column(Modifier.fillMaxWidth(.82f).clip(RoundedCornerShape(13.dp)).background(AppColors.MyCard).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         repeat(3) { index ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(if (index < 2) Color(0xFFEAF6FA) else Color(0xFFF4F4F4)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(5.dp)).background(if (index < 2) AppColors.Theme else Color.LightGray))
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(if (index < 2) AppColors.Theme.copy(alpha = .10f) else AppColors.Field).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(5.dp)).background(if (index < 2) AppColors.Theme else AppColors.MyDim))
                                 Column(Modifier.weight(1f).padding(start = 9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Box(Modifier.fillMaxWidth(.9f).height(7.dp).clip(CircleShape).background(if (index < 2) AppColors.Theme.copy(alpha = .22f) else Color.LightGray.copy(alpha = .5f)))
                                     Box(Modifier.fillMaxWidth(.65f).height(7.dp).clip(CircleShape).background(if (index < 2) AppColors.Theme.copy(alpha = .22f) else Color.LightGray.copy(alpha = .5f)))
