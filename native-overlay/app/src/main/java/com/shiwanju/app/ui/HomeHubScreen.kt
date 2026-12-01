@@ -36,34 +36,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import coil.ImageLoader
-import coil.decode.GifDecoder
-import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 
+// APK 内置默认轮播图，无网络依赖，首次启动和离线状态均可显示。
 private val homeHeroImages = listOf(
-    "https://upload.wikimedia.org/wikipedia/commons/e/e1/Fractal_canopy1.gif",
-    "https://upload.wikimedia.org/wikipedia/commons/3/34/Parallax_scrolling_example_scene.gif",
-    "https://upload.wikimedia.org/wikipedia/commons/3/36/2017-solar-eclipse-st-joseph-clouds-animated.gif"
+    R.drawable.home_banner_1,
+    R.drawable.home_banner_2,
+    R.drawable.home_banner_3
 )
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeHubScreen(onNavigate: (String) -> Unit) {
-    val context = LocalContext.current
-    val gifLoader = remember(context) {
-        ImageLoader.Builder(context).components { add(GifDecoder.Factory()) }.build()
-    }
     val pager = rememberPagerState(pageCount = { homeHeroImages.size })
-    val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
 
     LaunchedEffect(pager) {
         while (true) {
@@ -74,12 +65,11 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
         // 仅顶部轮播和推荐内容使用图片；功能入口不再依赖网络图片。
-        Box(Modifier.fillMaxWidth().height(212.dp + topInset)) {
+        Box(Modifier.fillMaxWidth().height(176.dp)) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                AsyncImage(
-                    model = homeHeroImages[page],
-                    contentDescription = "首页轮播",
-                    imageLoader = gifLoader,
+                Image(
+                    painter = painterResource(homeHeroImages[page]),
+                    contentDescription = "首页轮播图",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -107,39 +97,39 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             // 第一排：两个横向大入口，图标在左、文字在右。
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HomePrimaryEntry(
                     title = "文案页",
                     icon = Icons.Outlined.Create,
-                    background = Color(0xFF24292E),
-                    foreground = Color.White,
-                    modifier = Modifier.weight(1f).height(104.dp)
+                    background = AppColors.MyCard,
+                    foreground = AppColors.MyText,
+                    modifier = Modifier.weight(1f).height(70.dp)
                 ) { onNavigate("layout") }
                 HomePrimaryEntry(
                     title = "文章页",
                     icon = Icons.Outlined.Article,
-                    background = Color(0xFFC5F34D),
-                    foreground = Color(0xFF202A12),
-                    modifier = Modifier.weight(1f).height(104.dp)
+                    background = AppColors.MyCard,
+                    foreground = AppColors.MyText,
+                    modifier = Modifier.weight(1f).height(70.dp)
                 ) { onNavigate("xingtu_article_editor_v4") }
             }
 
             // 第二排：四个小卡片，图标在上、文字在下。
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HomeSecondaryEntry("拾万句", Icons.Outlined.Book, Color(0xFFEAF3DA), Modifier.weight(1f)) {
+                HomeSecondaryEntry("拾万句", Icons.Outlined.Book, AppColors.MyCard, Modifier.weight(1f)) {
                     onNavigate("my:official")
                 }
-                HomeSecondaryEntry("文案记录", Icons.Outlined.Create, Color(0xFFE8EEF8), Modifier.weight(1f)) {
+                HomeSecondaryEntry("文案记录", Icons.Outlined.Create, AppColors.MyCard, Modifier.weight(1f)) {
                     onNavigate("my:texts")
                 }
-                HomeSecondaryEntry("版式", Icons.Outlined.ViewQuilt, Color(0xFFF4EBDD), Modifier.weight(1f)) {
+                HomeSecondaryEntry("版式", Icons.Outlined.ViewQuilt, AppColors.MyCard, Modifier.weight(1f)) {
                     onNavigate("my:layouts")
                 }
-                HomeSecondaryEntry("更多", Icons.Outlined.Apps, Color(0xFFEDEBF4), Modifier.weight(1f)) {
+                HomeSecondaryEntry("更多", Icons.Outlined.Apps, AppColors.MyCard, Modifier.weight(1f)) {
                     onNavigate("my:more")
                 }
             }
@@ -165,8 +155,8 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
             Text("推荐内容", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeRecommendationCard("灵感排版", homeHeroImages[1], gifLoader, Modifier.weight(1f))
-                HomeRecommendationCard("图文设计", homeHeroImages[2], gifLoader, Modifier.weight(1f))
+                HomeRecommendationCard("灵感排版", homeHeroImages[1], Modifier.weight(1f))
+                HomeRecommendationCard("图文设计", homeHeroImages[2], Modifier.weight(1f))
             }
         }
 
@@ -193,13 +183,13 @@ private fun HomePrimaryEntry(
     onClick: () -> Unit
 ) {
     Row(
-        modifier.clip(RoundedCornerShape(14.dp)).background(background).clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(12.dp)).background(background).clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = title, tint = foreground, modifier = Modifier.size(31.dp))
-        Text(title, color = foreground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(icon, contentDescription = title, tint = AppColors.Theme, modifier = Modifier.size(24.dp))
+        Text(title, color = foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -212,14 +202,14 @@ private fun HomeSecondaryEntry(
     onClick: () -> Unit
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(background).clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
+        modifier.height(70.dp).clip(RoundedCornerShape(12.dp)).background(background).clickable(onClick = onClick)
+            .padding(vertical = 7.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = title, tint = Color(0xFF344A1D), modifier = Modifier.size(27.dp))
+        Icon(icon, contentDescription = title, tint = AppColors.Theme, modifier = Modifier.size(23.dp))
         Spacer(Modifier.height(7.dp))
-        Text(title, color = Color(0xFF344A1D), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -241,9 +231,9 @@ private fun HomeToolEntry(
 }
 
 @Composable
-private fun HomeRecommendationCard(title: String, image: String, imageLoader: ImageLoader, modifier: Modifier = Modifier) {
+private fun HomeRecommendationCard(title: String, image: Int, modifier: Modifier = Modifier) {
     Box(modifier.height(112.dp).clip(RoundedCornerShape(12.dp))) {
-        AsyncImage(model = image, contentDescription = title, imageLoader = imageLoader, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Image(painter = painterResource(image), contentDescription = title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .58f)))))
         Text(title, Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 9.dp), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
