@@ -1,5 +1,7 @@
 package com.shiwanju.app.ui
 
+import com.shiwanju.app.R
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
