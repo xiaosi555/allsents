@@ -90,6 +90,24 @@ private fun ImageAdjustRow(label:String,value:Float,min:Float,max:Float,suffix:S
 '''
 rep('@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {',panel+'@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {')
 if 'IMAGE_CROP("裁剪")' not in s or 'ImageCropColorPanel("color"' not in s: raise SystemExit("validation failed")
+// Ensure the final showArticleInfo branch has a Boolean value for its enclosing callback.
+info_end = """        )
+    }
+}
+
+private fun editorToolGlyph(label: String): String {"""
+info_new = """        )
+        true
+    } else {
+        false
+    }
+}
+
+private fun editorToolGlyph(label: String): String {"""
+if info_end not in s:
+    raise SystemExit("Could not locate final article-info dialog boundary")
+s = s.replace(info_end, info_new, 1)
+
 
 # A prior editor patch leaves one scope open at the end of ArticleEditorScreen.
 # Close the screen before its top-level helper declarations; otherwise Kotlin
