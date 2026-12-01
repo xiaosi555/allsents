@@ -559,7 +559,7 @@ private fun XingtuV4FavoritePreviewDialog(
         Column(Modifier.fillMaxWidth(.94f).heightIn(min = 440.dp, max = 760.dp).clip(RoundedCornerShape(18.dp)).background(AppColors.MyCard).padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(styleName, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(styleName, color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text("图文收藏预览", color = Color(0xFF858585), fontSize = 9.sp)
                 }
                 TextButton(onClick = onToggleCode, contentPadding = PaddingValues(horizontal = 7.dp)) { Text(if (codeVisible) "收起代码" else "编辑代码", color = Color(0xFF9BC7FF), fontSize = 10.sp) }
@@ -608,7 +608,7 @@ private fun XingtuV4FavoritePreviewDialog(
                 OutlinedTextField(
                     value = html, onValueChange = onHtmlChange,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp),
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.MyText, fontSize = 10.sp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF7FAEFF), unfocusedBorderColor = Color(0xFF555555), cursorColor = Color(0xFF9BC7FF), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
             }
@@ -865,7 +865,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize().zIndex(1f))
             } else {
                 Box(Modifier.fillMaxSize().background(AppColors.MyBg), contentAlignment = Alignment.Center) {
-                    Text("图片读取失败，请返回重新选择图片", color = Color.White, fontSize = 13.sp)
+                    Text("图片读取失败，请返回重新选择图片", color = AppColors.MyText, fontSize = 13.sp)
                 }
             }
         }
@@ -881,7 +881,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedText()", null); selected = XingtuV4Selection.NONE; textEditing = false }
             }
         } else if (selected == XingtuV4Selection.IMAGE) {
-            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(Color(0xFF181818)).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!panelVisible) Row(Modifier.fillMaxWidth().height(60.dp).background(AppColors.MyCard).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
                 XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
@@ -920,11 +920,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION) {
             Column(
-                Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp).background(AppColors.MyCard).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("图层", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("图层", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     Text("选择对象并调整顺序", color = AppColors.MyDim, fontSize = 10.sp)
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
@@ -978,14 +978,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 XingtuV4DockIcon(xingtuV4IconForLabel(label), if (selectedLayerId.isNotBlank()) Color.White else AppColors.MyHint, Modifier.size(19.dp))
-                                Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp, maxLines = 1)
+                                Text(label, color = AppColors.MyDim, fontSize = 9.sp, maxLines = 1)
                             }
                         }
                     }
                 }
                 Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (layerItems.isEmpty()) {
-                        Text("画布中还没有可管理的图层", color = Color(0xFF999999), fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
+                        Text("画布中还没有可管理的图层", color = AppColors.MyDim, fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
                     } else {
                         layerItems.forEach { item ->
                             Row(
@@ -999,9 +999,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 XingtuV4DockIcon(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "间距" else "文字", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
-                                XingtuV4DockIcon("确认", if (item.selected) accent else Color(0xFF777777), Modifier.size(16.dp).clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) })
+                                XingtuV4DockIcon("确认", if (item.selected) accent else AppColors.MyHint, Modifier.size(16.dp).clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) })
                                 Spacer(Modifier.width(8.dp))
-                                Text(item.name, color = Color.White, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(item.name, color = AppColors.MyText, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                                 Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = AppColors.MyDim, fontSize = 9.sp)
                                 if (item.depth == 0 && item.type != "spacer") {
                                     TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
@@ -1017,16 +1017,16 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("画布设置", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("画布设置", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) }
                 }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(AppColors.Field).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("画布", "背景").forEach { tab ->
                         Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSubTab == tab) AppColors.Theme.copy(alpha = .20f) else Color.Transparent).clickable { canvasSubTab = tab }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon(if (tab == "画布") "画布" else "背景", if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), Modifier.size(17.dp)); Text(tab, color = if(canvasSubTab == tab) Color.White else Color(0xFFAAAAAA), fontSize = 12.sp) }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon(if (tab == "画布") "画布" else "背景", if(canvasSubTab == tab) Color.White else AppColors.MyDim, Modifier.size(17.dp)); Text(tab, color = if(canvasSubTab == tab) Color.White else AppColors.MyDim, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -1036,8 +1036,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     canvasColorPalette.forEach { (hex, label) ->
                         Column(Modifier.width(54.dp).clickable { canvasColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasColor == hex) 2.dp else 1.dp, if(canvasColor == hex) accent else Color(0xFF777777), RoundedCornerShape(7.dp)))
-                            Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
+                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasColor == hex) 2.dp else 1.dp, if(canvasColor == hex) accent else AppColors.MyHint, RoundedCornerShape(7.dp)))
+                            Text(label, color = AppColors.MyDim, fontSize = 9.sp)
                         }
                     }
                 }
@@ -1056,15 +1056,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     canvasBackgroundColorPalette.forEach { (hex, label) ->
                         Column(Modifier.width(54.dp).clickable(enabled = canvasBackgroundImageFile.isBlank()) { canvasBackgroundColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasBackgroundColor == hex) 2.dp else 1.dp, if(canvasBackgroundColor == hex) accent else Color(0xFF777777), RoundedCornerShape(7.dp)))
-                            Text(label, color = Color(0xFFCCCCCC), fontSize = 9.sp)
+                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasBackgroundColor == hex) 2.dp else 1.dp, if(canvasBackgroundColor == hex) accent else AppColors.MyHint, RoundedCornerShape(7.dp)))
+                            Text(label, color = AppColors.MyDim, fontSize = 9.sp)
                         }
                     }
                 }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("背景图片", color = Color(0xFFBBBBBB), fontSize = 11.sp)
                         Spacer(Modifier.weight(1f))
-                        Text(if(canvasBackgroundImageFile.isNotBlank()) "已添加" else "未添加", color = Color(0xFF888888), fontSize = 10.sp)
+                        Text(if(canvasBackgroundImageFile.isNotBlank()) "已添加" else "未添加", color = AppColors.MyDim, fontSize = 10.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { canvasBackgroundPicker.launch(arrayOf("image/*")) }) { Text("＋ 添加图片", color = accent, fontSize = 11.sp) }
@@ -1072,9 +1072,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                     if(canvasBackgroundImageFile.isNotBlank()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("图片透明度", color = Color.White, fontSize = 10.sp)
+                            Text("图片透明度", color = AppColors.MyText, fontSize = 10.sp)
                             Spacer(Modifier.weight(1f))
-                            Text("${canvasBackgroundOpacity.toInt()}%", color = Color.White, fontSize = 10.sp)
+                            Text("${canvasBackgroundOpacity.toInt()}%", color = AppColors.MyText, fontSize = 10.sp)
                         }
                         Slider(value = canvasBackgroundOpacity, onValueChange = { canvasBackgroundOpacity = it; persistCanvasSettings() }, valueRange = 0f..100f)
                     }
@@ -1096,10 +1096,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             val categoryItems = favoriteItems.filter { categoryOf(it) == favoriteCategory }
             val categoryCounts = categories.associateWith { category -> favoriteItems.count { categoryOf(it) == category } }
-            Column(Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 410.dp).background(Color(0xFF181818)).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 410.dp).background(AppColors.MyCard).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("图文收藏", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("图文收藏", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text("按分组整理并快速插入画布", color = Color(0xFF858585), fontSize = 9.sp)
                     }
                     Spacer(Modifier.weight(1f))
@@ -1113,7 +1113,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             val active = favoriteCategory == category
                             Column(
                                 Modifier.weight(1f).padding(bottom = 6.dp).clip(RoundedCornerShape(9.dp))
-                                    .background(if (active) Color(0xFF26384C) else Color(0xFF242424))
+                                    .background(if (active) Color(0xFF26384C) else AppColors.Field)
                                     .border(if (active) 1.dp else 0.5.dp, if (active) Color(0xFF6EA9EF) else Color(0xFF343434), RoundedCornerShape(9.dp))
                                     .clickable { favoriteCategory = category }.padding(vertical = 8.dp, horizontal = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1121,7 +1121,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             ) {
                                 XingtuV4DockIcon(when(category) { "默认" -> "列表"; "标题" -> "标题"; "卡片" -> "组件"; "图片" -> "图片"; "布局" -> "画布"; "SVG" -> "编辑"; "组件" -> "组件"; else -> "图层" }, if (active) accent else Color(0xFFB8B8B8), Modifier.size(17.dp))
                                 Text(category, color = if (active) Color(0xFFB9D8FF) else Color.White, fontSize = 10.sp, maxLines = 1)
-                                Text("${categoryCounts[category] ?: 0}", color = if (active) accent else Color(0xFF777777), fontSize = 9.sp)
+                                Text("${categoryCounts[category] ?: 0}", color = if (active) accent else AppColors.MyHint, fontSize = 9.sp)
                             }
                         }
                         repeat(4 - rowCategories.size) { Spacer(Modifier.weight(1f)) }
@@ -1129,14 +1129,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(favoriteCategory, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(favoriteCategory, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(5.dp))
                     Text("${categoryItems.size} 项", color = Color(0xFF858585), fontSize = 9.sp)
                 }
                 if (favoriteItems.isEmpty()) {
-                    Text("暂无收藏。可先收藏画布中的文字、图片或组件。", color = Color(0xFF999999), fontSize = 11.sp, modifier = Modifier.padding(vertical = 14.dp))
+                    Text("暂无收藏。可先收藏画布中的文字、图片或组件。", color = AppColors.MyDim, fontSize = 11.sp, modifier = Modifier.padding(vertical = 14.dp))
                 } else if (categoryItems.isEmpty()) {
-                    Text("这个分组还是空的。选择其他分组，或将已有收藏移动到这里。", color = Color(0xFF999999), fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
+                    Text("这个分组还是空的。选择其他分组，或将已有收藏移动到这里。", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
                 } else {
                     categoryItems.forEach { style ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF252525)).clickable {
@@ -1147,8 +1147,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             favoriteCategoryDialog = true
                         }.padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(style.name.ifBlank { "未命名收藏" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                Text(categoryOf(style) + " · 点击管理", color = Color(0xFF888888), fontSize = 9.sp, maxLines = 1)
+                                Text(style.name.ifBlank { "未命名收藏" }, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(categoryOf(style) + " · 点击管理", color = AppColors.MyDim, fontSize = 9.sp, maxLines = 1)
                             }
                             Text("查看", color = accent, fontSize = 10.sp)
                             Spacer(Modifier.width(3.dp))
@@ -1163,9 +1163,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
-                    Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(Color(0xFF181818)).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(AppColors.MyCard).border(0.5.dp, AppColors.Line).navigationBarsPadding()) {
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(panelTab, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(panelTab, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
                         }
@@ -1184,33 +1184,33 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         } else if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon("设置", Color.White, Modifier.size(17.dp)); Text("调整", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon("设置", Color.White, Modifier.size(17.dp)); Text("调整", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("透明度", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("透明度", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("透明度", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("透明度", color = AppColors.MyText, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = AppColors.MyText, fontSize = 10.sp) }
                 Slider(value = imageOpacity, onValueChange = { imageOpacity = it; webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${it / 100f})", null) }, valueRange = 0f..100f)
-                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("尺寸", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("大小", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("尺寸", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("大小", color = AppColors.MyText, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = AppColors.MyText, fontSize = 10.sp) }
                 Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("对齐", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("对齐", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("对齐", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("对齐", color = AppColors.MyText, fontSize = 11.sp) }
                     listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, mode) ->
                         TextButton(onClick = { webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = accent, fontSize = 10.sp) }
                     }
                 }
                 var radius by remember { mutableFloatStateOf(0f) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("圆角", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("圆角", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("圆角", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("圆角", color = AppColors.MyText, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = AppColors.MyText, fontSize = 10.sp) }
                 Slider(value = radius, onValueChange = { radius = it; webView?.evaluateJavascript("xingtuSetImageRadius($it)", null) }, valueRange = 0f..48f)
                 var borderWidth by remember { mutableFloatStateOf(0f) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("边框", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("边框", color = Color.White, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = Color.White, fontSize = 10.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("边框", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("边框", color = AppColors.MyText, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = AppColors.MyText, fontSize = 10.sp) }
                 Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f)
             }
         }
         if (selected == XingtuV4Selection.NONE) {
             Row(
-                Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(64.dp).background(AppColors.MyCard).navigationBarsPadding().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1284,13 +1284,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             vm.data.styles.count { it.isFavorite && categoryOfFavorite(it) == category }
         }
         Dialog(onDismissRequest = { favoriteCategoryDialog = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Column(Modifier.fillMaxWidth(.90f).clip(RoundedCornerShape(18.dp)).background(Color(0xFF222222)).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth(.90f).clip(RoundedCornerShape(18.dp)).background(AppColors.Field).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("移动到分组", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text("移动到分组", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text("选择后会直接移动这条收藏，不会复制", color = Color(0xFF929292), fontSize = 10.sp)
                     }
-                    TextButton(onClick = { favoriteCategoryDialog = false }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", color = Color(0xFFAAAAAA), fontSize = 11.sp) }
+                    TextButton(onClick = { favoriteCategoryDialog = false }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", color = AppColors.MyDim, fontSize = 11.sp) }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(selectedFavorite?.name ?: "当前收藏", color = Color(0xFFE6E6E6), fontSize = 12.sp, maxLines = 1)
@@ -1317,7 +1317,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             ) {
                                 Text(category, color = if (active) Color(0xFFB9D8FF) else Color.White, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                                 Spacer(Modifier.weight(1f))
-                                Text("${favoriteCounts[category] ?: 0}", color = if (active) accent else Color(0xFF777777), fontSize = 10.sp)
+                                Text("${favoriteCounts[category] ?: 0}", color = if (active) accent else AppColors.MyHint, fontSize = 10.sp)
                                 if (active) { Spacer(Modifier.width(5.dp)); Text("✓", color = accent, fontSize = 12.sp) }
                             }
                         }
@@ -1368,8 +1368,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }.onFailure { vm.toast("裁剪失败：" + (it.message ?: "无法保存图片")) }
             })
         } else {
-            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("无法读取当前图片", color = Color.White)
+            Column(Modifier.fillMaxSize().background(AppColors.MyBg), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = AppColors.MyText)
                 TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
             }
         }
@@ -1409,8 +1409,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             )
         } else {
-            Column(Modifier.fillMaxSize().background(Color(0xFF111111)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("无法读取当前图片", color = Color.White)
+            Column(Modifier.fillMaxSize().background(AppColors.MyBg), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("无法读取当前图片", color = AppColors.MyText)
                 TextButton(onClick = { adjustActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
             }
         }
