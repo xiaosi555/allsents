@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material3.Icon
@@ -109,7 +110,7 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
             Text("工具入口", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             val toolItems: List<Pair<String, ImageVector>> = listOf(
-                "图片工具" to Icons.Outlined.Image,
+                "图片工具" to Icons.Outlined.PhotoLibrary,
                 "文字工具" to Icons.Outlined.TextFields,
                 "配色" to Icons.Outlined.Palette,
                 "裁剪" to Icons.Outlined.Crop,
