@@ -55,12 +55,12 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit)
  var state by remember(source){mutableStateOf(CropState())}
  var ratio by remember(source){mutableStateOf(cropRatios[0])}
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
- Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(Color(0xFF111111))){
-  Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onCancel){Text("取消",color=Color.White)};Text("裁剪",color=Color.White,fontSize=16.sp);Spacer(Modifier.weight(1f));TextButton(onClick={onConfirm(state.apply(source))}){Text("完成",color=Color(0xFF80B5FF))}}
+ Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(AppColors.MyBg)){
+  Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onCancel){Text("取消",color=AppColors.MyText)};Text("裁剪",color=AppColors.MyText,fontSize=16.sp);Spacer(Modifier.weight(1f));TextButton(onClick={onConfirm(state.apply(source))}){Text("完成",color=Color(0xFF80B5FF))}}
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){state=state.copy(box=it)}
-  Column(Modifier.fillMaxWidth().background(Color(0xFF1B1B1B)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=Color.White,fontSize=12.sp);Slider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f).height(32.dp));Text("${state.straighten.toInt()}°",color=Color.White,fontSize=11.sp);TextButton(onClick={state=CropState();ratio=cropRatios[0]}){Text("还原",color=Color(0xFF80B5FF))}}
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){TextButton(onClick={state=state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w));ratio=cropRatios[0]}){Text("↻ 旋转",color=Color.White)};TextButton(onClick={state=state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r))}){Text("↔ 水平翻转",color=Color.White)};TextButton(onClick={state=state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b))}){Text("↕ 垂直翻转",color=Color.White)}}
+  Column(Modifier.fillMaxWidth().background(AppColors.MyCard).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=AppColors.MyText,fontSize=12.sp);Slider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f).height(32.dp));Text("${state.straighten.toInt()}°",color=AppColors.MyText,fontSize=11.sp);TextButton(onClick={state=CropState();ratio=cropRatios[0]}){Text("还原",color=Color(0xFF80B5FF))}}
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){TextButton(onClick={state=state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w));ratio=cropRatios[0]}){Text("↻ 旋转",color=AppColors.MyText)};TextButton(onClick={state=state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r))}){Text("↔ 水平翻转",color=AppColors.MyText)};TextButton(onClick={state=state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b))}){Text("↕ 垂直翻转",color=AppColors.MyText)}}
    Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(10.dp)) {
     cropRatios.chunked(5).forEach { row ->
      Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -82,7 +82,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit)
         Box(Modifier.size(34.dp, 30.dp), contentAlignment = Alignment.Center) {
          Box(Modifier.width(iconW).height(iconH).border(if (ratio == item) 2.dp else 1.2.dp, if (ratio == item) Color(0xFF80B5FF) else Color(0xFFB0B0B0), RoundedCornerShape(4.dp)))
         }
-        Text(item.name, color = if (ratio == item) Color(0xFF80B5FF) else Color.LightGray, fontSize = 10.sp, maxLines = 1)
+        Text(item.name, color = if (ratio == item) Color(0xFF80B5FF) else AppColors.MyDim, fontSize = 10.sp, maxLines = 1)
        }
       }
       repeat(5-row.size) { Spacer(Modifier.weight(1f)) }
