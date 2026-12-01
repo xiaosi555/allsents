@@ -118,7 +118,7 @@ private enum class EditorPanel(val label: String) {
     TEXT("文字"), TEXT2("文字2"), TITLE("标题"), IMAGE("图片"), LAYOUT("布局"), CARD("卡片"), COMPONENT("组件"), SVG("SVG"), LAYER("图层"), STYLE("图文收藏"), TEMPLATE("图文模板"), DOCUMENT("文档"), CANVAS("画布")
 }
 
-private val LocalEditorToolDark = compositionLocalOf { false }
+private val LocalEditorToolDark = compositionLocalOf { AppColors.IsDark }
 private val templateSubPanels = setOf(EditorPanel.TITLE, EditorPanel.CARD, EditorPanel.IMAGE, EditorPanel.LAYOUT, EditorPanel.SVG, EditorPanel.COMPONENT)
 
 private data class EditorLayerItem(
@@ -143,9 +143,9 @@ private fun CompactEditorSlider(
         valueRange = valueRange,
         modifier = modifier.height(12.dp),
         colors = SliderDefaults.colors(
-            thumbColor = Color.White,
+            thumbColor = AppColors.MyText,
             activeTrackColor = Color(0xFF4A91FF),
-            inactiveTrackColor = Color(0xFF4A4A4A),
+            inactiveTrackColor = AppColors.MyLine,
             activeTickColor = Color.Transparent,
             inactiveTickColor = Color.Transparent
         )
@@ -157,7 +157,7 @@ private fun CompactEditorSlider(
 private fun Text2ColorRow(styleTab: String, selectedColor: String, blur: Float, glowWidth: Float, colors: List<String>, onColor: (String) -> Unit, onClear: () -> Unit, onEyedropper: () -> Unit, onGradient: () -> Unit) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("恢复默认", "取色", "渐变").forEachIndexed { index, label ->
-                Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0xFF303030)).clickable {
+                Box(Modifier.size(26.dp).clip(CircleShape).background(AppColors.Field).clickable {
                     when (index) {
                         0 -> onClear()
                         1 -> onEyedropper()
@@ -175,7 +175,7 @@ private fun Text2ColorRow(styleTab: String, selectedColor: String, blur: Float, 
                 Box(
                     Modifier.size(28.dp).clip(CircleShape)
                         .background(Color(android.graphics.Color.parseColor(color)))
-                        .then(if (selectedColor == color) Modifier.border(2.dp, Color.White, CircleShape) else Modifier.border(1.dp, Color(0xFF777777), CircleShape))
+                        .then(if (selectedColor == color) Modifier.border(2.dp, Color.White, CircleShape) else Modifier.border(1.dp, AppColors.MyHint, CircleShape))
                         .clickable {
                             onColor(color)
                         }
@@ -188,7 +188,7 @@ private fun Text2ColorRow(styleTab: String, selectedColor: String, blur: Float, 
 @Composable
 private fun Text2ParameterRow(label: String, value: Float, min: Float, max: Float, suffix: String, onValue: (Float) -> Unit) {
         Row(Modifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(label, Modifier.width(52.dp), color = Color(0xFFCCCCCC), fontSize = 11.sp, maxLines = 1)
+            Text(label, Modifier.width(52.dp), color = AppColors.MyDim, fontSize = 11.sp, maxLines = 1)
             CompactEditorSlider(value = value, onValueChange = onValue, valueRange = min..max, modifier = Modifier.weight(1f))
             Text((if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix, Modifier.width(40.dp), color = Color.White, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
@@ -238,17 +238,17 @@ private fun Text2EditorPanel(
         else -> textOpacity
     }
 
-    Column(Modifier.fillMaxWidth().fillMaxHeight().background(Color(0xFF181818)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().fillMaxHeight().background(AppColors.MyCard), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (mainTab == "样式") {
             Row(Modifier.fillMaxWidth().height(28.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 listOf("文本", "描边", "阴影", "发光", "背景").forEach { tab ->
-                    Text(tab, Modifier.clickable { styleTab = tab }.padding(vertical = 4.dp), color = if (styleTab == tab) Color.White else Color(0xFF888888), fontSize = 13.sp, fontWeight = if (styleTab == tab) FontWeight.Bold else FontWeight.Normal)
+                    Text(tab, Modifier.clickable { styleTab = tab }.padding(vertical = 4.dp), color = if (styleTab == tab) Color.White else AppColors.MyDim, fontSize = 13.sp, fontWeight = if (styleTab == tab) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             if (mainTab == "字体") {
-                Text("选择字体", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                Text("选择字体", color = AppColors.MyDim, fontSize = 11.sp)
                 val fonts = listOf("系统默认", "微软雅黑", "苹方", "思源黑体", "宋体", "楷体", "仿宋", "黑体", "圆体", "衬线", "无衬线", "等宽")
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     fonts.forEach { font ->
@@ -339,7 +339,7 @@ private fun Text2EditorPanel(
                                 }
                             }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(listOf("☰", "≡", "☷", "↔", "↑", "↕", "↓", "↕")[index], color = Color.White, fontSize = 16.sp)
-                            Text(label, color = Color(0xFFDDDDDD), fontSize = 9.sp)
+                            Text(label, color = AppColors.MyDim, fontSize = 9.sp)
                         }
                     }
                 }
@@ -1018,7 +1018,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Text("醒图 · " + if (saved) "已保存" else "自动保存中", color = AppColors.TextDim, fontSize = 10.sp, modifier = Modifier.padding(start = 5.dp))
                 }
             }
-            IconButton(onClick = { runJs("undoEditor()") }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Undo, contentDescription = "撤销", tint = Color(0xFF59625C), modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = { runJs("undoEditor()") }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Undo, contentDescription = "撤销", tint = AppColors.MyDim, modifier = Modifier.size(20.dp)) }
             IconButton(onClick = { runJs("redoEditor()") }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Redo, contentDescription = "重做", tint = Color(0xFF59625C), modifier = Modifier.size(20.dp)) }
             TextButton(onClick = {
                 previewMode = !previewMode
@@ -1064,7 +1064,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.title.ifBlank { "未命名文章" }, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("${if (item.status == "complete") "已完成" else "草稿"} · ${item.category.ifBlank { "未分类" }} · ${item.html.replace(Regex("<[^>]*>"), "").length} 字 · ${Regex("<img\\b").findAll(item.html).count()} 图 · ${formatArticleTimestamp(item.updatedAt)}", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                                    if (item.summary.isNotBlank()) Text(item.summary, color = Color(0xFF858B86), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                                    if (item.summary.isNotBlank()) Text(item.summary, color = AppColors.MyDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     TextButton(onClick = {
@@ -1095,7 +1095,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color(0xFFF9FAF9),
+                        color = AppColors.MyBg,
                         shadowElevation = 18.dp
                     ) {
                         Column(
@@ -1118,7 +1118,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                 EditorTool("全选") { runJs("document.getElementById('editor').focus();document.execCommand('selectAll');saveSelection();") }
                 EditorTool("复制富文本") { copyRichHtml() }
                 EditorTool("复制纯文本") { copyPlainText() }
-                Text("格式检查与文件", color = Color(0xFF7B847E), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                Text("格式检查与文件", color = AppColors.MyDim, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 EditorTool("兼容检查") {
                     editor?.evaluateJavascript("document.getElementById('editor').innerHTML") { raw ->
                         val current = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull() ?: html
@@ -1552,7 +1552,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                     .padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showInsertLauncherMenu) {
-                        Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFF242424), shadowElevation = 10.dp) {
+                        Surface(shape = RoundedCornerShape(24.dp), color = AppColors.Field, shadowElevation = 10.dp) {
                             Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 listOf(Triple("文字", "✎", "text"), Triple("图片", "▧", "image")).forEach { (label, glyph, mode) ->
                                     Row(Modifier.clip(CircleShape).clickable {
@@ -1814,9 +1814,9 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 Text(activePanel.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
-                        IconButton(onClick = { if (activePanel == EditorPanel.TEXT2) runJs("setText2SelectionPreview(false);"); showToolPopup = false }) { Icon(Icons.Outlined.Close, contentDescription = "关闭功能窗口", tint = Color.White) }
+                        IconButton(onClick = { if (activePanel == EditorPanel.TEXT2) runJs("setText2SelectionPreview(false);"); showToolPopup = false }) { Icon(Icons.Outlined.Close, contentDescription = "关闭功能窗口", tint = AppColors.MyText) }
                     }
-                    CompositionLocalProvider(LocalEditorToolDark provides true) {
+                    CompositionLocalProvider(LocalEditorToolDark provides AppColors.IsDark) {
                         Column((if (activePanel == EditorPanel.TEXT2) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())).padding(horizontal = 13.dp, vertical = 6.dp)) {
 when (activePanel) {
                     EditorPanel.TEXT -> {
@@ -1932,7 +1932,7 @@ when (activePanel) {
                             }
                             if (filteredMediaAssets.isEmpty()) Text("没有找到匹配的图片", color = Color.Gray, fontSize = 11.sp)
                         }
-                        Text("本地图片已复制到应用私有目录；网络图片仍依赖原图链接可访问。", color = Color(0xFF929892), fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text("本地图片已复制到应用私有目录；网络图片仍依赖原图链接可访问。", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
                     }
                     EditorPanel.TEXT2 -> {
                         Text2EditorPanel(
@@ -2062,7 +2062,7 @@ when (activePanel) {
                             }
                         }
                         if (layerItems.isEmpty()) {
-                            Text("点击「刷新图层」读取当前文章模块。可逐层选中、调整顺序、隐藏或锁定。", color = Color(0xFF8B948D), fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
+                            Text("点击「刷新图层」读取当前文章模块。可逐层选中、调整顺序、隐藏或锁定。", color = AppColors.MyDim, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
                         } else {
                             layerItems.forEachIndexed { index, layer ->
                                 Row(
@@ -2250,8 +2250,8 @@ when (activePanel) {
                                     Surface(
                                         modifier = Modifier.weight(1f).clickable { templatePreview = template },
                                         shape = RoundedCornerShape(9.dp),
-                                        color = Color(0xFFF4F7F5),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE4EBE6))
+                                        color = AppColors.Field,
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.MyLine)
                                     ) {
                                         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             val isFullTemplate = template.type == "full" || template.category == "整篇模板"
@@ -2274,14 +2274,14 @@ when (activePanel) {
                                                 Image(thumbnailBitmap.asImageBitmap(), contentDescription = template.name + "预览缩略图",
                                                     modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop)
                                             } else {
-                                                Surface(modifier = Modifier.fillMaxWidth().height(54.dp), color = Color(0xFFE9F0EB), shape = RoundedCornerShape(5.dp)) {
+                                                Surface(modifier = Modifier.fillMaxWidth().height(54.dp), color = AppColors.Field, shape = RoundedCornerShape(5.dp)) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        Text("打开预览后自动生成缩略图", color = Color(0xFF829087), fontSize = 9.sp)
+                                                        Text("打开预览后自动生成缩略图", color = AppColors.MyDim, fontSize = 9.sp)
                                                     }
                                                 }
                                             }
-                                            Text(sample, color = Color(0xFF68756D), fontSize = 10.sp, lineHeight = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                            if (template.tags.isNotEmpty()) Text(template.tags.take(2).joinToString(" · "), color = Color(0xFF87958C), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(sample, color = AppColors.MyDim, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                            if (template.tags.isNotEmpty()) Text(template.tags.take(2).joinToString(" · "), color = AppColors.MyDim, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                                 TextButton(onClick = { templatePreview = template }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("预览", fontSize = 10.sp, color = accent) }
                                                 if (isFullTemplate) {
@@ -2381,7 +2381,7 @@ when (activePanel) {
             ) {
                 Column {
                     Row(
-                        Modifier.fillMaxWidth().height(44.dp).background(Color(0xFF222222))
+                        Modifier.fillMaxWidth().height(44.dp).background(AppColors.Field)
                             .pointerInput(Unit) {
                                 detectDragGestures { change, drag ->
                                     change.consume()
@@ -2418,7 +2418,7 @@ when (activePanel) {
     }
     if (showHtmlImportPreview) {
         Dialog(onDismissRequest = { showHtmlImportPreview = false }) {
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(14.dp), color = AppColors.MyCard, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("HTML 导入预览", color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text("已清理脚本、事件属性和危险链接。请选择新建文章或替换当前正文。", color = Color.Gray, fontSize = 11.sp)
@@ -2461,7 +2461,7 @@ when (activePanel) {
     if (templatePreview != null) {
         val template = templatePreview!!
         Dialog(onDismissRequest = { templatePreview = null }) {
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(14.dp), color = AppColors.MyCard, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(template.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     AndroidView(
