@@ -17,8 +17,10 @@ for path in (MAIN, LAYOUT, MY, *RETIRED):
 # Keep these pages in GitHub; exclude them only from the generated APK workspace.
 main = MAIN.read_text(encoding="utf-8")
 main = re.sub(r"(?m)^import com\.shiwanju\.app\.ui\.(?:ArticleEditorScreen|XiumiArticleLayoutScreen)\n", "", main)
-main = re.sub(r'(?m)^\s*"xiumi_article_layout"\s*->\s*XiumiArticleLayoutScreen\([^\n]*\n?', "", main)
-main = re.sub(r'(?m)^\s*"xingtu_article_editor"\s*->\s*ArticleEditorScreen\([^\n]*\n?', "", main)
+main = re.sub(r'(?m)^\s*(?:vm\.screen\s*==\s*)?"xiumi_article_layout"\s*->\s*XiumiArticleLayoutScreen\([^\n]*\n?', "", main)
+main = re.sub(r'(?m)^\s*(?:vm\.screen\s*==\s*)?"xingtu_article_editor"\s*->\s*ArticleEditorScreen\([^\n]*\n?', "", main)
+main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xiumi_article_layout"\s*->\s*XiumiArticleLayoutScreen\([^\n]*\n?', "", main)
+main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xingtu_article_editor"\s*->\s*ArticleEditorScreen\([^\n]*\n?', "", main)
 if "ArticleEditorScreen" in main or "XiumiArticleLayoutScreen" in main:
     raise SystemExit("Retired editor references remain in MainActivity; refusing APK build")
 MAIN.write_text(main, encoding="utf-8")
