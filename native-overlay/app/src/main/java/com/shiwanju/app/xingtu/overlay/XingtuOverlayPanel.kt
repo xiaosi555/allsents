@@ -129,7 +129,7 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
                     Spacer(Modifier.size(8.dp))
                     Text(label, color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                    Text("第 ${session.items.size - index} 层", color = Color(0xFF999999), fontSize = 10.sp)
+                    Text("第 ${session.items.size - index} 层", color = Theme.dim, fontSize = 10.sp)
                 }
             }
         }
