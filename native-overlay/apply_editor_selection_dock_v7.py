@@ -149,10 +149,10 @@ while i < len(s):
 if cb < 0: raise SystemExit("v7 cannot balance primary dock row")
 defaultBody = s[ob+1:cb]
 defaultBody = defaultBody.replace(
-    'Text(item, color = if (item in listOf("编辑", "字体", "样式", "排版", "透明度", "加图", "加字")) AppColors.Theme else Color(0xFFDDDDDD), fontSize = 11.sp, maxLines = 1)',
+    'Text(item, color = if (item in listOf("编辑", "字体", "样式", "排版", "透明度", "加图", "加字")) AppColors.Theme else AppColors.MyDim, fontSize = 11.sp, maxLines = 1)',
     '''Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    Text(editorToolGlyph(item), color = Color(0xFFDDDDDD), fontSize = 18.sp, lineHeight = 20.sp)
-                                    Text(item, color = if (item in listOf("编辑", "字体", "样式", "排版", "透明度", "加图", "加字")) AppColors.Theme else Color(0xFFDDDDDD), fontSize = 9.sp, maxLines = 1)
+                                    Text(editorToolGlyph(item), color = AppColors.MyDim, fontSize = 18.sp, lineHeight = 20.sp)
+                                    Text(item, color = if (item in listOf("编辑", "字体", "样式", "排版", "透明度", "加图", "加字")) AppColors.Theme else AppColors.MyDim, fontSize = 9.sp, maxLines = 1)
                                 }'''
 )
 body = r"""
@@ -233,7 +233,7 @@ dialogAnchor = "    if (showBlockProperties) {"
 dialog = r'''
     if (activeObjectDialog.isNotBlank()) {
         Dialog(onDismissRequest = { activeObjectDialog = "" }) {
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color(0xFF242424), shadowElevation = 18.dp) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = AppColors.MyCard, shadowElevation = 18.dp) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(when (activeObjectDialog) {
