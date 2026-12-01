@@ -105,7 +105,6 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
                 HomeSecondaryEntry("更多", Icons.Outlined.Apps, Modifier.weight(1f)) { onNavigate("my:more") }
             }
 
-            Text("工具入口", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             val toolItems: List<Pair<String, ImageVector>> = listOf(
                 "图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,
                 "配色" to Icons.Outlined.Palette, "裁剪" to Icons.Outlined.Crop,
@@ -128,8 +127,6 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
         Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
             verticalAlignment = Alignment.CenterVertically) {
             HomeBottomItem("首页", Icons.Outlined.Home, true, Modifier.weight(1f)) { }
-            HomeBottomItem("文案页", Icons.Outlined.Create, false, Modifier.weight(1f)) { onNavigate("layout") }
-            HomeBottomItem("文章页", Icons.Outlined.Article, false, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
             HomeBottomItem("我的", Icons.Outlined.PersonOutline, false, Modifier.weight(1f)) { onNavigate("my") }
         }
     }
@@ -169,7 +166,7 @@ private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier =
 
 @Composable
 private fun HomeRecommendationCard(title: String, imageRes: Int, modifier: Modifier = Modifier) {
-    Box(modifier.height(112.dp).clip(RoundedCornerShape(12.dp))) {
+    Box(modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp))) {
         Image(painter = painterResource(imageRes), contentDescription = title, modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop)
         Text(title, Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 9.dp),
