@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +60,13 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
     val banners = remember { listOf(R.drawable.home_banner_1, R.drawable.home_banner_2, R.drawable.home_banner_3) }
     val pager = rememberPagerState(pageCount = { banners.size })
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+
+    // App launch is routed to HomeHubScreen; start image preloading immediately in background.
+    LaunchedEffect(Unit) {
+        preloadOfficialAccountImages(context.applicationContext)
+    }
 
     LaunchedEffect(pager) {
         while (true) {
