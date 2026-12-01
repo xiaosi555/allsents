@@ -286,7 +286,7 @@ jobs:
           echo "=== function declarations around the insertion ==="
           grep -nE '^(@Composable|private fun |fun )' "$FILE" | tail -35
           echo "=== Kotlin type mismatch context ==="
-          nl -ba "$FILE" | sed -n '3960,4040p'
+          nl -ba "$FILE" | sed -n '3800,4040p'
 
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
