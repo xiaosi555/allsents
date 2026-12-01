@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,7 @@ private val homeHeroImages = listOf(
 @Composable
 fun HomeHubScreen(onNavigate: (String) -> Unit) {
     val pager = rememberPagerState(pageCount = { homeHeroImages.size })
+    val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
 
     LaunchedEffect(pager) {
         while (true) {
@@ -65,7 +69,7 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
         // 仅顶部轮播和推荐内容使用图片；功能入口不再依赖网络图片。
-        Box(Modifier.fillMaxWidth().height(176.dp)) {
+        Box(Modifier.fillMaxWidth().height(184.dp + topInset)) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                 Image(
                     painter = painterResource(homeHeroImages[page]),
@@ -224,7 +228,7 @@ private fun HomeToolEntry(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = title, tint = Color(0xFF30363B), modifier = Modifier.size(27.dp))
+        Icon(icon, contentDescription = title, tint = AppColors.Theme, modifier = Modifier.size(25.dp))
         Spacer(Modifier.height(5.dp))
         Text(title, color = AppColors.MyText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
