@@ -1,5 +1,7 @@
 package com.shiwanju.app.ui
 
+import com.shiwanju.app.R
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +21,6 @@ import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Image as ImageIcon
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Palette
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +49,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun HomeHubScreen(onNavigate: (String) -> Unit) {
-    val banners = remember { listOf(R.drawable.home_banner_1, R.drawable.home_banner_2, R.drawable.home_banner_3) }
+    val banners: List<Int> = remember { listOf<Int>(R.drawable.home_banner_1, R.drawable.home_banner_2, R.drawable.home_banner_3) }
     val pager = rememberPagerState(pageCount = { banners.size })
     val scope = rememberCoroutineScope()
     LaunchedEffect(pager) {
@@ -106,8 +108,8 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
             }
 
             Text("工具入口", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            val toolItems = listOf(
-                "图片工具" to ImageIcon,
+            val toolItems: List<Pair<String, ImageVector>> = listOf(
+                "图片工具" to Icons.Outlined.Image,
                 "文字工具" to Icons.Outlined.TextFields,
                 "配色" to Icons.Outlined.Palette,
                 "裁剪" to Icons.Outlined.Crop,
