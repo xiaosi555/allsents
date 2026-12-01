@@ -24,7 +24,7 @@ main = re.sub(r'(?m)^\s*(?:vm\.screen\s*==\s*)?"xingtu_article_editor"\s*->\s*Ar
 main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xiumi_article_layout"\s*->\s*XiumiArticleLayoutScreen\([^\n]*\n?', "", main)
 main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xingtu_article_editor"\s*->\s*ArticleEditorScreen\([^\n]*\n?', "", main)
 main = re.sub(r"(?m)^import .*HistoryArticlesPage.*\n", "", main)
-main = re.sub(r"(?m)^[^\n]*HistoryArticlesPage\([^\n]*\n?", "", main)
+main = re.sub(r"(?m)^[^\n]*HistoryArticlesPage[^\n]*\n?", "", main)
 if "HistoryArticlesPage" in main or "ArticleEditorScreen" in main or "XiumiArticleLayoutScreen" in main:
     raise SystemExit("Retired editor references remain in MainActivity; refusing APK build")
 MAIN.write_text(main, encoding="utf-8")
