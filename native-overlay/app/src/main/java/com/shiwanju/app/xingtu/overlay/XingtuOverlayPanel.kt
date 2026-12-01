@@ -56,7 +56,7 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Color(0xFF181818)).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Theme.panel).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -110,7 +110,7 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
             Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
         }
         if (session.items.isEmpty()) {
-            Text("还没有装饰图层，先添加文字、贴纸或形状", color = Color(0xFF999999), fontSize = 12.sp)
+            Text("还没有装饰图层，先添加文字、贴纸或形状", color = Theme.dim, fontSize = 12.sp)
         } else {
             session.items.asReversed().forEachIndexed { index, item ->
                 val label = when {
@@ -121,14 +121,14 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                 }
                 Row(
                     Modifier.fillMaxWidth().clip(CircleShape)
-                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .18f) else Color(0xFF292929))
+                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .18f) else Theme.chip)
                         .clickable { session.selectedId = item.id }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
                     Spacer(Modifier.size(8.dp))
-                    Text(label, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(label, color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
                     Text("第 ${session.items.size - index} 层", color = Color(0xFF999999), fontSize = 10.sp)
                 }
             }
