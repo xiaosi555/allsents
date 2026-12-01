@@ -28,7 +28,7 @@ s = replace_once(s,
             else -> systemDark
         }
     }''',
-'''    private var darkAppearance by mutableStateOf(false)
+'''    private var darkAppearance by mutableStateOf(true)
     private var appearanceModeState by mutableStateOf("dark")
     val AppearanceMode: String get() = appearanceModeState
     val IsDark: Boolean get() = darkAppearance
