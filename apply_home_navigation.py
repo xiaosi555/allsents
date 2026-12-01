@@ -18,6 +18,18 @@ for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, GRADLE):
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
+
+# Convert bundled original SVG artwork into local bitmap drawables.
+# The carousel never requests remote images and works offline on first launch.
+import cairosvg
+BANNER_SOURCE = Path("native-overlay/app/src/main/res/home_banners")
+BANNER_TARGET = Path("source/ShiWanJu-Android/app/src/main/res/drawable-nodpi")
+BANNER_TARGET.mkdir(parents=True, exist_ok=True)
+for index in (1, 2, 3):
+    svg = BANNER_SOURCE / f"home_banner_{index}.svg"
+    if not svg.is_file():
+        raise SystemExit(f"Missing bundled homepage artwork: {svg}")
+    cairosvg.svg2png(url=str(svg), write_to=str(BANNER_TARGET / f"home_banner_{index}.png"), output_width=1440, output_height=520)
 vm = VM.read_text(encoding="utf-8")
 if "mutableStateListOf" not in vm:
     anchor = "import androidx.compose.runtime.mutableStateOf\n"
