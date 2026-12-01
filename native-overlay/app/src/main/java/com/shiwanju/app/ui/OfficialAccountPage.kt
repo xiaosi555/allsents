@@ -47,7 +47,21 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val FIRST_ARTICLE = "https://mp.weixin.qq.com/s/eGh-S6J1YY48vsKNenReFg"
+private val PRESET_ARTICLE_URLS = listOf(
+    "https://mp.weixin.qq.com/s/4xP5VYp3GvdG9rqmfBV0SA",
+    "https://mp.weixin.qq.com/s/D7-94sox-3IoHuItw-aT3g",
+    "https://mp.weixin.qq.com/s/R279U8qofxh82xIZjBaHFg",
+    "https://mp.weixin.qq.com/s/iHdD4tIHmwZN8y3dLXyJDw",
+    "https://mp.weixin.qq.com/s/8UQW6zeMaAj1c9vLVWwVoQ",
+    "https://mp.weixin.qq.com/s/RhpXmRcOugO4Ntt2KEv_XA",
+    "https://mp.weixin.qq.com/s/XAe9HCel5rTCrjmR9NvTgQ",
+    "https://mp.weixin.qq.com/s/s5WcvBwZIK2pBumcpA5thQ",
+    "https://mp.weixin.qq.com/s/ipYzJspRfMtQbUUG19pT1w",
+    "https://mp.weixin.qq.com/s/bOT_jhq7Z2u7lQJl6kHCkA",
+    "https://mp.weixin.qq.com/s/N6bEjhRl_JgkB0ROCe06iQ",
+    "https://mp.weixin.qq.com/s/_fdRm1kqhqVgDHAjFUZMuw",
+    "https://mp.weixin.qq.com/s/x9jsTTBO2XVaN93qcUu4Lw"
+)
 private const val OFFICIAL_AVATAR = "https://mmbiz.qpic.cn/sz_mmbiz_png/rpicN7OehSy7qNDoI9pnJMUbM2c9d38f0TpRibQ2icA6nOePn4buH2buUId7xfRLVGibkFtib7oIib7LCBcyXqHjOOMQ/640?wx_fmt=png&from=appmsg"
 private val FeedGreen = Color(0xFF07C160)
 private data class OfficialArticle(val url: String, val title: String = "", val summary: String = "", val cover: String = "", val images: List<String> = emptyList(), val publishedAt: String = "")
@@ -115,7 +129,17 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         busy = false
         if (updated.all { it.title.isBlank() }) notice = "文章链接已保留，但微信暂时未返回文章详情。"
     }
-    LaunchedEffect(Unit) { if (articles.isEmpty()) importUrl(FIRST_ARTICLE) }
+    LaunchedEffect(Unit) {
+        // 首次进入公众号页时，复用现有手动导入流程逐条导入预置文章。
+        // 每条结果（包括现有失败占位）保存到本地；完成后不再重复请求。
+        val seedPrefs = context.getSharedPreferences("official_account_seed", android.content.Context.MODE_PRIVATE)
+        if (!seedPrefs.getBoolean("preset_articles_imported_v1", false)) {
+            PRESET_ARTICLE_URLS.forEach { url ->
+                if (articles.none { it.url == url }) importUrl(url)
+            }
+            seedPrefs.edit().putBoolean("preset_articles_imported_v1", true).apply()
+        }
+    }
     BackHandler { onBack() }
     val listState = rememberLazyListState()
     // 只有完整资料区滚出可视区域后才显示紧凑吸顶栏；回到资料区即隐藏。
