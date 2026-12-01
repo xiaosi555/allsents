@@ -60,21 +60,22 @@ if "醒图文章编辑器" in layout or "秀米式文章排版" in layout:
     raise SystemExit("Retired editor buttons remain in LayoutScreen")
 LAYOUT.write_text(layout, encoding="utf-8")
 
-# Remove every import, route branch and direct call to HistoryArticlesPage
-# before deleting its Kotlin file. The repository overlay source remains untouched.
+# Remove retired HistoryArticlesPage references without deleting arbitrary Kotlin lines.
+# A source line can contain nested Compose expressions; deleting it by symbol match
+# can leave unmatched braces or detach a Modifier expression.
 my = MY.read_text(encoding="utf-8")
-my_lines = my.splitlines(keepends=True)
+my = re.sub(r"(?m)^import .*HistoryArticlesPage.*\n", "", my)
+my = my.replace(' else if (route == "history_articles") { HistoryArticlesPage { popRoute() } }', "")
+my = my.replace('                "history_articles" -> HistoryArticlesPage { popRoute() }\n', "")
+if "HistoryArticlesPage" in my:
+    raise SystemExit("HistoryArticlesPage references remain in generated MyScreens.kt; refusing to delete its Kotlin source")
+removed_history = 0
+lines = my.splitlines(keepends=True)
 my = "".join(line for line in my_lines if "HistoryArticlesPage" not in line)
 if "HistoryArticlesPage" in my:
     raise SystemExit("HistoryArticlesPage references remain in generated MyScreens.kt")
 lines = my.splitlines(keepends=True)
-kept = []
-removed_history = 0
-for line in lines:
-    if "历史文章" in line and re.search(r"(?i)(row|item|entry|card|action|button|tile|link|option)", line):
-        removed_history += 1
-        continue
-    kept.append(line)
+kept = lines
 my = "".join(kept)
 if removed_history == 0 and "历史文章" in my:
     token = '"历史文章"'
