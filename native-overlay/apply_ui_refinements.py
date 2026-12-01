@@ -20,7 +20,7 @@ def replace_once(s, old, new, label):
 # Global light/dark palette and explicit override precedence.
 p, s = read('ui/Theme.kt')
 s = replace_once(s,
-'''    private var darkAppearance by mutableStateOf(false)
+'''    private var darkAppearance by mutableStateOf(true)
     fun setAppearanceMode(mode: String, systemDark: Boolean) {
         darkAppearance = when (mode) {
             "dark" -> true
