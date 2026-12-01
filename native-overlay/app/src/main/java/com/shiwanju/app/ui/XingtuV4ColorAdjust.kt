@@ -227,7 +227,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             listOf("RGB", "红", "绿", "蓝").forEachIndexed { i, label -> TextButton(onClick = { curveChannel = i }) { Text(label, color = if (curveChannel == i) adjustAccent else adjustText) } }
                         }
                         val points = params.curves.channels[curveChannel]
-                        Canvas(Modifier.fillMaxWidth().height(150.dp).clip(MaterialTheme.shapes.small).background(Color(0xFF202020))
+                        Canvas(Modifier.fillMaxWidth().height(150.dp).clip(MaterialTheme.shapes.small).background(AppColors.MyCard)
                             .border(1.dp, Color(0xFF555555), MaterialTheme.shapes.small)
                             .pointerInput(curveChannel, points) {
                                 detectTapGestures { pos ->
