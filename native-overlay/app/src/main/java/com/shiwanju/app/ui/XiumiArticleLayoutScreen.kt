@@ -269,10 +269,10 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
    XiumiDock.FAVORITE -> vm.data.styles.filter { it.isFavorite }.map { XiumiMaterial(it.name,it.category,it.html) }
   }
  }
- Column(Modifier.fillMaxSize().background(Color(0xFFF2F3F4))) {
-  Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
+ Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
+  Row(Modifier.fillMaxWidth().height(54.dp).background(AppColors.MyCard).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
    IconButton(onClick={if(dirty) save();onBack()}) { Icon(Icons.Outlined.ArrowBack,contentDescription="返回") }
-   Column(Modifier.width(104.dp)) { Text("秀米式图文排版",fontSize=15.sp,fontWeight=FontWeight.SemiBold,maxLines=1); Text(if(dirty) "未保存" else "编辑器",fontSize=10.sp,color=Color.Gray) }
+   Column(Modifier.width(104.dp)) { Text("秀米式图文排版",fontSize=15.sp,fontWeight=FontWeight.SemiBold,maxLines=1); Text(if(dirty) "未保存" else "编辑器",fontSize=10.sp,color=AppColors.MyDim) }
    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
    TextButton(onClick={showArticlePicker=true}) { Text("文章") }
    TextButton(onClick={showVersions=true}) { Text("版本") }
@@ -299,7 +299,7 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
    }
   }
   Row(Modifier.weight(1f).fillMaxWidth()) {
-   Column(Modifier.width(if(compact) 48.dp else 64.dp).fillMaxHeight().background(Color(0xFFFAFAFA)).verticalScroll(rememberScrollState()).padding(horizontal=4.dp, vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+   Column(Modifier.width(if(compact) 48.dp else 64.dp).fillMaxHeight().background(AppColors.MyCard).verticalScroll(rememberScrollState()).padding(horizontal=4.dp, vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
     XiumiDock.entries.forEach { item ->
      val active=dock==item
      Column(Modifier.fillMaxWidth().padding(horizontal=4.dp,vertical=2.dp).clip(RoundedCornerShape(8.dp)).background(if(active) accent.copy(alpha=.12f) else Color.Transparent)
@@ -308,13 +308,13 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
      }
     }
    }
-   Column(Modifier.width(if(compact) 116.dp else 224.dp).fillMaxHeight().background(Color.White).padding(horizontal=if(compact) 7.dp else 12.dp, vertical=12.dp)) {
-    Row(verticalAlignment=Alignment.CenterVertically) { Text("素材中心",fontSize=14.sp,fontWeight=FontWeight.Bold,color=Color(0xFF292D31),modifier=Modifier.weight(1f)); Row { Text("图片＋",fontSize=10.sp,color=accent,modifier=Modifier.clickable { imageImportLauncher.launch(arrayOf("image/*")) }); Spacer(Modifier.width(8.dp)); Text("导入＋",fontSize=10.sp,color=accent,modifier=Modifier.clickable { importLauncher.launch(arrayOf("text/plain","text/markdown","text/html","application/json")) }) } }
+   Column(Modifier.width(if(compact) 116.dp else 224.dp).fillMaxHeight().background(AppColors.MyCard).padding(horizontal=if(compact) 7.dp else 12.dp, vertical=12.dp)) {
+    Row(verticalAlignment=Alignment.CenterVertically) { Text("素材中心",fontSize=14.sp,fontWeight=FontWeight.Bold,color=AppColors.MyText,modifier=Modifier.weight(1f)); Row { Text("图片＋",fontSize=10.sp,color=accent,modifier=Modifier.clickable { imageImportLauncher.launch(arrayOf("image/*")) }); Spacer(Modifier.width(8.dp)); Text("导入＋",fontSize=10.sp,color=accent,modifier=Modifier.clickable { importLauncher.launch(arrayOf("text/plain","text/markdown","text/html","application/json")) }) } }
     Text(dock.label,fontSize=10.sp,color=accent,modifier=Modifier.padding(top=3.dp,bottom=8.dp))
     OutlinedTextField(search,{search=it},Modifier.fillMaxWidth().heightIn(min=42.dp),singleLine=true,placeholder={Text("搜索",fontSize=11.sp)},textStyle=LocalTextStyle.current.copy(fontSize=11.sp),shape=RoundedCornerShape(7.dp))
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top=8.dp)) {
      materials.filter { search.isBlank() || it.name.contains(search,true) || it.detail.contains(search,true) || it.value.contains(search,true) }.forEach { material ->
-      Column(Modifier.fillMaxWidth().padding(bottom=7.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFF5F6F6)).clickable {
+      Column(Modifier.fillMaxWidth().padding(bottom=7.dp).clip(RoundedCornerShape(8.dp)).background(AppColors.Field).clickable {
        if(dock==XiumiDock.THEME) accent=when(material.value) { "orange"->Color(0xFFE58B45); "blue"->Color(0xFF4D91C7); else->Color(0xFF16A36A) } else showMaterialPreview=material
       }.padding(9.dp)) {
        Row(verticalAlignment=Alignment.CenterVertically) { Text(material.name,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f)); Text(if(vm.data.styles.any { it.name==material.name && it.html==material.value && it.isFavorite }) "♥" else "♡",fontSize=15.sp,color=accent,modifier=Modifier.clickable { val existing=vm.data.styles.firstOrNull { it.name==material.name && it.html==material.value }; if(existing!=null) vm.saveStyle(existing.copy(isFavorite=!existing.isFavorite,updatedAt=System.currentTimeMillis().toString())) else vm.saveStyle(StyleModule(vm.newId(),material.name,dock.label,material.value,System.currentTimeMillis().toString(),isFavorite=true,type="component")) }) }
@@ -325,9 +325,9 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
      if(materials.isEmpty()) Text("暂无收藏素材",fontSize=11.sp,color=Color.Gray)
     }
    }
-   Column(Modifier.weight(1f).fillMaxHeight().background(Color(0xFFEDEFF1)).verticalScroll(rememberScrollState()).padding(horizontal=if(compact) 6.dp else 18.dp, vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+   Column(Modifier.weight(1f).fillMaxHeight().background(AppColors.MyBg).verticalScroll(rememberScrollState()).padding(horizontal=if(compact) 6.dp else 18.dp, vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
     Row(Modifier.fillMaxWidth().height(42.dp).background(Color.White, RoundedCornerShape(8.dp)).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
-     Text("正文画布",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFF42464A))
+     Text("正文画布",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=AppColors.MyText)
      Spacer(Modifier.weight(1f))
      Text("−",fontSize=18.sp,color=Color.Gray,modifier=Modifier.clickable { zoom=(zoom-.1f).coerceAtLeast(.6f) }.padding(horizontal=5.dp))
      Text("${(zoom*100).toInt()}%",fontSize=10.sp,color=Color.Gray)
@@ -424,7 +424,7 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
      Spacer(Modifier.height(32.dp))
     }
    }
-   if(properties && !compact) Column(Modifier.width(if(LocalConfiguration.current.screenWidthDp < 900) 184.dp else 224.dp).fillMaxHeight().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal=14.dp, vertical=14.dp)) {
+   if(properties && !compact) Column(Modifier.width(if(LocalConfiguration.current.screenWidthDp < 900) 184.dp else 224.dp).fillMaxHeight().background(AppColors.MyCard).verticalScroll(rememberScrollState()).padding(horizontal=14.dp, vertical=14.dp)) {
     Text("属性面板",fontSize=14.sp,fontWeight=FontWeight.Bold,color=Color(0xFF292D31)); Text("当前对象 · $selected",fontSize=10.sp,color=Color.Gray,modifier=Modifier.padding(vertical=10.dp)); Divider()
     Text("字号 ${fontSize.toInt()} px",fontSize=11.sp,modifier=Modifier.padding(top=10.dp)); Slider(fontSize,{fontSize=it;updateSelectedBlock { b -> b.copy(fontSize=it) }},valueRange=12f..32f,modifier=Modifier.height(20.dp),colors=SliderDefaults.colors(thumbColor=Color(0xFF252A30),activeTrackColor=Color(0xFF3987F7),inactiveTrackColor=Color(0xFFD8DDE4)))
     Text("行间距 " + "%.1f".format(lineSpace),fontSize=11.sp); Slider(lineSpace,{lineSpace=it;updateSelectedBlock { b -> b.copy(lineSpace=it) }},valueRange=1.2f..2.6f,modifier=Modifier.height(20.dp),colors=SliderDefaults.colors(thumbColor=Color(0xFF252A30),activeTrackColor=Color(0xFF3987F7),inactiveTrackColor=Color(0xFFD8DDE4)))
@@ -507,7 +507,7 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
   )
   if(showMaterialPreview!=null) AlertDialog(
    onDismissRequest={showMaterialPreview=null}, title={Text("素材预览 · ${showMaterialPreview?.name.orEmpty()}")},
-   text={Text(showMaterialPreview?.value.orEmpty(),fontSize=13.sp,color=Color(0xFF333333))},
+   text={Text(showMaterialPreview?.value.orEmpty(),fontSize=13.sp,color=AppColors.MyText)},
    confirmButton={TextButton(onClick={showMaterialPreview?.let { material ->
     if(dock==XiumiDock.TEMPLATE) { vm.saveStyle(StyleModule(vm.newId(),material.name,material.detail,material.value,System.currentTimeMillis().toString(),type="full")); changeBody(material.value); selectedSnippet=""; selectedBlockId="" }
     else insert(material.value)
