@@ -226,7 +226,7 @@ replace_once(
 )
 replace_once(
     '                            Text("图片调整", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))\n                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {',
-    '''                            Text("图片调整", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
+    '''                            Text("图片调整", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                             Text("调色 · 亮度 " + imageBrightness.toInt() + "%", color = AppColors.MyDim, fontSize = 10.sp)
                             Slider(value = imageBrightness, onValueChange = { imageBrightness = it; runJs("previewSelectedImageFilters(" + it + "," + imageContrast + "," + imageSaturation + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
                             Text("对比度 " + imageContrast.toInt() + "%", color = AppColors.MyDim, fontSize = 10.sp)
