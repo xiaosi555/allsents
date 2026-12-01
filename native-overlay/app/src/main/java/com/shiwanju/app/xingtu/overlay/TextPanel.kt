@@ -111,7 +111,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                     val on = styleTab == item
                     Text(
                         label,
-                        color = if (on) Theme.text else Color(0xFF9A9A9A),
+                        color = if (on) Theme.text else Theme.dim,
                         fontSize = 13.sp,
                         fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
                         modifier = Modifier.clickable { styleTab = item }.padding(horizontal = 9.dp, vertical = 7.dp),
@@ -253,7 +253,7 @@ private fun Content(
 @Composable
 private fun TextToggle(title: String, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(50.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Theme.text else Theme.chip).tap(onClick = onClick),
+        Modifier.size(50.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Theme.accent else Theme.chip).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Theme.onAccent else Theme.text, maxLines = 1) }
 }
@@ -261,9 +261,9 @@ private fun TextToggle(title: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Toggle(symbol: String, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Theme.text else Theme.chip).tap(onClick = onClick),
+        Modifier.size(44.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Theme.accent else Theme.chip).tap(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(sym(symbol), null, tint = if (on) Color.Black else Theme.text, modifier = Modifier.size(18.dp)) }
+    ) { Icon(sym(symbol), null, tint = if (on) Theme.onAccent else Theme.text, modifier = Modifier.size(18.dp)) }
 }
 
 // MARK: 花字
@@ -324,7 +324,7 @@ private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayI
     }
     Box {
         Row(
-            Modifier.height(36.dp).clip(CircleShape).background(if (on) Theme.text else Theme.chip)
+            Modifier.height(36.dp).clip(CircleShape).background(if (on) Theme.accent else Theme.chip)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null,
                     onLongClick = { if (choice.kind == FontChoice.Kind.CUSTOM) menu = true },
@@ -333,7 +333,7 @@ private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayI
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            val fg = if (on) Color.Black else Theme.text
+            val fg = if (on) Theme.onAccent else Theme.text
             Text(choice.title, fontSize = if (ready) 15.sp else 14.sp, fontFamily = family, color = fg, maxLines = 1)
             if (progress != null) {
                 Text("${(progress * 100).roundToInt()}%", fontSize = 11.sp, color = fg)
