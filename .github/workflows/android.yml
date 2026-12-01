@@ -326,7 +326,11 @@ jobs:
           echo "=== Text2EditorPanel references ==="
           grep -n -A18 -B3 'Text2EditorPanel(' source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/ArticleEditorScreen.kt | head -60
 
-      - name: Build debug APK
+      - name: Compile Kotlin first (no APK packaging)
+        if: steps.source.outputs.present == 'true'
+        run: gradle --no-daemon -p source/ShiWanJu-Android :app:compileDebugKotlin
+
+      - name: Build debug APK (after compile succeeds)
         if: steps.source.outputs.present == 'true'
         run: gradle --no-daemon -p source/ShiWanJu-Android :app:assembleDebug
 
