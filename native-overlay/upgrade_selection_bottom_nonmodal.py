@@ -61,11 +61,11 @@ new_popup = '''        androidx.compose.ui.window.Popup(
         ) {'''
 once(old_dialog, new_popup, "replace modal dialog with non-modal bottom popup")
 
-old_surface = '            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = Color(0xFF242424), shadowElevation = 18.dp) {'
+old_surface = '            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = AppColors.MyCard, shadowElevation = 18.dp) {'
 new_surface = '''            Surface(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).heightIn(max = 390.dp),
                 shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                color = Color(0xFF242424),
+                color = AppColors.MyCard,
                 shadowElevation = 18.dp
             ) {'''
 once(old_surface, new_surface, "bottom popup surface layout")
@@ -79,7 +79,7 @@ new_column = '''                Column(
                 ) {
                     Box(
                         Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(4.dp)
-                            .clip(CircleShape).background(Color(0xFF777777))
+                            .clip(CircleShape).background(AppColors.MyDim)
                     )'''
 once(old_column, new_column, "scrollable bottom panel content")
 
