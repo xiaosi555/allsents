@@ -44,8 +44,7 @@ def matching(text, start, opening, closing):
 
 def callback_expression(args):
     m = re.search(r"\bonClick\s*=", args)
-    if not m: return None
-    start = m.end()
+    start = m.end() if m else 0
     while start < len(args) and args[start].isspace(): start += 1
     if start >= len(args): return None
     if args[start] == "{":
