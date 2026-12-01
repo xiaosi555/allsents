@@ -1,6 +1,7 @@
 package com.shiwanju.app.xingtu.overlay
 
 import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
+import com.shiwanju.app.xingtu.overlay.ui.Theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
