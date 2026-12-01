@@ -180,7 +180,7 @@ fun FeatureTile(symbol: String, title: String, selected: Boolean = false, badge:
             Box(
                 Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (selected) Theme.accent else Theme.chip),
                 contentAlignment = Alignment.Center,
-            ) { Icon(sym(symbol), null, tint = if (selected) Color.Black else Color.White, modifier = Modifier.size(23.dp)) }
+            ) { Icon(sym(symbol), null, tint = if (selected) Theme.onAccent else Theme.text, modifier = Modifier.size(23.dp)) }
             if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-4).dp))
         }
         Text(
@@ -221,7 +221,7 @@ fun ImageTile(
         Text(
             title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) Theme.accent else Color.White,
+            color = if (selected) Theme.accent else Theme.text,
         )
     }
 }
@@ -292,7 +292,7 @@ fun <T> UnderlineTabs(items: List<T>, selected: T, title: (T) -> String, onSelec
         for (item in items) {
             val on = item == selected
             Column(Modifier.weight(1f).tap { onSelect(item) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(title(item), fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Color.White else Theme.dim, maxLines = 1)
+                Text(title(item), fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) Theme.text else Theme.dim, maxLines = 1)
                 Box(Modifier.size(18.dp, 3.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
             }
         }
