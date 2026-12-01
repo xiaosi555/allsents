@@ -64,7 +64,7 @@ fun DoodleColorWell(color: DoodleColor, onPick: (DoodleColor) -> Unit) {
         AlertDialog(
             onDismissRequest = { picking = false },
             containerColor = Theme.panel,
-            title = { Text("自定义颜色", color = Color.White) },
+            title = { Text("自定义颜色", color = Theme.text) },
             confirmButton = { TextButton(onClick = { picking = false }) { Text("完成", color = Theme.accent) } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
