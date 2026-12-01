@@ -110,7 +110,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         if (!url.startsWith("https://mp.weixin.qq.com/s/")) { notice = "请粘贴有效的微信公众号文章链接"; return false }
         busy = true
         notice = ""
-        try {
+        return try {
             val item = withContext(Dispatchers.IO) { OfficialArticleImporter.fetch(url) }
             save(listOf(item) + articles.filterNot { it.url == url })
             syncedAt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
