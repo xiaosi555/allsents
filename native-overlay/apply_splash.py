@@ -11,7 +11,7 @@ if not svg.is_file():
     raise SystemExit("Missing Logo 2 vector asset: " + str(svg))
 drawable = root / "source/ShiWanJu-Android/app/src/main/res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
-cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_width=2400, output_height=898)
+cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_width=2200, output_height=792)
 shutil.copy2(overlay / "ui/IconSplashScreen.kt", java / "ui/IconSplashScreen.kt")
 main = java / "MainActivity.kt"
 source = main.read_text(encoding="utf-8")
