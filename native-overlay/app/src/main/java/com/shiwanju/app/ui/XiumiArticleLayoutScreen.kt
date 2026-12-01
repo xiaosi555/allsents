@@ -425,7 +425,7 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
     }
    }
    if(properties && !compact) Column(Modifier.width(if(LocalConfiguration.current.screenWidthDp < 900) 184.dp else 224.dp).fillMaxHeight().background(AppColors.MyCard).verticalScroll(rememberScrollState()).padding(horizontal=14.dp, vertical=14.dp)) {
-    Text("属性面板",fontSize=14.sp,fontWeight=FontWeight.Bold,color=Color(0xFF292D31)); Text("当前对象 · $selected",fontSize=10.sp,color=Color.Gray,modifier=Modifier.padding(vertical=10.dp)); Divider()
+    Text("属性面板",fontSize=14.sp,fontWeight=FontWeight.Bold,color=AppColors.MyText); Text("当前对象 · $selected",fontSize=10.sp,color=Color.Gray,modifier=Modifier.padding(vertical=10.dp)); Divider()
     Text("字号 ${fontSize.toInt()} px",fontSize=11.sp,modifier=Modifier.padding(top=10.dp)); Slider(fontSize,{fontSize=it;updateSelectedBlock { b -> b.copy(fontSize=it) }},valueRange=12f..32f,modifier=Modifier.height(20.dp),colors=SliderDefaults.colors(thumbColor=Color(0xFF252A30),activeTrackColor=Color(0xFF3987F7),inactiveTrackColor=Color(0xFFD8DDE4)))
     Text("行间距 " + "%.1f".format(lineSpace),fontSize=11.sp); Slider(lineSpace,{lineSpace=it;updateSelectedBlock { b -> b.copy(lineSpace=it) }},valueRange=1.2f..2.6f,modifier=Modifier.height(20.dp),colors=SliderDefaults.colors(thumbColor=Color(0xFF252A30),activeTrackColor=Color(0xFF3987F7),inactiveTrackColor=Color(0xFFD8DDE4)))
     FilterChip(bold,{bold=!bold;updateSelectedBlock { b -> b.copy(bold=bold) }},{Text("粗体",fontSize=10.sp)})
