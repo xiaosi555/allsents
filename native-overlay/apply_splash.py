@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import shutil
-root=Path(".")
-java=root/"source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app"
-overlay=root/"native-overlay/app/src/main/java/com/shiwanju/app"
-shutil.copy2(overlay/"ui/IconSplashScreen.kt",java/"ui/IconSplashScreen.kt")
-main=java/"MainActivity.kt"
-source=main.read_text(encoding="utf-8")
+import cairosvg
+
+root = Path(".")
+java = root / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app"
+overlay = root / "native-overlay/app/src/main/java/com/shiwanju/app"
+svg = root / "native-overlay/app/src/main/res/drawable-nodpi/logo2.svg"
+if not svg.is_file():
+    raise SystemExit("Missing Logo 2 vector asset: " + str(svg))
+drawable = root / "source/ShiWanJu-Android/app/src/main/res/drawable-nodpi"
+drawable.mkdir(parents=True, exist_ok=True)
+cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_width=2400, output_height=898)
+shutil.copy2(overlay / "ui/IconSplashScreen.kt", java / "ui/IconSplashScreen.kt")
+main = java / "MainActivity.kt"
+source = main.read_text(encoding="utf-8")
 if "IconSplashScreen(vm.iconStyle)" not in source:
-    start=source.index("        setContent {")
-    end=source.index("\n        }\n    }\n}",start)+len("\n        }")
-    replacement="""        setContent {
+    start = source.index("        setContent {")
+    end = source.index("\n        }\n    }\n}", start) + len("\n        }")
+    replacement = """        setContent {
             val showSplash = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
             ShiWanJuTheme(dark = vm.screen == "layout") {
                 if (showSplash.value) {
@@ -21,6 +29,6 @@ if "IconSplashScreen(vm.iconStyle)" not in source:
                 }
             }
         }"""
-    source=source[:start]+replacement+source[end:]
-    main.write_text(source,encoding="utf-8")
-print("Splash wired into MainActivity; original app content is preserved after timeout or tap-to-skip.")
+    source = source[:start] + replacement + source[end:]
+    main.write_text(source, encoding="utf-8")
+print("Logo 2 rendered into drawable resources; splash uses the image in the original text block.")

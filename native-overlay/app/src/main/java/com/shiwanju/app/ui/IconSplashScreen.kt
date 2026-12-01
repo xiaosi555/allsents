@@ -5,15 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.R
@@ -58,15 +56,16 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
             Image(
                 painter = painterResource(spec.icon),
                 contentDescription = "拾万句",
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.size(104.dp).clip(RoundedCornerShape(20.dp))
             )
             Spacer(Modifier.height(22.dp))
-            Text("拾万句", color = spec.foreground, fontSize = 28.sp,
-                fontWeight = FontWeight.SemiBold, letterSpacing = 0.08.sp)
-            Spacer(Modifier.height(10.dp))
-            Text("一句两句拾万句", color = spec.foreground.copy(alpha = 0.78f),
-                fontSize = 12.sp, letterSpacing = 0.12.sp, textAlign = TextAlign.Center)
+            Image(
+                painter = painterResource(R.drawable.logo2),
+                contentDescription = "拾万句 Logo 2",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.width(260.dp).height(98.dp)
+            )
         }
         Text(
             "跳过 ${seconds}s", color = spec.foreground.copy(alpha = 0.72f), fontSize = 11.sp,
