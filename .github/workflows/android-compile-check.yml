@@ -274,6 +274,18 @@ jobs:
           sed -i 's/fun setTextViewMode(/fun updateTextViewMode(/' "$PROJECT/app/src/main/java/com/shiwanju/app/ui/AppViewModel.kt"
           sed -i 's/vm.setTextViewMode(/vm.updateTextViewMode(/g' "$PROJECT/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt"
 
+      - name: Diagnose editor helper scope
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          FILE="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/ArticleEditorScreen.kt"
+          LINE=$(grep -n 'private fun EditorTool' "$FILE" | head -1 | cut -d: -f1)
+          echo "EditorTool declaration line: $LINE"
+          START=$((LINE - 45)); END=$((LINE + 25))
+          nl -ba "$FILE" | sed -n "${START},${END}p"
+          echo "=== function declarations around the insertion ==="
+          grep -nE '^(@Composable|private fun |fun )' "$FILE" | tail -35
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
