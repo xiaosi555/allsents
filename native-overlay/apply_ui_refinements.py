@@ -19,6 +19,9 @@ def replace_once(s, old, new, label):
 
 # Global light/dark palette and explicit override precedence.
 p, s = read('ui/Theme.kt')
+for _imp in ["import androidx.compose.foundation.isSystemInDarkTheme", "import androidx.compose.runtime.LaunchedEffect"]:
+    if _imp not in s:
+        s = s.replace("package com.shiwanju.app.ui", "package com.shiwanju.app.ui\n" + _imp, 1)
 s = replace_once(s,
 '''    private var darkAppearance by mutableStateOf(true)
     fun setAppearanceMode(mode: String, systemDark: Boolean) {
@@ -61,7 +64,11 @@ s = replace_once(s,
 '''fun ShiWanJuTheme(dark: Boolean, content: @Composable () -> Unit) {
     val scheme = if (dark) darkColorScheme(''',
 '''fun ShiWanJuTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val useDark = if (AppColors.AppearanceMode == "system") dark else AppColors.IsDark
+    val systemDark = isSystemInDarkTheme()
+    LaunchedEffect(AppColors.AppearanceMode, systemDark) {
+        AppColors.setAppearanceMode(AppColors.AppearanceMode, systemDark)
+    }
+    val useDark = if (AppColors.AppearanceMode == "system") systemDark else AppColors.IsDark
     val scheme = if (useDark) darkColorScheme(''', 'Material3 theme mode precedence')
 write(p, s)
 
