@@ -119,8 +119,8 @@ if removed_history == 0 and "历史文章" in my:
             if line_end < 0: line_end = len(my)
             my = my[:line_start] + my[line_end + (1 if line_end < len(my) else 0):]
             removed_history = 1
-if removed_history == 0 and "历史文章" in my:
-    raise SystemExit("Could not safely remove the 我的-page 历史文章 entry; inspect MyScreens.kt")
+if removed_history == 0:
+    raise SystemExit("Could not find and safely remove the 我的-page 历史文章 entry; inspect MyScreens.kt")
 MY.write_text(my, encoding="utf-8")
 
 for path in RETIRED:
