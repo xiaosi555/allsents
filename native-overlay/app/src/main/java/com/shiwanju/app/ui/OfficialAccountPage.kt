@@ -56,18 +56,48 @@ import java.util.Locale
 
 private val PRESET_ARTICLE_URLS = listOf(
     "https://mp.weixin.qq.com/s/4xP5VYp3GvdG9rqmfBV0SA",
+    "https://mp.weixin.qq.com/s/8UQW6zeMaAj1c9vLVWwVoQ",
+    "https://mp.weixin.qq.com/s/N6bEjhRl_JgkB0ROCe06iQ",
+    "https://mp.weixin.qq.com/s/_fdRm1kqhqVgDHAjFUZMuw",
     "https://mp.weixin.qq.com/s/D7-94sox-3IoHuItw-aT3g",
     "https://mp.weixin.qq.com/s/R279U8qofxh82xIZjBaHFg",
     "https://mp.weixin.qq.com/s/iHdD4tIHmwZN8y3dLXyJDw",
-    "https://mp.weixin.qq.com/s/8UQW6zeMaAj1c9vLVWwVoQ",
     "https://mp.weixin.qq.com/s/RhpXmRcOugO4Ntt2KEv_XA",
     "https://mp.weixin.qq.com/s/XAe9HCel5rTCrjmR9NvTgQ",
     "https://mp.weixin.qq.com/s/s5WcvBwZIK2pBumcpA5thQ",
     "https://mp.weixin.qq.com/s/ipYzJspRfMtQbUUG19pT1w",
     "https://mp.weixin.qq.com/s/bOT_jhq7Z2u7lQJl6kHCkA",
-    "https://mp.weixin.qq.com/s/N6bEjhRl_JgkB0ROCe06iQ",
-    "https://mp.weixin.qq.com/s/_fdRm1kqhqVgDHAjFUZMuw",
     "https://mp.weixin.qq.com/s/x9jsTTBO2XVaN93qcUu4Lw"
+)
+private val PRESET_ARTICLE_TITLES = listOf(
+    "二字朋友圈，太有感觉了🧸",
+    "快背下来，吵架能秒杀对方的搞笑句子",
+    "普普通通，却喜欢了很久的文案",
+    "建议一辈子都不改的微信个签",
+    "九字朋友圈，太有感觉了",
+    "你抑郁个锤子，被这段话骂醒了",
+    "建议一辈子都不改的微信个签",
+    "可以置顶很久的清醒文案",
+    "背下来，旺自己的金句",
+    "挑一句，去笑死你的朋友圈",
+    "抄一句，朋友圈笑到断气的搞笑句子",
+    "旺自己的金句，拿一句旺自己吧",
+    "发朋友圈笑死人的搞笑句子"
+)
+private val PRESET_ARTICLE_COVERS = listOf(
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWPicIckfNGVfFFRv9eic2oz4mbhJXj1k4eX92kKkm6IvmoHY21wpr3FOYdBpbWpsMNEusv1NbPmbQGYvwyg84NfyDeQia03SibicZpM/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWMDjkS25MtwJicwo3QBxOc3IuLcwth0a4cau0cvKD71WSq9CxVUWDa4KT1xzibv3Hlc90YOw1cTL6ic1S4eE1S4MCVdCn0aicRnIWE/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWPPNaWcE2EyTvnFicCTicMibu5WTzTOJ4Ud57Z7qjoqb97nBcxTc5KTFSrZcUAlKmdZ1zkWLYPTd466iczbFftROcAdlu3cNsaniaHo/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/sz_mmbiz_jpg/cKZHCJzxwWPTprrXTTqC6d8bXgnI0U5RGia0BaZ1rLAdkqq0dKEbvkEPAE0RsNXy8SuEy4KEFbQvNCaCzOLiaEUZnmJLWS2vjiaD8tDhXSg3sw/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/sz_mmbiz_jpg/cKZHCJzxwWP7nRR6UyjCfQicv2ic9kAhVZJy6udwv5da44R4uEOiabibarHgTcpqlnlTZRLqgUuhStgPIBwMQ3m4qUxRLI4WbhickY4icHSxQichT0/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/sz_mmbiz_jpg/cKZHCJzxwWPiaeWeIubibOaBSKVmmkkRvRia8ZZeNPQgaZna7jQqen1Y288rD379AgGV2BNojaj8p8UHMSoet8R9sGfGbmasjj1bbTOqHPbyow/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWOOrBib3EPzvDK2G4cSJIEVc91Re9z0F0ibg953MjMb4zT9CGMx0uzHI1vROYgIeJkBR6nyOHyLRuS89iacJoxunez8YmojIe13d4/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWMBAib5XGDfd1mzuZCbW27ohnjIYWSPAjba8aXYThG2ygcAq7PIANDnE0PBhaIdKSeAtLd74mb7ibg2GicwFvlv8ZLQIloBUGFE1I/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/sz_mmbiz_jpg/cKZHCJzxwWNt60C2YXg7vibcote0gqv35hcCTd4m5R1liaxZruQP1dhWymFRia7NqzQmiaZYiaVMTnAyDEgKc7JTEic3qqZZl9ggW3N0AmNt8Uibq0/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWNicelaOlic0qTQLz98MDL3cQmXm3Trr03sNu0eSkJiaAyJTsm0qIDG1ic0y4vHLcTx3MWPwpZhGBbDQWj9qFw67T9iaXuSjy9dwMzw/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/sz_mmbiz_jpg/cKZHCJzxwWNYUH2Yt3vwa0XtOVAoSAEYwJmhccCGicX5Q3IicHjoYlI9Qr3xot4mtYQshqWD7iaugyicBlopdB2IYJGsWdVWib7uk95JR9iaSk6hA/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWN2Gzp1tRgBFlwEgGY7Sm3jsiblibZXoibbKHz1ljY23jLxkrAD24DsBPVKJ4KZXcuTPoT1zVz7lC2aMY9PJKoaia99QQY2buRCPjU/0?wx_fmt=jpeg",
+    "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWPsIBFSFVyYMiaFSUQjwZBTXBZrVdMr92JK0cktQT8OJGv1UxAvZyrj7ZG3GgAQnBjZxBMjH0diaslogia9pf2dsS63EPFbZavglU/0?wx_fmt=jpeg"
 )
 private const val OFFICIAL_AVATAR = "https://mmbiz.qpic.cn/sz_mmbiz_png/rpicN7OehSy7qNDoI9pnJMUbM2c9d38f0TpRibQ2icA6nOePn4buH2buUId7xfRLVGibkFtib7oIib7LCBcyXqHjOOMQ/640?wx_fmt=png&from=appmsg"
 private val FeedGreen = Color(0xFF07C160)
@@ -106,7 +136,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         val cached = store.load()
         val byUrl = cached.associateBy { it.url }
         val presets = PRESET_ARTICLE_URLS.mapIndexed { index, url ->
-            byUrl[url] ?: OfficialArticle(url, "文章 ${index + 1}")
+            (byUrl[url] ?: OfficialArticle(url)).copy(title = PRESET_ARTICLE_TITLES[index], cover = PRESET_ARTICLE_COVERS[index])
         }
         presets + cached.filterNot { it.url in PRESET_ARTICLE_URLS }
     }
@@ -124,7 +154,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         val unique = items.distinctBy { it.url }
         val byUrl = unique.associateBy { it.url }
         val presets = PRESET_ARTICLE_URLS.mapIndexed { index, url ->
-            byUrl[url] ?: OfficialArticle(url, "文章 ${index + 1}")
+            (byUrl[url] ?: OfficialArticle(url)).copy(title = PRESET_ARTICLE_TITLES[index], cover = PRESET_ARTICLE_COVERS[index])
         }
         articles = presets + unique.filterNot { it.url in PRESET_ARTICLE_URLS }
         store.save(articles)
@@ -168,18 +198,8 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         if (updated.all { it.title.isBlank() || it.cover.isBlank() }) notice = "文章链接已保留；部分详情暂不可用，可稍后手动刷新。"
     }
     LaunchedEffect(Unit) {
-        val seedPrefs = context.getSharedPreferences("official_account_seed", android.content.Context.MODE_PRIVATE)
-        // 先把13条预置卡片完整写入缓存并显示，再批量更新元数据。
-        // 列表顺序始终严格跟随用户提供的链接顺序，第一个链接固定在最上方。
+        // 标题和封面已内置，首次进入直接显示，不再等待网络抓取。
         save(articles)
-        if (!seedPrefs.getBoolean("preset_articles_imported_v1", false)) {
-            busy = true
-            val updated = fetchBatch(articles)
-            save(updated)
-            syncedAt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
-            seedPrefs.edit().putBoolean("preset_articles_imported_v1", true).apply()
-            busy = false
-        }
     }
     BackHandler { onBack() }
     val listState = rememberLazyListState()
