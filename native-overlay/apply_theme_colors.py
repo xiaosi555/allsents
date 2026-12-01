@@ -29,7 +29,7 @@ new_colors = """    private var themeState by mutableStateOf(Color(0xFF01CC7A))
     val Theme: Color get() = themeState
     val OnTheme: Color get() = onThemeState
 
-    private var darkAppearance by mutableStateOf(false)
+    private var darkAppearance by mutableStateOf(true)
     fun setAppearanceMode(mode: String, systemDark: Boolean) {
         darkAppearance = when (mode) {
             "dark" -> true
@@ -83,7 +83,7 @@ store_insert = """    // ---- 外观偏好：主题颜色与模式（不写入�
         }
 
     var appearanceMode: String
-        get() = prefs.getString("appearance_mode", "system") ?: "system"
+        get() = prefs.getString("appearance_mode", "dark") ?: "dark"
         set(value) {
             if (value in listOf("system", "light", "dark")) prefs.edit().putString("appearance_mode", value).apply()
         }
