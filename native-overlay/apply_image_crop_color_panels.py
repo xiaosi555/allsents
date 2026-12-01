@@ -99,7 +99,7 @@ helper_anchor = "private fun editorToolGlyph(label: String): String {"
 if scope_marker not in s:
     if s.count(helper_anchor) != 1:
         raise SystemExit("Could not locate ArticleEditorScreen helper boundary")
-    s = s.replace(helper_anchor, scope_marker + "\\n}\\n\\n" + helper_anchor, 1)
+    s = s.replace(helper_anchor, scope_marker + "\n}\n\n" + helper_anchor, 1)
 
 P.write_text(s,encoding="utf-8")
 print("Crop/color panels patched")
