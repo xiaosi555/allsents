@@ -1,5 +1,6 @@
 package com.shiwanju.app.ui
 
+import android.content.Context
 import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -38,6 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.imageLoader
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +88,7 @@ private val PRESET_ARTICLE_TITLES = listOf(
     "旺自己的金句，拿一句旺自己吧",
     "发朋友圈笑死人的搞笑句子"
 )
-private val PRESET_ARTICLE_COVERS = listOf(
+internal val PRESET_ARTICLE_COVERS = listOf(
     "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWPicIckfNGVfFFRv9eic2oz4mbhJXj1k4eX92kKkm6IvmoHY21wpr3FOYdBpbWpsMNEusv1NbPmbQGYvwyg84NfyDeQia03SibicZpM/0?wx_fmt=jpeg",
     "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWMDjkS25MtwJicwo3QBxOc3IuLcwth0a4cau0cvKD71WSq9CxVUWDa4KT1xzibv3Hlc90YOw1cTL6ic1S4eE1S4MCVdCn0aicRnIWE/0?wx_fmt=jpeg",
     "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWPPNaWcE2EyTvnFicCTicMibu5WTzTOJ4Ud57Z7qjoqb97nBcxTc5KTFSrZcUAlKmdZ1zkWLYPTd466iczbFftROcAdlu3cNsaniaHo/0?wx_fmt=jpeg",
@@ -99,8 +103,23 @@ private val PRESET_ARTICLE_COVERS = listOf(
     "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWN2Gzp1tRgBFlwEgGY7Sm3jsiblibZXoibbKHz1ljY23jLxkrAD24DsBPVKJ4KZXcuTPoT1zVz7lC2aMY9PJKoaia99QQY2buRCPjU/0?wx_fmt=jpeg",
     "https://mmbiz.qpic.cn/mmbiz_jpg/cKZHCJzxwWPsIBFSFVyYMiaFSUQjwZBTXBZrVdMr92JK0cktQT8OJGv1UxAvZyrj7ZG3GgAQnBjZxBMjH0diaslogia9pf2dsS63EPFbZavglU/0?wx_fmt=jpeg"
 )
-private const val OFFICIAL_AVATAR = "https://mmbiz.qpic.cn/sz_mmbiz_png/rpicN7OehSy7qNDoI9pnJMUbM2c9d38f0TpRibQ2icA6nOePn4buH2buUId7xfRLVGibkFtib7oIib7LCBcyXqHjOOMQ/640?wx_fmt=png&from=appmsg"
+internal const val OFFICIAL_AVATAR = "https://mmbiz.qpic.cn/sz_mmbiz_png/rpicN7OehSy7qNDoI9pnJMUbM2c9d38f0TpRibQ2icA6nOePn4buH2buUId7xfRLVGibkFtib7oIib7LCBcyXqHjOOMQ/640?wx_fmt=png&from=appmsg"
 private val FeedGreen = Color(0xFF07C160)
+
+/** 首页启动时预热公众号头像和全部文章封面，进入公众号页面可直接命中图片缓存。 */
+internal fun preloadOfficialAccountImages(context: Context) {
+    val imageLoader = context.applicationContext.imageLoader
+    (PRESET_ARTICLE_COVERS + OFFICIAL_AVATAR).distinct().forEach { url ->
+        val request = ImageRequest.Builder(context.applicationContext)
+            .data(url)
+            .size(480, 270)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .networkCachePolicy(CachePolicy.ENABLED)
+            .build()
+        imageLoader.enqueue(request)
+    }
+}
 private data class OfficialArticle(val url: String, val title: String = "", val summary: String = "", val cover: String = "", val images: List<String> = emptyList(), val publishedAt: String = "")
 private class OfficialArticleStore(context: android.content.Context) {
     private val file = File(context.filesDir, "official_articles.json")
