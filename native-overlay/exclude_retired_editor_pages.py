@@ -60,8 +60,13 @@ if "醒图文章编辑器" in layout or "秀米式文章排版" in layout:
     raise SystemExit("Retired editor buttons remain in LayoutScreen")
 LAYOUT.write_text(layout, encoding="utf-8")
 
-# Remove the 我的-page history-articles entry, while retaining its screen implementation.
+# Remove every import, route branch and direct call to HistoryArticlesPage
+# before deleting its Kotlin file. The repository overlay source remains untouched.
 my = MY.read_text(encoding="utf-8")
+my_lines = my.splitlines(keepends=True)
+my = "".join(line for line in my_lines if "HistoryArticlesPage" not in line)
+if "HistoryArticlesPage" in my:
+    raise SystemExit("HistoryArticlesPage references remain in generated MyScreens.kt")
 lines = my.splitlines(keepends=True)
 kept = []
 removed_history = 0
@@ -122,8 +127,8 @@ if removed_history == 0 and "历史文章" in my:
             if line_end < 0: line_end = len(my)
             my = my[:line_start] + my[line_end + (1 if line_end < len(my) else 0):]
             removed_history = 1
-if removed_history == 0:
-    raise SystemExit("Could not find and safely remove the 我的-page 历史文章 entry; inspect MyScreens.kt")
+if removed_history == 0 and "历史文章" in my:
+    raise SystemExit("Could not safely remove the 我的-page 历史文章 entry; inspect MyScreens.kt")
 MY.write_text(my, encoding="utf-8")
 
 for path in RETIRED:
