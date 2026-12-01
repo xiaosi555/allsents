@@ -225,17 +225,17 @@ replace_once(
     "image adjustment states"
 )
 replace_once(
-    '                            Text("图片调整", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))\n                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {',
+    '                            Text("图片调整", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))\n                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {',
     '''                            Text("图片调整", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
-                            Text("调色 · 亮度 " + imageBrightness.toInt() + "%", color = Color(0xFFAAAAAA), fontSize = 10.sp)
+                            Text("调色 · 亮度 " + imageBrightness.toInt() + "%", color = AppColors.MyDim, fontSize = 10.sp)
                             Slider(value = imageBrightness, onValueChange = { imageBrightness = it; runJs("previewSelectedImageFilters(" + it + "," + imageContrast + "," + imageSaturation + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
-                            Text("对比度 " + imageContrast.toInt() + "%", color = Color(0xFFAAAAAA), fontSize = 10.sp)
+                            Text("对比度 " + imageContrast.toInt() + "%", color = AppColors.MyDim, fontSize = 10.sp)
                             Slider(value = imageContrast, onValueChange = { imageContrast = it; runJs("previewSelectedImageFilters(" + imageBrightness + "," + it + "," + imageSaturation + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
-                            Text("饱和度 " + imageSaturation.toInt() + "%", color = Color(0xFFAAAAAA), fontSize = 10.sp)
+                            Text("饱和度 " + imageSaturation.toInt() + "%", color = AppColors.MyDim, fontSize = 10.sp)
                             Slider(value = imageSaturation, onValueChange = { imageSaturation = it; runJs("previewSelectedImageFilters(" + imageBrightness + "," + imageContrast + "," + it + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
-                            Text("透明度 " + imageOpacity.toInt() + "%", color = Color(0xFFAAAAAA), fontSize = 10.sp)
+                            Text("透明度 " + imageOpacity.toInt() + "%", color = AppColors.MyDim, fontSize = 10.sp)
                             Slider(value = imageOpacity, onValueChange = { imageOpacity = it; runJs("previewSelectedImageOpacity(" + it + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..100f)
-                            Text("圆角 " + imageRadius.toInt() + "dp", color = Color(0xFFAAAAAA), fontSize = 10.sp)
+                            Text("圆角 " + imageRadius.toInt() + "dp", color = AppColors.MyDim, fontSize = 10.sp)
                             Slider(value = imageRadius, onValueChange = { imageRadius = it; runJs("previewSelectedImageRadius(" + it + " + 'px')") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..40f)
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 EditorTool("水平翻转") { runJs("flipSelectedImage('horizontal')") }
