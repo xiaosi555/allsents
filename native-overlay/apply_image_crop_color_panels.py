@@ -24,7 +24,7 @@ rep('''                        } else if (showTemplateSubnav) {''','''          
                                 tabs.forEach { tab ->
                                     val chosen = if (activePanel == EditorPanel.IMAGE_CROP) imageCropMainTab == tab else imageColorMainTab == tab
                                     Column(Modifier.clickable { if (activePanel == EditorPanel.IMAGE_CROP) imageCropMainTab = tab else imageColorMainTab = tab }.padding(horizontal = 7.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(tab, color = if (chosen) Color.White else Color(0xFF888888), fontSize = 14.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
+                                        Text(tab, color = if (chosen) AppColors.MyText else AppColors.MyDim, fontSize = 14.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
                                         Box(Modifier.padding(top = 2.dp).width(20.dp).height(2.dp).clip(RoundedCornerShape(4.dp)).background(if (chosen) AppColors.Theme else Color.Transparent))
                                     }
                                 }
@@ -60,7 +60,7 @@ private fun ImageCropColorPanel(kind: String, tab: String, onJs: (String) -> Uni
  var a by remember { mutableFloatStateOf(100f) }; var b by remember { mutableFloatStateOf(100f) }; var c by remember { mutableFloatStateOf(100f) }
  var angle by remember { mutableFloatStateOf(0f) }; var x by remember { mutableFloatStateOf(50f) }; var y by remember { mutableFloatStateOf(50f) }
  var width by remember { mutableStateOf("4") }; var height by remember { mutableStateOf("3") }
- val ink=Color(0xFFE7E7E7)
+ val ink=AppColors.MyText
  Column(Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()).padding(5.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
   if(kind=="crop") when(tab) {
    "比例" -> {
@@ -85,7 +85,7 @@ private fun ImageCropColorPanel(kind: String, tab: String, onJs: (String) -> Uni
 }
 @Composable
 private fun ImageAdjustRow(label:String,value:Float,min:Float,max:Float,suffix:String,onChange:(Float)->Unit){
- Column{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,color=Color(0xFFE7E7E7),fontSize=11.sp,modifier=Modifier.weight(1f));Text(value.toInt().toString()+suffix,color=Color(0xFFAAAAAA),fontSize=10.sp)};Slider(value=value.coerceIn(min,max),onValueChange=onChange,valueRange=min..max,modifier=Modifier.height(22.dp))}
+ Column{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,color=AppColors.MyText,fontSize=11.sp,modifier=Modifier.weight(1f));Text(value.toInt().toString()+suffix,color=AppColors.MyDim,fontSize=10.sp)};Slider(value=value.coerceIn(min,max),onValueChange=onChange,valueRange=min..max,modifier=Modifier.height(22.dp))}
 }
 '''
 rep('@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {',panel+'@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {')
