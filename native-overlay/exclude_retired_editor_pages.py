@@ -5,12 +5,13 @@ ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
 MAIN = ROOT / "MainActivity.kt"
 LAYOUT = ROOT / "ui/LayoutScreen.kt"
 MY = ROOT / "ui/MyScreens.kt"
+OFFICIAL = ROOT / "ui/OfficialAccountPage.kt"
 RETIRED = [
     ROOT / "ui/ArticleEditorScreen.kt",
     ROOT / "ui/XiumiArticleLayoutScreen.kt",
 ]
 
-for path in (MAIN, LAYOUT, MY, *RETIRED):
+for path in (MAIN, LAYOUT, MY, OFFICIAL, *RETIRED):
     if not path.is_file():
         raise SystemExit("Retired-page exclusion: required source missing: " + str(path))
 
@@ -24,6 +25,22 @@ main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xingtu_article_editor"\s*->\s*Article
 if "ArticleEditorScreen" in main or "XiumiArticleLayoutScreen" in main:
     raise SystemExit("Retired editor references remain in MainActivity; refusing APK build")
 MAIN.write_text(main, encoding="utf-8")
+
+# Strip the temporary article-metadata dialog only from the generated APK source.
+# Its full implementation remains in native-overlay/OfficialAccountPage.kt in GitHub.
+official = OFFICIAL.read_text(encoding="utf-8")
+official = official.replace("import android.content.ClipData\n", "")
+official = official.replace("import android.content.ClipboardManager\n", "")
+official = official.replace("    var showArticleInfo by remember { mutableStateOf(false) }\n", "")
+official = official.replace('                    DropdownMenuItem(text = { Text("查看文章资料（临时）") }, onClick = { menu = false; showArticleInfo = true })\n', "")
+dialog_start = official.find("    if (showArticleInfo) {")
+dialog_end = official.find("    if (adding) AlertDialog(", dialog_start)
+if dialog_start < 0 or dialog_end < 0:
+    raise SystemExit("Temporary article-info dialog anchors not found in generated OfficialAccountPage.kt")
+official = official[:dialog_start] + official[dialog_end:]
+if "showArticleInfo" in official or "查看文章资料（临时）" in official:
+    raise SystemExit("Temporary article-info dialog remains in generated APK source")
+OFFICIAL.write_text(official, encoding="utf-8")
 
 # Remove both legacy page launchers from the LayoutScreen top bar; keep Edit.
 layout = LAYOUT.read_text(encoding="utf-8")
