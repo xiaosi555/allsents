@@ -35,7 +35,7 @@ edit("ui/OfficialAccountPage.kt",
 # root inset. Add it once; leave its internal canvas/toolbar spacing untouched.
 edit("ui/XiumiArticleLayoutScreen.kt",
      "Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {",
-     "Column(Modifier.fillMaxSize().background(Color(0xFFF2F3F4)).systemBarsPadding()) {")
+     "Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {")
 
 # Verify the five main routes have one root system-bars inset.
 checks = {
