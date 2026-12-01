@@ -44,7 +44,7 @@ private fun XingtuV4Parameter(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text(label, color = Color(0xFFCCCCCC), fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(58.dp))
+        Text(label, color = AppColors.MyDim, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(58.dp))
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValue,
@@ -53,12 +53,12 @@ private fun XingtuV4Parameter(
             colors = SliderDefaults.colors(
                 thumbColor = AppColors.MyText,
                 activeTrackColor = Color(0xFF80B5FF),
-                inactiveTrackColor = Color(0xFF454545)
+                inactiveTrackColor = AppColors.MyLine
             )
         )
         if (showStepButtons) {
-            Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF292929)).clickable { onValue((value-step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
-                Text("−", color = Color.White, fontSize = 17.sp)
+            Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(AppColors.Field).clickable { onValue((value-step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
+                Text("−", color = AppColors.MyText, fontSize = 17.sp)
             }
         }
         Box(
@@ -90,7 +90,7 @@ private fun XingtuV4ColorPalette(
             Box(
                 Modifier.size(27.dp).clip(CircleShape).background(parsed)
                     .border(if (selected.equals(value, true)) 2.dp else 1.dp,
-                        if (selected.equals(value, true)) Color.White else Color(0xFF777777), CircleShape)
+                        if (selected.equals(value, true)) Color.White else AppColors.MyHint, CircleShape)
                     .clickable { onSelect(value) }
             )
         }
@@ -148,7 +148,7 @@ fun XingtuV4TextEditorPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().fillMaxHeight().background(Color(0xFF181818)).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().fillMaxHeight().background(AppColors.MyCard).padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -163,7 +163,7 @@ fun XingtuV4TextEditorPanel(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom
                 ) {
-                    XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else Color(0xFF929292), Modifier.size(19.dp))
+                    XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(19.dp))
                     Text(item, color = if (active) Color.White else Color(0xFF929292), fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                     Box(Modifier.padding(top = 3.dp).width(22.dp).height(2.dp).clip(CircleShape).background(if (active) Color(0xFF80B5FF) else Color.Transparent))
                 }
@@ -178,7 +178,7 @@ fun XingtuV4TextEditorPanel(
                 listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
                     val active = styleTab == item
                     Column(Modifier.clickable { styleTab = item }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        XingtuV4DockIcon(when(item) { "文本" -> "文字"; "描边" -> "边框"; "阴影" -> "阴影"; "发光" -> "装饰"; else -> "背景" }, if (active) Color(0xFF80B5FF) else Color(0xFF888888), Modifier.size(17.dp))
+                        XingtuV4DockIcon(when(item) { "文本" -> "文字"; "描边" -> "边框"; "阴影" -> "阴影"; "发光" -> "装饰"; else -> "背景" }, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(17.dp))
                         Text(item, color = if (active) Color.White else Color(0xFF888888), fontSize = 10.sp)
                         Box(Modifier.padding(top = 1.dp).width(20.dp).height(2.dp).background(if (active) Color(0xFF4A91FF) else Color.Transparent))
                     }
@@ -191,13 +191,13 @@ fun XingtuV4TextEditorPanel(
         ) {
             when (tab) {
                 "字体" -> {
-                    Text("选择字体", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text("选择字体", color = AppColors.MyDim, fontSize = 11.sp)
                     val fonts = listOf("系统默认", "微软雅黑", "苹方", "思源黑体", "宋体", "楷体", "仿宋", "黑体", "圆体", "衬线", "无衬线", "等宽")
                     FlowRowCompat {
                         fonts.forEach { font ->
                             Box(
                                 Modifier.widthIn(min = 78.dp).weight(1f).height(40.dp)
-                                    .clip(RoundedCornerShape(7.dp)).background(Color(0xFF303030))
+                                    .clip(RoundedCornerShape(7.dp)).background(AppColors.Field)
                                     .then(if (selectedFont == font) Modifier.border(1.5.dp, Color(0xFF3987F7), RoundedCornerShape(7.dp)) else Modifier)
                                     .clickable {
                                         selectedFont = font
