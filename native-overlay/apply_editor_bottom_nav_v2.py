@@ -80,7 +80,7 @@ replace_once(
     """            } else {
                 val alignItems = listOf("居左", "居中", "居右", "水平对齐", "居顶", "居中", "居底", "垂直对齐")""",
     """            } else if (mainTab == "透明度") {
-                Text("文字整体透明度", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                Text("文字整体透明度", color = AppColors.MyDim, fontSize = 11.sp)
                 Text2ParameterRow("透明度", textOpacity, 0f, 100f, "%") { textOpacity = it; onApplyCss("opacity", (it / 100f).toString()) }
             } else {
                 val alignItems = listOf("居左", "居中", "居右", "水平对齐", "居顶", "居中", "居底", "垂直对齐")""",
@@ -149,7 +149,7 @@ if start < 0 or end < 0:
     raise SystemExit("Could not safely locate the complete primary dock scope")
 end += len("\n            }")
 new_dock = """                Row(
-                    Modifier.fillMaxWidth().height(50.dp).background(Color(0xFF181818)),
+                    Modifier.fillMaxWidth().height(50.dp).background(AppColors.MyCard),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
