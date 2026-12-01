@@ -49,7 +49,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             TextField(
                 value=session.frameParams.caption,onValueChange={session.frameParams=session.frameParams.copy(caption=it)},
                 placeholder={Text("输入边框文字",color=Theme.dim)},singleLine=true,
-                colors=TextFieldDefaults.colors(focusedContainerColor=Theme.chip,unfocusedContainerColor=Theme.chip,focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent),
+                colors=TextFieldDefaults.colors(focusedContainerColor=Theme.chip,unfocusedContainerColor=Theme.chip,focusedTextColor=Theme.text,unfocusedTextColor=Theme.text,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent),
                 modifier=Modifier.fillMaxWidth().padding(horizontal=14.dp),
             )
         }
