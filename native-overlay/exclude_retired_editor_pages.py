@@ -7,6 +7,7 @@ LAYOUT = ROOT / "ui/LayoutScreen.kt"
 MY = ROOT / "ui/MyScreens.kt"
 OFFICIAL = ROOT / "ui/OfficialAccountPage.kt"
 RETIRED = [
+    ROOT / "ui/HistoryArticlesPage.kt",
     ROOT / "ui/ArticleEditorScreen.kt",
     ROOT / "ui/XiumiArticleLayoutScreen.kt",
 ]
@@ -22,7 +23,9 @@ main = re.sub(r'(?m)^\s*(?:vm\.screen\s*==\s*)?"xiumi_article_layout"\s*->\s*Xiu
 main = re.sub(r'(?m)^\s*(?:vm\.screen\s*==\s*)?"xingtu_article_editor"\s*->\s*ArticleEditorScreen\([^\n]*\n?', "", main)
 main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xiumi_article_layout"\s*->\s*XiumiArticleLayoutScreen\([^\n]*\n?', "", main)
 main = re.sub(r'(?m)^\s*vm\.screen\s*==\s*"xingtu_article_editor"\s*->\s*ArticleEditorScreen\([^\n]*\n?', "", main)
-if "ArticleEditorScreen" in main or "XiumiArticleLayoutScreen" in main:
+main = re.sub(r"(?m)^import .*HistoryArticlesPage.*\n", "", main)
+main = re.sub(r"(?m)^[^\n]*HistoryArticlesPage\([^\n]*\n?", "", main)
+if "HistoryArticlesPage" in main or "ArticleEditorScreen" in main or "XiumiArticleLayoutScreen" in main:
     raise SystemExit("Retired editor references remain in MainActivity; refusing APK build")
 MAIN.write_text(main, encoding="utf-8")
 
@@ -125,5 +128,5 @@ MY.write_text(my, encoding="utf-8")
 
 for path in RETIRED:
     path.unlink()
-print("APK-only exclusion complete: old 醒图 and 秀米 screens removed from build workspace; repository sources untouched.")
+print("APK-only exclusion complete: 历史文章、old 醒图 and 秀米 screens removed from build workspace; repository sources untouched.")
 print("Removed 我的-page 历史文章 entry:", removed_history)
