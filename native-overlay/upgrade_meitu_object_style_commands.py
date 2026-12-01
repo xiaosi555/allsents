@@ -86,48 +86,48 @@ once(
 )
 
 old_radius = '''                        "radius" -> {
-                            Text("圆角 §{imageRadius.toInt()}px", color = Color.LightGray, fontSize = 12.sp)
+                            Text("圆角 §{imageRadius.toInt()}px", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = imageRadius, onValueChange = { imageRadius = it; runJs("previewSelectedImageRadius('§{it}px')") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..40f)
                             TextButton(onClick = { imageRadius = 0f; runJs("previewSelectedImageRadius('0px');commitSelectedImageStyle()") }) { Text("直角", color = AppColors.Theme) }
                         }'''.replace("§", "$")
 new_radius = '''                        "radius" -> {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("圆角半径", color = Color.LightGray, fontSize = 12.sp)
+                                Text("圆角半径", color = AppColors.MyDim, fontSize = 12.sp)
                                 TextButton(onClick = { imageRadiusLinked = !imageRadiusLinked }) { Text(if (imageRadiusLinked) "四角统一" else "四角独立", color = AppColors.Theme, fontSize = 11.sp) }
                             }
                             if (imageRadiusLinked) {
-                                Text("统一圆角 " + imageRadius.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                                Text("统一圆角 " + imageRadius.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                                 Slider(value = imageRadius, onValueChange = { imageRadius = it; imageRadiusTL = it; imageRadiusTR = it; imageRadiusBR = it; imageRadiusBL = it; runJs("previewSelectedImageRadius(" + it + "," + it + "," + it + "," + it + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..120f)
                             } else {
-                                Text("左上 " + imageRadiusTL.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                                Text("左上 " + imageRadiusTL.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                                 Slider(value = imageRadiusTL, onValueChange = { imageRadiusTL = it; runJs("previewSelectedImageRadius(" + it + "," + imageRadiusTR + "," + imageRadiusBR + "," + imageRadiusBL + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..120f)
-                                Text("右上 " + imageRadiusTR.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                                Text("右上 " + imageRadiusTR.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                                 Slider(value = imageRadiusTR, onValueChange = { imageRadiusTR = it; runJs("previewSelectedImageRadius(" + imageRadiusTL + "," + it + "," + imageRadiusBR + "," + imageRadiusBL + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..120f)
-                                Text("右下 " + imageRadiusBR.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                                Text("右下 " + imageRadiusBR.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                                 Slider(value = imageRadiusBR, onValueChange = { imageRadiusBR = it; runJs("previewSelectedImageRadius(" + imageRadiusTL + "," + imageRadiusTR + "," + it + "," + imageRadiusBL + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..120f)
-                                Text("左下 " + imageRadiusBL.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                                Text("左下 " + imageRadiusBL.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                                 Slider(value = imageRadiusBL, onValueChange = { imageRadiusBL = it; runJs("previewSelectedImageRadius(" + imageRadiusTL + "," + imageRadiusTR + "," + imageRadiusBR + "," + it + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..120f)
                             }
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                listOf(0f, 4f, 8f, 16f, 24f, 40f).forEach { v -> TextButton(onClick = { imageRadius = v; imageRadiusTL = v; imageRadiusTR = v; imageRadiusBR = v; imageRadiusBL = v; imageRadiusLinked = true; runJs("previewSelectedImageRadius(" + v + "," + v + "," + v + "," + v + ");commitSelectedImageStyle()") }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text(v.toInt().toString(), color = Color.White, fontSize = 10.sp) } }
+                                listOf(0f, 4f, 8f, 16f, 24f, 40f).forEach { v -> TextButton(onClick = { imageRadius = v; imageRadiusTL = v; imageRadiusTR = v; imageRadiusBR = v; imageRadiusBL = v; imageRadiusLinked = true; runJs("previewSelectedImageRadius(" + v + "," + v + "," + v + "," + v + ");commitSelectedImageStyle()") }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text(v.toInt().toString(), color = AppColors.MyText, fontSize = 10.sp) } }
                             }
                         }'''
 once(old_radius, new_radius, "four-corner radius controls")
 
 old_border = '''                        "border" -> listOf("无边框" to "0", "细边框" to "1px solid #dfe5e1", "主题色边框" to "2px solid #159765").forEach { (label, value) ->
-                            TextButton(onClick = { runJs("setSelectedImageBorder('$value')"); activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                            TextButton(onClick = { runJs("setSelectedImageBorder('$value')"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }'''
 new_border = '''                        "border" -> {
-                            Text("边框粗细 " + imageBorderWidth.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                            Text("边框粗细 " + imageBorderWidth.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                             Slider(value = imageBorderWidth, onValueChange = { imageBorderWidth = it; runJs("previewSelectedImageBorder(" + it + "," + JSONObject.quote(imageBorderStyle) + "," + JSONObject.quote(imageBorderColor) + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..12f)
-                            Text("线型", color = Color.LightGray, fontSize = 11.sp)
+                            Text("线型", color = AppColors.MyDim, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                listOf("solid" to "实线", "dashed" to "虚线", "dotted" to "点线").forEach { (v, label) -> TextButton(onClick = { imageBorderStyle = v; runJs("previewSelectedImageBorder(" + imageBorderWidth + "," + JSONObject.quote(v) + "," + JSONObject.quote(imageBorderColor) + ");commitSelectedImageStyle()") }) { Text(label, color = if (imageBorderStyle == v) AppColors.Theme else Color.White, fontSize = 11.sp) } }
+                                listOf("solid" to "实线", "dashed" to "虚线", "dotted" to "点线").forEach { (v, label) -> TextButton(onClick = { imageBorderStyle = v; runJs("previewSelectedImageBorder(" + imageBorderWidth + "," + JSONObject.quote(v) + "," + JSONObject.quote(imageBorderColor) + ");commitSelectedImageStyle()") }) { Text(label, color = if (imageBorderStyle == v) AppColors.Theme else AppColors.MyText, fontSize = 11.sp) } }
                             }
-                            Text("边框颜色", color = Color.LightGray, fontSize = 11.sp)
+                            Text("边框颜色", color = AppColors.MyDim, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                 listOf("#FFFFFF", "#DDE3EA", "#222222", "#159765", "#3978B7", "#D69A35", "#C84B4B").forEach { color ->
-                                    Box(Modifier.size(28.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(color))).border(if (imageBorderColor == color) 2.dp else 1.dp, Color.White, CircleShape).clickable { imageBorderColor = color; runJs("previewSelectedImageBorder(" + imageBorderWidth + "," + JSONObject.quote(imageBorderStyle) + "," + JSONObject.quote(color) + ");commitSelectedImageStyle()") })
+                                    Box(Modifier.size(28.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(color))).border(if (imageBorderColor == color) 2.dp else 1.dp, AppColors.MyText, CircleShape).clickable { imageBorderColor = color; runJs("previewSelectedImageBorder(" + imageBorderWidth + "," + JSONObject.quote(imageBorderStyle) + "," + JSONObject.quote(color) + ");commitSelectedImageStyle()") })
                                 }
                             }
                             TextButton(onClick = { imageBorderWidth = 0f; runJs("previewSelectedImageBorder(0,'solid','#000000');commitSelectedImageStyle()") }) { Text("移除边框", color = AppColors.Theme) }
@@ -135,42 +135,42 @@ new_border = '''                        "border" -> {
 once(old_border, new_border, "custom image border controls")
 
 old_shadow = '''                        "shadow" -> listOf("无阴影" to "none", "轻阴影" to "0 2px 6px rgba(0,0,0,.14)", "中阴影" to "0 4px 14px rgba(0,0,0,.22)", "强阴影" to "0 8px 24px rgba(0,0,0,.28)").forEach { (label, value) ->
-                            TextButton(onClick = { runJs("setSelectedImageShadow(§{JSONObject.quote(value)})"); activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                            TextButton(onClick = { runJs("setSelectedImageShadow(§{JSONObject.quote(value)})"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }'''.replace("§", "$")
 new_shadow = '''                        "shadow" -> {
-                            Text("水平偏移 " + imageShadowX.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                            Text("水平偏移 " + imageShadowX.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                             Slider(value = imageShadowX, onValueChange = { imageShadowX = it; runJs("previewSelectedImageShadow(" + it + "," + imageShadowY + "," + imageShadowBlur + "," + imageShadowSpread + "," + JSONObject.quote(imageShadowColor) + "," + imageShadowOpacity + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = -30f..30f)
-                            Text("垂直偏移 " + imageShadowY.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                            Text("垂直偏移 " + imageShadowY.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                             Slider(value = imageShadowY, onValueChange = { imageShadowY = it; runJs("previewSelectedImageShadow(" + imageShadowX + "," + it + "," + imageShadowBlur + "," + imageShadowSpread + "," + JSONObject.quote(imageShadowColor) + "," + imageShadowOpacity + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = -30f..30f)
-                            Text("模糊 " + imageShadowBlur.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                            Text("模糊 " + imageShadowBlur.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                             Slider(value = imageShadowBlur, onValueChange = { imageShadowBlur = it; runJs("previewSelectedImageShadow(" + imageShadowX + "," + imageShadowY + "," + it + "," + imageShadowSpread + "," + JSONObject.quote(imageShadowColor) + "," + imageShadowOpacity + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..60f)
-                            Text("扩散 " + imageShadowSpread.toInt() + " px", color = Color.LightGray, fontSize = 11.sp)
+                            Text("扩散 " + imageShadowSpread.toInt() + " px", color = AppColors.MyDim, fontSize = 11.sp)
                             Slider(value = imageShadowSpread, onValueChange = { imageShadowSpread = it; runJs("previewSelectedImageShadow(" + imageShadowX + "," + imageShadowY + "," + imageShadowBlur + "," + it + "," + JSONObject.quote(imageShadowColor) + "," + imageShadowOpacity + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = -20f..30f)
-                            Text("不透明度 " + imageShadowOpacity.toInt() + "%", color = Color.LightGray, fontSize = 11.sp)
+                            Text("不透明度 " + imageShadowOpacity.toInt() + "%", color = AppColors.MyDim, fontSize = 11.sp)
                             Slider(value = imageShadowOpacity, onValueChange = { imageShadowOpacity = it; runJs("previewSelectedImageShadow(" + imageShadowX + "," + imageShadowY + "," + imageShadowBlur + "," + imageShadowSpread + "," + JSONObject.quote(imageShadowColor) + "," + it + ")") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..100f)
-                            Text("阴影颜色", color = Color.LightGray, fontSize = 11.sp)
+                            Text("阴影颜色", color = AppColors.MyDim, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                 listOf("#000000", "#333333", "#666666", "#159765", "#3978B7", "#C84B4B", "#FFFFFF").forEach { color ->
-                                    Box(Modifier.size(28.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(color))).border(if (imageShadowColor == color) 2.dp else 1.dp, Color.White, CircleShape).clickable { imageShadowColor = color; runJs("previewSelectedImageShadow(" + imageShadowX + "," + imageShadowY + "," + imageShadowBlur + "," + imageShadowSpread + "," + JSONObject.quote(color) + "," + imageShadowOpacity + ");commitSelectedImageStyle()") })
+                                    Box(Modifier.size(28.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(color))).border(if (imageShadowColor == color) 2.dp else 1.dp, AppColors.MyText, CircleShape).clickable { imageShadowColor = color; runJs("previewSelectedImageShadow(" + imageShadowX + "," + imageShadowY + "," + imageShadowBlur + "," + imageShadowSpread + "," + JSONObject.quote(color) + "," + imageShadowOpacity + ");commitSelectedImageStyle()") })
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                listOf("无" to 0f, "轻" to 12f, "中" to 24f, "强" to 40f).forEach { (label, alpha) -> TextButton(onClick = { imageShadowX = 0f; imageShadowY = 4f; imageShadowBlur = 12f; imageShadowSpread = 0f; imageShadowColor = "#000000"; imageShadowOpacity = alpha; runJs("previewSelectedImageShadow(0,4,12,0,'#000000'," + alpha + ");commitSelectedImageStyle()") }) { Text(label, color = Color.White, fontSize = 11.sp) } }
+                                listOf("无" to 0f, "轻" to 12f, "中" to 24f, "强" to 40f).forEach { (label, alpha) -> TextButton(onClick = { imageShadowX = 0f; imageShadowY = 4f; imageShadowBlur = 12f; imageShadowSpread = 0f; imageShadowColor = "#000000"; imageShadowOpacity = alpha; runJs("previewSelectedImageShadow(0,4,12,0,'#000000'," + alpha + ");commitSelectedImageStyle()") }) { Text(label, color = AppColors.MyText, fontSize = 11.sp) } }
                             }
                         }'''
 once(old_shadow, new_shadow, "custom image shadow controls")
 
 old_align = '''                        "image-align" -> listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, value) ->
-                            TextButton(onClick = { runJs("alignSelectedImage('$value')"); activeObjectDialog = "" }) { Text(label, color = Color.White) }
+                            TextButton(onClick = { runJs("alignSelectedImage('$value')"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }'''
 new_align = '''                        "image-align" -> {
-                            Text("水平对齐", color = Color.LightGray, fontSize = 11.sp)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("left" to "左对齐", "center" to "水平居中", "right" to "右对齐").forEach { (v, label) -> TextButton(onClick = { runJs("alignSelectedImage('$v')") }) { Text(label, color = Color.White, fontSize = 11.sp) } } }
-                            Text("垂直对齐", color = Color.LightGray, fontSize = 11.sp)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("top" to "顶部", "middle" to "居中", "bottom" to "底部").forEach { (v, label) -> TextButton(onClick = { runJs("alignSelectedImage('$v')") }) { Text(label, color = Color.White, fontSize = 11.sp) } } }
+                            Text("水平对齐", color = AppColors.MyDim, fontSize = 11.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("left" to "左对齐", "center" to "水平居中", "right" to "右对齐").forEach { (v, label) -> TextButton(onClick = { runJs("alignSelectedImage('$v')") }) { Text(label, color = AppColors.MyText, fontSize = 11.sp) } } }
+                            Text("垂直对齐", color = AppColors.MyDim, fontSize = 11.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("top" to "顶部", "middle" to "居中", "bottom" to "底部").forEach { (v, label) -> TextButton(onClick = { runJs("alignSelectedImage('$v')") }) { Text(label, color = AppColors.MyText, fontSize = 11.sp) } } }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = { runJs("alignSelectedImage('fit')") }) { Text("适应宽度", color = AppColors.Theme) }
-                                TextButton(onClick = { runJs("alignSelectedImage('reset')") }) { Text("重置对齐", color = Color.White) }
+                                TextButton(onClick = { runJs("alignSelectedImage('reset')") }) { Text("重置对齐", color = AppColors.MyText) }
                             }
                         }'''
 once(old_align, new_align, "image alignment controls")
