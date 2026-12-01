@@ -244,11 +244,11 @@ dialog = r'''
                             "shadow" -> "图片阴影"; "flip" -> "图片翻转"; "image-align" -> "图片对齐"
                             "background" -> "设为背景图"; else -> "编辑"
                         }, color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { activeObjectDialog = "" }) { Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = Color.LightGray) }
+                        IconButton(onClick = { activeObjectDialog = "" }) { Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = AppColors.MyDim) }
                     }
                     when (activeObjectDialog) {
                         "font" -> {
-                            Text("字号", color = Color.LightGray, fontSize = 12.sp)
+                            Text("字号", color = AppColors.MyDim, fontSize = 12.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 listOf("14", "16", "18", "20", "24", "28", "32").forEach { size ->
                                     TextButton(onClick = { runJs("styleSelectionOrParagraph('fontSize','${size}px')") }) { Text(size, color = AppColors.MyText) }
@@ -281,31 +281,31 @@ dialog = r'''
                             }
                         }
                         "text-opacity" -> {
-                            Text("透明度 ${textOpacity.toInt()}%", color = Color.LightGray, fontSize = 12.sp)
+                            Text("透明度 ${textOpacity.toInt()}%", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = textOpacity, onValueChange = { textOpacity = it; runJs("previewSelectedTextOpacity($it)") }, onValueChangeFinished = { runJs("commitSelectedTextOpacity()") }, valueRange = 0f..100f)
                         }
                         "image-replace" -> {
-                            Text("选择本地图片替换当前图片", color = Color.LightGray, fontSize = 12.sp)
+                            Text("选择本地图片替换当前图片", color = AppColors.MyDim, fontSize = 12.sp)
                             TextButton(onClick = { activeObjectDialog = ""; imageReplacementPicker.launch(arrayOf("image/*")) }) { Text("从相册选择", color = AppColors.Theme) }
                         }
                         "crop" -> {
                             listOf("1:1", "4:3", "16:9").forEach { ratio -> TextButton(onClick = { runJs("cropSelectedImage('$ratio')"); activeObjectDialog = "" }) { Text("裁剪为 $ratio", color = AppColors.MyText) } }
-                            TextButton(onClick = { runJs("resetSelectedImageCrop()"); activeObjectDialog = "" }) { Text("恢复原始比例", color = Color.LightGray) }
+                            TextButton(onClick = { runJs("resetSelectedImageCrop()"); activeObjectDialog = "" }) { Text("恢复原始比例", color = AppColors.MyDim) }
                         }
                         "color" -> {
-                            Text("亮度 ${imageBrightness.toInt()}%", color = Color.LightGray, fontSize = 12.sp)
+                            Text("亮度 ${imageBrightness.toInt()}%", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = imageBrightness, onValueChange = { imageBrightness = it; runJs("previewSelectedImageFilters($it,$imageContrast,$imageSaturation)") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
-                            Text("对比度 ${imageContrast.toInt()}%", color = Color.LightGray, fontSize = 12.sp)
+                            Text("对比度 ${imageContrast.toInt()}%", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = imageContrast, onValueChange = { imageContrast = it; runJs("previewSelectedImageFilters($imageBrightness,$it,$imageSaturation)") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
-                            Text("饱和度 ${imageSaturation.toInt()}%", color = Color.LightGray, fontSize = 12.sp)
+                            Text("饱和度 ${imageSaturation.toInt()}%", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = imageSaturation, onValueChange = { imageSaturation = it; runJs("previewSelectedImageFilters($imageBrightness,$imageContrast,$it)") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..200f)
                         }
                         "image-opacity" -> {
-                            Text("透明度 ${imageOpacity.toInt()}%", color = Color.LightGray, fontSize = 12.sp)
+                            Text("透明度 ${imageOpacity.toInt()}%", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = imageOpacity, onValueChange = { imageOpacity = it; runJs("previewSelectedImageOpacity($it)") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..100f)
                         }
                         "radius" -> {
-                            Text("圆角 ${imageRadius.toInt()}px", color = Color.LightGray, fontSize = 12.sp)
+                            Text("圆角 ${imageRadius.toInt()}px", color = AppColors.MyDim, fontSize = 12.sp)
                             Slider(value = imageRadius, onValueChange = { imageRadius = it; runJs("previewSelectedImageRadius('${it}px')") }, onValueChangeFinished = { runJs("commitSelectedImageStyle()") }, valueRange = 0f..40f)
                             TextButton(onClick = { imageRadius = 0f; runJs("previewSelectedImageRadius('0px');commitSelectedImageStyle()") }) { Text("直角", color = AppColors.Theme) }
                         }
@@ -323,7 +323,7 @@ dialog = r'''
                             TextButton(onClick = { runJs("alignSelectedImage('$value')"); activeObjectDialog = "" }) { Text(label, color = AppColors.MyText) }
                         }
                         "background" -> {
-                            Text("将图片转换为段落背景图", color = Color.LightGray, fontSize = 12.sp)
+                            Text("将图片转换为段落背景图", color = AppColors.MyDim, fontSize = 12.sp)
                             TextButton(onClick = { runJs("setSelectedImageAsBackground()"); activeObjectDialog = "" }) { Text("设为背景图", color = AppColors.Theme) }
                         }
                     }
