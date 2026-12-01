@@ -67,7 +67,7 @@ if "import com.shiwanju.app.ui.HomeHubScreen" not in main:
     if anchor not in main:
         raise SystemExit("MainActivity MyScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.HomeHubScreen\n", 1)
-if 'if (vm.screen == "home") false else !AppColors.IsDark' not in main:
+if 'if (vm.screen == "home") true else !AppColors.IsDark' not in main:
     main = main.replace('!AppColors.IsDark\n', 'if (vm.screen == "home") false else !AppColors.IsDark\n', 1)
 old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
                     when (vm.screen) {
