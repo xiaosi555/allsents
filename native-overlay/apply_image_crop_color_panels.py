@@ -90,7 +90,7 @@ private fun ImageAdjustRow(label:String,value:Float,min:Float,max:Float,suffix:S
 '''
 rep('@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {',panel+'@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {')
 if 'IMAGE_CROP("裁剪")' not in s or 'ImageCropColorPanel("color"' not in s: raise SystemExit("validation failed")
-// Ensure the final showArticleInfo branch has a Boolean value for its enclosing callback.
+# Ensure the final showArticleInfo branch has a Boolean value for its enclosing callback.
 info_end = """        )
     }
 }
