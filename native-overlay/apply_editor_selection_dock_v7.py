@@ -86,13 +86,66 @@ if rs < 0: raise SystemExit("v7 cannot find primary horizontal dock")
 ob = s.find("{", rs)
 depth = 0
 cb = -1
-for i in range(ob, len(s)):
-    if s[i] == "{": depth += 1
-    elif s[i] == "}":
-        depth -= 1
-        if depth == 0:
-            cb = i
-            break
+i = ob
+state = "code"
+while i < len(s):
+    ch = s[i]
+    nxt = s[i:i+3]
+    pair = s[i:i+2]
+    if state == "code":
+        if nxt == '"""':
+            state = "triple"
+            i += 3
+            continue
+        if pair == "//":
+            state = "line_comment"
+            i += 2
+            continue
+        if pair == "/*":
+            state = "block_comment"
+            i += 2
+            continue
+        if ch == '"':
+            state = "string"
+            i += 1
+            continue
+        if ch == "'":
+            state = "char"
+            i += 1
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                cb = i
+                break
+    elif state == "triple":
+        if nxt == '"""':
+            state = "code"
+            i += 3
+            continue
+    elif state == "string":
+        if ch == "\\\\":
+            i += 2
+            continue
+        if ch == '"':
+            state = "code"
+    elif state == "char":
+        if ch == "\\\\":
+            i += 2
+            continue
+        if ch == "'":
+            state = "code"
+    elif state == "line_comment":
+        if ch == "\\n":
+            state = "code"
+    elif state == "block_comment":
+        if pair == "*/":
+            state = "code"
+            i += 2
+            continue
+    i += 1
 if cb < 0: raise SystemExit("v7 cannot balance primary dock row")
 defaultBody = s[ob+1:cb]
 defaultBody = defaultBody.replace(
