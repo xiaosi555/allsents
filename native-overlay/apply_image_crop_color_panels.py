@@ -90,5 +90,16 @@ private fun ImageAdjustRow(label:String,value:Float,min:Float,max:Float,suffix:S
 '''
 rep('@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {',panel+'@Composable\nprivate fun EditorTool(label: String, selected: Boolean = false, onClick: () -> Unit) {')
 if 'IMAGE_CROP("裁剪")' not in s or 'ImageCropColorPanel("color"' not in s: raise SystemExit("validation failed")
+
+# A prior editor patch leaves one scope open at the end of ArticleEditorScreen.
+# Close the screen before its top-level helper declarations; otherwise Kotlin
+# treats every following private helper as a local function.
+scope_marker = "// FIX: close ArticleEditorScreen before top-level helper declarations."
+helper_anchor = "private fun editorToolGlyph(label: String): String {"
+if scope_marker not in s:
+    if s.count(helper_anchor) != 1:
+        raise SystemExit("Could not locate ArticleEditorScreen helper boundary")
+    s = s.replace(helper_anchor, scope_marker + "\\n}\\n\\n" + helper_anchor, 1)
+
 P.write_text(s,encoding="utf-8")
 print("Crop/color panels patched")
