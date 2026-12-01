@@ -157,8 +157,8 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
             placeholder = { Text("输入装饰文字", color = Color.Gray) },
             singleLine = false,
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFF292929), unfocusedContainerColor = Color(0xFF292929),
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedContainerColor = Theme.chip, unfocusedContainerColor = Theme.chip,
+                focusedTextColor = Theme.text, unfocusedTextColor = Theme.text,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
             ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -221,13 +221,13 @@ private fun OverlayStickerControls(session: XingtuOverlaySession) {
             StickerArt.all.forEach { piece ->
                 val image = remember(piece.id) { StickerArt.image(piece, 144) }
                 Column(
-                    Modifier.clip(CircleShape).background(Color(0xFF292929)).clickable {
+                    Modifier.clip(CircleShape).background(Theme.chip).clickable {
                         image?.let { session.addImageSticker(it, dieCut = true) }
                     }.padding(7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (image != null) BitmapImage(image, Modifier.size(42.dp))
-                    Text(piece.title, color = Color.White, fontSize = 10.sp)
+                    Text(piece.title, color = Theme.text, fontSize = 10.sp)
                 }
             }
             TextButton(onClick = { picker.launch(arrayOf("image/*")) }) { Text("相册导入", color = Theme.accent, fontSize = 12.sp) }
