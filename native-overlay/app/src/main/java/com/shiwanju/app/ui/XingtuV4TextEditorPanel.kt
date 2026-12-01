@@ -62,12 +62,12 @@ private fun XingtuV4Parameter(
             }
         }
         Box(
-            Modifier.width(if (showStepButtons) 42.dp else 34.dp).height(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF292929)),
+            Modifier.width(if (showStepButtons) 42.dp else 34.dp).height(28.dp).clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
             contentAlignment = Alignment.Center
-        ) { Text(display, color = Color.White, fontSize = 11.sp, maxLines = 1) }
+        ) { Text(display, color = AppColors.MyText, fontSize = 11.sp, maxLines = 1) }
         if (showStepButtons) {
-            Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF292929)).clickable { onValue((value+step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
-                Text("+", color = Color.White, fontSize = 17.sp)
+            Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(AppColors.Field).clickable { onValue((value+step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
+                Text("+", color = AppColors.MyText, fontSize = 17.sp)
             }
         }
     }
@@ -90,7 +90,7 @@ private fun XingtuV4ColorPalette(
             Box(
                 Modifier.size(27.dp).clip(CircleShape).background(parsed)
                     .border(if (selected.equals(value, true)) 2.dp else 1.dp,
-                        if (selected.equals(value, true)) Color.White else AppColors.MyHint, CircleShape)
+                        if (selected.equals(value, true)) AppColors.MyText else AppColors.MyHint, CircleShape)
                     .clickable { onSelect(value) }
             )
         }
@@ -164,7 +164,7 @@ fun XingtuV4TextEditorPanel(
                     verticalArrangement = Arrangement.Bottom
                 ) {
                     XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(19.dp))
-                    Text(item, color = if (active) Color.White else Color(0xFF929292), fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(item, color = if (active) AppColors.MyText else AppColors.MyDim, fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                     Box(Modifier.padding(top = 3.dp).width(22.dp).height(2.dp).clip(CircleShape).background(if (active) Color(0xFF80B5FF) else Color.Transparent))
                 }
             }
@@ -179,7 +179,7 @@ fun XingtuV4TextEditorPanel(
                     val active = styleTab == item
                     Column(Modifier.clickable { styleTab = item }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         XingtuV4DockIcon(when(item) { "文本" -> "文字"; "描边" -> "边框"; "阴影" -> "阴影"; "发光" -> "装饰"; else -> "背景" }, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(17.dp))
-                        Text(item, color = if (active) Color.White else Color(0xFF888888), fontSize = 10.sp)
+                        Text(item, color = if (active) AppColors.MyText else AppColors.MyDim, fontSize = 10.sp)
                         Box(Modifier.padding(top = 1.dp).width(20.dp).height(2.dp).background(if (active) Color(0xFF4A91FF) else Color.Transparent))
                     }
                 }
@@ -218,7 +218,7 @@ fun XingtuV4TextEditorPanel(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(font, color = if (selectedFont == font) Color(0xFF80B5FF) else Color.White, fontSize = 11.sp)
+                                Text(font, color = if (selectedFont == font) Color(0xFF80B5FF) else AppColors.MyText, fontSize = 11.sp)
                             }
                         }
                     }
@@ -226,12 +226,12 @@ fun XingtuV4TextEditorPanel(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF292929)).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
+                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(pair.first, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                                Text(label, color = Color(0xFFCCCCCC), fontSize = 10.sp)
+                                Text(pair.first, color = AppColors.MyText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                                Text(label, color = AppColors.MyDim, fontSize = 10.sp)
                             }
                         }
                     }
@@ -242,13 +242,13 @@ fun XingtuV4TextEditorPanel(
                             selectedColor = "#222222"
                             if (styleTab == "文本") { onCss("color", "#222222"); onCss("background-image", "none"); onCss("-webkit-background-clip", "initial") }
                             else applyStyleColor("#222222")
-                        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("恢复默认", color = Color.White, fontSize = 10.sp) }
-                        TextButton(onClick = { customColor = selectedColor; showColorEditor = true }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("自定义色", color = Color.White, fontSize = 10.sp) }
+                        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("恢复默认", color = AppColors.MyText, fontSize = 10.sp) }
+                        TextButton(onClick = { customColor = selectedColor; showColorEditor = true }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("自定义色", color = AppColors.MyText, fontSize = 10.sp) }
                         TextButton(onClick = {
                             onCss("background-image", "linear-gradient(90deg,#F04438,#F5C542,#159765,#3978B7,#8B5CF6)")
                             onCss("-webkit-background-clip", "text")
                             onCss("color", "transparent")
-                        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("渐变文字", color = Color.White, fontSize = 10.sp) }
+                        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("渐变文字", color = AppColors.MyText, fontSize = 10.sp) }
                     }
                     XingtuV4ColorPalette(selectedColor) { applyStyleColor(it) }
                     when (styleTab) {
@@ -256,12 +256,12 @@ fun XingtuV4TextEditorPanel(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                                     Column(
-                                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF292929)).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
+                                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Text(pair.first, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(label, color = Color(0xFFCCCCCC), fontSize = 10.sp)
+                                        Text(pair.first, color = AppColors.MyText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(label, color = AppColors.MyDim, fontSize = 10.sp)
                                     }
                                 }
                             }
@@ -272,7 +272,7 @@ fun XingtuV4TextEditorPanel(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 listOf("单层", "多层").forEach { mode ->
                                     TextButton(onClick = { outlineMode = mode; applyStyleColor(selectedColor) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                                        Text(mode, color = if (outlineMode == mode) Color(0xFF80B5FF) else Color.White, fontSize = 10.sp)
+                                        Text(mode, color = if (outlineMode == mode) Color(0xFF80B5FF) else AppColors.MyText, fontSize = 10.sp)
                                     }
                                 }
                             }
@@ -300,20 +300,20 @@ fun XingtuV4TextEditorPanel(
                     }
                 }
                 "排版" -> {
-                    Text("段落对齐", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text("段落对齐", color = AppColors.MyDim, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("左对齐" to ("≡" to "justifyLeft"), "居中" to ("☰" to "justifyCenter"), "右对齐" to ("≡" to "justifyRight"), "两端对齐" to ("☷" to "justifyFull")).forEach { (label, pair) ->
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF292929)).clickable { onCommand(pair.second, null) }.padding(vertical = 9.dp),
+                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 9.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(pair.first, color = Color.White, fontSize = 19.sp)
-                                Text(label, color = Color(0xFFCCCCCC), fontSize = 10.sp, maxLines = 1)
+                                Text(pair.first, color = AppColors.MyText, fontSize = 19.sp)
+                                Text(label, color = AppColors.MyDim, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
-                    Text("段落间距", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text("段落间距", color = AppColors.MyDim, fontSize = 11.sp)
                     XingtuV4Parameter("行间距", lineSpacing, 1f..3f, "x") { lineSpacing = it; onCss("line-height", it.toString()) }
                     XingtuV4Parameter("字间距", letterSpacing, -2f..12f, "px") { letterSpacing = it; onCss("letter-spacing", "${it}px") }
                     FlowRowCompat {
@@ -324,14 +324,14 @@ fun XingtuV4TextEditorPanel(
                                     label.startsWith("段前") -> onCss("margin-top", value)
                                     else -> onCss("margin-bottom", value)
                                 }
-                            }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = Color.White, fontSize = 10.sp) }
+                            }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = AppColors.MyText, fontSize = 10.sp) }
                         }
                     }
                 }
                 "透明度" -> {
-                    Text("文字整体透明度", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text("文字整体透明度", color = AppColors.MyDim, fontSize = 11.sp)
                     XingtuV4Parameter("透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("opacity", (it / 100f).toString()) }
-                    Text("此项会直接调整当前选中文字对象的整体透明度。", color = Color(0xFF888888), fontSize = 10.sp)
+                    Text("此项会直接调整当前选中文字对象的整体透明度。", color = AppColors.MyDim, fontSize = 10.sp)
                 }
             }
         }
