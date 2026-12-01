@@ -1042,11 +1042,11 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                 listOf("全部", "草稿", "已完成", "收藏").forEach { filter ->
                     EditorTool(filter, articleFilter == filter) { articleFilter = filter }
                 }
-                Text("${filteredArticles.size} 篇", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
+                Text("${filteredArticles.size} 篇", color = AppColors.MyDim, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
             }
             if (filteredArticles.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (vm.data.articles.isEmpty()) "还没有保存的文章，点击「新建文章」开始创作" else "没有符合条件的文章，试试更换筛选条件", color = Color.Gray, fontSize = 13.sp)
+                    Text(if (vm.data.articles.isEmpty()) "还没有保存的文章，点击「新建文章」开始创作" else "没有符合条件的文章，试试更换筛选条件", color = AppColors.MyDim, fontSize = 13.sp)
                 }
             } else {
                 androidx.compose.foundation.lazy.LazyColumn(
@@ -1057,13 +1057,13 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                         val item = filteredArticles.getOrNull(index)
                         if (item != null) {
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard)
                                     .clickable { openArticle(item) }.padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.title.ifBlank { "未命名文章" }, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${if (item.status == "complete") "已完成" else "草稿"} · ${item.category.ifBlank { "未分类" }} · ${item.html.replace(Regex("<[^>]*>"), "").length} 字 · ${Regex("<img\\b").findAll(item.html).count()} 图 · ${formatArticleTimestamp(item.updatedAt)}", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                                    Text("${if (item.status == "complete") "已完成" else "草稿"} · ${item.category.ifBlank { "未分类" }} · ${item.html.replace(Regex("<[^>]*>"), "").length} 字 · ${Regex("<img\\b").findAll(item.html).count()} 图 · ${formatArticleTimestamp(item.updatedAt)}", color = AppColors.MyDim, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                                     if (item.summary.isNotBlank()) Text(item.summary, color = AppColors.MyDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
@@ -1085,7 +1085,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
         } else {
             if (previewMode) {
-                Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().background(AppColors.MyCard).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("阅读预览", color = ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     EditorTool("返回编辑") { previewMode = false; editor?.evaluateJavascript("setEditable(true);setPreviewInfo('','','','');", null) }
                 }
@@ -1820,7 +1820,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                         Column((if (activePanel == EditorPanel.TEXT2) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())).padding(horizontal = 13.dp, vertical = 6.dp)) {
 when (activePanel) {
                     EditorPanel.TEXT -> {
-                        Text("文字与段落", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("文字与段落", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("加粗 B") { command("bold") }; EditorTool("斜体 I") { command("italic") }; EditorTool("下划线 U") { command("underline") }; EditorTool("删除线") { command("strikeThrough") }
                             EditorTool("上标") { command("superscript") }; EditorTool("下标") { command("subscript") }; EditorTool("清除格式") { command("removeFormat") }
@@ -1867,7 +1867,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.IMAGE -> {
-                        Text("图片素材", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("图片素材", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("本地图片/相册") { imagePicker.launch(arrayOf("image/*")) }
                             EditorTool("双图组") { pendingImageGroupCount = 2; imageGroupPicker.launch(arrayOf("image/*")) }
@@ -1878,7 +1878,7 @@ when (activePanel) {
                             EditorTool("图片居中") { command("justifyCenter") }
                         }
                         if (selectedImageHtml.isNotBlank()) {
-                            Text("图片调整", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
+                            Text("图片调整", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 EditorTool("宽度100%") { runJs("setSelectedImageWidth('100%')") }
                                 EditorTool("宽度75%") { runJs("setSelectedImageWidth('75%')") }
@@ -1909,7 +1909,7 @@ when (activePanel) {
                             }
                         }
                         if (vm.data.mediaAssets.isNotEmpty()) {
-                            Text("本地图片库 · ${vm.data.mediaAssets.size} 张", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
+                            Text("本地图片库 · ${vm.data.mediaAssets.size} 张", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                             OutlinedTextField(mediaSearchText, { mediaSearchText = it }, modifier = Modifier.fillMaxWidth().padding(top = 5.dp), singleLine = true, placeholder = { Text("搜索图片文件名或格式") })
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 filteredMediaAssets.forEach { asset ->
@@ -1930,7 +1930,7 @@ when (activePanel) {
                                     }
                                 }
                             }
-                            if (filteredMediaAssets.isEmpty()) Text("没有找到匹配的图片", color = Color.Gray, fontSize = 11.sp)
+                            if (filteredMediaAssets.isEmpty()) Text("没有找到匹配的图片", color = AppColors.MyDim, fontSize = 11.sp)
                         }
                         Text("本地图片已复制到应用私有目录；网络图片仍依赖原图链接可访问。", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
                     }
@@ -1949,7 +1949,7 @@ when (activePanel) {
                         )
                     }
                     EditorPanel.TITLE -> {
-                        Text("标题样式 · 选择后插入画布，可直接修改文字", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("标题样式 · 选择后插入画布，可直接修改文字", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("编号标题") { insert("<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>") }
                             EditorTool("色块标题") { insert("<h2 style='margin:22px 0 14px;padding:9px 13px;background:#edf6f0;border-left:4px solid #159765;color:#235b43;font-size:19px'>在这里输入标题</h2>") }
@@ -1962,7 +1962,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.LAYOUT -> {
-                        Text("布局 · 选择版式后直接插入画布", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("布局 · 选择版式后直接插入画布", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("自定义分栏") { layoutBuilderColumns = 2; layoutBuilderRatios = "1,1"; showLayoutBuilder = true }
                             EditorTool("双栏布局") { layoutBuilderColumns = 2; layoutBuilderRatios = "1,1"; layoutBuilderImageAssetId = ""; showLayoutBuilder = true }
@@ -1977,7 +1977,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.CARD -> {
-                        Text("卡片样式 · 常用内容块和信息卡片", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("卡片样式 · 常用内容块和信息卡片", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("引用卡片") { insert("<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>") }
                             EditorTool("提示卡片") { insert("<section style='margin:18px 0;padding:14px;background:#f1f8f4;border-radius:8px'><p style='margin:0 0 6px;color:#168653;font-weight:700'>温馨提示</p><p style='margin:0'>在这里输入提示内容</p></section>") }
@@ -1991,7 +1991,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.COMPONENT -> {
-                        Text("公众号排版组件 · 插入后可继续编辑", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("公众号排版组件 · 插入后可继续编辑", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("编号标题") { insert("<section style='margin:22px 0 14px;padding:10px 14px;border-left:4px solid #159765;background:#f2f8f4'><p style='margin:0;font-size:19px;font-weight:700;color:#235b43'>01 / 在这里输入标题</p></section>") }
                             EditorTool("引用卡片") { insert("<blockquote style='margin:18px 0;padding:14px 16px;background:#f4f7f5;border-left:3px solid #159765'><p style='margin:0'>在这里输入引用内容</p></blockquote>") }
@@ -2019,7 +2019,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.SVG -> {
-                        Text("SVG 与交互组件 · 插入后可在画布中继续编辑", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("SVG 与交互组件 · 插入后可在画布中继续编辑", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("SVG 呼吸圆点") { insert("<section style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='72' viewBox='0 0 320 72' role='img'><circle cx='160' cy='36' r='12' fill='#159765'><animate attributeName='r' values='9;17;9' dur='1.8s' repeatCount='indefinite'/><animate attributeName='opacity' values='1;.45;1' dur='1.8s' repeatCount='indefinite'/></circle></svg><p style='margin:0;color:#888;font-size:12px'>动态呼吸效果</p></section>") }
                             EditorTool("SVG 流动线条") { insert("<section style='margin:18px 0'><svg xmlns='http://www.w3.org/2000/svg' width='100%' height='30' viewBox='0 0 320 30'><path d='M4 15 H316' stroke='#dce8e0' stroke-width='4' fill='none'/><path d='M4 15 H316' stroke='#159765' stroke-width='4' stroke-dasharray='40 280' fill='none'><animate attributeName='stroke-dashoffset' from='0' to='-320' dur='3s' repeatCount='indefinite'/></path></svg></section>") }
@@ -2031,8 +2031,8 @@ when (activePanel) {
                         Text("说明：SVG 动画依赖阅读端对 SVG/SMIL 的支持；交互组件以 HTML 原生交互为主，发布前需在公众号预览环境验证。", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                     EditorPanel.STYLE -> {
-                        Text("图文收藏 · 在图文模板卡片上点 ☆ 收藏后统一管理", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
-                        if (categories.isEmpty() || vm.data.styles.none { it.isFavorite }) Text("暂无收藏。进入「图文模板」，点击模板卡片右上角的 ☆ 即可收藏。", color = Color.Gray, fontSize = 11.sp)
+                        Text("图文收藏 · 在图文模板卡片上点 ☆ 收藏后统一管理", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        if (categories.isEmpty() || vm.data.styles.none { it.isFavorite }) Text("暂无收藏。进入「图文模板」，点击模板卡片右上角的 ☆ 即可收藏。", color = AppColors.MyDim, fontSize = 11.sp)
                         else {
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 categories.forEach { category -> EditorTool(category, activeCategory == category) { activeCategory = category } }
@@ -2050,10 +2050,10 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.LAYER -> {
-                        Text("图层与模块 · 当前文章正文的顶层内容列表", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 7.dp))
+                        Text("图层与模块 · 当前文章正文的顶层内容列表", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 7.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             EditorTool("刷新图层") { refreshLayerItems() }
-                            Text("共 ${layerItems.size} 层", color = Color.Gray, fontSize = 10.sp)
+                            Text("共 ${layerItems.size} 层", color = AppColors.MyDim, fontSize = 10.sp)
                             Spacer(Modifier.weight(1f))
                             EditorTool(if (multiSelectMode) "退出多选" else "多选组合", multiSelectMode) {
                                 multiSelectMode = !multiSelectMode
@@ -2114,7 +2114,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.CANVAS -> {
-                        Text("画布设置 · 调整文章阅读区域的整体呈现", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("画布设置 · 调整文章阅读区域的整体呈现", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         Text("内容宽度", color = ink, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("全宽") { runJs("root.style.width='100%';root.style.maxWidth='100%';root.style.margin='0 auto';") }
@@ -2148,7 +2148,7 @@ when (activePanel) {
                         Text("以上画布参数只影响当前文章正文样式，不会修改其他文章。", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                     EditorPanel.DOCUMENT -> {
-                        Text("文章管理", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 7.dp))
+                        Text("文章管理", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 7.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("立即保存") { saveDocument(true) }
                             EditorTool("文章信息") {
@@ -2165,7 +2165,7 @@ when (activePanel) {
                                 }
                             }
                         }
-                        Text("导入与导出", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, top = 9.dp, bottom = 6.dp))
+                        Text("导入与导出", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, top = 9.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("导入HTML") { htmlImporter.launch(arrayOf("text/html", "application/xhtml+xml", "text/plain")) }
                             EditorTool("导入Markdown") { markdownImporter.launch(arrayOf("text/markdown", "text/plain")) }
@@ -2174,7 +2174,7 @@ when (activePanel) {
                         }
                     }
                     EditorPanel.TEMPLATE -> {
-                        Text("图文模板 · 按标题、卡片、图片与布局分类选择", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                        Text("图文模板 · 按标题、卡片、图片与布局分类选择", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("简约文章开头") { insert("<h1 style='font-size:25px;line-height:1.5;margin:18px 0'>在这里输入文章标题</h1><p style='color:#999;font-size:12px;margin-bottom:24px'>作者 · 拾万句</p><p>从这里开始写正文……</p>") }
                             EditorTool("杂志风标题") { insert("<section style='margin:24px 0;padding:18px 12px;border-top:2px solid #222;border-bottom:1px solid #aaa'><p style='font-size:24px;font-weight:700;letter-spacing:2px;margin:0'>SECTION TITLE</p><p style='font-size:11px;color:#999;letter-spacing:2px;margin:5px 0 0'>VOL. 01 / EDITORIAL</p></section>") }
@@ -2215,13 +2215,13 @@ when (activePanel) {
                             }.onFailure { vm.toast("模板包导出失败：${it.message ?: "无法读取素材"}") }
                         }
                     }
-                    Text("模板类型", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp, bottom = 5.dp))
+                    Text("模板类型", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp, bottom = 5.dp))
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("全部", "标题", "卡片", "图片", "布局").forEach { kind ->
                             EditorTool(kind, templateKindFilter == if (kind == "全部") "" else kind) { templateKindFilter = if (kind == "全部" || templateKindFilter == kind) "" else kind }
                         }
                     }
-                    Text("我的模板库", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp, bottom = 5.dp))
+                    Text("我的模板库", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp, bottom = 5.dp))
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         EditorTool("整篇模板", templateLibraryTab == "full") { templateLibraryTab = "full"; templateTagFilter = "" }
                         EditorTool("局部组件", templateLibraryTab == "component") { templateLibraryTab = "component"; templateTagFilter = "" }
@@ -2240,7 +2240,7 @@ when (activePanel) {
                             }
                         }
                     }
-                    if (filteredTemplates.isEmpty()) Text("暂无匹配模板，可将当前文章保存为整篇模板", color = Color.Gray, fontSize = 11.sp)
+                    if (filteredTemplates.isEmpty()) Text("暂无匹配模板，可将当前文章保存为整篇模板", color = AppColors.MyDim, fontSize = 11.sp)
                     else {
                         filteredTemplates.chunked(2).forEach { rowTemplates ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2257,7 +2257,7 @@ when (activePanel) {
                                             val isFullTemplate = template.type == "full" || template.category == "整篇模板"
                                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                 Text(if (isFullTemplate) "整篇模板" else if (template.type == "combination") "组合组件" else "局部组件", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Medium)
-                                                Text(if (template.isFavorite) "★" else "☆", color = if (template.isFavorite) accent else Color.Gray, modifier = Modifier.clickable { vm.saveStyle(template.copy(isFavorite = !template.isFavorite)) })
+                                                Text(if (template.isFavorite) "★" else "☆", color = if (template.isFavorite) accent else AppColors.MyDim, modifier = Modifier.clickable { vm.saveStyle(template.copy(isFavorite = !template.isFavorite)) })
                                             }
                                             Text(template.name, color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             val thumbnailAsset = vm.data.mediaAssets.firstOrNull { it.id == template.thumbnail }
@@ -2421,7 +2421,7 @@ when (activePanel) {
             Surface(shape = RoundedCornerShape(14.dp), color = AppColors.MyCard, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("HTML 导入预览", color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("已清理脚本、事件属性和危险链接。请选择新建文章或替换当前正文。", color = Color.Gray, fontSize = 11.sp)
+                    Text("已清理脚本、事件属性和危险链接。请选择新建文章或替换当前正文。", color = AppColors.MyDim, fontSize = 11.sp)
                     AndroidView(
                         modifier = Modifier.fillMaxWidth().height(360.dp),
                         factory = { ctx -> WebView(ctx).apply {
@@ -2433,7 +2433,7 @@ when (activePanel) {
                         update = { view -> view.loadDataWithBaseURL("https://editor.local/", pendingImportedHtml, "text/html", "UTF-8", null) }
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { showHtmlImportPreview = false }) { Text("取消", color = Color.Gray) }
+                        TextButton(onClick = { showHtmlImportPreview = false }) { Text("取消", color = AppColors.MyDim) }
                         TextButton(onClick = {
                             showArticleList = false
                             html = pendingImportedHtml
@@ -2531,7 +2531,7 @@ when (activePanel) {
             Surface(shape = RoundedCornerShape(14.dp), color = AppColors.MyCard, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("编辑模板内容", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(target.name, color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(target.name, color = AppColors.MyDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     OutlinedTextField(
                         value = templateHtmlDraft,
                         onValueChange = { templateHtmlDraft = it },
@@ -2541,9 +2541,9 @@ when (activePanel) {
                         minLines = 10,
                         maxLines = 18
                     )
-                    Text("保存时会过滤脚本、内嵌框架和危险链接；模板预览缩略图会在下次打开时重新生成。", color = Color.Gray, fontSize = 11.sp)
+                    Text("保存时会过滤脚本、内嵌框架和危险链接；模板预览缩略图会在下次打开时重新生成。", color = AppColors.MyDim, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { editingTemplateContent = null }) { Text("取消", color = Color.Gray) }
+                        TextButton(onClick = { editingTemplateContent = null }) { Text("取消", color = AppColors.MyDim) }
                         TextButton(onClick = {
                             if (templateHtmlDraft.isBlank()) {
                                 vm.toast("模板内容不能为空")
@@ -2588,8 +2588,8 @@ when (activePanel) {
                     if (previewBitmap != null) {
                         Image(previewBitmap.asImageBitmap(), contentDescription = previewAsset!!.fileName,
                             modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp), contentScale = ContentScale.Fit)
-                    } else Text("图片文件不存在或无法解码", color = Color.Gray, fontSize = 12.sp)
-                    Text("${previewAsset!!.mimeType} · ${previewAsset!!.sizeBytes / 1024} KB", color = Color.Gray, fontSize = 11.sp)
+                    } else Text("图片文件不存在或无法解码", color = AppColors.MyDim, fontSize = 12.sp)
+                    Text("${previewAsset!!.mimeType} · ${previewAsset!!.sizeBytes / 1024} KB", color = AppColors.MyDim, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { previewAsset = null }) { Text("关闭", color = accent) }
                         TextButton(onClick = {
@@ -2651,12 +2651,12 @@ when (activePanel) {
             title = { Text("历史版本（最近 30 个）") },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    if (revisions.isEmpty()) Text("暂无历史快照。文章内容发生变化并自动保存后会生成快照。", color = Color.Gray, fontSize = 12.sp)
+                    if (revisions.isEmpty()) Text("暂无历史快照。文章内容发生变化并自动保存后会生成快照。", color = AppColors.MyDim, fontSize = 12.sp)
                     revisions.forEach { revision ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(revision.title.ifBlank { "未命名文章" }, fontSize = 13.sp, color = ink)
-                                Text("${formatArticleTimestamp(revision.createdAt)} · ${revision.html.replace(Regex("<[^>]*>"), "").length} 字 · ${revision.category.ifBlank { "未分类" }}", fontSize = 10.sp, color = Color.Gray)
+                                Text("${formatArticleTimestamp(revision.createdAt)} · ${revision.html.replace(Regex("<[^>]*>"), "").length} 字 · ${revision.category.ifBlank { "未分类" }}", fontSize = 10.sp, color = AppColors.MyDim)
                             }
                             TextButton(onClick = { revisionPreview = revision }) { Text("预览", color = ink) }
                             TextButton(onClick = {
@@ -2697,7 +2697,7 @@ when (activePanel) {
                         update = { view -> view.loadDataWithBaseURL("https://editor.local/", previewHtml, "text/html", "UTF-8", null) }
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { revisionPreview = null }) { Text("关闭", color = Color.Gray) }
+                        TextButton(onClick = { revisionPreview = null }) { Text("关闭", color = AppColors.MyDim) }
                         TextButton(onClick = {
                             if (vm.restoreArticleRevision(revision)) {
                                 title = revision.title; html = revision.html
@@ -2738,7 +2738,7 @@ when (activePanel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(findValue, { findValue = it }, label = { Text("查找内容") }, singleLine = true)
                     OutlinedTextField(replaceValue, { replaceValue = it }, label = { Text("替换为") }, singleLine = true)
-                    Text("仅替换正文文本，不修改 HTML 标签、链接地址和图片属性。", color = Color.Gray, fontSize = 11.sp)
+                    Text("仅替换正文文本，不修改 HTML 标签、链接地址和图片属性。", color = AppColors.MyDim, fontSize = 11.sp)
                 }
             },
             confirmButton = { TextButton(onClick = {
@@ -2757,7 +2757,7 @@ when (activePanel) {
             Surface(shape = RoundedCornerShape(14.dp), color = AppColors.MyCard, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text("自定义像素裁切", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(customCropAsset!!.fileName, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(customCropAsset!!.fileName, color = AppColors.MyDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (customCropPreviewBitmap != null) {
                         val cropBitmap = customCropPreviewBitmap!!
                         val latestCropLeft by rememberUpdatedState(cropLeft)
@@ -2864,9 +2864,9 @@ when (activePanel) {
                                 }
                             }
                         }
-                        Text("直接拖动框内区域可移动裁切框，拖动四角圆点可调整宽高；下方滑块可精确微调。", color = Color.Gray, fontSize = 10.sp)
+                        Text("直接拖动框内区域可移动裁切框，拖动四角圆点可调整宽高；下方滑块可精确微调。", color = AppColors.MyDim, fontSize = 10.sp)
                     } else {
-                        Text("无法生成预览，但仍可使用下方滑块调整裁切区域。", color = Color.Gray, fontSize = 11.sp)
+                        Text("无法生成预览，但仍可使用下方滑块调整裁切区域。", color = AppColors.MyDim, fontSize = 11.sp)
                     }
                     Text("裁切区域位置 · 左侧 ${String.format(Locale.getDefault(), "%.0f", cropLeft * 100)}%", color = ink, fontSize = 11.sp)
                     CompactEditorSlider(value = cropLeft, onValueChange = { cropLeft = it.coerceAtMost(1f - cropWidth) }, valueRange = 0f..(1f - cropWidth).coerceAtLeast(0f))
@@ -2876,10 +2876,10 @@ when (activePanel) {
                     CompactEditorSlider(value = cropWidth, onValueChange = { cropWidth = it.coerceIn(0.10f, 1f); cropLeft = cropLeft.coerceAtMost(1f - cropWidth) }, valueRange = 0.10f..1f)
                     Text("裁切区域高度 · ${String.format(Locale.getDefault(), "%.0f", cropHeight * 100)}%", color = ink, fontSize = 11.sp)
                     CompactEditorSlider(value = cropHeight, onValueChange = { cropHeight = it.coerceIn(0.10f, 1f); cropTop = cropTop.coerceAtMost(1f - cropHeight) }, valueRange = 0.10f..1f)
-                    Text("可分别调整裁切区域的左边距、上边距、宽度和高度；原图不会被覆盖，会生成一张新的本地素材。", color = Color.Gray, fontSize = 10.sp)
+                    Text("可分别调整裁切区域的左边距、上边距、宽度和高度；原图不会被覆盖，会生成一张新的本地素材。", color = AppColors.MyDim, fontSize = 10.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { cropLeft = 0f; cropTop = 0f; cropWidth = 1f; cropHeight = 1f }) { Text("重置", color = Color.Gray) }
-                        TextButton(onClick = { showCustomImageCrop = false; customCropAsset = null }) { Text("取消", color = Color.Gray) }
+                        TextButton(onClick = { cropLeft = 0f; cropTop = 0f; cropWidth = 1f; cropHeight = 1f }) { Text("重置", color = AppColors.MyDim) }
+                        TextButton(onClick = { showCustomImageCrop = false; customCropAsset = null }) { Text("取消", color = AppColors.MyDim) }
                         TextButton(onClick = { applyCustomImageCrop() }) { Text("生成裁切图", color = accent) }
                     }
                 }
@@ -2895,7 +2895,7 @@ when (activePanel) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("自定义分栏", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("按公众号文章常用表格结构生成分栏，避免依赖复杂的 Flex 布局。每一栏插入后可分别编辑。", color = Color.Gray, fontSize = 11.sp)
+                    Text("按公众号文章常用表格结构生成分栏，避免依赖复杂的 Flex 布局。每一栏插入后可分别编辑。", color = AppColors.MyDim, fontSize = 11.sp)
                     Text("栏数", color = ink, fontSize = 12.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(2, 3, 4).forEach { count ->
@@ -2954,7 +2954,7 @@ when (activePanel) {
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { showLayoutBuilder = false }) { Text("取消", color = Color.Gray) }
+                        TextButton(onClick = { showLayoutBuilder = false }) { Text("取消", color = AppColors.MyDim) }
                         TextButton(onClick = {
                             val ratios = layoutBuilderRatios.split(",").mapNotNull { it.trim().toFloatOrNull() }
                             val gap = layoutBuilderGap.toIntOrNull()
@@ -2994,7 +2994,7 @@ when (activePanel) {
             Surface(shape = RoundedCornerShape(14.dp), color = AppColors.MyCard, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("模块属性", color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("可设置尺寸、间距、背景、边框、圆角、阴影、对齐和透明度。", color = Color.Gray, fontSize = 11.sp)
+                    Text("可设置尺寸、间距、背景、边框、圆角、阴影、对齐和透明度。", color = AppColors.MyDim, fontSize = 11.sp)
                     OutlinedTextField(blockWidth, { blockWidth = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("宽度（例如 100%、320px）") })
                     OutlinedTextField(blockPadding, { blockPadding = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("内边距（例如 14px）") })
                     OutlinedTextField(blockMargin, { blockMargin = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("上下间距（例如 12px）") })
@@ -3007,7 +3007,7 @@ when (activePanel) {
                     OutlinedTextField(blockAlign, { blockAlign = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("内容对齐（left / center / right / justify）") })
                     OutlinedTextField(blockOpacity, { blockOpacity = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("透明度（0–100）") })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { showBlockProperties = false }) { Text("取消", color = Color.Gray) }
+                        TextButton(onClick = { showBlockProperties = false }) { Text("取消", color = AppColors.MyDim) }
                         TextButton(onClick = {
                             val dimension = Regex("""^\d{1,3}(?:\.\d{1,2})?(?:px|%)$""")
                             val widthValue = Regex("""^(?:auto|\d{1,3}(?:\.\d{1,2})?(?:px|%))$""")
@@ -3050,11 +3050,11 @@ when (activePanel) {
                         Text(
                             listOf(packagePreview.optString("author"), packagePreview.optString("category"), if (packagePreview.optString("status") == "complete") "已完成" else "草稿")
                                 .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "未设置作者和分类" },
-                            color = Color.Gray, fontSize = 11.sp
+                            color = AppColors.MyDim, fontSize = 11.sp
                         )
                         Text("正文约 $packageWordCount 字 · 引用图片 ${packageAssets.length()} 张 · 将作为新文章导入，不会覆盖现有文章", color = accent, fontSize = 11.sp)
                         packagePreview.optString("summary").takeIf { it.isNotBlank() }?.let {
-                            Text(it, color = Color.Gray, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            Text(it, color = AppColors.MyDim, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                         AndroidView(
                             modifier = Modifier.fillMaxWidth().height(300.dp),
@@ -3068,7 +3068,7 @@ when (activePanel) {
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             TextButton(onClick = { showArticlePackagePreview = false; pendingArticlePackageRaw = "" }) {
-                                Text("取消", color = Color.Gray)
+                                Text("取消", color = AppColors.MyDim)
                             }
                             TextButton(onClick = {
                                 val raw = pendingArticlePackageRaw
@@ -3159,7 +3159,7 @@ when (activePanel) {
                     compatibilityWarnings.forEachIndexed { index, warning ->
                         Text("${index + 1}. ${warning}", color = ink, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
                     }
-                    Text("检查仅基于 HTML 结构做静态提示，不代表平台审核或发布保证。", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("检查仅基于 HTML 结构做静态提示，不代表平台审核或发布保证。", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             },
             confirmButton = { TextButton(onClick = { showCompatibilityReport = false }) { Text("知道了") } }
@@ -3192,7 +3192,7 @@ when (activePanel) {
                         EditorTool("不设置", coverAssetId.isBlank()) { coverAssetId = "" }
                         vm.data.mediaAssets.forEach { asset -> EditorTool(asset.fileName.take(10), coverAssetId == asset.id) { coverAssetId = asset.id } }
                     }
-                    Text("文章信息与封面资源 ID 会随文章保存；封面图片暂作为文章素材关联，不自动上传公众号。", color = Color.Gray, fontSize = 11.sp)
+                    Text("文章信息与封面资源 ID 会随文章保存；封面图片暂作为文章素材关联，不自动上传公众号。", color = AppColors.MyDim, fontSize = 11.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { showArticleInfo = false; pendingSave++ }) { Text("完成", color = accent) } },
