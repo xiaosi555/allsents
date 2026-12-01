@@ -277,6 +277,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 apply_home_navigation.py
 
+      - name: Remove retired editor pages from APK only
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/exclude_retired_editor_pages.py
+
 
       - name: Finalize Android resources and version
         if: steps.source.outputs.present == 'true'
