@@ -253,6 +253,8 @@ if gif_dependency not in gradle:
     gradle = gradle.replace(anchor, anchor + "\n    " + gif_dependency, 1)
     GRADLE.write_text(gradle, encoding="utf-8")
 
+# The APK does not ship the Android Studio preview/inspection runtime.
+gradle = gradle.replace('    debugImplementation("androidx.compose.ui:ui-tooling")\n', '')
 # The debug signing key is retained, but the delivered APK must not be debuggable:
 # R8 disables all optimization for debuggable variants even when minify is enabled.
 if "isDebuggable = false" not in gradle:
