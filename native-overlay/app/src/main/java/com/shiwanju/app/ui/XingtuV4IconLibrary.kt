@@ -215,11 +215,11 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
 
 @Composable
 fun XingtuV4IconLibraryScreen(onBack: () -> Unit = {}) {
-    val ink = Color(0xFF303438)
-    val muted = Color(0xFF858B90)
-    val line = Color(0xFFE5E7E8)
+    val ink = AppColors.MyText
+    val muted = AppColors.MyDim
+    val line = AppColors.MyLine
     Column(
-        Modifier.fillMaxSize().background(Color(0xFFFAFAF7)).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp)
+        Modifier.fillMaxSize().background(AppColors.MyBg).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp)
     ) {
         Text("拾万句 · 线性图标全集", color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
