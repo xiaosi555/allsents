@@ -294,9 +294,9 @@ private fun Text2EditorPanel(
                         Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("字号微调", color = AppColors.MyDim, fontSize = 11.sp)
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { fontSize = (fontSize - 1).coerceAtLeast(8f); onApplyCss("font-size", fontSize.toInt().toString() + "px") }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("−", color = Color.White) }
+                            TextButton(onClick = { fontSize = (fontSize - 1).coerceAtLeast(8f); onApplyCss("font-size", fontSize.toInt().toString() + "px") }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("−", color = AppColors.MyText) }
                             Text(fontSize.toInt().toString(), color = AppColors.MyText, fontSize = 12.sp)
-                            TextButton(onClick = { fontSize = (fontSize + 1).coerceAtMost(72f); onApplyCss("font-size", fontSize.toInt().toString() + "px") }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("＋", color = Color.White) }
+                            TextButton(onClick = { fontSize = (fontSize + 1).coerceAtMost(72f); onApplyCss("font-size", fontSize.toInt().toString() + "px") }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("＋", color = AppColors.MyText) }
                         }
                         Text2ParameterRow("透明度", textOpacity, 0f, 100f, "%") { textOpacity = it; onApplyColor(effectColor(selectedColor, it), false) }
                     }
