@@ -39,6 +39,11 @@ import coil.compose.AsyncImage
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
@@ -95,7 +100,15 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember { OfficialArticleStore(context.applicationContext) }
-    var articles by remember { mutableStateOf(store.load()) }
+    val initialArticles = remember(store) {
+        val cached = store.load()
+        val byUrl = cached.associateBy { it.url }
+        val presets = PRESET_ARTICLE_URLS.mapIndexed { index, url ->
+            byUrl[url] ?: OfficialArticle(url, "文章 ${index + 1}")
+        }
+        presets + cached.filterNot { it.url in PRESET_ARTICLE_URLS }
+    }
+    var articles by remember { mutableStateOf(initialArticles) }
     var busy by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -104,7 +117,27 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     var notice by remember { mutableStateOf("") }
     var syncedAt by remember { mutableStateOf("") }
 
-    fun save(items: List<OfficialArticle>) { articles = items.distinctBy { it.url }; store.save(articles) }
+    fun save(items: List<OfficialArticle>) {
+        val unique = items.distinctBy { it.url }
+        val byUrl = unique.associateBy { it.url }
+        val presets = PRESET_ARTICLE_URLS.mapIndexed { index, url ->
+            byUrl[url] ?: OfficialArticle(url, "文章 ${index + 1}")
+        }
+        articles = presets + unique.filterNot { it.url in PRESET_ARTICLE_URLS }
+        store.save(articles)
+    }
+    suspend fun fetchBatch(items: List<OfficialArticle>): List<OfficialArticle> = coroutineScope {
+        val gate = Semaphore(4)
+        items.map { old ->
+            async {
+                gate.withPermit {
+                    runCatching {
+                        withContext(Dispatchers.IO) { OfficialArticleImporter.fetch(old.url) }
+                    }.getOrDefault(old)
+                }
+            }
+        }.awaitAll()
+    }
     suspend fun importUrl(raw: String): Boolean {
         val url = raw.trim()
         if (!url.startsWith("https://mp.weixin.qq.com/s/")) { notice = "请粘贴有效的微信公众号文章链接"; return false }
@@ -123,25 +156,26 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     }
     suspend fun refresh() {
         if (busy) return
-        if (articles.isEmpty()) { PRESET_ARTICLE_URLS.forEach { importUrl(it) }; return }
         busy = true
-        val updated = withContext(Dispatchers.IO) { articles.map { old -> runCatching { OfficialArticleImporter.fetch(old.url) }.getOrDefault(old) } }
+        notice = ""
+        val updated = fetchBatch(articles)
         save(updated)
         syncedAt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
         busy = false
-        if (updated.all { it.title.isBlank() }) notice = "文章链接已保留，但微信暂时未返回文章详情。"
+        if (updated.all { it.title.isBlank() || it.cover.isBlank() }) notice = "文章链接已保留；部分详情暂不可用，可稍后手动刷新。"
     }
     LaunchedEffect(Unit) {
-        // 首次进入公众号页时，复用现有手动导入流程逐条导入预置文章。
-        // 每条结果（包括现有失败占位）保存到本地；完成后不再重复请求。
         val seedPrefs = context.getSharedPreferences("official_account_seed", android.content.Context.MODE_PRIVATE)
+        // 先把13条预置卡片完整写入缓存并显示，再批量更新元数据。
+        // 列表顺序始终严格跟随用户提供的链接顺序，第一个链接固定在最上方。
+        save(articles)
         if (!seedPrefs.getBoolean("preset_articles_imported_v1", false)) {
-            PRESET_ARTICLE_URLS.forEach { url ->
-                if (articles.none { it.url == url }) importUrl(url)
-            }
-            // 13 个链接都完成首次尝试后即记为已初始化；失败项保留原链接，
-            // 不在后续每次进入时自动重复抓取，用户仍可通过“刷新文章列表”手动重试。
+            busy = true
+            val updated = fetchBatch(articles)
+            save(updated)
+            syncedAt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
             seedPrefs.edit().putBoolean("preset_articles_imported_v1", true).apply()
+            busy = false
         }
     }
     BackHandler { onBack() }
@@ -204,7 +238,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                     Text("全部文章", color = Color.Gray, fontSize = 14.sp)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (busy) "正在同步…" else if (syncedAt.isNotBlank()) "更新于 " + syncedAt else "本地缓存 " + articles.size + " 篇",
+                        if (busy) "正在批量更新…" else if (syncedAt.isNotBlank()) "更新于 " + syncedAt else "共 " + articles.size + " 篇",
                         color = Color.LightGray,
                         fontSize = 12.sp
                     )
@@ -240,7 +274,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                         } else {
                             AsyncImage(model = coverUrl, contentDescription = "文章封面", modifier = Modifier.fillMaxWidth().height(180.dp), contentScale = ContentScale.Crop)
                         }
-                        Text(article.title.ifBlank { "微信文章（信息待获取）" }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp), color = Color(0xFF202020), fontSize = 18.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(article.title.ifBlank { "文章 " + (PRESET_ARTICLE_URLS.indexOf(article.url) + 1).coerceAtLeast(1) }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp), color = Color(0xFF202020), fontSize = 18.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
