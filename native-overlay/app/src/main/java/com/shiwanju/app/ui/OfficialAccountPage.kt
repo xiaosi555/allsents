@@ -105,18 +105,20 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     var syncedAt by remember { mutableStateOf("") }
 
     fun save(items: List<OfficialArticle>) { articles = items.distinctBy { it.url }; store.save(articles) }
-    suspend fun importUrl(raw: String) {
+    suspend fun importUrl(raw: String): Boolean {
         val url = raw.trim()
-        if (!url.startsWith("https://mp.weixin.qq.com/s/")) { notice = "请粘贴有效的微信公众号文章链接"; return }
+        if (!url.startsWith("https://mp.weixin.qq.com/s/")) { notice = "请粘贴有效的微信公众号文章链接"; return false }
         busy = true
         notice = ""
         try {
             val item = withContext(Dispatchers.IO) { OfficialArticleImporter.fetch(url) }
             save(listOf(item) + articles.filterNot { it.url == url })
             syncedAt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
+            item.title.isNotBlank() && item.cover.isNotBlank()
         } catch (_: Exception) {
             if (articles.none { it.url == url }) save(listOf(OfficialArticle(url, "微信文章（信息待获取）")) + articles)
             notice = "暂时无法读取文章详情，链接已保存，仍可点击卡片在微信中打开。"
+            false
         } finally { busy = false }
     }
     suspend fun refresh() {
@@ -135,9 +137,15 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         val seedPrefs = context.getSharedPreferences("official_account_seed", android.content.Context.MODE_PRIVATE)
         if (!seedPrefs.getBoolean("preset_articles_imported_v1", false)) {
             PRESET_ARTICLE_URLS.forEach { url ->
-                if (articles.none { it.url == url }) importUrl(url)
+                val cached = articles.firstOrNull { it.url == url }
+                val hasCompleteCard = cached != null && cached.title.isNotBlank() && cached.cover.isNotBlank()
+                if (!hasCompleteCard) importUrl(url)
             }
-            seedPrefs.edit().putBoolean("preset_articles_imported_v1", true).apply()
+            // 只有 13 篇都已缓存标题和封面才完成初始化；失败项下次进入时继续补齐。
+            val ready = PRESET_ARTICLE_URLS.all { url ->
+                articles.any { it.url == url && it.title.isNotBlank() && it.cover.isNotBlank() }
+            }
+            seedPrefs.edit().putBoolean("preset_articles_imported_v1", ready).apply()
         }
     }
     BackHandler { onBack() }
