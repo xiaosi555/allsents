@@ -137,15 +137,11 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         val seedPrefs = context.getSharedPreferences("official_account_seed", android.content.Context.MODE_PRIVATE)
         if (!seedPrefs.getBoolean("preset_articles_imported_v1", false)) {
             PRESET_ARTICLE_URLS.forEach { url ->
-                val cached = articles.firstOrNull { it.url == url }
-                val hasCompleteCard = cached != null && cached.title.isNotBlank() && cached.cover.isNotBlank()
-                if (!hasCompleteCard) importUrl(url)
+                if (articles.none { it.url == url }) importUrl(url)
             }
-            // 只有 13 篇都已缓存标题和封面才完成初始化；失败项下次进入时继续补齐。
-            val ready = PRESET_ARTICLE_URLS.all { url ->
-                articles.any { it.url == url && it.title.isNotBlank() && it.cover.isNotBlank() }
-            }
-            seedPrefs.edit().putBoolean("preset_articles_imported_v1", ready).apply()
+            // 13 个链接都完成首次尝试后即记为已初始化；失败项保留原链接，
+            // 不在后续每次进入时自动重复抓取，用户仍可通过“刷新文章列表”手动重试。
+            seedPrefs.edit().putBoolean("preset_articles_imported_v1", true).apply()
         }
     }
     BackHandler { onBack() }
