@@ -102,23 +102,25 @@ MAIN.write_text(main, encoding="utf-8")
 # MyScreen stays visually unchanged; nested destinations now pop in entry order.
 my = MY.read_text(encoding="utf-8")
 my = my.replace('fun MyScreen(vm: AppViewModel) {', 'fun MyScreen(vm: AppViewModel, initialRoute: String = "home") {', 1)
-old_local = '''    var route by remember { mutableStateOf("home") }
-    BackHandler { if (route == "home") { vm.screen = "layout" } else route = "home" }
-
-    if (route == "official") { OfficialAccountPage { route = "home" } } else Column'''
-new_local = '''    val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }
-    val route = routeStack.last()
-    fun pushRoute(destination: String) { if (destination != route) routeStack.add(destination) }
-    fun popRoute() { if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex) else vm.goBackScreen() }
-    BackHandler { popRoute() }
-
-    if (route == "official") { OfficialAccountPage { popRoute() } } else Column'''
-if old_local in my:
-    my = my.replace(old_local, new_local, 1)
-my = my.replace('''            IconButton(onClick = { if (route == "home") { vm.screen = "layout" } else route = "home" }) {''', '''            IconButton(onClick = { popRoute() }) {''', 1)
-my = my.replace('''                "official" -> OfficialAccountPage { route = "home" }
-                else -> HomePage(vm) { route = it }''', '''                "official" -> OfficialAccountPage { popRoute() }
-                else -> HomePage(vm) { pushRoute(it) }''', 1)
+# Normalize the nested MyScreen route/back stack against the generated source.
+my, route_decl_count = re.subn(
+    r'var route by remember\\s*\\{\\s*mutableStateOf\\("home"\\)\\s*\\}',
+    'val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }\\n    val route = routeStack.last()\\n    fun pushRoute(destination: String) { if (destination != route) routeStack.add(destination) }\\n    fun popRoute() { if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex) else vm.goBackScreen() }',
+    my, count=1,
+)
+if route_decl_count == 1:
+    my = re.sub(
+        r'BackHandler\\s*\\{\\s*if\\s*\\(route\\s*==\\s*"home"\\)\\s*\\{\\s*vm\\.screen\\s*=\\s*"layout"\\s*\\}\\s*else\\s*route\\s*=\\s*"home"\\s*\\}',
+        'BackHandler { popRoute() }', my, count=1,
+    )
+my = my.replace('if (route == "official") { OfficialAccountPage { route = "home" } }',
+                'if (route == "official") { OfficialAccountPage { popRoute() } }')
+my = my.replace('IconButton(onClick = { if (route == "home") { vm.screen = "layout" } else route = "home" })',
+                'IconButton(onClick = { popRoute() })')
+my = my.replace('"official" -> OfficialAccountPage { route = "home" }',
+                '"official" -> OfficialAccountPage { popRoute() }')
+my = my.replace('else -> HomePage(vm) { route = it }',
+                'else -> HomePage(vm) { pushRoute(it) }')
 if 'var route by remember' in my or 'vm.screen = "layout"' in my:
     raise SystemExit("Legacy MyScreen single-route back logic remains")
 MY.write_text(my, encoding="utf-8")
