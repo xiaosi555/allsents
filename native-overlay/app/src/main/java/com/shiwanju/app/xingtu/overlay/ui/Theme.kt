@@ -34,31 +34,35 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shiwanju.app.ui.AppColors
 
 object Theme {
     val accent = Color(1.0f, 0.68f, 0.26f)
-    val bg = Color.Black
-    val panel = Color(0.07f, 0.07f, 0.07f)
-    val chip = Color(0.16f, 0.16f, 0.16f)
-    val dim = Color(0.6f, 0.6f, 0.6f)
-    val tile = Color(0.14f, 0.14f, 0.14f)
+    // Share semantic surfaces with the main app so every Xingtu panel follows appearance changes.
+    val bg: Color get() = AppColors.MyBg
+    val panel: Color get() = AppColors.MyCard
+    val chip: Color get() = AppColors.Field
+    val dim: Color get() = AppColors.MyDim
+    val tile: Color get() = AppColors.Field
+    val text: Color get() = AppColors.MyText
+    val onAccent: Color get() = AppColors.OnTheme
     val green = Color(0.2f, 0.8f, 0.35f)
     val red = Color(1f, 0.33f, 0.3f)
 }
 
 @Composable
 fun XiuTuTheme(content: @Composable () -> Unit) {
+    val scheme = if (AppColors.IsDark) darkColorScheme(
+        primary = Theme.accent, onPrimary = Color.Black, secondary = Theme.accent,
+        background = Theme.bg, surface = Theme.panel, onSurface = Theme.text,
+        onBackground = Theme.text, surfaceVariant = Theme.chip,
+    ) else lightColorScheme(
+        primary = Theme.accent, onPrimary = Color.Black, secondary = Theme.accent,
+        background = Theme.bg, surface = Theme.panel, onSurface = Theme.text,
+        onBackground = Theme.text, surfaceVariant = Theme.chip,
+    )
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Theme.accent,
-            onPrimary = Color.Black,
-            secondary = Theme.accent,
-            background = Theme.bg,
-            surface = Theme.panel,
-            onSurface = Color.White,
-            onBackground = Color.White,
-            surfaceVariant = Theme.chip,
-        ),
+        colorScheme = scheme,
         content = content,
     )
 }
@@ -95,7 +99,7 @@ fun Modifier.tapOrHold(onClick: () -> Unit, onHold: () -> Unit): Modifier {
 fun CornerBadge(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.Black,
+        fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Theme.onAccent,
         modifier = modifier.background(Theme.accent, CircleShape).padding(horizontal = 4.dp, vertical = 0.dp),
         lineHeight = 12.sp,
     )
@@ -108,13 +112,13 @@ fun Chip(title: String, selected: Boolean, symbol: String? = null, badge: String
         Row(
             Modifier
                 .clip(CircleShape)
-                .background(if (selected) Color.White else Theme.chip)
+                .background(if (selected) Theme.accent else Theme.chip)
                 .tap(onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            val fg = if (selected) Color.Black else Color.White
+            val fg = if (selected) Theme.onAccent else Theme.text
             if (symbol != null) Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(14.dp))
             Text(title, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = fg, maxLines = 1)
         }
@@ -133,7 +137,7 @@ fun IconTile(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val fg = if (selected) Theme.accent else Color.White
+    val fg = if (selected) Theme.accent else Theme.text
     Column(
         Modifier.widthIn(min = 60.dp).clip(RoundedCornerShape(10.dp))
             .background(if (selected) Theme.accent.copy(alpha = 0.16f) else Color.Transparent)
@@ -162,7 +166,7 @@ fun PanelSectionTitle(title: String, subtitle: String? = null, modifier: Modifie
     ) {
         Box(Modifier.width(3.dp).height(15.dp).clip(CircleShape).background(Theme.accent))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Theme.text)
             if (subtitle != null) Text(subtitle, fontSize = 10.sp, color = Theme.dim, maxLines = 1)
         }
     }
@@ -182,7 +186,7 @@ fun FeatureTile(symbol: String, title: String, selected: Boolean = false, badge:
         Text(
             title, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) Theme.accent else Color.White,
+            color = if (selected) Theme.accent else Theme.text,
         )
     }
 }
@@ -235,10 +239,10 @@ fun <T> SegmentBar(
         val on = item == selected
         Row(
             modifier.heightIn(min = 32.dp).clip(CircleShape)
-                .background(if (on) Color.White else Color.Transparent).tap { onSelect(item) }.padding(horizontal = inner),
+                .background(if (on) Theme.accent else Color.Transparent).tap { onSelect(item) }.padding(horizontal = inner),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
-            val fg = if (on) Color.Black else Color.White
+            val fg = if (on) Theme.onAccent else Theme.text
             if (symbol != null) {
                 Icon(sym(symbol(item)), null, tint = fg, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
@@ -297,12 +301,12 @@ fun <T> UnderlineTabs(items: List<T>, selected: T, title: (T) -> String, onSelec
 
 /** 白色胶囊主按钮。 */
 @Composable
-fun PillButton(title: String, modifier: Modifier = Modifier, color: Color = Color.White, enabled: Boolean = true, badge: String? = null, onClick: () -> Unit) {
+fun PillButton(title: String, modifier: Modifier = Modifier, color: Color = Theme.accent, enabled: Boolean = true, badge: String? = null, onClick: () -> Unit) {
     Box(modifier) {
         Box(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).press(enabled, onClick).clip(CircleShape).background(if (enabled) color else color.copy(alpha = color.alpha * 0.4f)),
             contentAlignment = Alignment.Center,
-        ) { Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black) }
+        ) { Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Theme.onAccent) }
         if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = (-4).dp))
     }
 }
@@ -315,7 +319,7 @@ fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointR
         onValueChangeFinished = onFinished,
         modifier = modifier.height(32.dp),
         colors = SliderDefaults.colors(
-            thumbColor = Color.White, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.chip,
+            thumbColor = Theme.text, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.chip,
             activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
         ),
     )
@@ -325,11 +329,11 @@ fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointR
 @Composable
 fun ValueSliderRow(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, label: String, onReset: (() -> Unit)? = null, resetEnabled: Boolean = true) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.width(44.dp))
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.text, modifier = Modifier.width(44.dp))
         XSlider(value, onChange, range, Modifier.weight(1f))
         if (onReset != null) {
             Box(Modifier.size(36.dp).tap(onClick = onReset), contentAlignment = Alignment.Center) {
-                Icon(sym("arrow.counterclockwise"), null, tint = if (resetEnabled) Color.White else Theme.dim, modifier = Modifier.size(18.dp))
+                Icon(sym("arrow.counterclockwise"), null, tint = if (resetEnabled) Theme.text else Theme.dim, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -358,7 +362,7 @@ fun BusyOverlay() {
 @Composable
 fun Toast(text: String, modifier: Modifier = Modifier) {
     Text(
-        text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White,
-        modifier = modifier.clip(CircleShape).background(Color(0.2f, 0.2f, 0.2f, 0.95f)).padding(horizontal = 18.dp, vertical = 11.dp),
+        text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Theme.text,
+        modifier = modifier.clip(CircleShape).background(Theme.panel.copy(alpha = 0.96f)).padding(horizontal = 18.dp, vertical = 11.dp),
     )
 }
