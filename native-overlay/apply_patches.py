@@ -2707,10 +2707,12 @@ if "ClipData.newHtmlText" not in _copy_impl:
 _export_start = _final_asset.find("window.getHtml = function")
 _export_end = _final_asset.find("\\n  };", _export_start)
 _export_function = _final_asset[_export_start:_export_end] if _export_start >= 0 and _export_end > _export_start else ""
-if "clone.innerHTML" not in _export_function:
-    raise SystemExit("Original preview HTML export is missing")
-if "getComputedStyle" in _export_function:
-    raise SystemExit("Computed browser styles must not be appended to clipboard HTML")
+if "return holder.innerHTML;" not in _export_function:
+    raise SystemExit("Rendered preview HTML export is missing")
+if "for (var i = 0; i < computed.length; i++)" not in _export_function:
+    raise SystemExit("All computed styles from the live preview must be preserved")
+if "document.styleSheets" in _export_function:
+    raise SystemExit("Do not bundle page stylesheets into the clipboard export")
 print("Authoritative live-rendered DOM clipboard checks passed.")
 
 
