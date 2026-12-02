@@ -2110,7 +2110,8 @@ _safe_get = """  window.getHtml = function () {
     holder.appendChild(clone);
     return holder.innerHTML;
   };"""
-_html = _html[:_start] + _safe_get + _html[_end+1:]_asset.write_text(_html, encoding="utf-8")
+_html = _html[:_start] + _safe_get + _html[_end+4:]
+_asset.write_text(_html, encoding="utf-8")
 
 _layout = java / "ui/LayoutScreen.kt"
 _ls = _layout.read_text(encoding="utf-8")
