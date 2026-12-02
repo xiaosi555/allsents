@@ -103,7 +103,11 @@ if end is None:
 
 source = source[:start] + panel + source[end:]
 start = source.index(marker)
-source = source[:start] + helper + "\n" + source[start:]
+# The original function already had @Composable immediately above it. Remove
+# that annotation before inserting the ordinary URL helper, then let the
+# replacement panel carry exactly one @Composable annotation of its own.
+prefix = re.sub(r"(?:[ \\t]*@Composable[ \\t]*\\n)+$", "", source[:start])
+source = prefix + helper + "\n\n" + source[start:]
 
 panel_start = source.index(marker)
 panel_end = source.find("\n}", panel_start) + 2
