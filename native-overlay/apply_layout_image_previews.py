@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""Force the 排版页 layout selector to use the supplied static image URLs.
-
-This runs after apply_patches.py and apply_layout_categories.py, so it replaces
-whatever intermediate LayoutPanel implementation those earlier overlays produced.
-It deliberately leaves RenderedLayoutPreview available for the management editor
-and PreviewWebView available for the actual canvas.
-"""
+"""排版页版式卡片直接加载静态图片，不再执行 HTML/Compose 内容预览。"""
 from pathlib import Path
+import re
 
 root = Path(__file__).resolve().parents[1]
 target = root / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/LayoutScreen.kt"
 source = target.read_text(encoding="utf-8")
 
-helper = r'''/** 版式选择卡片只加载静态图片；名称支持简称、完整名称及扩展描述。 */
+helper = r'''/** 版式选择卡片直接加载静态图片，不再渲染 HTML。 */
 private fun layoutPreviewImage(name: String): String {
     val n = name.trim().lowercase()
     return when {
@@ -26,11 +21,12 @@ private fun layoutPreviewImage(name: String): String {
 }
 '''
 
-panel = r'''@Composable\nprivate fun LayoutPanel(vm: AppViewModel) {
-    // 管理页是唯一数据来源；文章分类暂不进入排版页。
+panel = '''@Composable
+private fun LayoutPanel(vm: AppViewModel) {
+    // 只读取版式管理中的真实数据；文章分类不在排版页展示。
     val list = vm.data.layout.filter { it.category != "文章" }
     if (list.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")
-    val selectedId = vm.data.layout.getOrNull(vm.layoutIndex)?.id
+    val selectedId = vm.ui.layoutId
     LazyRow(
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -45,11 +41,11 @@ panel = r'''@Composable\nprivate fun LayoutPanel(vm: AppViewModel) {
                     .border(2.dp, if (selected) AppColors.Theme else Color.Transparent, RoundedCornerShape(9.dp))
                     .clickable { vm.selectLayout(layout.id) }
             ) {
-                AsyncImage(
+                coil.compose.AsyncImage(
                     model = layoutPreviewImage(layout.name),
                     contentDescription = layout.name,
                     modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(AppColors.Field),
-                    contentScale = ContentScale.Crop
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
                 )
                 Text(
                     shortName(layout.name),
@@ -66,59 +62,29 @@ panel = r'''@Composable\nprivate fun LayoutPanel(vm: AppViewModel) {
     }
 }'''
 
-start_marker = "private fun LayoutPanel(vm: AppViewModel) {"
-if source.count(start_marker) != 1:
-    raise SystemExit(f"Expected exactly one LayoutPanel declaration, found {source.count(start_marker)}")
+marker = "private fun LayoutPanel(vm: AppViewModel) {"
+if source.count(marker) != 1:
+    raise SystemExit(f"Expected one LayoutPanel declaration, found {source.count(marker)}")
 
-start = source.index(start_marker)
-depth = 0
+# Remove any previous helper copy so the patch remains safe to rerun.
+source = re.sub(
+    r'/\*\* 版式选择卡片直接加载静态图片，不再渲染 HTML。 \*/\nprivate fun layoutPreviewImage\(name: String\): String \{.*?\n\}\n\n',
+    '',
+    source,
+    count=1,
+    flags=re.S,
+)
+
+start = source.index(marker)
+brace = source.index("{", start)
+depth, in_string, escaped = 0, False, False
 end = None
-in_string = False
-escaped = False
-for i in range(start, len(source)):
-    ch = source[i]
+for pos in range(brace, len(source)):
+    ch = source[pos]
     if in_string:
         if escaped:
             escaped = False
         elif ch == "\\":
-            escaped = True
-        elif ch == '"':
-            in_string = False
-        continue
-    if ch == '"':
-        in_string = True
-        continue
-    if ch == "{":
-        depth += 1
-    elif ch == "}":
-        depth -= 1
-        if depth == 0:
-            end = i + 1
-            break
-if end is None:
-    raise SystemExit("Could not locate the end of LayoutPanel")
-
-# Remove a previous copy of the helper, then insert the canonical helper and panel.
-import re
-source = re.sub(
-    r'/\*\* 版式选择卡片只加载静态图片；名称支持简称、完整名称及扩展描述。 \*/\nprivate fun layoutPreviewImage\(name: String\): String \{.*?\n\}\n\n',
-    '',
-    source,
-    count=1,
-    flags=re.S
-)
-# Recalculate the function range after helper removal.
-start = source.index(start_marker)
-depth = 0
-in_string = False
-escaped = False
-end = None
-for i in range(start, len(source)):
-    ch = source[i]
-    if in_string:
-        if escaped:
-            escaped = False
-        elif ch == "\\\\":
             escaped = True
         elif ch == '"':
             in_string = False
@@ -130,48 +96,27 @@ for i in range(start, len(source)):
     elif ch == "}":
         depth -= 1
         if depth == 0:
-            end = i + 1
+            end = pos + 1
             break
 if end is None:
-    raise SystemExit("Could not locate LayoutPanel after helper cleanup")
+    raise SystemExit("Unable to locate complete LayoutPanel body")
 
 source = source[:start] + panel + source[end:]
+start = source.index(marker)
 source = source[:start] + helper + "\n" + source[start:]
 
-panel_start = source.index(start_marker)
-panel_depth = 0
-panel_end = None
-for i in range(panel_start, len(source)):
-    if source[i] == "{":
-        panel_depth += 1
-    elif source[i] == "}":
-        panel_depth -= 1
-        if panel_depth == 0:
-            panel_end = i + 1
-            break
+panel_start = source.index(marker)
+panel_end = source.find("\n}", panel_start) + 2
 panel_source = source[panel_start:panel_end]
-required = [
-    "AsyncImage(",
-    "layoutPreviewImage(layout.name)",
-    'it.category != "文章"',
-    "vm.selectLayout(layout.id)",
-]
-for token in required:
+for token in ["coil.compose.AsyncImage(", "layoutPreviewImage(layout.name)", 'it.category != "文章"', "vm.selectLayout(layout.id)"]:
     if token not in panel_source:
-        raise SystemExit(f"LayoutPanel verification failed: missing {token}")
+        raise SystemExit("Static-image selector verification failed: " + token)
 if "RenderedLayoutPreview" in panel_source or "PreviewWebView" in panel_source:
-    raise SystemExit("LayoutPanel must not render HTML/WebView previews")
-for url in [
-    "qocnqmlhhcuk8qvugygd.jpg",
-    "iiitmaboj05r8xdgvvzg.jpg",
-    "fdiy8i3uvlxeurcwkoow.jpg",
-    "uumus3nj4xubvqcfldqh.jpg",
-    "pih1gxxnase8d9pxz0vq.jpg",
-    "njufrpbsnwm7na4jxgbv.jpg",
-]:
-    if url not in source:
-        raise SystemExit(f"Missing preview URL: {url}")
+    raise SystemExit("LayoutPanel must not contain HTML/WebView rendering")
+for filename in ["qocnqmlhhcuk8qvugygd.jpg", "iiitmaboj05r8xdgvvzg.jpg", "fdiy8i3uvlxeurcwkoow.jpg", "uumus3nj4xubvqcfldqh.jpg", "pih1gxxnase8d9pxz0vq.jpg", "njufrpbsnwm7na4jxgbv.jpg"]:
+    if filename not in source:
+        raise SystemExit("Missing preview URL: " + filename)
 
 target.write_text(source, encoding="utf-8")
-print("PASS: LayoutPanel is image-only, supports all five name families and default image.")
-print("PASS: dynamic management data, category filter, selection and click-to-apply are preserved.")
+print("PASS: 排版页版式预览使用静态图片 URL；不再调用 HTML/WebView 预览。")
+print("PASS: 管理页真实数据、文案分类筛选、名称和点击应用逻辑保留。")
