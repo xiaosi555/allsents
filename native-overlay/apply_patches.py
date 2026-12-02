@@ -336,21 +336,23 @@ patch("ui/LayoutScreen.kt",[
     }
 }''',
 '''private fun LayoutPanel(vm: AppViewModel) {
-    val layouts = listOf(
-        Triple("moments", "朋友圈版", "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"),
-        Triple("sentence", "文字断句版", "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"),
-        Triple("card", "卡片版", "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"),
-        Triple("duan", "断章序引版", "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg"),
-        Triple("douyin", "抖音版", "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg")
+    val defaultPreview = "https://res.cloudinary.com/divete82s/image/upload/v1796194883/njufrpbsnwm7na4jxgbv.jpg"
+    val previewByKind = mapOf(
+        "moments" to "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg",
+        "sentence" to "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg",
+        "card" to "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg",
+        "duan" to "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg",
+        "douyin" to "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg"
     )
-    val available = layouts.mapNotNull { item ->
-        vm.data.layout.firstOrNull { layoutKindOf(it.name) == item.first }?.let { item to it }
-    }
-    if (available.isEmpty()) return EmptyTip("暂无版式，请到【我的】中添加")
+    // Use the management list as the only source of truth: no management item, no home tile.
+    val available = vm.data.layout
+    if (available.isEmpty()) return EmptyTip("暂无版式，请到【我的】-版式管理中添加")
     val selectedId = vm.data.layout.getOrNull(vm.layoutIndex)?.id
     LazyRow(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         items(available.size) { i ->
-            val (visual, layout) = available[i]
+            val layout = available[i]
+            val kind = layoutKindOf(layout.name)
+            val preview = previewByKind[kind] ?: defaultPreview
             val selected = layout.id == selectedId
             Column(
                 Modifier.width(88.dp).clip(RoundedCornerShape(9.dp))
@@ -358,12 +360,12 @@ patch("ui/LayoutScreen.kt",[
                     .clickable { vm.selectLayout(layout.id) }
             ) {
                 AsyncImage(
-                    visual.third, null,
+                    preview, null,
                     Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(AppColors.Field),
                     contentScale = ContentScale.Crop
                 )
                 Text(
-                    visual.second,
+                    shortName(layout.name),
                     Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp),
                     color = if (selected) AppColors.Theme else AppColors.TextMain,
                     fontSize = 11.sp,
