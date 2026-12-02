@@ -26,7 +26,7 @@ private fun LayoutPanel(vm: AppViewModel) {
     // 只读取版式管理中的真实数据；文章分类不在排版页展示。
     val list = vm.data.layout.filter { it.category != "文章" }
     if (list.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")
-    val selectedId = vm.ui.layoutId
+    val selectedId = vm.ui.layoutId?.takeIf { id -> list.any { it.id == id } } ?: list.firstOrNull()?.id
     LazyRow(
         Modifier.fillMaxSize().padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
