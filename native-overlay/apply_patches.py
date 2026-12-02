@@ -1408,6 +1408,28 @@ new_get_html = """window.getHtml = function () {
       target.setAttribute("style", css.join(";"));
     });
 
+    // Resolve media URLs against the live preview document so pasted HTML
+    // never contains WebView-relative paths. Use currentSrc for responsive images
+    // (including animated GIFs), and retain the rendered dimensions/styles above.
+    clone.querySelectorAll("img").forEach(function (img, index) {
+      var source = originals[index + 1];
+      if (source && source.currentSrc) img.setAttribute("src", source.currentSrc);
+      else if (img.getAttribute("src")) {
+        try { img.setAttribute("src", new URL(img.getAttribute("src"), document.baseURI).href); } catch (_) {}
+      }
+      img.removeAttribute("srcset");
+      img.removeAttribute("loading");
+      img.setAttribute("loading", "eager");
+      if (!img.hasAttribute("alt")) img.setAttribute("alt", "");
+    });
+    clone.querySelectorAll("source[srcset]").forEach(function (source) {
+      var candidates = source.getAttribute("srcset").split(",");
+      source.setAttribute("srcset", candidates.map(function (candidate) {
+        var parts = candidate.trim().split(/\\s+/);
+        try { parts[0] = new URL(parts[0], document.baseURI).href; } catch (_) {}
+        return parts.join(" ");
+      }).join(", "));
+    });
     clone.querySelectorAll("p").forEach(function (p) {
       if (!p.style.lineHeight || p.style.lineHeight === "normal") p.style.lineHeight = "1.5";
       if (!p.style.marginTop) p.style.marginTop = "0";
@@ -2059,7 +2081,10 @@ _safe_get = """  window.getHtml = function () {
       "padding-left","font-family","font-size","font-weight","font-style","line-height",
       "letter-spacing","color","background-color","background-image","background-size",
       "background-position","text-align","text-indent","text-decoration","white-space",
-      "vertical-align","border","border-radius","border-collapse","table-layout","object-fit"
+      "vertical-align","border","border-top","border-right","border-bottom","border-left",
+      "border-radius","border-collapse","table-layout","object-fit","object-position","opacity",
+      "list-style-type","list-style-position","text-decoration-color","text-decoration-style",
+      "background-repeat","background-clip","background-origin"
     ];
     originals.forEach(function (source, index) {
       var target = copies[index];
