@@ -2701,9 +2701,12 @@ if "vm.previewHtml" in _copy_impl:
     raise SystemExit("Raw source HTML must never override the rendered clipboard export")
 if "ClipData.newHtmlText" not in _copy_impl:
     raise SystemExit("Rich HTML clipboard write missing from authoritative helper")
-if "window.getHtml = function" not in _final_asset or "clone.innerHTML" not in _final_asset:
+_export_start = _final_asset.find("window.getHtml = function")
+_export_end = _final_asset.find("\\n  };", _export_start)
+_export_function = _final_asset[_export_start:_export_end] if _export_start >= 0 and _export_end > _export_start else ""
+if "clone.innerHTML" not in _export_function:
     raise SystemExit("Original preview HTML export is missing")
-if "getComputedStyle" in _final_asset[_final_asset.find("window.getHtml = function"):]:
+if "getComputedStyle" in _export_function:
     raise SystemExit("Computed browser styles must not be appended to clipboard HTML")
 print("Authoritative live-rendered DOM clipboard checks passed.")
 
