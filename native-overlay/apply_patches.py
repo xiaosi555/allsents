@@ -2202,7 +2202,7 @@ checks = {
     "refresh method rerolls history": "historyHtml = historyHtml" in _vmcheck,
     "top copy uses safe helper": 'ThemeChip("复制", false) { copyRenderedPreview(ctx, vm) }' in _lcheck,
     "floating copy uses safe helper": "copyRenderedPreview(ctx, vm)" in _lcheck,
-    "HTML export carries preview stylesheet rules": 'document.styleSheets' in _ac && 'sheet.cssRules' in _ac,
+    "HTML export carries preview stylesheet rules": 'document.styleSheets' in _ac and 'sheet.cssRules' in _ac,
     "HTML export preserves preview subtree": "return style + clone.outerHTML;" in _ac,
 }
 failed = [name for name, ok in checks.items() if not ok]
