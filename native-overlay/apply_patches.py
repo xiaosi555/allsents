@@ -2072,63 +2072,35 @@ _end = _html.find("\n  };", _start)
 if _start < 0 or _end < 0:
     raise SystemExit("Required getHtml() function missing in preview.html")
 _safe_get = """  window.getHtml = function () {
-    // Export the same DOM subtree that is visibly rendered in the preview.
-    // Keep authored inline styles and include the preview's stylesheet rules;
-    // do not rebuild the layout from a partial computed-style allowlist.
+    // Copy the live preview subtree and freeze its current browser-rendered styles.
+    // No stylesheet bundle, property allowlist, or editor-specific compatibility CSS.
     var clone = area.cloneNode(true);
-
-    // Collect the CSS that styles this preview. CSSOM returns the browser's
-    // parsed rules, preserving selectors, media queries and layout declarations.
-    var cssText = [];
-    Array.from(document.styleSheets).forEach(function (sheet) {
-      try {
-        Array.from(sheet.cssRules || []).forEach(function (rule) {
-          cssText.push(rule.cssText);
-        });
-      } catch (_) {
-        // A stylesheet that cannot be read must not stop the copy operation.
+    var originals = [area].concat(Array.from(area.querySelectorAll("*")));
+    var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
+    originals.forEach(function (source, index) {
+      var target = copies[index];
+      var computed = window.getComputedStyle(source);
+      var css = [];
+      for (var i = 0; i < computed.length; i++) {
+        var name = computed.item(i);
+        var value = computed.getPropertyValue(name);
+        if (value) css.push(name + ":" + value);
       }
+      target.setAttribute("style", css.join(";"));
     });
-
-    // Resolve media URLs against the live preview document. Use currentSrc
-    // for responsive images so the copied source matches the displayed image.
+    // Preserve the exact image resource currently displayed in the preview.
     var sourceImages = Array.from(area.querySelectorAll("img"));
     var copiedImages = Array.from(clone.querySelectorAll("img"));
     copiedImages.forEach(function (img, index) {
       var source = sourceImages[index];
-      if (source && source.currentSrc) {
-        img.setAttribute("src", source.currentSrc);
-      } else if (img.getAttribute("src")) {
-        try { img.setAttribute("src", new URL(img.getAttribute("src"), document.baseURI).href); } catch (_) {}
-      }
+      if (source && source.currentSrc) img.setAttribute("src", source.currentSrc);
       img.removeAttribute("srcset");
-      img.removeAttribute("loading");
-      img.setAttribute("loading", "eager");
-      if (!img.hasAttribute("alt")) img.setAttribute("alt", "");
     });
-    clone.querySelectorAll("video,audio,source").forEach(function (media) {
-      ["src","poster"].forEach(function (name) {
-        var value = media.getAttribute(name);
-        if (value) {
-          try { media.setAttribute(name, new URL(value, document.baseURI).href); } catch (_) {}
-        }
-      });
-      media.removeAttribute("loading");
-    });
-    clone.querySelectorAll("source[srcset]").forEach(function (source) {
-      var candidates = source.getAttribute("srcset").split(",");
-      source.setAttribute("srcset", candidates.map(function (candidate) {
-        var parts = candidate.trim().split(/\s+/);
-        try { parts[0] = new URL(parts[0], document.baseURI).href; } catch (_) {}
-        return parts.join(" ");
-      }).join(", "));
-    });
-
-    var style = cssText.length
-      ? "<style>" + cssText.join("\n") + "</style>"
-      : "";
-    return style + clone.outerHTML;
+    var holder = document.createElement("div");
+    holder.appendChild(clone);
+    return holder.innerHTML;
   };"""
+_html = _html[:_start] + _safe_get + _html[_end+4:]
 _asset.write_text(_html, encoding="utf-8")
 
 _layout = java / "ui/LayoutScreen.kt"
@@ -2145,27 +2117,31 @@ _cp_end = _ls.find("@Composable\nprivate fun EntryIcon", _cp_start)
 if _cp_start < 0 or _cp_end < 0:
     raise SystemExit("Required CopyPreviewButton composable missing")
 _copy_helper = """private fun copyRenderedPreview(ctx: android.content.Context, vm: AppViewModel) {
-    val finish: (String?) -> Unit = { raw ->
-        try {
-            val parsed = runCatching {
-                org.json.JSONTokener(raw ?: "null").nextValue() as? String
-            }.getOrNull()
-            val html = parsed?.takeIf { it.isNotBlank() } ?: vm.previewHtml
-            require(html.isNotBlank()) { "当前预览内容为空" }
-            val plain = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-            val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newHtmlText("拾万句", plain, html))
-            vm.toast("已复制当前预览内容")
-        } catch (error: Throwable) {
-            vm.toast("复制失败，请稍后重试：" + (error.message ?: "剪贴板不可用"))
-        }
-    }
     val read = vm.jsResult
-    if (read == null) finish(null)
-    else try {
-        read("getHtml()") { raw -> finish(raw) }
+    if (read == null) {
+        vm.toast("预览尚未就绪，请稍后重试")
+        return
+    }
+    try {
+        read("typeof window.getHtml === 'function' ? window.getHtml() : ''") { raw ->
+            try {
+                val html = runCatching {
+                    org.json.JSONTokener(raw ?: "null").nextValue() as? String
+                }.getOrNull()
+                if (html.isNullOrBlank()) {
+                    vm.toast("读取预览失败，请重新进入排版页")
+                } else {
+                    val plain = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                    val clipboard = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newHtmlText("拾万句", plain, html))
+                    vm.toast("已复制当前预览内容")
+                }
+            } catch (error: Throwable) {
+                vm.toast("复制失败：" + (error.message ?: "剪贴板不可用"))
+            }
+        }
     } catch (error: Throwable) {
-        finish(null)
+        vm.toast("读取预览失败：" + (error.message ?: "请重试"))
     }
 }
 
@@ -2176,7 +2152,6 @@ private fun CopyPreviewButton(vm: AppViewModel) {
         copyRenderedPreview(ctx, vm)
     }
 }
-
 """
 _ls = _ls[:_cp_start] + _copy_helper + _ls[_cp_end:]
 _layout.write_text(_ls, encoding="utf-8")
@@ -2202,8 +2177,10 @@ checks = {
     "refresh method rerolls history": "historyHtml = historyHtml" in _vmcheck,
     "top copy uses safe helper": 'ThemeChip("复制", false) { copyRenderedPreview(ctx, vm) }' in _lcheck,
     "floating copy uses safe helper": "copyRenderedPreview(ctx, vm)" in _lcheck,
-    "HTML export carries preview stylesheet rules": 'document.styleSheets' in _ac and 'sheet.cssRules' in _ac,
-    "HTML export preserves preview subtree": "return style + clone.outerHTML;" in _ac,
+    "HTML export serializes every computed CSS property": "for (var i = 0; i < computed.length; i++)" in _ac,
+    "HTML export preserves preview subtree": "return holder.innerHTML;" in _ac,
+    "HTML export does not bundle stylesheet rules": "document.styleSheets" not in _ac,
+    "HTML export does not add paragraph compatibility styles": 'clone.querySelectorAll("p")' not in _ac,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
