@@ -2631,6 +2631,7 @@ private fun AccountListRow(account: Account, onClick: () -> Unit) {
 ])
 
 # Copy the actual rendered WebView DOM into Android's system clipboard.
+# Clipboard HTML is sourced only from the live preview, never from raw model HTML.
 patch("ui/LayoutScreen.kt",[
 ('''private fun copyRenderedPreview(ctx: android.content.Context, vm: AppViewModel) {
     val runCopy = vm.js
