@@ -2072,69 +2072,84 @@ _end = _html.find("\n  };", _start)
 if _start < 0 or _end < 0:
     raise SystemExit("Required getHtml() function missing in preview.html")
 _safe_get = """  window.getHtml = function () {
+    // Export as an editor-friendly document flow. Do not copy WebView layout
+    // metrics (flex/grid positioning, transforms, fixed viewport sizing) which
+    // are interpreted differently by WeChat and other rich-text editors.
     var clone = area.cloneNode(true);
     var originals = [area].concat(Array.from(area.querySelectorAll("*")));
     var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
-    var allowed = [
-      "display","box-sizing","font-family","font-size","font-weight","font-style","line-height",
-      "letter-spacing","color","background-color","background-image","background-size",
-      "background-position","text-align","text-indent","text-decoration","white-space",
-      "vertical-align","border","border-top","border-right","border-bottom","border-left",
-      "border-radius","border-collapse","table-layout","object-fit","object-position","opacity",
-      "list-style-type","list-style-position","text-decoration-color","text-decoration-style",
-      "background-repeat","background-clip","background-origin",
-      "min-width","min-height","max-height","flex","flex-basis","flex-grow","flex-shrink",
-      "flex-direction","flex-wrap","align-items","align-content","align-self","justify-content",
-      "justify-items","justify-self","order","gap","row-gap","column-gap",
-      "grid","grid-template-columns","grid-template-rows","grid-column","grid-row",
-      "grid-auto-flow","grid-auto-columns","grid-auto-rows","position","top","right","bottom",
-      "left","float","clear","overflow","overflow-x","overflow-y","vertical-align",
-      "transform","transform-origin","box-shadow","outline","outline-offset"
+    var textProps = [
+      "font-family","font-size","font-weight","font-style","line-height",
+      "letter-spacing","color","background-color","text-align","text-indent",
+      "text-decoration","white-space","vertical-align","border","border-top",
+      "border-right","border-bottom","border-left","border-radius",
+      "border-collapse","list-style-type","list-style-position"
     ];
     originals.forEach(function (source, index) {
       var target = copies[index];
       var computed = window.getComputedStyle(source);
       var css = [];
-      allowed.forEach(function (name) {
+      textProps.forEach(function (name) {
         var value = computed.getPropertyValue(name);
-        if (value && value !== "none" && value !== "normal" && value !== "auto") {
-          css.push(name + ":" + value);
-        }
+        if (value && value !== "normal" && value !== "none") css.push(name + ":" + value);
       });
-      // Do not freeze computed box dimensions or margins for every text node:
-      // target editors have different default line metrics and otherwise amplify
-      // vertical gaps. Preserve intrinsic dimensions only for actual media/tables.
-      if (/^(IMG|VIDEO|TABLE|TD|TH)$/.test(source.tagName)) {
-        ["width","max-width","height","max-height","min-width","min-height"].forEach(function (name) {
-          var value = computed.getPropertyValue(name);
-          if (value && value !== "none" && value !== "normal" && value !== "auto") css.push(name + ":" + value);
-        });
+
+      // Replace flex/grid with portable table flow for horizontal groups.
+      // Vertical groups become ordinary blocks; no absolute positioning leaks out.
+      if (source === area) {
+        css.push("display:block","width:100%","max-width:100%","height:auto","margin:0",
+                 "padding:0","position:static","overflow:visible","box-sizing:border-box");
+      } else {
+        var display = computed.getPropertyValue("display");
+        var direction = computed.getPropertyValue("flex-direction");
+        if (display === "flex" || display === "inline-flex" ||
+            display === "grid" || display === "inline-grid") {
+          if (direction === "row" || direction === "row-reverse" || display.indexOf("grid") >= 0) {
+            css.push("display:table","width:100%","table-layout:auto");
+            Array.from(source.children).forEach(function (_, childIndex) {
+              var child = target.children[childIndex];
+              if (child) child.style.setProperty("display","table-cell","important");
+            });
+          } else {
+            css.push("display:block");
+          }
+        }
+        css.push("position:static","float:none","transform:none","overflow:visible",
+                 "max-width:100%","box-sizing:border-box");
       }
-      var inline = source.getAttribute("style");
-      if (inline) css.push(inline);
       target.setAttribute("style", css.join(";"));
+      target.removeAttribute("contenteditable");
+      target.removeAttribute("data-*");
     });
-    // The preview viewport itself may be a scroll container with a fixed
-    // height/overflow. Those viewport constraints must not travel to editors:
-    // export the complete content at the destination editor's available width.
-    clone.style.setProperty("width", "100%", "important");
-    clone.style.setProperty("max-width", "100%", "important");
-    clone.style.setProperty("height", "auto", "important");
-    clone.style.setProperty("min-height", "0", "important");
-    clone.style.setProperty("overflow", "visible", "important");
-    clone.style.setProperty("box-sizing", "border-box", "important");
-    clone.style.setProperty("position", "relative", "important");
-    clone.style.setProperty("margin", "0", "important");
-    clone.querySelectorAll("p").forEach(function (p) {
-      if (!p.style.lineHeight || p.style.lineHeight === "normal") p.style.lineHeight = "1.5";
-      if (!p.style.marginTop) p.style.marginTop = "0";
-      if (!p.style.marginBottom) p.style.marginBottom = "0";
+
+    // Keep media in document order and make it responsive in the destination.
+    clone.querySelectorAll("img,video").forEach(function (media, index) {
+      var source = originals[index + 1];
+      var url = source && (source.currentSrc || source.src);
+      if (url) media.setAttribute("src", url);
+      media.removeAttribute("srcset");
+      media.removeAttribute("loading");
+      media.style.setProperty("display","block","important");
+      media.style.setProperty("max-width","100%","important");
+      media.style.setProperty("height","auto","important");
+      media.style.setProperty("margin","8px 0","important");
+    });
+    clone.querySelectorAll("source[srcset]").forEach(function (source) {
+      source.removeAttribute("srcset");
+    });
+
+    // Strip preview-only controls and hidden nodes; retain visible content only.
+    clone.querySelectorAll("script,style,button,input,textarea,select").forEach(function (node) {
+      node.remove();
+    });
+    clone.querySelectorAll("[hidden],[aria-hidden='true']").forEach(function (node) {
+      node.remove();
     });
     var holder = document.createElement("div");
+    holder.setAttribute("style","width:100%;max-width:100%;margin:0;padding:0;");
     holder.appendChild(clone);
     return holder.innerHTML;
   };"""
-_html = _html[:_start] + _safe_get + _html[_end+4:]
 _asset.write_text(_html, encoding="utf-8")
 
 _layout = java / "ui/LayoutScreen.kt"
