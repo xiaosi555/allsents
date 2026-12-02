@@ -2072,36 +2072,67 @@ _end = _html.find("\n  };", _start)
 if _start < 0 or _end < 0:
     raise SystemExit("Required getHtml() function missing in preview.html")
 _safe_get = """  window.getHtml = function () {
-    // Export the original HTML authored for this preview. Do not append
-    // getComputedStyle() values: the destination editor must interpret the
-    // same source markup/styles rather than a second, conflicting style layer.
     var clone = area.cloneNode(true);
-
-    // Keep the original inline style attributes untouched. Only make relative
-    // media URLs portable so pasted images still resolve outside this WebView.
-    clone.querySelectorAll("img,video,audio,source").forEach(function (media) {
-      ["src","poster"].forEach(function (name) {
-        var value = media.getAttribute(name);
-        if (value) {
-          try { media.setAttribute(name, new URL(value, document.baseURI).href); } catch (_) {}
+    var originals = [area].concat(Array.from(area.querySelectorAll("*")));
+    var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
+    var allowed = [
+      "display","box-sizing","font-family","font-size","font-weight","font-style","line-height",
+      "letter-spacing","color","background-color","background-image","background-size",
+      "background-position","text-align","text-indent","text-decoration","white-space",
+      "vertical-align","border","border-top","border-right","border-bottom","border-left",
+      "border-radius","border-collapse","table-layout","object-fit","object-position","opacity",
+      "list-style-type","list-style-position","text-decoration-color","text-decoration-style",
+      "background-repeat","background-clip","background-origin",
+      "min-width","min-height","max-height","flex","flex-basis","flex-grow","flex-shrink",
+      "flex-direction","flex-wrap","align-items","align-content","align-self","justify-content",
+      "justify-items","justify-self","order","gap","row-gap","column-gap",
+      "grid","grid-template-columns","grid-template-rows","grid-column","grid-row",
+      "grid-auto-flow","grid-auto-columns","grid-auto-rows","position","top","right","bottom",
+      "left","float","clear","overflow","overflow-x","overflow-y","vertical-align",
+      "transform","transform-origin","box-shadow","outline","outline-offset"
+    ];
+    originals.forEach(function (source, index) {
+      var target = copies[index];
+      var computed = window.getComputedStyle(source);
+      var css = [];
+      allowed.forEach(function (name) {
+        var value = computed.getPropertyValue(name);
+        if (value && value !== "none" && value !== "normal" && value !== "auto") {
+          css.push(name + ":" + value);
         }
       });
-      media.removeAttribute("loading");
+      // Do not freeze computed box dimensions or margins for every text node:
+      // target editors have different default line metrics and otherwise amplify
+      // vertical gaps. Preserve intrinsic dimensions only for actual media/tables.
+      if (/^(IMG|VIDEO|TABLE|TD|TH)$/.test(source.tagName)) {
+        ["width","max-width","height","max-height","min-width","min-height"].forEach(function (name) {
+          var value = computed.getPropertyValue(name);
+          if (value && value !== "none" && value !== "normal" && value !== "auto") css.push(name + ":" + value);
+        });
+      }
+      var inline = source.getAttribute("style");
+      if (inline) css.push(inline);
+      target.setAttribute("style", css.join(";"));
     });
-    clone.querySelectorAll("img").forEach(function (img) {
-      img.removeAttribute("srcset");
-      if (!img.hasAttribute("alt")) img.setAttribute("alt", "");
+    // The preview viewport itself may be a scroll container with a fixed
+    // height/overflow. Those viewport constraints must not travel to editors:
+    // export the complete content at the destination editor's available width.
+    clone.style.setProperty("width", "100%", "important");
+    clone.style.setProperty("max-width", "100%", "important");
+    clone.style.setProperty("height", "auto", "important");
+    clone.style.setProperty("min-height", "0", "important");
+    clone.style.setProperty("overflow", "visible", "important");
+    clone.style.setProperty("box-sizing", "border-box", "important");
+    clone.style.setProperty("position", "relative", "important");
+    clone.style.setProperty("margin", "0", "important");
+    clone.querySelectorAll("p").forEach(function (p) {
+      if (!p.style.lineHeight || p.style.lineHeight === "normal") p.style.lineHeight = "1.5";
+      if (!p.style.marginTop) p.style.marginTop = "0";
+      if (!p.style.marginBottom) p.style.marginBottom = "0";
     });
-    clone.querySelectorAll("source[srcset]").forEach(function (source) {
-      var candidates = source.getAttribute("srcset").split(",");
-      source.setAttribute("srcset", candidates.map(function (candidate) {
-        var parts = candidate.trim().split(/\\s+/);
-        try { parts[0] = new URL(parts[0], document.baseURI).href; } catch (_) {}
-        return parts.join(" ");
-      }).join(", "));
-    });
-
-    return clone.innerHTML;
+    var holder = document.createElement("div");
+    holder.appendChild(clone);
+    return holder.innerHTML;
   };"""
 _asset.write_text(_html, encoding="utf-8")
 
