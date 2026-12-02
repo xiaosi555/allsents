@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +54,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 
 private const val HOME_ENTRY_HEIGHT = 72
 
@@ -73,6 +76,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // Bundled drawable resources: carousel and recommendations work offline.
     val banners = remember { listOf(R.drawable.home_banner_1, R.drawable.home_banner_2, R.drawable.home_banner_3) }
     val pager = rememberPagerState(pageCount = { banners.size })
+    val layoutListState = rememberLazyListState(
+        initialFirstVisibleItemIndex = vm.homeLayoutScrollIndex,
+        initialFirstVisibleItemScrollOffset = vm.homeLayoutScrollOffset
+    )
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
@@ -87,6 +94,15 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             delay(4500)
             pager.animateScrollToPage((pager.currentPage + 1) % banners.size)
         }
+    }
+
+    // Keep the horizontal copy-layout carousel position when navigating away and back.
+    LaunchedEffect(layoutListState) {
+        snapshotFlow { layoutListState.firstVisibleItemIndex to layoutListState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                vm.homeLayoutScrollIndex = index
+                vm.homeLayoutScrollOffset = offset
+            }
     }
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
@@ -141,11 +157,13 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 }
             }
 
+            Spacer(Modifier.height(8.dp))
             Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (copyLayouts.isNotEmpty()) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val cardWidth = (maxWidth - 32.dp) / 3.5f
                     LazyRow(
+                        state = layoutListState,
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                         contentPadding = PaddingValues(end = 1.dp)
@@ -156,6 +174,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 Modifier.width(cardWidth)
                                     .clip(RoundedCornerShape(6.dp))
                                     .clickable {
+                                        // Persist immediately as well as through snapshotFlow, avoiding a tap-after-swipe race.
+                                        vm.homeLayoutScrollIndex = layoutListState.firstVisibleItemIndex
+                                        vm.homeLayoutScrollOffset = layoutListState.firstVisibleItemScrollOffset
                                         vm.selectLayout(layout.id)
                                         onNavigate("layout")
                                     }
