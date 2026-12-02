@@ -30,33 +30,16 @@ private fun TopBar(vm: AppViewModel) {
 }'''
 s,n=re.subn(r'@Composable\nprivate fun TopBar\(vm: AppViewModel\) \{.*?\n\}',lambda m:toolbar,s,count=1,flags=re.S)
 if n!=1: raise SystemExit("Layout TopBar anchor not found")
-old='''    var showFolderName by remember { mutableStateOf(true) }
+old='''    var showFolderName by remember { mutableStateOf(false) }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress to listState.lastScrolledForward }.collect { (scrolling, forward) ->
-            if (scrolling) showFolderName = !forward
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) showFolderName = false
         }
     }'''
-new='''    var showFolderName by remember { mutableStateOf(true) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
+new='''    var showFolderName by remember { mutableStateOf(false) }
     LaunchedEffect(listState) {
-        val stepPx = with(density) { 72.dp.toPx() }
-        val thresholdPx = with(density) { 52.dp.toPx() }
-        var previousPosition = 0f
-        var direction = 0
-        var accumulated = 0f
-        var initialized = false
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { (index, offset) ->
-            val position = index * stepPx + offset
-            if (!initialized) { previousPosition = position; initialized = true } else {
-                val delta = position - previousPosition
-                previousPosition = position
-                if (kotlin.math.abs(delta) > 0.5f) {
-                    val nextDirection = if (delta > 0f) 1 else -1
-                    if (nextDirection != direction) { direction = nextDirection; accumulated = 0f }
-                    accumulated += kotlin.math.abs(delta)
-                    if (accumulated >= thresholdPx) { showFolderName = direction > 0; accumulated = 0f }
-                }
-            }
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) showFolderName = false
         }
     }'''
 if old not in s: raise SystemExit("ImagePanel scroll threshold anchor not found")
