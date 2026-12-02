@@ -2122,9 +2122,24 @@ _safe_get = """  window.getHtml = function () {
       target.removeAttribute("data-*");
     });
 
+    // Re-apply table cells after each child's own style has been serialized.
+    originals.forEach(function (source, index) {
+      var display = window.getComputedStyle(source).getPropertyValue("display");
+      var direction = window.getComputedStyle(source).getPropertyValue("flex-direction");
+      if (display === "flex" || display === "inline-flex" ||
+          display === "grid" || display === "inline-grid") {
+        if (direction === "row" || direction === "row-reverse" || display.indexOf("grid") >= 0) {
+          Array.from(copies[index].children).forEach(function (child) {
+            child.style.setProperty("display","table-cell","important");
+          });
+        }
+      }
+    });
+
     // Keep media in document order and make it responsive in the destination.
+    var originalMedia = Array.from(area.querySelectorAll("img,video"));
     clone.querySelectorAll("img,video").forEach(function (media, index) {
-      var source = originals[index + 1];
+      var source = originalMedia[index];
       var url = source && (source.currentSrc || source.src);
       if (url) media.setAttribute("src", url);
       media.removeAttribute("srcset");
