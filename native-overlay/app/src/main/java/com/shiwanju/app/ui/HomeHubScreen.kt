@@ -106,6 +106,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
+        // 顶部轮播图与主页全部内容共用同一个纵向滚动区域；底部导航保持固定。
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+        ) {
         Box(Modifier.fillMaxWidth().height(190.dp + topInset)) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                 Image(painter = painterResource(banners[page]), contentDescription = "首页轮播图",
@@ -122,7 +126,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
         }
 
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+        Column(Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 第一排：图标与文字作为整体，在入口卡片中水平、垂直居中。
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -204,6 +208,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
             }
+        }
         }
 
         Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
