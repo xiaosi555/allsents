@@ -107,11 +107,13 @@ start = source.index(marker)
 # that annotation before inserting the ordinary URL helper, then let the
 # replacement panel carry exactly one @Composable annotation of its own.
 prefix = re.sub(r"(?:@Composable\\s*)+$", "", source[:start])
-source = prefix + helper + "\n\n" + source[start:]
+source = prefix + helper + "\n\n@Composable\n" + source[start:]
 
 panel_start = source.index(marker)
 panel_end = source.find("\n}", panel_start) + 2
 panel_source = source[panel_start:panel_end]
+if not re.search(r"@Composable\\s+private fun LayoutPanel\\(vm: AppViewModel\\) \\{", source):
+    raise SystemExit("LayoutPanel must retain its @Composable annotation")
 for token in ["coil.compose.AsyncImage(", "layoutPreviewImage(layout.name)", 'it.category != "文章"', "vm.selectLayout(layout.id)"]:
     if token not in panel_source:
         raise SystemExit("Static-image selector verification failed: " + token)
