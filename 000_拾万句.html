@@ -42,7 +42,7 @@
             const content = cs.getPropertyValue('content');
             if (!content || content === 'none' || content === 'normal' || content === '""' || content === "''") return;
             let node;
-            const imageMatch = content.match(/^url\\(["']?(.*?)["']?\\)$/);
+            const imageMatch = content.match(/^url\(["']?(.*?)["']?\)$/);
             if (imageMatch) {
                 node = document.createElement('img');
                 node.src = imageMatch[1];
