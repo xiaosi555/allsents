@@ -106,7 +106,7 @@ start = source.index(marker)
 # The original function already had @Composable immediately above it. Remove
 # that annotation before inserting the ordinary URL helper, then let the
 # replacement panel carry exactly one @Composable annotation of its own.
-prefix = re.sub(r"(?:@Composable\\s*)+$", "", source[:start])
+prefix = re.sub(r"(?:@Composable\s*)+$", "", source[:start])
 source = prefix + helper + "\n\n@Composable\n" + source[start:]
 
 panel_start = source.index(marker)
