@@ -93,7 +93,7 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
         }
 
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 第一排：横向图标+文字；与第二排使用完全相同的卡片高度和底色。
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HomePrimaryEntry("文案页", Icons.Outlined.Create, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
@@ -124,10 +124,11 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            Text("推荐内容", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeRecommendationCard("灵感排版", R.drawable.home_banner_2, Modifier.weight(1f))
-                HomeRecommendationCard("图文设计", R.drawable.home_banner_3, Modifier.weight(1f))
+            Text("推荐内容", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                HomeRecommendationCard("灵感排版", R.drawable.home_banner_1, Modifier.weight(1f))
+                HomeRecommendationCard("图文设计", R.drawable.home_banner_2, Modifier.weight(1f))
+                HomeRecommendationCard("创意模板", R.drawable.home_banner_3, Modifier.weight(1f))
             }
         }
 
@@ -142,9 +143,9 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 @Composable
 private fun HomePrimaryEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(modifier.clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard).clickable(onClick = onClick)
-        .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        .padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, contentDescription = title, tint = AppColors.Theme, modifier = Modifier.size(25.dp))
+        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(25.dp))
         Text(title, color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -165,7 +166,7 @@ private fun HomeSecondaryEntry(title: String, icon: ImageVector, modifier: Modif
 private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
     Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = AppColors.Theme, modifier = Modifier.size(26.dp))
+        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(5.dp))
         Text(title, color = AppColors.MyText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
