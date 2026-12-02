@@ -3648,18 +3648,18 @@ _vm_path.write_text(_vm_text, encoding="utf-8")
 _layout_path = java / "ui/LayoutScreen.kt"
 _layout_text = _layout_path.read_text(encoding="utf-8")
 for _imp in [
-    ("import androidx.compose.foundation.border", "import androidx.compose.foundation.border\\nimport androidx.compose.foundation.gestures.detectHorizontalDragGestures"),
-    ("import androidx.compose.ui.layout.ContentScale", "import androidx.compose.ui.layout.ContentScale\\nimport androidx.compose.ui.input.pointer.pointerInput")
+    ("import androidx.compose.foundation.border", "import androidx.compose.foundation.border\nimport androidx.compose.foundation.gestures.detectHorizontalDragGestures"),
+    ("import androidx.compose.ui.layout.ContentScale", "import androidx.compose.ui.layout.ContentScale\nimport androidx.compose.ui.input.pointer.pointerInput")
 ]:
-    if _imp[1].split("\\n")[-1] not in _layout_text:
+    if _imp[1].split("\n")[-1] not in _layout_text:
         if _imp[0] not in _layout_text:
             raise SystemExit("Layout input popup import anchor missing: " + _imp[0])
         _layout_text = _layout_text.replace(_imp[0], _imp[1], 1)
 
 # Replace the actual ImagePanel: filename is only revealed by the refresh action
 # and disappears as soon as the user swipes the image strip.
-_img_start = _layout_text.find("@Composable\\nprivate fun ImagePanel(vm: AppViewModel) {")
-_img_end = _layout_text.find("@Composable\\nprivate fun MorePanel", _img_start)
+_img_start = _layout_text.find("@Composable\nprivate fun ImagePanel(vm: AppViewModel) {")
+_img_end = _layout_text.find("@Composable\nprivate fun MorePanel", _img_start)
 if _img_start < 0 or _img_end < 0:
     raise SystemExit("ImagePanel boundaries missing in ui/LayoutScreen.kt")
 _img_panel = """@Composable
@@ -3710,8 +3710,8 @@ _layout_text = _layout_text[:_img_start] + _img_panel + _layout_text[_img_end:]
 
 # Add a third draggable floating window using the exact FloatingWindow shell used
 # by the existing title and settings windows.
-_overlay_start = _layout_text.find("@Composable\\nprivate fun EditOverlay(vm: AppViewModel) {")
-_overlay_end = _layout_text.find("@Composable\\nprivate fun EntryIcon", _overlay_start)
+_overlay_start = _layout_text.find("@Composable\nprivate fun EditOverlay(vm: AppViewModel) {")
+_overlay_end = _layout_text.find("@Composable\nprivate fun EntryIcon", _overlay_start)
 if _overlay_start < 0 or _overlay_end < 0:
     raise SystemExit("EditOverlay boundaries missing in ui/LayoutScreen.kt")
 _overlay = """@Composable
@@ -3742,7 +3742,7 @@ private fun EditOverlay(vm: AppViewModel) {
                 if (id == "title" && vm.showTitle) TitleWindow(vm, bw, bh) { front = "title" }
                 if (id == "settings" && vm.showSettings) SettingsWindow(vm, bw, bh) { front = "settings" }
                 if (id == "input" && showInputContent) {
-                    InputContentWindow(vm, bw, bh, inputContent, { inputContent = it }) { front = "input"; showInputContent = false }
+                    InputContentWindow(vm, bw, bh, inputContent, { inputContent = it }, { front = "input" }) { front = "input"; showInputContent = false }
                 }
             }
         }
@@ -3756,10 +3756,11 @@ private fun InputContentWindow(
     bh: Float,
     value: String,
     onValueChange: (String) -> Unit,
+    onTouch: () -> Unit,
     onClose: () -> Unit
 ) {
     FloatingWindow("输入内容", 48.dp, 150.dp, 272.dp, 300.dp, bw, bh,
-        onClose = onClose, onTouch = { }) {
+        onClose = onClose, onTouch = onTouch) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             BasicTextField(
                 value = value,
@@ -3806,10 +3807,10 @@ _layout_path.write_text(_layout_text, encoding="utf-8")
 _models_check = _models_path.read_text(encoding="utf-8")
 _vm_check = _vm_path.read_text(encoding="utf-8")
 _layout_check = _layout_path.read_text(encoding="utf-8")
-_image_start = _layout_check.find("@Composable\\nprivate fun ImagePanel(vm: AppViewModel) {")
-_image_end = _layout_check.find("@Composable\\nprivate fun MorePanel", _image_start)
+_image_start = _layout_check.find("@Composable\nprivate fun ImagePanel(vm: AppViewModel) {")
+_image_end = _layout_check.find("@Composable\nprivate fun MorePanel", _image_start)
 _image_check = _layout_check[_image_start:_image_end] if _image_start >= 0 and _image_end > _image_start else ""
-_overlay_check = _layout_check[_layout_check.find("@Composable\\nprivate fun EditOverlay"): _layout_check.find("@Composable\\nprivate fun EntryIcon")]
+_overlay_check = _layout_check[_layout_check.find("@Composable\nprivate fun EditOverlay"): _layout_check.find("@Composable\nprivate fun EntryIcon")]
 if "manualContentActive" not in _models_check or "fun applyInputContent(source: String)" not in _vm_check:
     raise SystemExit("Manual input content is not persisted or connected to the preview state")
 if "single newline stays inside one entry" not in _vm_check or "quantity = entries.size" not in _vm_check:
