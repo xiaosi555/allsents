@@ -382,41 +382,6 @@ patch("ui/LayoutScreen.kt",[
 
 
 # ----------------------------------------------------------------------
-# Layout category routing: 文案 layouts belong to 排版页; 文章 layouts are
-# stored for the future article-layout workflow and are not routed yet.
-patch("data/Models.kt",[
-('''    val content: String = "",
-    // 原始 HTML 片段定位''',
-'''    val content: String = "",
-    // 页面归属：文案 / 文章；旧数据与新增数据默认归入文案。
-    val category: String = "文案",
-    // 原始 HTML 片段定位''')
-])
-patch("data/Store.kt",[
-('''            .map { it.copy(name = it.name ?: "", content = it.content ?: "") }''',
-'''            .map { it.copy(name = it.name ?: "", content = it.content ?: "", category = it.category?.takeIf { c -> c == "文章" } ?: "文案") }''')
-])
-patch("ui/MyScreens.kt",[
-('''            Text("配置名称", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Field("配置名称", name, { name = it })
-            Field("模板代码（HTML）", content, { content = it }, 10)''',
-'''            Text("配置名称", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Field("配置名称", name, { name = it })
-            Text("版式分类", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeChip("文案", l.category != "文章", dark = false) { edit = l.copy(category = "文案") }
-                ThemeChip("文章", l.category == "文章", dark = false) { edit = l.copy(category = "文章") }
-            }
-            Field("模板代码（HTML）", content, { content = it }, 10)''')
-])
-patch("ui/LayoutScreen.kt",[
-('''    val available = vm.data.layout
-    if (available.isEmpty()) return EmptyTip("暂无版式，请到【我的】-版式管理中添加")''',
-'''    val available = vm.data.layout.filter { it.category != "文章" }
-    if (available.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")''')
-])
-
-# ----------------------------------------------------------------------
 # UI parity fixes: compact layout selector, removable media, robust editor windows,
 # and consistent responsive dialogs for every My subpage.
 patch("ui/LayoutScreen.kt",[
