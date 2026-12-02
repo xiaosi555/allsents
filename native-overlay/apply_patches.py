@@ -2632,6 +2632,7 @@ private fun AccountListRow(account: Account, onClick: () -> Unit) {
 
 # Copy the actual rendered WebView DOM into Android's system clipboard.
 # Clipboard HTML is sourced only from the live preview, never from raw model HTML.
+# The acceptance check locates the actual closing line of window.getHtml().
 patch("ui/LayoutScreen.kt",[
 ('''private fun copyRenderedPreview(ctx: android.content.Context, vm: AppViewModel) {
     val runCopy = vm.js
@@ -2706,7 +2707,7 @@ if "vm.previewHtml" in _copy_impl:
 if "ClipData.newHtmlText" not in _copy_impl:
     raise SystemExit("Rich HTML clipboard write missing from authoritative helper")
 _export_start = _final_asset.find("window.getHtml = function")
-_export_end = _final_asset.find("\\n  };", _export_start)
+_export_end = _final_asset.find("\n  };", _export_start)
 _export_function = _final_asset[_export_start:_export_end] if _export_start >= 0 and _export_end > _export_start else ""
 if "return holder.innerHTML;" not in _export_function:
     raise SystemExit("Rendered preview HTML export is missing")
