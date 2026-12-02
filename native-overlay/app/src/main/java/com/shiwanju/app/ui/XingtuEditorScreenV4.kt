@@ -60,7 +60,6 @@ import java.io.File
 import java.util.Locale
 
 
-@Composable
 /** 醒图4编辑器保留原版暗色皮肤，不跟随全局亮暗模式切换。 */
 object XingtuV4FixedDark {
     val bg = Color(0xFF111315)
@@ -73,6 +72,7 @@ object XingtuV4FixedDark {
     val line = Color(0xFF343A40)
 }
 
+@Composable
 private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = XingtuV4FixedDark.text, onClick: () -> Unit) {
     TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
