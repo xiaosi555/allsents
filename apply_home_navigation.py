@@ -81,21 +81,21 @@ old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let
 new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { vm.goBackScreen() }
                     LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
                     when {
-                        vm.screen == "home" -> HomeHubScreen { vm.navigateScreen(it) }
+                        vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
                         vm.screen == "layout" -> LayoutScreen(vm)
                         vm.screen == "my" -> MyScreen(vm)
                         vm.screen.startsWith("my:") -> MyScreen(vm, vm.screen.substringAfter("my:"))
-                        else -> HomeHubScreen { vm.navigateScreen(it) }
+                        else -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                     }
 '''
 if old_routes in main:
     main = main.replace(old_routes, new_routes, 1)
-elif 'HomeHubScreen { vm.navigateScreen(it) }' not in main:
+elif 'HomeHubScreen(vm) { vm.navigateScreen(it) }' not in main:
     raise SystemExit("MainActivity screen dispatcher anchor not found")
-if "HomeHubScreen { vm.navigateScreen(it) }" not in main or "vm.goBackScreen()" not in main:
+if "HomeHubScreen(vm) { vm.navigateScreen(it) }" not in main or "vm.goBackScreen()" not in main:
     raise SystemExit("MainActivity root navigation/back-stack installation failed")
 MAIN.write_text(main, encoding="utf-8")
 
