@@ -35,16 +35,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.ui.AppColors
+import com.shiwanju.app.ui.XingtuV4FixedDark
 
 object Theme {
     val accent = Color(1.0f, 0.68f, 0.26f)
     // Share semantic surfaces with the main app so every Xingtu panel follows appearance changes.
-    val bg: Color get() = AppColors.MyBg
-    val panel: Color get() = AppColors.MyCard
-    val chip: Color get() = AppColors.Field
-    val dim: Color get() = AppColors.MyDim
-    val tile: Color get() = AppColors.Field
-    val text: Color get() = AppColors.MyText
+    val bg: Color get() = XingtuV4FixedDark.bg
+    val panel: Color get() = XingtuV4FixedDark.card
+    val chip: Color get() = XingtuV4FixedDark.field
+    val dim: Color get() = XingtuV4FixedDark.dim
+    val tile: Color get() = XingtuV4FixedDark.field
+    val text: Color get() = XingtuV4FixedDark.text
     val onAccent: Color get() = AppColors.OnTheme
     val green = Color(0.2f, 0.8f, 0.35f)
     val red = Color(1f, 0.33f, 0.3f)
@@ -52,11 +53,7 @@ object Theme {
 
 @Composable
 fun XiuTuTheme(content: @Composable () -> Unit) {
-    val scheme = if (AppColors.IsDark) darkColorScheme(
-        primary = Theme.accent, onPrimary = Color.Black, secondary = Theme.accent,
-        background = Theme.bg, surface = Theme.panel, onSurface = Theme.text,
-        onBackground = Theme.text, surfaceVariant = Theme.chip,
-    ) else lightColorScheme(
+    val scheme = darkColorScheme(
         primary = Theme.accent, onPrimary = Color.Black, secondary = Theme.accent,
         background = Theme.bg, surface = Theme.panel, onSurface = Theme.text,
         onBackground = Theme.text, surfaceVariant = Theme.chip,
