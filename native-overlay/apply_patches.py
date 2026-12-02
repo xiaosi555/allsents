@@ -2053,39 +2053,64 @@ _safe_get = """  window.getHtml = function () {
     var clone = area.cloneNode(true);
     var originals = [area].concat(Array.from(area.querySelectorAll("*")));
     var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
-    var allowed = [
-      "display","box-sizing","width","max-width","height","margin","margin-top","margin-right",
-      "margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom",
-      "padding-left","font-family","font-size","font-weight","font-style","line-height",
-      "letter-spacing","color","background-color","background-image","background-size",
-      "background-position","text-align","text-indent","text-decoration","white-space",
-      "vertical-align","border","border-radius","border-collapse","table-layout","object-fit"
-    ];
+
+    function copyComputedStyle(source, target, pseudo) {
+      var computed = window.getComputedStyle(source, pseudo || null);
+      var css = [];
+      for (var i = 0; i < computed.length; i++) {
+        var name = computed[i];
+        var value = computed.getPropertyValue(name);
+        if (value !== "") css.push(name + ":" + value);
+      }
+      if (css.length) target.setAttribute("style", css.join(";"));
+    }
+
+    function addPseudo(source, target, pseudo, before) {
+      var computed = window.getComputedStyle(source, pseudo);
+      var content = computed.getPropertyValue("content");
+      if (!content || content === "none" || content === "normal" || content === '""' || content === "''") return;
+      var node;
+      var url = content.match(/^url\\(["']?(.*?)["']?\\)$/);
+      if (url) {
+        node = document.createElement("img");
+        node.setAttribute("src", url[1]);
+        node.setAttribute("alt", "");
+      } else {
+        node = document.createElement("span");
+        var value = content;
+        if ((value.charAt(0) === '"' && value.charAt(value.length - 1) === '"') ||
+            (value.charAt(0) === "'" && value.charAt(value.length - 1) === "'")) {
+          value = value.slice(1, -1);
+        }
+        node.textContent = value;
+      }
+      node.setAttribute("data-rendered-pseudo", pseudo);
+      node.setAttribute("aria-hidden", "true");
+      copyComputedStyle(source, node, pseudo);
+      if (before) target.insertBefore(node, target.firstChild);
+      else target.appendChild(node);
+    }
+
     originals.forEach(function (source, index) {
       var target = copies[index];
-      var computed = window.getComputedStyle(source);
-      var css = [];
-      allowed.forEach(function (name) {
-        var value = computed.getPropertyValue(name);
-        if (value && value !== "none" && value !== "normal" && value !== "auto") {
-          css.push(name + ":" + value);
-        }
-      });
-      var inline = source.getAttribute("style");
-      if (inline) css.push(inline);
-      target.setAttribute("style", css.join(";"));
+      copyComputedStyle(source, target, null);
+      addPseudo(source, target, "::before", true);
+      addPseudo(source, target, "::after", false);
+
+      if (source.tagName === "IMG") {
+        var imageUrl = source.currentSrc || source.src;
+        if (imageUrl) target.setAttribute("src", imageUrl);
+        target.removeAttribute("srcset");
+        target.removeAttribute("sizes");
+      }
+      if (source.tagName === "VIDEO" && source.poster) target.setAttribute("poster", source.poster);
     });
-    clone.querySelectorAll("p").forEach(function (p) {
-      if (!p.style.lineHeight || p.style.lineHeight === "normal") p.style.lineHeight = "1.5";
-      if (!p.style.marginTop) p.style.marginTop = "0";
-      if (!p.style.marginBottom) p.style.marginBottom = "0";
-    });
+
     var holder = document.createElement("div");
     holder.appendChild(clone);
     return holder.innerHTML;
   };"""
-_html = _html[:_start] + _safe_get + _html[_end+4:]
-_asset.write_text(_html, encoding="utf-8")
+_html = _html[:_start] + _safe_get + _html[_end+1:]_asset.write_text(_html, encoding="utf-8")
 
 _layout = java / "ui/LayoutScreen.kt"
 _ls = _layout.read_text(encoding="utf-8")
@@ -2158,8 +2183,10 @@ checks = {
     "refresh method rerolls history": "historyHtml = historyHtml" in _vmcheck,
     "top copy uses safe helper": 'ThemeChip("复制", false) { copyRenderedPreview(ctx, vm) }' in _lcheck,
     "floating copy uses safe helper": "copyRenderedPreview(ctx, vm)" in _lcheck,
-    "HTML export uses compact allowlist": 'var allowed = [' in _ac,
-    "HTML export no longer selects page content": "selection.addRange(range)" not in _ac,
+    "HTML export serializes every computed CSS property": "for (var i = 0; i < computed.length; i++)" in _ac,
+    "HTML export preserves generated pseudo-elements": 'addPseudo(source, target, "::before", true)' in _ac and 'addPseudo(source, target, "::after", false)' in _ac,
+    "HTML export preserves live image source": "source.currentSrc || source.src" in _ac,
+    "HTML export does not inject paragraph compatibility styles": 'p.style.lineHeight = "1.5"' not in _ac and 'p.style.marginBottom = "0"' not in _ac,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
