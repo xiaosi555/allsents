@@ -2076,9 +2076,7 @@ _safe_get = """  window.getHtml = function () {
     var originals = [area].concat(Array.from(area.querySelectorAll("*")));
     var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
     var allowed = [
-      "display","box-sizing","width","max-width","height","margin","margin-top","margin-right",
-      "margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom",
-      "padding-left","font-family","font-size","font-weight","font-style","line-height",
+      "display","box-sizing","font-family","font-size","font-weight","font-style","line-height",
       "letter-spacing","color","background-color","background-image","background-size",
       "background-position","text-align","text-indent","text-decoration","white-space",
       "vertical-align","border","border-top","border-right","border-bottom","border-left",
@@ -2103,6 +2101,15 @@ _safe_get = """  window.getHtml = function () {
           css.push(name + ":" + value);
         }
       });
+      // Do not freeze computed box dimensions or margins for every text node:
+      // target editors have different default line metrics and otherwise amplify
+      // vertical gaps. Preserve intrinsic dimensions only for actual media/tables.
+      if (/^(IMG|VIDEO|TABLE|TD|TH)$/.test(source.tagName)) {
+        ["width","max-width","height","max-height","min-width","min-height"].forEach(function (name) {
+          var value = computed.getPropertyValue(name);
+          if (value && value !== "none" && value !== "normal" && value !== "auto") css.push(name + ":" + value);
+        });
+      }
       var inline = source.getAttribute("style");
       if (inline) css.push(inline);
       target.setAttribute("style", css.join(";"));
