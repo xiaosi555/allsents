@@ -2050,35 +2050,21 @@ _end = _html.find("\n  };", _start)
 if _start < 0 or _end < 0:
     raise SystemExit("Required getHtml() function missing in preview.html")
 _safe_get = """  window.getHtml = function () {
+    // Export the exact preview subtree. Inline every computed CSS property
+    // from the browser current render; do not add editor-compatibility rules.
     var clone = area.cloneNode(true);
     var originals = [area].concat(Array.from(area.querySelectorAll("*")));
     var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
-    var allowed = [
-      "display","box-sizing","width","max-width","height","margin","margin-top","margin-right",
-      "margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom",
-      "padding-left","font-family","font-size","font-weight","font-style","line-height",
-      "letter-spacing","color","background-color","background-image","background-size",
-      "background-position","text-align","text-indent","text-decoration","white-space",
-      "vertical-align","border","border-radius","border-collapse","table-layout","object-fit"
-    ];
     originals.forEach(function (source, index) {
       var target = copies[index];
       var computed = window.getComputedStyle(source);
       var css = [];
-      allowed.forEach(function (name) {
+      for (var i = 0; i < computed.length; i++) {
+        var name = computed.item(i);
         var value = computed.getPropertyValue(name);
-        if (value && value !== "none" && value !== "normal" && value !== "auto") {
-          css.push(name + ":" + value);
-        }
-      });
-      var inline = source.getAttribute("style");
-      if (inline) css.push(inline);
+        if (value) css.push(name + ":" + value);
+      }
       target.setAttribute("style", css.join(";"));
-    });
-    clone.querySelectorAll("p").forEach(function (p) {
-      if (!p.style.lineHeight || p.style.lineHeight === "normal") p.style.lineHeight = "1.5";
-      if (!p.style.marginTop) p.style.marginTop = "0";
-      if (!p.style.marginBottom) p.style.marginBottom = "0";
     });
     var holder = document.createElement("div");
     holder.appendChild(clone);
@@ -2158,7 +2144,9 @@ checks = {
     "refresh method rerolls history": "historyHtml = historyHtml" in _vmcheck,
     "top copy uses safe helper": 'ThemeChip("复制", false) { copyRenderedPreview(ctx, vm) }' in _lcheck,
     "floating copy uses safe helper": "copyRenderedPreview(ctx, vm)" in _lcheck,
-    "HTML export uses compact allowlist": 'var allowed = [' in _ac,
+    "HTML export serializes every computed CSS property": "for (var i = 0; i < computed.length; i++)" in _ac,
+    "HTML export adds no paragraph compatibility styles": 'clone.querySelectorAll("p")' not in _ac,
+    "HTML export has no compatibility allowlist": "var allowed = [" not in _ac,
     "HTML export no longer selects page content": "selection.addRange(range)" not in _ac,
 }
 failed = [name for name, ok in checks.items() if not ok]
