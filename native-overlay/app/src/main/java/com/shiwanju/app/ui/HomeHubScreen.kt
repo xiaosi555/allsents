@@ -110,11 +110,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 第一排：图标与文字作为整体，在入口卡片中水平、垂直居中。
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HomePrimaryEntry("文案页", Icons.Outlined.Create, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
-                    onNavigate("layout")
-                }
                 HomePrimaryEntry("文章页", Icons.Outlined.Article, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
                     onNavigate("xingtu_article_editor_v4")
+                }
+                HomePrimaryEntry("文案页", Icons.Outlined.Create, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
+                    onNavigate("layout")
                 }
             }
 
