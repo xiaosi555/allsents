@@ -2084,7 +2084,14 @@ _safe_get = """  window.getHtml = function () {
       "vertical-align","border","border-top","border-right","border-bottom","border-left",
       "border-radius","border-collapse","table-layout","object-fit","object-position","opacity",
       "list-style-type","list-style-position","text-decoration-color","text-decoration-style",
-      "background-repeat","background-clip","background-origin"
+      "background-repeat","background-clip","background-origin",
+      "min-width","min-height","max-height","flex","flex-basis","flex-grow","flex-shrink",
+      "flex-direction","flex-wrap","align-items","align-content","align-self","justify-content",
+      "justify-items","justify-self","order","gap","row-gap","column-gap",
+      "grid","grid-template-columns","grid-template-rows","grid-column","grid-row",
+      "grid-auto-flow","grid-auto-columns","grid-auto-rows","position","top","right","bottom",
+      "left","float","clear","overflow","overflow-x","overflow-y","vertical-align",
+      "transform","transform-origin","box-shadow","outline","outline-offset"
     ];
     originals.forEach(function (source, index) {
       var target = copies[index];
@@ -2100,6 +2107,17 @@ _safe_get = """  window.getHtml = function () {
       if (inline) css.push(inline);
       target.setAttribute("style", css.join(";"));
     });
+    // The preview viewport itself may be a scroll container with a fixed
+    // height/overflow. Those viewport constraints must not travel to editors:
+    // export the complete content at the destination editor's available width.
+    clone.style.setProperty("width", "100%", "important");
+    clone.style.setProperty("max-width", "100%", "important");
+    clone.style.setProperty("height", "auto", "important");
+    clone.style.setProperty("min-height", "0", "important");
+    clone.style.setProperty("overflow", "visible", "important");
+    clone.style.setProperty("box-sizing", "border-box", "important");
+    clone.style.setProperty("position", "relative", "important");
+    clone.style.setProperty("margin", "0", "important");
     clone.querySelectorAll("p").forEach(function (p) {
       if (!p.style.lineHeight || p.style.lineHeight === "normal") p.style.lineHeight = "1.5";
       if (!p.style.marginTop) p.style.marginTop = "0";
