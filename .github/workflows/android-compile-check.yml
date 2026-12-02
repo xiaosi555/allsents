@@ -157,6 +157,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/refine_layout_toolbar.py
 
+      - name: Replace layout selector WebView previews with supplied images
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_layout_image_previews.py
+
       - name: Refine text-only history selection
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/refine_history_selection.py
