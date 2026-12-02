@@ -2072,98 +2072,36 @@ _end = _html.find("\n  };", _start)
 if _start < 0 or _end < 0:
     raise SystemExit("Required getHtml() function missing in preview.html")
 _safe_get = """  window.getHtml = function () {
-    // Export as an editor-friendly document flow. Do not copy WebView layout
-    // metrics (flex/grid positioning, transforms, fixed viewport sizing) which
-    // are interpreted differently by WeChat and other rich-text editors.
+    // Export the original HTML authored for this preview. Do not append
+    // getComputedStyle() values: the destination editor must interpret the
+    // same source markup/styles rather than a second, conflicting style layer.
     var clone = area.cloneNode(true);
-    var originals = [area].concat(Array.from(area.querySelectorAll("*")));
-    var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
-    var textProps = [
-      "font-family","font-size","font-weight","font-style","line-height",
-      "letter-spacing","color","background-color","text-align","text-indent",
-      "text-decoration","white-space","vertical-align","border","border-top",
-      "border-right","border-bottom","border-left","border-radius",
-      "border-collapse","list-style-type","list-style-position"
-    ];
-    originals.forEach(function (source, index) {
-      var target = copies[index];
-      var computed = window.getComputedStyle(source);
-      var css = [];
-      textProps.forEach(function (name) {
-        var value = computed.getPropertyValue(name);
-        if (value && value !== "normal" && value !== "none") css.push(name + ":" + value);
+
+    // Keep the original inline style attributes untouched. Only make relative
+    // media URLs portable so pasted images still resolve outside this WebView.
+    clone.querySelectorAll("img,video,audio,source").forEach(function (media) {
+      ["src","poster"].forEach(function (name) {
+        var value = media.getAttribute(name);
+        if (value) {
+          try { media.setAttribute(name, new URL(value, document.baseURI).href); } catch (_) {}
+        }
       });
-
-      // Replace flex/grid with portable table flow for horizontal groups.
-      // Vertical groups become ordinary blocks; no absolute positioning leaks out.
-      if (source === area) {
-        css.push("display:block","width:100%","max-width:100%","height:auto","margin:0",
-                 "padding:0","position:static","overflow:visible","box-sizing:border-box");
-      } else {
-        var display = computed.getPropertyValue("display");
-        var direction = computed.getPropertyValue("flex-direction");
-        if (display === "flex" || display === "inline-flex" ||
-            display === "grid" || display === "inline-grid") {
-          if (direction === "row" || direction === "row-reverse" || display.indexOf("grid") >= 0) {
-            css.push("display:table","width:100%","table-layout:auto");
-            Array.from(source.children).forEach(function (_, childIndex) {
-              var child = target.children[childIndex];
-              if (child) child.style.setProperty("display","table-cell","important");
-            });
-          } else {
-            css.push("display:block");
-          }
-        }
-        css.push("position:static","float:none","transform:none","overflow:visible",
-                 "max-width:100%","box-sizing:border-box");
-      }
-      target.setAttribute("style", css.join(";"));
-      target.removeAttribute("contenteditable");
-      target.removeAttribute("data-*");
-    });
-
-    // Re-apply table cells after each child's own style has been serialized.
-    originals.forEach(function (source, index) {
-      var display = window.getComputedStyle(source).getPropertyValue("display");
-      var direction = window.getComputedStyle(source).getPropertyValue("flex-direction");
-      if (display === "flex" || display === "inline-flex" ||
-          display === "grid" || display === "inline-grid") {
-        if (direction === "row" || direction === "row-reverse" || display.indexOf("grid") >= 0) {
-          Array.from(copies[index].children).forEach(function (child) {
-            child.style.setProperty("display","table-cell","important");
-          });
-        }
-      }
-    });
-
-    // Keep media in document order and make it responsive in the destination.
-    var originalMedia = Array.from(area.querySelectorAll("img,video"));
-    clone.querySelectorAll("img,video").forEach(function (media, index) {
-      var source = originalMedia[index];
-      var url = source && (source.currentSrc || source.src);
-      if (url) media.setAttribute("src", url);
-      media.removeAttribute("srcset");
       media.removeAttribute("loading");
-      media.style.setProperty("display","block","important");
-      media.style.setProperty("max-width","100%","important");
-      media.style.setProperty("height","auto","important");
-      media.style.setProperty("margin","8px 0","important");
+    });
+    clone.querySelectorAll("img").forEach(function (img) {
+      img.removeAttribute("srcset");
+      if (!img.hasAttribute("alt")) img.setAttribute("alt", "");
     });
     clone.querySelectorAll("source[srcset]").forEach(function (source) {
-      source.removeAttribute("srcset");
+      var candidates = source.getAttribute("srcset").split(",");
+      source.setAttribute("srcset", candidates.map(function (candidate) {
+        var parts = candidate.trim().split(/\\s+/);
+        try { parts[0] = new URL(parts[0], document.baseURI).href; } catch (_) {}
+        return parts.join(" ");
+      }).join(", "));
     });
 
-    // Strip preview-only controls and hidden nodes; retain visible content only.
-    clone.querySelectorAll("script,style,button,input,textarea,select").forEach(function (node) {
-      node.remove();
-    });
-    clone.querySelectorAll("[hidden],[aria-hidden='true']").forEach(function (node) {
-      node.remove();
-    });
-    var holder = document.createElement("div");
-    holder.setAttribute("style","width:100%;max-width:100%;margin:0;padding:0;");
-    holder.appendChild(clone);
-    return holder.innerHTML;
+    return clone.innerHTML;
   };"""
 _asset.write_text(_html, encoding="utf-8")
 
@@ -2763,8 +2701,10 @@ if "vm.previewHtml" in _copy_impl:
     raise SystemExit("Raw source HTML must never override the rendered clipboard export")
 if "ClipData.newHtmlText" not in _copy_impl:
     raise SystemExit("Rich HTML clipboard write missing from authoritative helper")
-if "window.getHtml = function" not in _final_asset or "var allowed = [" not in _final_asset:
-    raise SystemExit("Rendered DOM export with WeChat-safe inline style allowlist missing")
+if "window.getHtml = function" not in _final_asset or "clone.innerHTML" not in _final_asset:
+    raise SystemExit("Original preview HTML export is missing")
+if "getComputedStyle" in _final_asset[_final_asset.find("window.getHtml = function"):]:
+    raise SystemExit("Computed browser styles must not be appended to clipboard HTML")
 print("Authoritative live-rendered DOM clipboard checks passed.")
 
 
