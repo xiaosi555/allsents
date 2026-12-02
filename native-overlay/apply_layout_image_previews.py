@@ -26,7 +26,7 @@ private fun layoutPreviewImage(name: String): String {
 }
 '''
 
-panel = r'''private fun LayoutPanel(vm: AppViewModel) {
+panel = r'''@Composable\nprivate fun LayoutPanel(vm: AppViewModel) {
     // 管理页是唯一数据来源；文章分类暂不进入排版页。
     val list = vm.data.layout.filter { it.category != "文章" }
     if (list.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")
