@@ -42,8 +42,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val adjustAccent = Color(0xFF80B5FF)
-private val adjustText get() = AppColors.MyText
-private val adjustMuted get() = AppColors.MyDim
+private val adjustText get() = XingtuV4FixedDark.text
+private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
 fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit) {
@@ -97,11 +97,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(AppColors.MyBg)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(XingtuV4FixedDark.bg)) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onCancel) { Text("取消", color = AppColors.MyText) }
+            TextButton(onClick = onCancel) { Text("取消", color = XingtuV4FixedDark.text) }
             Spacer(Modifier.weight(1f))
-            Text("调色", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("调色", color = XingtuV4FixedDark.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = {
                 scope.launch {
@@ -154,7 +154,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     AdjustGroup.entries.forEach { item ->
                         TextButton(onClick = { group = item; selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS }) {
-                            Text(item.title, color = if (group == item) adjustAccent else AppColors.MyDim, fontSize = 13.sp)
+                            Text(item.title, color = if (group == item) adjustAccent else XingtuV4FixedDark.dim, fontSize = 13.sp)
                         }
                     }
                 }
@@ -168,11 +168,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             is AdjustItem.Key -> {
                                 val key = item.key
                                 Surface(
-                                    color = if (selectedKey == key) adjustAccent.copy(alpha = .2f) else AppColors.MyCard,
+                                    color = if (selectedKey == key) adjustAccent.copy(alpha = .2f) else XingtuV4FixedDark.card,
                                     shape = CircleShape, modifier = Modifier.widthIn(min = 62.dp).clickable { selectedKey = key }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.size(26.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else AppColors.Field), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(26.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else XingtuV4FixedDark.field), contentAlignment = Alignment.Center) {
                                             Icon(sym(adjustSymbol(key.title)), contentDescription = key.title, tint = if (selectedKey == key) adjustAccent else adjustMuted, modifier = Modifier.size(18.dp))
                                         }
                                         Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
@@ -183,7 +183,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             is AdjustItem.Sub -> {
                                 val itemSub = item.sub
                                 Surface(
-                                    color = AppColors.Field, shape = CircleShape,
+                                    color = XingtuV4FixedDark.field, shape = CircleShape,
                                     modifier = Modifier.widthIn(min = 62.dp).clickable { sub = itemSub }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -204,7 +204,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { sub = null }) { Text("‹ 返回", color = adjustAccent) }
                     Spacer(Modifier.weight(1f))
-                    Text(sub!!.title, color = AppColors.MyText, fontSize = 14.sp)
+                    Text(sub!!.title, color = XingtuV4FixedDark.text, fontSize = 14.sp)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { params = resetAdjustSub(params, sub!!) }) { Text("重置", color = adjustMuted) }
                 }
@@ -212,7 +212,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     AdjustSub.HSL -> {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             HSLColor.entries.forEach { color ->
-                                Surface(color = if (hslColor == color) adjustAccent.copy(alpha = .22f) else AppColors.Field, shape = CircleShape, modifier = Modifier.clickable { hslColor = color }) {
+                                Surface(color = if (hslColor == color) adjustAccent.copy(alpha = .22f) else XingtuV4FixedDark.field, shape = CircleShape, modifier = Modifier.clickable { hslColor = color }) {
                                     Text(color.title, color = if (hslColor == color) adjustAccent else adjustText, modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp), fontSize = 12.sp)
                                 }
                             }
@@ -227,7 +227,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             listOf("RGB", "红", "绿", "蓝").forEachIndexed { i, label -> TextButton(onClick = { curveChannel = i }) { Text(label, color = if (curveChannel == i) adjustAccent else adjustText) } }
                         }
                         val points = params.curves.channels[curveChannel]
-                        Canvas(Modifier.fillMaxWidth().height(150.dp).clip(MaterialTheme.shapes.small).background(AppColors.MyCard)
+                        Canvas(Modifier.fillMaxWidth().height(150.dp).clip(MaterialTheme.shapes.small).background(XingtuV4FixedDark.card)
                             .border(1.dp, Color(0xFF555555), MaterialTheme.shapes.small)
                             .pointerInput(curveChannel, points) {
                                 detectTapGestures { pos ->
@@ -280,7 +280,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             }, enabled = selectedLocal != null) { Text("删除选中点", color = adjustMuted) }
                         }
                         params.locals.forEachIndexed { index, point ->
-                            Surface(color = if (selectedLocal == point.id) adjustAccent.copy(alpha = .18f) else AppColors.Field, shape = CircleShape, modifier = Modifier.clickable { selectedLocal = point.id }) {
+                            Surface(color = if (selectedLocal == point.id) adjustAccent.copy(alpha = .18f) else XingtuV4FixedDark.field, shape = CircleShape, modifier = Modifier.clickable { selectedLocal = point.id }) {
                                 Text("局部点 " + (index + 1), color = adjustText, modifier = Modifier.padding(9.dp), fontSize = 12.sp)
                             }
                         }
@@ -309,7 +309,7 @@ private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatin
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, color = adjustText, fontSize = 12.sp)
-            Text((value * 100).roundToInt().toString(), color = AppColors.MyText, fontSize = 11.sp)
+            Text((value * 100).roundToInt().toString(), color = XingtuV4FixedDark.text, fontSize = 11.sp)
         }
         Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.fillMaxWidth().height(32.dp))
     }
