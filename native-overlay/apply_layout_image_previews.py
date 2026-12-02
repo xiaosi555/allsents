@@ -28,8 +28,8 @@ private fun LayoutPanel(vm: AppViewModel) {
     if (list.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")
     val selectedId = vm.ui.layoutId?.takeIf { id -> list.any { it.id == id } } ?: list.firstOrNull()?.id
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // 可视区域显示 3 张完整卡片和第 4 张约半张；宽度随屏幕自适应。
-        val cardWidth = (maxWidth - 54.dp) / 3.5f
+        // 可视区域显示 4 张完整卡片和第 5 张约半张；宽度随屏幕自适应。
+        val cardWidth = (maxWidth - 64.dp) / 4.5f
         LazyRow(
             Modifier.fillMaxSize().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
