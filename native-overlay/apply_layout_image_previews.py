@@ -27,36 +27,40 @@ private fun LayoutPanel(vm: AppViewModel) {
     val list = vm.data.layout.filter { it.category != "文章" }
     if (list.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")
     val selectedId = vm.ui.layoutId?.takeIf { id -> list.any { it.id == id } } ?: list.firstOrNull()?.id
-    LazyRow(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        items(list.size) { i ->
-            val layout = list[i]
-            val selected = layout.id == selectedId
-            Column(
-                Modifier.width(88.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .border(2.dp, if (selected) AppColors.Theme else Color.Transparent, RoundedCornerShape(9.dp))
-                    .clickable { vm.selectLayout(layout.id) }
-            ) {
-                coil.compose.AsyncImage(
-                    model = layoutPreviewImage(layout.name),
-                    contentDescription = layout.name,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(AppColors.Field),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                )
-                Text(
-                    shortName(layout.name),
-                    Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp),
-                    color = if (selected) AppColors.Theme else AppColors.TextMain,
-                    fontSize = 11.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // 可视区域显示 3 张完整卡片和第 4 张约半张；宽度随屏幕自适应。
+        val cardWidth = (maxWidth - 54.dp) / 3.5f
+        LazyRow(
+            Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items(list.size) { i ->
+                val layout = list[i]
+                val selected = layout.id == selectedId
+                Column(
+                    Modifier.width(cardWidth)
+                        .clip(RoundedCornerShape(9.dp))
+                        .border(2.dp, if (selected) AppColors.Theme else Color.Transparent, RoundedCornerShape(9.dp))
+                        .clickable { vm.selectLayout(layout.id) }
+                ) {
+                    coil.compose.AsyncImage(
+                        model = layoutPreviewImage(layout.name),
+                        contentDescription = layout.name,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(AppColors.Field),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                    Text(
+                        shortName(layout.name),
+                        Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp),
+                        color = if (selected) AppColors.Theme else AppColors.TextMain,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
