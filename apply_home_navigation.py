@@ -38,6 +38,9 @@ if 'private val screenHistory = mutableStateListOf("home")' not in vm:
     if anchor not in vm:
         raise SystemExit("AppViewModel screen state anchor not found")
     vm = vm.replace(anchor, anchor + '''    private val screenHistory = mutableStateListOf("home")
+    // Restores the home copy-layout carousel after returning from a destination.
+    var homeLayoutScrollIndex by mutableStateOf(0)
+    var homeLayoutScrollOffset by mutableStateOf(0)
     val canGoBackScreen: Boolean get() = screenHistory.size > 1
 
     fun navigateScreen(destination: String) {
