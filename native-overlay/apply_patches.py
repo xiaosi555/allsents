@@ -3596,12 +3596,19 @@ if _old_validate in _vm_text:
 elif _new_validate not in _vm_text:
     raise SystemExit("Manual content selection validation anchor missing: ui/AppViewModel.kt")
 
-_old_select = "updateUi { copy(copyModuleId = id, copyLines = drawCopy(m)) }"
-_new_select = "updateUi { copy(copyModuleId = id, copyLines = drawCopy(m), manualContentActive = false) }"
-if _old_select in _vm_text:
-    _vm_text = _vm_text.replace(_old_select, _new_select, 1)
-elif _new_select not in _vm_text:
-    raise SystemExit("Manual content reset on text-module selection anchor missing")
+_select_variants = [
+    ("updateUi { copy(copyModuleId = id, copyLines = drawCopy(m), douyinBg = if (kind == \"douyin\") drawDouyinBg() else douyinBg) }",
+     "updateUi { copy(copyModuleId = id, copyLines = drawCopy(m), manualContentActive = false, douyinBg = if (kind == \"douyin\") drawDouyinBg() else douyinBg) }"),
+    ("updateUi { copy(copyModuleId = id, copyLines = drawCopy(m)) }",
+     "updateUi { copy(copyModuleId = id, copyLines = drawCopy(m), manualContentActive = false) }")
+]
+for _old_select, _new_select in _select_variants:
+    if _old_select in _vm_text:
+        _vm_text = _vm_text.replace(_old_select, _new_select, 1)
+        break
+else:
+    if not any(new in _vm_text for _, new in _select_variants):
+        raise SystemExit("Manual content reset on text-module selection anchor missing")
 
 _manual_method = """    /** Apply manually entered content: blank lines split entries; a single newline stays inside one entry. */
     fun applyInputContent(source: String): Boolean {
