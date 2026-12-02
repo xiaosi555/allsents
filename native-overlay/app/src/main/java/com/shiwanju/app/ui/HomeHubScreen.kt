@@ -155,7 +155,7 @@ private fun HomeSecondaryEntry(title: String, icon: ImageVector, modifier: Modif
     Column(modifier.height(HOME_ENTRY_HEIGHT.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard)
         .clickable(onClick = onClick).padding(vertical = 7.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = AppColors.Theme, modifier = Modifier.size(25.dp))
+        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(25.dp))
         Spacer(Modifier.height(5.dp))
         Text(title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
