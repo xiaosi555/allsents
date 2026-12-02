@@ -124,11 +124,11 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            Text("推荐内容", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("推荐版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                HomeRecommendationCard("灵感排版", R.drawable.home_banner_1, Modifier.weight(1f))
-                HomeRecommendationCard("图文设计", R.drawable.home_banner_2, Modifier.weight(1f))
-                HomeRecommendationCard("创意模板", R.drawable.home_banner_3, Modifier.weight(1f))
+                HomeRecommendationCard("灵感排版", R.drawable.home_banner_1, Modifier.weight(1f)) { onNavigate("layout") }
+                HomeRecommendationCard("图文设计", R.drawable.home_banner_2, Modifier.weight(1f)) { onNavigate("layout") }
+                HomeRecommendationCard("创意模板", R.drawable.home_banner_3, Modifier.weight(1f)) { onNavigate("layout") }
             }
         }
 
@@ -173,8 +173,8 @@ private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier =
 }
 
 @Composable
-private fun HomeRecommendationCard(title: String, imageRes: Int, modifier: Modifier = Modifier) {
-    Box(modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp))) {
+private fun HomeRecommendationCard(title: String, imageRes: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Image(painter = painterResource(imageRes), contentDescription = title, modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop)
         Text(title, Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 9.dp),
