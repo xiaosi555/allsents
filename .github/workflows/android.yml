@@ -159,6 +159,14 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/refine_layout_toolbar.py
 
+      - name: Add 文案 and 文章 categories to layout management
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_layout_categories.py
+
+      - name: Replace layout selector previews with direct static images
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_layout_image_previews.py
+
       - name: Refine text-only history selection
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/refine_history_selection.py
