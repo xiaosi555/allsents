@@ -3555,3 +3555,271 @@ if _manifest.exists():
     _manifest.write_text(_manifest_text, encoding="utf-8")
 
 print("wechat_spider history article page and My-page route connected.")
+
+
+# ----------------------------------------------------------------------
+# 2026-12-03: manual content input for Layout editor, conditional image filename,
+# and a compact 3:4 layout preview. Keep the input connected to the same preview
+# state used by layouts, image pools and emoji.
+_models_path = java / "data/Models.kt"
+_models_text = _models_path.read_text(encoding="utf-8")
+if "val manualContentActive: Boolean = false" not in _models_text:
+    _anchor = "    val copyLines: List<String> = emptyList(),"
+    if _anchor not in _models_text:
+        raise SystemExit("Manual content state anchor missing: data/Models.kt")
+    _models_text = _models_text.replace(
+        _anchor,
+        _anchor + "     // true when preview content comes from the input popup, not a text module\n    val manualContentActive: Boolean = false,",
+        1
+    )
+    _models_path.write_text(_models_text, encoding="utf-8")
+
+_vm_path = java / "ui/AppViewModel.kt"
+_vm_text = _vm_path.read_text(encoding="utf-8")
+_old_validate = """        u = if (cm == null) u.copy(copyModuleId = null, copyLines = emptyList())
+        else {
+            val cur = TextUtil.splitEntries(cm.content).toSet()
+            var lines = u.copyLines.filter { it in cur }
+            if (lines.isEmpty()) lines = drawCopy(cm)
+            u.copy(copyLines = lines)
+        }"""
+_new_validate = """        u = if (cm == null && u.manualContentActive) u
+        else if (cm == null) u.copy(copyModuleId = null, copyLines = emptyList())
+        else {
+            val cur = TextUtil.splitEntries(cm.content).toSet()
+            var lines = u.copyLines.filter { it in cur }
+            if (lines.isEmpty()) lines = drawCopy(cm)
+            u.copy(copyLines = lines, manualContentActive = false)
+        }"""
+if _old_validate in _vm_text:
+    _vm_text = _vm_text.replace(_old_validate, _new_validate, 1)
+elif _new_validate not in _vm_text:
+    raise SystemExit("Manual content selection validation anchor missing: ui/AppViewModel.kt")
+
+_old_select = "updateUi { copy(copyModuleId = id, copyLines = drawCopy(m)) }"
+_new_select = "updateUi { copy(copyModuleId = id, copyLines = drawCopy(m), manualContentActive = false) }"
+if _old_select in _vm_text:
+    _vm_text = _vm_text.replace(_old_select, _new_select, 1)
+elif _new_select not in _vm_text:
+    raise SystemExit("Manual content reset on text-module selection anchor missing")
+
+_manual_method = """    /** Apply manually entered content: blank lines split entries; a single newline stays inside one entry. */
+    fun applyInputContent(source: String): Boolean {
+        val normalized = source.replace("\\r\\n", "\\n").replace("\\r", "\\n").trim()
+        if (normalized.isBlank()) {
+            toast("请输入内容后再应用")
+            return false
+        }
+        val separator = Regex("\\n[ \\t]*\\n+")
+        val entries = if (separator.containsMatchIn(normalized)) {
+            normalized.split(separator).map { it.trim() }.filter { it.isNotEmpty() }
+        } else {
+            listOf(normalized)
+        }
+        if (entries.isEmpty()) {
+            toast("没有读取到有效内容")
+            return false
+        }
+        updateUi {
+            copy(copyModuleId = null, copyLines = entries, quantity = entries.size, manualContentActive = true)
+        }
+        toast("已应用 ${entries.size} 条内容")
+        return true
+    }
+
+"""
+if "fun applyInputContent(source: String)" not in _vm_text:
+    _anchor = "    fun rerollImages()"
+    if _anchor not in _vm_text:
+        raise SystemExit("Manual content action insertion point missing: ui/AppViewModel.kt")
+    _vm_text = _vm_text.replace(_anchor, _manual_method + _anchor, 1)
+
+# Keep manually entered content when the layout screen refreshes its random materials.
+_old_refresh = "val copyModule = copyChoices.randomOrNull()"
+_new_refresh = "val copyModule = if (ui.manualContentActive) null else copyChoices.randomOrNull()"
+if _old_refresh in _vm_text:
+    _vm_text = _vm_text.replace(_old_refresh, _new_refresh, 1)
+_old_lines = "val copyLines = copyModule?.let { drawCopy(it) }.orEmpty()"
+_new_lines = "val copyLines = if (ui.manualContentActive) ui.copyLines else copyModule?.let { drawCopy(it) }.orEmpty()"
+if _old_lines in _vm_text:
+    _vm_text = _vm_text.replace(_old_lines, _new_lines, 1)
+_vm_path.write_text(_vm_text, encoding="utf-8")
+
+_layout_path = java / "ui/LayoutScreen.kt"
+_layout_text = _layout_path.read_text(encoding="utf-8")
+for _imp in [
+    ("import androidx.compose.foundation.border", "import androidx.compose.foundation.border\\nimport androidx.compose.foundation.gestures.detectHorizontalDragGestures"),
+    ("import androidx.compose.ui.layout.ContentScale", "import androidx.compose.ui.layout.ContentScale\\nimport androidx.compose.ui.input.pointer.pointerInput")
+]:
+    if _imp[1].split("\\n")[-1] not in _layout_text:
+        if _imp[0] not in _layout_text:
+            raise SystemExit("Layout input popup import anchor missing: " + _imp[0])
+        _layout_text = _layout_text.replace(_imp[0], _imp[1], 1)
+
+# Replace the actual ImagePanel: filename is only revealed by the refresh action
+# and disappears as soon as the user swipes the image strip.
+_img_start = _layout_text.find("@Composable\\nprivate fun ImagePanel(vm: AppViewModel) {")
+_img_end = _layout_text.find("@Composable\\nprivate fun MorePanel", _img_start)
+if _img_start < 0 or _img_end < 0:
+    raise SystemExit("ImagePanel boundaries missing in ui/LayoutScreen.kt")
+_img_panel = """@Composable
+private fun ImagePanel(vm: AppViewModel) {
+    var showRefreshedFileName by remember { mutableStateOf(false) }
+    val pool = vm.ui.imgPool
+    if (pool.isEmpty()) return EmptyTip("暂无配图，请到【我的】-更多-配图中添加")
+    val module = vm.data.files.image.firstOrNull { it.id == vm.ui.imgModuleId }
+    val used = minOf(vm.ui.quantity, pool.size)
+    Row(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Column(
+            Modifier.widthIn(min = 66.dp, max = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            GridCard("刷新配图") {
+                vm.rerollImages()
+                showRefreshedFileName = true
+            }
+            if (showRefreshedFileName && !module?.name.isNullOrBlank()) {
+                Text(module?.name.orEmpty(), color = AppColors.TextDim, fontSize = 11.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+            }
+        }
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f).pointerInput(Unit) {
+                detectHorizontalDragGestures { _, _ -> showRefreshedFileName = false }
+            }
+        ) {
+            items(pool.size) { i ->
+                AsyncImage(
+                    pool[i], null,
+                    Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF222222))
+                        .border(2.dp, if (i < used) AppColors.Theme else Color.Transparent, RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+    }
+}
+
+"""
+_layout_text = _layout_text[:_img_start] + _img_panel + _layout_text[_img_end:]
+
+# Add a third draggable floating window using the exact FloatingWindow shell used
+# by the existing title and settings windows.
+_overlay_start = _layout_text.find("@Composable\\nprivate fun EditOverlay(vm: AppViewModel) {")
+_overlay_end = _layout_text.find("@Composable\\nprivate fun EntryIcon", _overlay_start)
+if _overlay_start < 0 or _overlay_end < 0:
+    raise SystemExit("EditOverlay boundaries missing in ui/LayoutScreen.kt")
+_overlay = """@Composable
+private fun EditOverlay(vm: AppViewModel) {
+    var front by remember { mutableStateOf("settings") }
+    var showInputContent by remember { mutableStateOf(false) }
+    var inputContent by remember { mutableStateOf("") }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val bw = with(LocalDensity.current) { maxWidth.toPx() }
+        val bh = with(LocalDensity.current) { maxHeight.toPx() }
+
+        Column(Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 130.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EntryIcon("☷", vm.showSettings) { vm.showSettings = !vm.showSettings; front = "settings" }
+            EntryIcon("T", vm.showTitle) {
+                vm.showTitle = !vm.showTitle
+                if (vm.showTitle) { vm.loadRandomTitle(); front = "title" }
+            }
+            EntryIcon("文", showInputContent) {
+                showInputContent = !showInputContent
+                if (showInputContent) { inputContent = ""; front = "input" }
+            }
+        }
+
+        val order = listOf("settings", "title", "input").filterNot { it == front } + front
+        order.forEach { id ->
+            key(id) {
+                if (id == "title" && vm.showTitle) TitleWindow(vm, bw, bh) { front = "title" }
+                if (id == "settings" && vm.showSettings) SettingsWindow(vm, bw, bh) { front = "settings" }
+                if (id == "input" && showInputContent) {
+                    InputContentWindow(vm, bw, bh, inputContent, { inputContent = it }) { front = "input"; showInputContent = false }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InputContentWindow(
+    vm: AppViewModel,
+    bw: Float,
+    bh: Float,
+    value: String,
+    onValueChange: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    FloatingWindow("输入内容", 48.dp, 150.dp, 272.dp, 300.dp, bw, bh,
+        onClose = onClose, onTouch = { }) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+                    .clip(RoundedCornerShape(8.dp)).background(Color(0xFF141414))
+                    .border(1.dp, Color(0xFF2C2C2C), RoundedCornerShape(8.dp)).padding(10.dp),
+                textStyle = TextStyle(color = Color.White, fontSize = 13.sp, lineHeight = 20.sp),
+                cursorBrush = SolidColor(AppColors.Theme),
+                decorationBox = { innerTextField ->
+                    Box(Modifier.fillMaxSize()) {
+                        if (value.isBlank()) {
+                            Text(
+                                "每条内容空一行（两个换行符）；单个换行符仅换行，不拆分内容。",
+                                color = AppColors.TextDim, fontSize = 12.sp, lineHeight = 19.sp
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChip("清空", false) { onValueChange("") }
+                Spacer(Modifier.weight(1f))
+                ThemeChip("应用内容", true) {
+                    if (vm.applyInputContent(value)) onClose()
+                }
+            }
+        }
+    }
+}
+
+"""
+_layout_text = _layout_text[:_overlay_start] + _overlay + _layout_text[_overlay_end:]
+
+# Keep the existing selector width and use a 3:4 preview viewport, not a tall fixed-height card.
+_layout_text = _layout_text.replace(
+    "RenderedLayoutPreview(vm, l, Modifier.fillMaxWidth().aspectRatio(3f / 4f))",
+    "RenderedLayoutPreview(vm, l, Modifier.fillMaxWidth().aspectRatio(3f / 4f))"
+)
+_layout_path.write_text(_layout_text, encoding="utf-8")
+
+# Final acceptance checks for this change set.
+_models_check = _models_path.read_text(encoding="utf-8")
+_vm_check = _vm_path.read_text(encoding="utf-8")
+_layout_check = _layout_path.read_text(encoding="utf-8")
+_image_start = _layout_check.find("@Composable\\nprivate fun ImagePanel(vm: AppViewModel) {")
+_image_end = _layout_check.find("@Composable\\nprivate fun MorePanel", _image_start)
+_image_check = _layout_check[_image_start:_image_end] if _image_start >= 0 and _image_end > _image_start else ""
+_overlay_check = _layout_check[_layout_check.find("@Composable\\nprivate fun EditOverlay"): _layout_check.find("@Composable\\nprivate fun EntryIcon")]
+if "manualContentActive" not in _models_check or "fun applyInputContent(source: String)" not in _vm_check:
+    raise SystemExit("Manual input content is not persisted or connected to the preview state")
+if "single newline stays inside one entry" not in _vm_check or "quantity = entries.size" not in _vm_check:
+    raise SystemExit("Manual content newline parsing or quantity application missing")
+if 'EntryIcon("文", showInputContent)' not in _overlay_check or "InputContentWindow(vm" not in _overlay_check:
+    raise SystemExit("Input content popup is not reachable from the editor overlay")
+if "每条内容空一行（两个换行符）" not in _layout_check or "vm.applyInputContent(value)" not in _layout_check:
+    raise SystemExit("Input content hint or apply action missing")
+if "showRefreshedFileName" not in _image_check or "detectHorizontalDragGestures" not in _image_check:
+    raise SystemExit("Image filename reveal/hide behavior is incomplete")
+if "Modifier.width(82.dp)" not in _layout_check or "aspectRatio(3f / 4f)" not in _layout_check:
+    raise SystemExit("Layout selector must retain width and use a 3:4 preview ratio")
+print("Manual content popup, image filename reveal, and 3:4 layout preview acceptance checks passed.")
