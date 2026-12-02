@@ -47,7 +47,7 @@ private fun LayoutPanel(vm: AppViewModel) {
                     coil.compose.AsyncImage(
                         model = layoutPreviewImage(layout.name),
                         contentDescription = layout.name,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(AppColors.Field),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(AppColors.Field),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                     Text(
