@@ -2711,8 +2711,12 @@ if "vm.previewHtml" in _copy_impl:
     raise SystemExit("Raw source HTML must never override the rendered clipboard export")
 if "ClipData.newHtmlText" not in _copy_impl:
     raise SystemExit("Rich HTML clipboard write missing from authoritative helper")
-if "window.getHtml = function" not in _final_asset or "var allowed = [" not in _final_asset:
-    raise SystemExit("Rendered DOM export with WeChat-safe inline style allowlist missing")
+if "window.getHtml = function" not in _final_asset or "for (var i = 0; i < computed.length; i++)" not in _final_asset:
+    raise SystemExit("Rendered DOM export with complete computed styles missing")
+if 'addPseudo(source, target, "::before", true)' not in _final_asset or 'addPseudo(source, target, "::after", false)' not in _final_asset:
+    raise SystemExit("Rendered DOM export with pseudo-element preservation missing")
+if 'p.style.lineHeight = "1.5"' in _final_asset or 'p.style.marginBottom = "0"' in _final_asset:
+    raise SystemExit("Rendered DOM export must not inject paragraph compatibility styles")
 print("Authoritative live-rendered DOM clipboard checks passed.")
 
 
