@@ -53,9 +53,21 @@ import kotlinx.coroutines.launch
 
 private const val HOME_ENTRY_HEIGHT = 72
 
+private fun homeLayoutPreviewImage(name: String): String {
+    val n = name.trim().lowercase()
+    return when {
+        "朋友圈" in n || "moments" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
+        "文字断句" in n || "断句" in n || "sentence" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"
+        "卡片" in n || "card" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"
+        "断章" in n || "序引" in n || "duan" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg"
+        "抖音" in n || "douyin" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg"
+        else -> "https://res.cloudinary.com/divete82s/image/upload/v1796194883/njufrpbsnwm7na4jxgbv.jpg"
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeHubScreen(onNavigate: (String) -> Unit) {
+fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // Bundled drawable resources: carousel and recommendations work offline.
     val banners = remember { listOf(R.drawable.home_banner_1, R.drawable.home_banner_2, R.drawable.home_banner_3) }
     val pager = rememberPagerState(pageCount = { banners.size })
@@ -94,7 +106,7 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 第一排：横向图标+文字；与第二排使用完全相同的卡片高度和底色。
+            // 第一排：图标与文字作为整体，在入口卡片中水平、垂直居中。
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HomePrimaryEntry("文案页", Icons.Outlined.Create, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
                     onNavigate("layout")
@@ -112,6 +124,9 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
                 HomeSecondaryEntry("更多", Icons.Outlined.Apps, Modifier.weight(1f)) { onNavigate("my:more") }
             }
 
+            val copyLayouts = vm.data.layout.filter { it.category == "文案" }
+            Spacer(Modifier.height(8.dp))
+
             val toolItems: List<Pair<String, ImageVector>> = listOf(
                 "图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,
                 "配色" to Icons.Outlined.Palette, "裁剪" to Icons.Outlined.Crop,
@@ -124,11 +139,47 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            Text("推荐版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                HomeRecommendationCard("灵感排版", R.drawable.home_banner_1, Modifier.weight(1f)) { onNavigate("layout") }
-                HomeRecommendationCard("图文设计", R.drawable.home_banner_2, Modifier.weight(1f)) { onNavigate("layout") }
-                HomeRecommendationCard("创意模板", R.drawable.home_banner_3, Modifier.weight(1f)) { onNavigate("layout") }
+            Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            if (copyLayouts.isNotEmpty()) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val cardWidth = (maxWidth - 32.dp) / 3.5f
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        contentPadding = PaddingValues(end = 1.dp)
+                    ) {
+                        items(copyLayouts.size) { index ->
+                            val layout = copyLayouts[index]
+                            Column(
+                                Modifier.width(cardWidth)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        vm.selectLayout(layout.id)
+                                        onNavigate("layout")
+                                    }
+                            ) {
+                                coil.compose.AsyncImage(
+                                    model = homeLayoutPreviewImage(layout.name),
+                                    contentDescription = layout.name,
+                                    modifier = Modifier.fillMaxWidth()
+                                        .aspectRatio(2f / 3f)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(AppColors.Field),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Text(
+                                    layout.name,
+                                    Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                                    color = AppColors.MyText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -142,11 +193,12 @@ fun HomeHubScreen(onNavigate: (String) -> Unit) {
 
 @Composable
 private fun HomePrimaryEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(modifier.clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard).clickable(onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(25.dp))
-        Text(title, color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Box(modifier.clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard).clickable(onClick = onClick)) {
+        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(25.dp))
+            Text(title, color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
