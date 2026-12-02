@@ -3718,7 +3718,11 @@ _layout_text = _layout_text[:_img_start] + _img_panel + _layout_text[_img_end:]
 # Add a third draggable floating window using the exact FloatingWindow shell used
 # by the existing title and settings windows.
 _overlay_start = _layout_text.find("@Composable\nprivate fun EditOverlay(vm: AppViewModel) {")
-_overlay_end = _layout_text.find("@Composable\nprivate fun EntryIcon", _overlay_start)
+_overlay_end = _layout_text.find("\nprivate fun showArticleSelectionActions", _overlay_start)
+if _overlay_end < 0:
+    _overlay_end = _layout_text.find("@Composable\nprivate fun CopyPreviewButton", _overlay_start)
+if _overlay_start < 0 or _overlay_end < 0:
+    _overlay_end = _layout_text.find("@Composable\nprivate fun EntryIcon", _overlay_start)
 if _overlay_start < 0 or _overlay_end < 0:
     raise SystemExit("EditOverlay boundaries missing in ui/LayoutScreen.kt")
 _overlay = """@Composable
@@ -3801,7 +3805,17 @@ private fun InputContentWindow(
 }
 
 """
-_layout_text = _layout_text[:_overlay_start] + _overlay + _layout_text[_overlay_end:]
+_input_window_start = _overlay.find("@Composable\nprivate fun InputContentWindow")
+if _input_window_start < 0:
+    raise SystemExit("InputContentWindow definition missing")
+_edit_overlay = _overlay[:_input_window_start]
+_input_window = _overlay[_input_window_start:]
+_layout_text = _layout_text[:_overlay_start] + _edit_overlay + _layout_text[_overlay_end:]
+_entry_icon_pos = _layout_text.find("@Composable\nprivate fun EntryIcon")
+if _entry_icon_pos < 0:
+    raise SystemExit("EntryIcon insertion point missing")
+if "private fun InputContentWindow(" not in _layout_text:
+    _layout_text = _layout_text[:_entry_icon_pos] + _input_window + _layout_text[_entry_icon_pos:]
 
 # Keep the existing selector width and use a 3:4 preview viewport, not a tall fixed-height card.
 _layout_text = _layout_text.replace(
