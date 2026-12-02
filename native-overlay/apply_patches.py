@@ -317,6 +317,67 @@ patch("ui/AppViewModel.kt",[
 ])
 
 
+
+# The 排版页版式 selector uses the supplied visual preview images rather than
+# rendering template HTML into tiny thumbnails. Keep the selection IDs/data intact.
+patch("ui/LayoutScreen.kt",[
+('''private fun LayoutPanel(vm: AppViewModel) {
+    val list = vm.data.layout
+    if (list.isEmpty()) return EmptyTip("暂无版式，请到【我的】中添加")
+    val cur = vm.layoutIndex
+    LazyRow(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        items(list.size) { i ->
+            val l = list[i]
+            Column(Modifier.width(82.dp).clip(RoundedCornerShape(9.dp)).border(2.dp, if (i == cur) AppColors.Theme else Color.Transparent, RoundedCornerShape(9.dp)).clickable { vm.selectLayout(l.id) }) {
+                RenderedLayoutPreview(vm, l, Modifier.fillMaxWidth().aspectRatio(3f / 4f))
+                Text(shortName(l.name), Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp), color = if (i == cur) AppColors.Theme else AppColors.TextMain, fontSize = 11.sp, fontWeight = if (i == cur) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}''',
+'''private fun LayoutPanel(vm: AppViewModel) {
+    val layouts = listOf(
+        Triple("moments", "朋友圈版", "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"),
+        Triple("sentence", "文字断句版", "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"),
+        Triple("card", "卡片版", "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"),
+        Triple("duan", "断章序引版", "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg"),
+        Triple("douyin", "抖音版", "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg")
+    )
+    val available = layouts.mapNotNull { item ->
+        vm.data.layout.firstOrNull { layoutKindOf(it.name) == item.first }?.let { item to it }
+    }
+    if (available.isEmpty()) return EmptyTip("暂无版式，请到【我的】中添加")
+    val selectedId = vm.data.layout.getOrNull(vm.layoutIndex)?.id
+    LazyRow(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        items(available.size) { i ->
+            val (visual, layout) = available[i]
+            val selected = layout.id == selectedId
+            Column(
+                Modifier.width(88.dp).clip(RoundedCornerShape(9.dp))
+                    .border(2.dp, if (selected) AppColors.Theme else Color.Transparent, RoundedCornerShape(9.dp))
+                    .clickable { vm.selectLayout(layout.id) }
+            ) {
+                AsyncImage(
+                    visual.third, null,
+                    Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(AppColors.Field),
+                    contentScale = ContentScale.Crop
+                )
+                Text(
+                    visual.second,
+                    Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp),
+                    color = if (selected) AppColors.Theme else AppColors.TextMain,
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}''')
+])
+
 # ----------------------------------------------------------------------
 # UI parity fixes: compact layout selector, removable media, robust editor windows,
 # and consistent responsive dialogs for every My subpage.
