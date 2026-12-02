@@ -2,7 +2,7 @@ name: Android Kotlin Compile Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/rendered-preview-copy-f87dc80']
   workflow_dispatch:
 
 permissions:
