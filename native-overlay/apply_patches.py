@@ -3718,13 +3718,34 @@ _layout_text = _layout_text[:_img_start] + _img_panel + _layout_text[_img_end:]
 # Add a third draggable floating window using the exact FloatingWindow shell used
 # by the existing title and settings windows.
 _overlay_start = _layout_text.find("@Composable\nprivate fun EditOverlay(vm: AppViewModel) {")
-_overlay_end = _layout_text.find("\nprivate fun showArticleSelectionActions", _overlay_start)
+if _overlay_start < 0:
+    raise SystemExit("EditOverlay start missing in ui/LayoutScreen.kt")
+_open_brace = _layout_text.find("{", _overlay_start)
+_depth = 0
+_in_string = False
+_escaped = False
+_overlay_end = -1
+for _pos in range(_open_brace, len(_layout_text)):
+    _ch = _layout_text[_pos]
+    if _in_string:
+        if _escaped:
+            _escaped = False
+        elif _ch == "\\\\":
+            _escaped = True
+        elif _ch == '"':
+            _in_string = False
+        continue
+    if _ch == '"':
+        _in_string = True
+    elif _ch == "{":
+        _depth += 1
+    elif _ch == "}":
+        _depth -= 1
+        if _depth == 0:
+            _overlay_end = _pos + 1
+            break
 if _overlay_end < 0:
-    _overlay_end = _layout_text.find("@Composable\nprivate fun CopyPreviewButton", _overlay_start)
-if _overlay_start < 0 or _overlay_end < 0:
-    _overlay_end = _layout_text.find("@Composable\nprivate fun EntryIcon", _overlay_start)
-if _overlay_start < 0 or _overlay_end < 0:
-    raise SystemExit("EditOverlay boundaries missing in ui/LayoutScreen.kt")
+    raise SystemExit("EditOverlay end missing in ui/LayoutScreen.kt")
 _overlay = """@Composable
 private fun EditOverlay(vm: AppViewModel) {
     var front by remember { mutableStateOf("settings") }
