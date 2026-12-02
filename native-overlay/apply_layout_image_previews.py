@@ -112,7 +112,7 @@ source = prefix + helper + "\n\n@Composable\n" + source[start:]
 panel_start = source.index(marker)
 panel_end = source.find("\n}", panel_start) + 2
 panel_source = source[panel_start:panel_end]
-if not re.search(r"@Composable\\s+private fun LayoutPanel\\(vm: AppViewModel\\) \\{", source):
+if not re.search(r"@Composable\s+private fun LayoutPanel\(vm: AppViewModel\) \{", source):
     raise SystemExit("LayoutPanel must retain its @Composable annotation")
 for token in ["coil.compose.AsyncImage(", "layoutPreviewImage(layout.name)", 'it.category != "文章"', "vm.selectLayout(layout.id)"]:
     if token not in panel_source:
