@@ -187,7 +187,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                                     modifier = Modifier.widthIn(min = 62.dp).clickable { sub = itemSub }
                                 ) {
                                     Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.size(22.dp).clip(CircleShape).background(AppColors.MyLine), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(22.dp).clip(CircleShape).background(XingtuV4FixedDark.line), contentAlignment = Alignment.Center) {
                                             Text(itemSub.title.take(1), color = adjustMuted, fontSize = 12.sp)
                                         }
                                         Text(itemSub.title, color = if (params.isChanged(itemSub)) adjustAccent else adjustText, fontSize = 11.sp)
