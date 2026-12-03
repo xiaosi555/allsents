@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.verticalGradient
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -139,7 +138,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         ) {
             Box(
                 Modifier.fillMaxWidth()
-                    .height(bannerHeight + HOME_ENTRY_HEIGHT.dp + 150.dp + 28.dp - overlap)
+                    .height(bannerHeight + 160.dp + 16.dp + 150.dp - overlap)
             ) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
@@ -154,7 +153,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + overlap + 12.dp)
+                        .height(bannerHeight + 64.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
