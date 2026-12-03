@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ViewQuilt
@@ -123,10 +124,12 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val bannerHeight = (screenHeight * 0.57f).coerceIn(380.dp, 520.dp) + topInset
-    val overlap = 112.dp
+    // Entry cards overlap the carousel only slightly, matching the reference composition.
+    val overlap = 20.dp
+    // Each banner owns a preset theme; pager progress interpolates both entry rows together.
     val themeColors = remember {
         listOf(
-            Color(0xFF40549A), Color(0xFFB87555), Color(0xFF8C6AA8)
+            Color(0xFF40549A), Color(0xFFAD5273), Color(0xFF347E78)
         )
     }
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
@@ -135,9 +138,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val fromColor = themeColors[((basePage % themeColors.size) + themeColors.size) % themeColors.size]
     val toColor = themeColors[(((basePage + 1) % themeColors.size) + themeColors.size) % themeColors.size]
     val activeTheme = lerp(fromColor, toColor, fraction)
-    val cardEnd = lerp(activeTheme, Color(0xFF34447F), 0.28f)
+    // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
+    val cardEnd = lerp(activeTheme, Color.Black, 0.12f)
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF030013))) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
         // 首页内容整体滚动；底部导航继续固定。轮播图、渐变与第一排入口采用叠层布局。
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -156,6 +160,24 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
+                // Fixed search overlay stays in place while the banner artwork changes.
+                Row(
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = 16.dp, top = topInset + 92.dp)
+                        .width(210.dp)
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(Color.White.copy(alpha = 0.28f))
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Outlined.Search, contentDescription = "搜索", tint = Color.White,
+                        modifier = Modifier.size(25.dp))
+                    Text("搜索文案、版式", color = Color.White.copy(alpha = 0.92f), fontSize = 15.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+
                 // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
                 Box(
                     Modifier.fillMaxWidth()
@@ -164,9 +186,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
                                 0.48f to Color.Transparent,
-                                0.68f to Color(0xCC030013),
-                                0.88f to Color(0xF5030013),
-                                1f to Color(0xFF030013)
+                                0.68f to Color(0xCC000000),
+                                0.88f to Color(0xF5000000),
+                                1f to Color(0xFF000000)
                             )
                         )
                 )
