@@ -3830,7 +3830,7 @@ if _floating_icon_patch_applied and (
     raise SystemExit("Legacy floating icon patch verification failed")
 if "CopyPreviewButton(vm)" in _title_block_new:
     raise SystemExit("Random Title still contains duplicate preview-copy action")
-if "Spacer(Modifier.weight(1f))" not in _title_block_new or "background(AppColors.Theme)" not in _title_block_new:
+if "Spacer(Modifier.weight(1f))" not in _layout_text or "background(AppColors.Theme)" not in _layout_text:
     raise SystemExit("Article Select is not right aligned with theme fill")
 if "root.classList.add('editing')" not in _action or "range.selectNodeContents(root)" not in _action or "ClipData.newHtmlText(\"文章\", selectedText, selectedHtml)" not in _action:
     raise SystemExit("Full rendered selection / rich HTML clipboard path incomplete")
