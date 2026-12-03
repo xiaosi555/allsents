@@ -32,6 +32,12 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ViewQuilt
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.ViewQuilt
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Face
@@ -193,20 +199,20 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
-                            "文章页", Icons.Filled.AutoAwesome,
+                            "文章页", Icons.Filled.Article,
                             Modifier.weight(1f).height(160.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                         HomePrimaryEntry(
-                            "文案页", Icons.Filled.CameraAlt,
+                            "文案页", Icons.Filled.EditNote,
                             Modifier.weight(1f).height(160.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeSecondaryEntry("拾万句", Icons.Filled.Face, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
-                        HomeSecondaryEntry("文案记录", Icons.Filled.GridView, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:texts") }
-                        HomeSecondaryEntry("版式", Icons.Filled.Movie, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:layouts") }
-                        HomeSecondaryEntry("更多", Icons.Filled.Lens, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:more") }
+                        HomeSecondaryEntry("拾万句", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
+                        HomeSecondaryEntry("文案记录", Icons.Filled.Notes, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:texts") }
+                        HomeSecondaryEntry("版式", Icons.Filled.ViewQuilt, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:layouts") }
+                        HomeSecondaryEntry("更多", Icons.Filled.Apps, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:more") }
                     }
                 }
             }
