@@ -3917,10 +3917,13 @@ _imports = [
 _pkg_end = _layout_text.find("\n")
 if _pkg_end < 0 or not _layout_text.startswith("package "):
     raise SystemExit("LayoutScreen package declaration missing")
-for _imp in _imports:
+for _imp in _imports + [
+    "import androidx.compose.material3.IconButton",
+    "import androidx.compose.material.icons.filled.Refresh"
+]:
     if _imp not in _layout_text:
-        _layout_text = _layout_text[:_pkg_end + 1] + _imp + "\\n" + _layout_text[_pkg_end + 1:]
-        _pkg_end = _layout_text.find("\\n")
+        _layout_text = _layout_text[:_pkg_end + 1] + _imp + "\n" + _layout_text[_pkg_end + 1:]
+        _pkg_end = _layout_text.find("\n", _pkg_end + 1)
 
 # Replace the old text-glyph helper with matching outlined Material icons.
 _entry_start = _layout_text.find("@Composable\nprivate fun EntryIcon(")
