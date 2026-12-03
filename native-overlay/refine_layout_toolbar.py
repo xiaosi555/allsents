@@ -44,6 +44,6 @@ new='''    var showFolderName by remember { mutableStateOf(false) }
     }'''
 if old not in s: raise SystemExit("ImagePanel scroll threshold anchor not found")
 s=s.replace(old,new,1)
-s=s.replace('vm.data.history.forEach { h -> GridCard','vm.data.history.filterNot { it.id == "1791721426948" || it.id == "1791721454725" }.forEach { h -> GridCard')
+s=s.replace('vm.data.history.filterNot { it.id == "1791721426948" || it.id == "1791721454725" }.forEach { h -> GridCard','vm.data.history.forEach { h -> GridCard')
 p.write_text(s,encoding="utf-8")
 print("Layout toolbar, scroll threshold and text-history selector complete")
