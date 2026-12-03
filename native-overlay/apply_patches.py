@@ -3599,11 +3599,23 @@ _imports = [
     ("import androidx.compose.ui.graphics.SolidColor",
      "import androidx.compose.ui.graphics.SolidColor\nimport androidx.compose.ui.graphics.vector.ImageVector")
 ]
-for old, new in _imports:
-    if new not in _layout_text:
-        if old not in _layout_text:
-            raise SystemExit("Layout floating icon import anchor missing: " + old)
-        _layout_text = _layout_text.replace(old, new, 1)
+# Source archives can differ in their existing Compose imports. Add only the
+# imports this patch needs, without requiring a particular historical anchor.
+_missing_layout_imports = []
+for _old, _new in _imports:
+    for _line in _new.splitlines():
+        _line = _line.strip()
+        if _line.startswith("import ") and _line not in _layout_text and _line not in _missing_layout_imports:
+            _missing_layout_imports.append(_line)
+if _missing_layout_imports:
+    _package_end = _layout_text.find("\\n")
+    if _package_end < 0 or not _layout_text[:_package_end].lstrip().startswith("package "):
+        raise SystemExit("LayoutScreen package declaration missing; cannot safely add Compose imports")
+    _layout_text = (
+        _layout_text[:_package_end + 1]
+        + "\\n".join(_missing_layout_imports) + "\\n"
+        + _layout_text[_package_end + 1:]
+    )
 
 _icon_calls_old = '''            EntryIcon("☷", vm.showSettings) { vm.showSettings = !vm.showSettings; front = "settings" }
             EntryIcon("T", vm.showTitle) {
