@@ -4,6 +4,9 @@ import com.shiwanju.app.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.verticalGradient
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -30,6 +33,12 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ViewQuilt
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Lens
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +65,7 @@ import androidx.compose.foundation.layout.statusBars
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
+import kotlin.math.floor
 
 private const val HOME_ENTRY_HEIGHT = 72
 
@@ -105,110 +116,162 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
     }
 
-    Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
-        // 顶部轮播图与主页全部内容共用同一个纵向滚动区域；底部导航保持固定。
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val bannerHeight = (screenHeight * 0.57f).coerceIn(380.dp, 520.dp)
+    val overlap = 112.dp
+    val themeColors = remember {
+        listOf(
+            Color(0xFF40549A), Color(0xFFB87555), Color(0xFF8C6AA8)
+        )
+    }
+    val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
+    val basePage = floor(pagePosition).toInt()
+    val fraction = (pagePosition - basePage).coerceIn(0f, 1f)
+    val fromColor = themeColors[((basePage % themeColors.size) + themeColors.size) % themeColors.size]
+    val toColor = themeColors[(((basePage + 1) % themeColors.size) + themeColors.size) % themeColors.size]
+    val activeTheme = lerp(fromColor, toColor, fraction)
+    val cardEnd = lerp(activeTheme, Color(0xFF34447F), 0.28f)
+
+    Column(Modifier.fillMaxSize().background(Color(0xFF030013))) {
+        // 首页内容整体滚动；底部导航继续固定。轮播图、渐变与第一排入口采用叠层布局。
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
         ) {
-        Box(Modifier.fillMaxWidth().height(190.dp + topInset)) {
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                Image(painter = painterResource(banners[page]), contentDescription = "首页轮播图",
-                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 11.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                banners.indices.forEach { index ->
-                    Box(Modifier.size(if (pager.currentPage == index) 16.dp else 5.dp, 5.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = if (pager.currentPage == index) 1f else .58f))
-                        .clickable { scope.launch { pager.animateScrollToPage(index) } })
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(bannerHeight + HOME_ENTRY_HEIGHT.dp + 150.dp + 28.dp - overlap)
+            ) {
+                // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
+                HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
+                    Image(
+                        painter = painterResource(banners[page]),
+                        contentDescription = "首页轮播图",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
+                Box(
+                    Modifier.fillMaxWidth()
+                        .height(bannerHeight + overlap + 12.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.48f to Color.Transparent,
+                                0.68f to Color(0xCC030013),
+                                0.88f to Color(0xF5030013),
+                                1f to Color(0xFF030013)
+                            )
+                        )
+                )
+
+                // 分页器靠左放置在轮播区下沿，支持点击与手势滑动。
+                Row(
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = 16.dp)
+                        .offset(y = bannerHeight - 22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    banners.indices.forEach { index ->
+                        Box(
+                            Modifier.width(if (pager.currentPage == index) 26.dp else 10.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.White.copy(alpha = if (pager.currentPage == index) 1f else .48f))
+                                .clickable { scope.launch { pager.animateScrollToPage(index) } }
+                        )
+                    }
+                }
+
+                // 功能卡片位于渐变层上方；卡片尺寸和间距按参考图放大。
+                Column(
+                    Modifier.fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .padding(top = bannerHeight - overlap, start = 16.dp, end = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HomePrimaryEntry(
+                            "文章页", Icons.Filled.AutoAwesome,
+                            Modifier.weight(1f).height(160.dp), activeTheme, cardEnd
+                        ) { onNavigate("xingtu_article_editor_v4") }
+                        HomePrimaryEntry(
+                            "文案页", Icons.Filled.CameraAlt,
+                            Modifier.weight(1f).height(160.dp), activeTheme, cardEnd
+                        ) { onNavigate("layout") }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HomeSecondaryEntry("拾万句", Icons.Filled.Face, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
+                        HomeSecondaryEntry("文案记录", Icons.Filled.GridView, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:texts") }
+                        HomeSecondaryEntry("版式", Icons.Filled.Movie, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:layouts") }
+                        HomeSecondaryEntry("更多", Icons.Filled.Lens, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:more") }
+                    }
                 }
             }
-        }
 
-        Column(Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 第一排：图标与文字作为整体，在入口卡片中水平、垂直居中。
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HomePrimaryEntry("文章页", Icons.Outlined.Article, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
-                    onNavigate("xingtu_article_editor_v4")
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
+                Spacer(Modifier.height(8.dp))
+
+                val toolItems: List<Pair<String, ImageVector>> = listOf(
+                    "图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,
+                    "配色" to Icons.Outlined.Palette, "裁剪" to Icons.Outlined.Crop,
+                    "装饰" to Icons.Outlined.AutoAwesome, "图层" to Icons.Outlined.Layers,
+                    "版式" to Icons.Outlined.Dashboard, "其他" to Icons.Outlined.MoreHoriz
+                )
+                toolItems.chunked(4).forEach { items ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }
+                    }
                 }
-                HomePrimaryEntry("文案页", Icons.Outlined.Create, Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
-                    onNavigate("layout")
-                }
-            }
 
-            // 第二排：四列图标在上、文字在下；高度与第一排相同。
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HomeSecondaryEntry("拾万句", Icons.Outlined.Book, Modifier.weight(1f)) { onNavigate("my:official") }
-                HomeSecondaryEntry("文案记录", Icons.Outlined.Create, Modifier.weight(1f)) { onNavigate("my:texts") }
-                HomeSecondaryEntry("版式", Icons.Outlined.ViewQuilt, Modifier.weight(1f)) { onNavigate("my:layouts") }
-                HomeSecondaryEntry("更多", Icons.Outlined.Apps, Modifier.weight(1f)) { onNavigate("my:more") }
-            }
-
-            val copyLayouts = vm.data.layout.filter { it.category == "文案" }
-            Spacer(Modifier.height(8.dp))
-
-            val toolItems: List<Pair<String, ImageVector>> = listOf(
-                "图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,
-                "配色" to Icons.Outlined.Palette, "裁剪" to Icons.Outlined.Crop,
-                "装饰" to Icons.Outlined.AutoAwesome, "图层" to Icons.Outlined.Layers,
-                "版式" to Icons.Outlined.Dashboard, "其他" to Icons.Outlined.MoreHoriz
-            )
-            toolItems.chunked(4).forEach { items ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-            Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            if (copyLayouts.isNotEmpty()) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val cardWidth = (maxWidth - 32.dp) / 3.5f
-                    LazyRow(
-                        state = layoutListState,
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        contentPadding = PaddingValues(end = 1.dp)
-                    ) {
-                        items(copyLayouts.size) { index ->
-                            val layout = copyLayouts[index]
-                            Column(
-                                Modifier.width(cardWidth)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable {
-                                        // Persist immediately as well as through snapshotFlow, avoiding a tap-after-swipe race.
+                Spacer(Modifier.height(8.dp))
+                Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (copyLayouts.isNotEmpty()) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val cardWidth = (maxWidth - 32.dp) / 3.5f
+                        LazyRow(
+                            state = layoutListState,
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            contentPadding = PaddingValues(end = 1.dp)
+                        ) {
+                            items(copyLayouts.size) { index ->
+                                val layout = copyLayouts[index]
+                                Column(
+                                    Modifier.width(cardWidth).clip(RoundedCornerShape(6.dp)).clickable {
                                         vm.homeLayoutScrollIndex = layoutListState.firstVisibleItemIndex
                                         vm.homeLayoutScrollOffset = layoutListState.firstVisibleItemScrollOffset
                                         vm.selectLayout(layout.id)
                                         onNavigate("layout")
                                     }
-                            ) {
-                                coil.compose.AsyncImage(
-                                    model = homeLayoutPreviewImage(layout.name),
-                                    contentDescription = layout.name,
-                                    modifier = Modifier.fillMaxWidth()
-                                        .aspectRatio(2f / 3f)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(AppColors.Field),
-                                    contentScale = ContentScale.Crop
-                                )
-                                Text(
-                                    layout.name,
-                                    Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
-                                    color = AppColors.MyText,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                ) {
+                                    coil.compose.AsyncImage(
+                                        model = homeLayoutPreviewImage(layout.name),
+                                        contentDescription = layout.name,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                                            .clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Text(
+                                        layout.name,
+                                        Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                                        color = AppColors.MyText, fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         }
 
         Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
@@ -220,24 +283,40 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 }
 
 @Composable
-private fun HomePrimaryEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard).clickable(onClick = onClick)) {
-        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(25.dp))
-            Text(title, color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+private fun HomePrimaryEntry(
+    title: String, icon: ImageVector, modifier: Modifier = Modifier,
+    startColor: Color, endColor: Color, onClick: () -> Unit
+) {
+    Box(
+        modifier.clip(RoundedCornerShape(34.dp))
+            .background(Brush.verticalGradient(listOf(startColor, endColor)))
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(52.dp))
+            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun HomeSecondaryEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.height(HOME_ENTRY_HEIGHT.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard)
-        .clickable(onClick = onClick).padding(vertical = 7.dp, horizontal = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(25.dp))
-        Spacer(Modifier.height(5.dp))
-        Text(title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+private fun HomeSecondaryEntry(
+    title: String, icon: ImageVector, modifier: Modifier = Modifier,
+    startColor: Color, endColor: Color, onClick: () -> Unit
+) {
+    Column(
+        modifier.height(150.dp).clip(RoundedCornerShape(30.dp))
+            .background(Brush.verticalGradient(listOf(startColor, endColor)))
+            .clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(38.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
