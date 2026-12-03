@@ -3868,63 +3868,64 @@ if "Modifier.width(82.dp)" not in _layout_check or "aspectRatio(3f / 4f)" not in
 print("Manual content popup, image filename reveal, and 3:4 layout preview acceptance checks passed.")
 
 
+
 # ----------------------------------------------------------------------
 # 2026-12-03: refine layout floating icons, article select-all action, and preview top spacing.
 _layout_path = java / "ui/LayoutScreen.kt"
 _layout_text = _layout_path.read_text(encoding="utf-8")
 
-# The old copy-preview button under the random-title window is removed completely.
-_layout_text = _layout_text.replace(
-    '        Spacer(Modifier.height(10.dp))\\n        CopyPreviewButton(vm)\\n',
-    ''
-)
+# Remove the old copy-preview action from the random-title window.
+_layout_text = _layout_text.replace("        CopyPreviewButton(vm)", "")
 
-# Replace the previous chip with a compact, right-aligned theme-filled action.
-_old_select_button = '''            val ctx = LocalContext.current
+# Right-aligned, borderless theme-filled select-all action. It opens Android's floating text actions.
+_old_select = '''            val ctx = LocalContext.current
             ThemeChip("文章全选", false) {
                 showArticleSelectionActions(ctx, vm)
             }'''
-_new_select_button = '''            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+_new_select = '''            val ctx = LocalContext.current
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Box(
                     Modifier.clip(RoundedCornerShape(8.dp))
                         .background(AppColors.Theme)
-                        .clickable {
-                            showArticleSelectionActions(LocalContext.current, vm)
-                        }
+                        .clickable { showArticleSelectionActions(ctx, vm) }
                         .padding(horizontal = 13.dp, vertical = 7.dp)
                 ) {
                     Text("文章全选", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }'''
-if _old_select_button in _layout_text:
-    _layout_text = _layout_text.replace(_old_select_button, _new_select_button, 1)
+if _old_select in _layout_text:
+    _layout_text = _layout_text.replace(_old_select, _new_select, 1)
 else:
-    # Accept the pre-v1.0.0 button form as well, but fail rather than silently skip.
     _legacy = '''            val ctx = LocalContext.current
             ThemeChip("文章全选", false) {
                 vm.js?.invoke("(function(){var root=document.body;if(!root)return false;root.style.webkitUserSelect='text';root.style.userSelect='text';var range=document.createRange();range.selectNodeContents(root);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return true;})()")
                 vm.toast("已全选文章内容")
             }'''
     if _legacy in _layout_text:
-        _layout_text = _layout_text.replace(_legacy, _new_select_button, 1)
+        _layout_text = _layout_text.replace(_legacy, _new_select, 1)
     else:
-        raise SystemExit("Article select-all button anchor missing; refusing to leave old UI unchanged")
+        raise SystemExit("Article select-all button anchor missing")
 
-# Use the same thin outlined Material icon family as the app's other navigation icons.
-for imp in [
+# Insert imports after package declaration (never before package).
+_imports = [
     "import androidx.compose.material.icons.Icons",
     "import androidx.compose.material.icons.outlined.Settings",
     "import androidx.compose.material.icons.outlined.Title",
     "import androidx.compose.material.icons.outlined.TextFields",
     "import androidx.compose.material3.Icon"
-]:
-    if imp not in _layout_text:
-        _layout_text = imp + "\\n" + _layout_text
+]
+_pkg_end = _layout_text.find("\\n")
+if _pkg_end < 0 or not _layout_text.startswith("package "):
+    raise SystemExit("LayoutScreen package declaration missing")
+for _imp in _imports:
+    if _imp not in _layout_text:
+        _layout_text = _layout_text[:_pkg_end + 1] + _imp + "\\n" + _layout_text[_pkg_end + 1:]
+        _pkg_end = _layout_text.find("\\n")
 
-# Replace the generic text glyph helper with three consistent line icons.
+# Replace the old text-glyph helper with matching outlined Material icons.
 _entry_start = _layout_text.find("@Composable\\nprivate fun EntryIcon(")
 if _entry_start < 0:
-    raise SystemExit("EntryIcon definition not found in generated LayoutScreen.kt")
+    raise SystemExit("EntryIcon definition not found")
 _entry_brace = _layout_text.find("{", _entry_start)
 _depth = 0
 _in_string = False
@@ -3978,37 +3979,32 @@ private fun EntryIcon(label: String, active: Boolean, onClick: () -> Unit) {
     }
 }"""
 _layout_text = _layout_text[:_entry_start] + _entry_impl + _layout_text[_entry_end:]
-
-# The three floating-window entry points now use semantic icon keys.
 _layout_text = _layout_text.replace('EntryIcon("☷", vm.showSettings)', 'EntryIcon("settings", vm.showSettings)')
 _layout_text = _layout_text.replace('EntryIcon("T", vm.showTitle)', 'EntryIcon("title", vm.showTitle)')
 _layout_text = _layout_text.replace('EntryIcon("文", showInputContent)', 'EntryIcon("input", showInputContent)')
 
-# Add a modest top inset to the main rendered preview container only.
-# Locate the screen's WebView AndroidView and inset its own modifier, not the whole page.
+# Add top breathing room to the main preview WebView without changing its HTML styling.
 _preview_android = _layout_text.find("AndroidView(")
 if _preview_android < 0:
-    raise SystemExit("Rendered preview AndroidView not found; top inset was not applied")
-_modifier_anchor = _layout_text.find("modifier = Modifier.fillMaxSize()", _preview_android)
-if _modifier_anchor < 0:
-    _modifier_anchor = _layout_text.find("Modifier.fillMaxSize()", _preview_android)
-if _modifier_anchor < 0:
-    raise SystemExit("Rendered preview modifier anchor not found")
-_layout_text = _layout_text[:_modifier_anchor] + _layout_text[_modifier_anchor:].replace(
+    raise SystemExit("Rendered preview AndroidView not found")
+_modifier_pos = _layout_text.find("modifier = Modifier.fillMaxSize()", _preview_android)
+if _modifier_pos < 0:
+    _modifier_pos = _layout_text.find("Modifier.fillMaxSize()", _preview_android)
+if _modifier_pos < 0:
+    raise SystemExit("Rendered preview modifier not found")
+_layout_text = _layout_text[:_modifier_pos] + _layout_text[_modifier_pos:].replace(
     "Modifier.fillMaxSize()", "Modifier.fillMaxSize().padding(top = 12.dp)", 1
 )
 
 _layout_path.write_text(_layout_text, encoding="utf-8")
-
-# Strict acceptance checks: no duplicate copy button; themed right-aligned select-all;
-# line icons; and explicit top inset on the rendered WebView.
 _check = _layout_path.read_text(encoding="utf-8")
 if "CopyPreviewButton(vm)" in _check:
-    raise SystemExit("Obsolete copy-preview button remains in LayoutScreen.kt")
-if 'showArticleSelectionActions(LocalContext.current, vm)' not in _check or 'background(AppColors.Theme)' not in _check:
-    raise SystemExit("Theme-filled article select-all action is missing")
-if "Icons.Outlined.Settings" not in _check or "Icons.Outlined.Title" not in _check or "Icons.Outlined.TextFields" not in _check:
-    raise SystemExit("Floating window line icons are incomplete")
+    raise SystemExit("Old copy-preview action still remains")
+if 'showArticleSelectionActions(ctx, vm)' not in _check or 'background(AppColors.Theme)' not in _check:
+    raise SystemExit("Right-aligned theme select-all action missing")
+for _icon in ["Icons.Outlined.Settings", "Icons.Outlined.Title", "Icons.Outlined.TextFields"]:
+    if _icon not in _check:
+        raise SystemExit("Floating window icon missing: " + _icon)
 if "padding(top = 12.dp)" not in _check:
-    raise SystemExit("Rendered preview top inset is missing")
-print("Layout floating icons, right-aligned native article selection action, and preview top inset passed.")
+    raise SystemExit("Rendered preview top inset missing")
+print("Layout floating icons, native select-all action and preview top inset passed.")
