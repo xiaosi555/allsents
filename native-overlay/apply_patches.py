@@ -3864,3 +3864,91 @@ if "showRefreshedFileName" not in _image_check or "detectHorizontalDragGestures"
 if "Modifier.width(82.dp)" not in _layout_check or "aspectRatio(3f / 4f)" not in _layout_check:
     raise SystemExit("Layout selector must retain width and use a 3:4 preview ratio")
 print("Manual content popup, image filename reveal, and 3:4 layout preview acceptance checks passed.")
+
+
+# 2026-12-03: polish the three floating-window entry icons, select-all action,
+# and add breathing room above the rendered preview.
+_layout_path = java / "ui/LayoutScreen.kt"
+_ls = _layout_path.read_text(encoding="utf-8")
+
+# Replace the glyph-based entry control with the app's outlined Material icon style.
+for _imp in [
+    ("import androidx.compose.material.icons.outlined.Refresh",
+     "import androidx.compose.material.icons.outlined.Refresh\nimport androidx.compose.material.icons.outlined.Settings\nimport androidx.compose.material.icons.outlined.Title\nimport androidx.compose.material.icons.outlined.EditNote"),
+]:
+    if _imp[1].split("\n")[-1] not in _ls:
+        if _imp[0] not in _ls:
+            raise SystemExit("Floating entry icon import anchor missing")
+        _ls = _ls.replace(_imp[0], _imp[1], 1)
+
+_ls = _ls.replace('EntryIcon("☷", vm.showSettings)', 'EntryIcon("settings", vm.showSettings)')
+_ls = _ls.replace('EntryIcon("T", vm.showTitle)', 'EntryIcon("title", vm.showTitle)')
+_ls = _ls.replace('EntryIcon("文", showInputContent)', 'EntryIcon("input", showInputContent)')
+
+# Rebuild EntryIcon itself, preserving the existing click and selected-state behavior.
+_ei = _ls.find("@Composable\\nprivate fun EntryIcon(label: String, active: Boolean, onClick: () -> Unit) {")
+if _ei < 0:
+    raise SystemExit("EntryIcon definition not found for icon refresh")
+_ob = _ls.find("{", _ei)
+_depth = 0
+_eend = -1
+for _p in range(_ob, len(_ls)):
+    if _ls[_p] == "{": _depth += 1
+    elif _ls[_p] == "}":
+        _depth -= 1
+        if _depth == 0:
+            _eend = _p + 1
+            break
+if _eend < 0:
+    raise SystemExit("EntryIcon function boundary not found")
+_entry = """@Composable
+private fun EntryIcon(label: String, active: Boolean, onClick: () -> Unit) {
+    val image = when (label) {
+        "settings" -> Icons.Outlined.Settings
+        "title" -> Icons.Outlined.Title
+        else -> Icons.Outlined.EditNote
+    }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (active) AppColors.Theme.copy(alpha = 0.16f) else Color(0xFF202020))
+    ) {
+        Icon(image, contentDescription = when (label) {
+            "settings" -> "编辑设置"
+            "title" -> "随机标题"
+            else -> "输入内容"
+        }, tint = if (active) AppColors.Theme else AppColors.TextDim, modifier = Modifier.size(21.dp))
+    }
+}"""
+_ls = _ls[:_ei] + _entry + _ls[_eend:]
+
+# The copy action belongs only in the title window; remove it there.
+_ls = _ls.replace("        CopyPreviewButton(vm)\\n", "", 1)
+
+# Put select-all at the right edge, theme-filled and without an outline.
+_old_select = 'ThemeChip("文章全选", true, modifier = Modifier.fillMaxWidth())'
+_new_select = 'ThemeChip("文章全选", true, modifier = Modifier.wrapContentWidth(Alignment.End))'
+_ls = _ls.replace(_old_select, _new_select, 1)
+
+# Keep the selection range over the actual rendered article, not the outer app body.
+_old_js = """(function(){var root=document.body;if(!root)return false;root.style.webkitUserSelect='text';root.style.userSelect='text';var range=document.createRange();range.selectNodeContents(root);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return true;})()"""
+_new_js = """(function(){var root=document.querySelector('#preview')||document.querySelector('.preview-content')||document.querySelector('[data-preview-root]')||document.body;if(!root)return false;root.style.webkitUserSelect='text';root.style.userSelect='text';var range=document.createRange();range.selectNodeContents(root);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return true;})()"""
+_ls = _ls.replace(_old_js, _new_js, 1)
+
+# Add a small top inset to the rendered WebView host, leaving the editor chrome unchanged.
+_preview_anchor = 'AndroidView('
+_preview_pos = _ls.find(_preview_anchor)
+if _preview_pos >= 0:
+    _modifier_anchor = _ls.find('Modifier.fillMaxSize()', _preview_pos)
+    if _modifier_anchor >= 0 and _modifier_anchor < _preview_pos + 1800:
+        _ls = _ls[:_modifier_anchor] + 'Modifier.fillMaxSize().padding(top = 12.dp)' + _ls[_modifier_anchor + len('Modifier.fillMaxSize()'):]
+_layout_path.write_text(_ls, encoding="utf-8")
+
+if 'CopyPreviewButton(vm)' in _ls:
+    raise SystemExit("Copy preview action still remains in the floating-window layout")
+if 'EntryIcon("settings"' not in _ls or 'Icons.Outlined.EditNote' not in _ls:
+    raise SystemExit("Floating entry icons did not update")
+if 'wrapContentWidth(Alignment.End)' not in _ls:
+    raise SystemExit("Right-aligned article select-all action missing")
+print("Floating icons, title-window copy removal, select-all alignment, and preview top inset patched.")
+
