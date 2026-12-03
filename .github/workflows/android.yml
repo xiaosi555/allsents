@@ -1,6 +1,8 @@
 name: Android APK Build
 
 on:
+  push:
+    branches: ['fix/layout-floating-tools-selection-f87dc80']
   workflow_dispatch:
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
