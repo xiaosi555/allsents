@@ -66,7 +66,7 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
                 painter = painterResource(R.drawable.logo2),
                 contentDescription = "拾万句 Logo 2",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.width(84.dp).aspectRatio(1635.87f / 376.41f),
+                modifier = Modifier.width(80.dp).aspectRatio(1635.87f / 376.41f),
                 colorFilter = ColorFilter.tint(spec.foreground)
             )
         }
