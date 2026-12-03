@@ -11,7 +11,9 @@ if not svg.is_file():
     raise SystemExit("Missing Logo 2 vector asset: " + str(svg))
 drawable = root / "source/ShiWanJu-Android/app/src/main/res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
-cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_width=2200, output_height=792)
+# Let CairoSVG derive the output height from the SVG viewBox so wide wordmarks
+# are never stretched into the old, narrower Logo 2 proportions.
+cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_width=2200)
 shutil.copy2(overlay / "ui/IconSplashScreen.kt", java / "ui/IconSplashScreen.kt")
 main = java / "MainActivity.kt"
 source = main.read_text(encoding="utf-8")
@@ -31,4 +33,4 @@ if "IconSplashScreen(vm.iconStyle)" not in source:
         }"""
     source = source[:start] + replacement + source[end:]
     main.write_text(source, encoding="utf-8")
-print("Logo 2 rendered into drawable resources; splash uses the image in the original text block.")
+print("Logo 2 rendered at its native aspect ratio; splash uses the vector asset.")
