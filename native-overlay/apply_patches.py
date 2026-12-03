@@ -3601,9 +3601,24 @@ _imports = [
 ]
 for old, new in _imports:
     if new not in _layout_text:
-        if old not in _layout_text:
-            raise SystemExit("Layout floating icon import anchor missing: " + old)
-        _layout_text = _layout_text.replace(old, new, 1)
+        if old in _layout_text:
+            _layout_text = _layout_text.replace(old, new, 1)
+        else:
+            # Source archive revisions may not carry the historical import anchor.
+            # Insert only the imports required by this patch after the package line.
+            missing_imports = [
+                line for line in new.splitlines()
+                if line.startswith("import ") and line not in _layout_text
+            ]
+            if missing_imports:
+                package_end = _layout_text.find("\n")
+                if package_end < 0:
+                    raise SystemExit("LayoutScreen package declaration missing")
+                _layout_text = (
+                    _layout_text[:package_end + 1]
+                    + "\n".join(missing_imports) + "\n"
+                    + _layout_text[package_end + 1:]
+                )
 
 _icon_calls_old = '''            EntryIcon("☷", vm.showSettings) { vm.showSettings = !vm.showSettings; front = "settings" }
             EntryIcon("T", vm.showTitle) {
