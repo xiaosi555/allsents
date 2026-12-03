@@ -3914,7 +3914,7 @@ _imports = [
     "import androidx.compose.material.icons.outlined.TextFields",
     "import androidx.compose.material3.Icon"
 ]
-_pkg_end = _layout_text.find("\\n")
+_pkg_end = _layout_text.find("\n")
 if _pkg_end < 0 or not _layout_text.startswith("package "):
     raise SystemExit("LayoutScreen package declaration missing")
 for _imp in _imports:
@@ -3923,7 +3923,7 @@ for _imp in _imports:
         _pkg_end = _layout_text.find("\\n")
 
 # Replace the old text-glyph helper with matching outlined Material icons.
-_entry_start = _layout_text.find("@Composable\\nprivate fun EntryIcon(")
+_entry_start = _layout_text.find("@Composable\nprivate fun EntryIcon(")
 if _entry_start < 0:
     raise SystemExit("EntryIcon definition not found")
 _entry_brace = _layout_text.find("{", _entry_start)
