@@ -31,7 +31,7 @@ save(p, s)
 p, s = file("ui/MyScreens.kt")
 s = s.replace('.shadow(1.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))', '.clip(RoundedCornerShape(12.dp))')
 s = s.replace('import androidx.compose.ui.draw.shadow\n', '')
-s = s.replace('vm.data.history.forEach { h ->', 'vm.data.history.filterNot { it.id == "1791721426948" || it.id == "1791721454725" }.forEach { h ->')
+s = s.replace('vm.data.history.filterNot { it.id == "1791721426948" || it.id == "1791721454725" }.forEach { h ->', 'vm.data.history.forEach { h ->')
 s = re.sub(r'(?m)^(\s*)ListRow\(h\.name\.ifEmpty.*\n', r'\1ListRow(h.name.ifEmpty { h.title.ifEmpty { "未命名往期" } }, run { val textCount = com.shiwanju.app.engine.TextUtil.splitEntries(h.titles.ifBlank { h.title }).size; val linkCount = com.shiwanju.app.engine.TextUtil.splitEntries(h.links.ifBlank { h.link }).size; val imageCount = com.shiwanju.app.engine.TextUtil.splitEntries(h.images.ifBlank { h.image }).size; listOfNotNull(if (textCount > 0) "文字版 " + textCount + "条" else if (h.name.contains("文字版") && h.content.isNotBlank()) "文字版" else null, if (linkCount > 0) "链接版 " + linkCount + "条" else null, if (imageCount > 0) "图片版 " + imageCount + "条" else null).joinToString(" · ").ifEmpty { "暂无内容" } }) { editKey = h.id }\n',s)
 s = s.replace('Field("图片地址（每行一个）", images, { images = it }, 3, "留空则使用文字版往期")', '')
 save(p, s)
@@ -106,8 +106,8 @@ if old in s:
 else:
     print("WARNING: image folder scroll anchor not found")
 
-# Hide only the two bundled non-text presets. Imported/custom history entries remain in the data model.
-s = s.replace('vm.data.history.forEach { h -> GridCard', 'vm.data.history.filterNot { it.id == "1791721426948" || it.id == "1791721454725" }.forEach { h ->')
+# Show every history configuration, including bundled and imported entries.
+s = s.replace('vm.data.history.filterNot { it.id == "1791721426948" || it.id == "1791721454725" }.forEach { h -> GridCard', 'vm.data.history.forEach { h -> GridCard')
 save(p, s)
 
 # Prevent a previous install's saved selection from resurrecting the hidden image/pinned presets.
