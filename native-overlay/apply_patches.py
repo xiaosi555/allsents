@@ -4013,3 +4013,5 @@ if "padding(top = 12.dp)" not in _check:
 print("Layout floating icons, native select-all action and preview top inset passed.")
 
 # Build trigger: layout floating icon and preview spacing refinement.
+
+# Import placement correction verified for Kotlin source generation.
