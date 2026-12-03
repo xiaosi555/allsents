@@ -3608,12 +3608,12 @@ for _old, _new in _imports:
         if _line.startswith("import ") and _line not in _layout_text and _line not in _missing_layout_imports:
             _missing_layout_imports.append(_line)
 if _missing_layout_imports:
-    _package_end = _layout_text.find("\\n")
+    _package_end = _layout_text.find(chr(10))
     if _package_end < 0 or not _layout_text[:_package_end].lstrip().startswith("package "):
         raise SystemExit("LayoutScreen package declaration missing; cannot safely add Compose imports")
     _layout_text = (
         _layout_text[:_package_end + 1]
-        + "\\n".join(_missing_layout_imports) + "\\n"
+        + chr(10).join(_missing_layout_imports) + chr(10)
         + _layout_text[_package_end + 1:]
     )
 
