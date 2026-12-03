@@ -19,6 +19,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.shiwanju.app.R
 import com.shiwanju.app.data.StyleModule
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,12 +42,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
@@ -774,7 +777,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             .background(XingtuV4FixedDark.bg)
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            UnifiedBackButton(onClick = onBack, tint = XingtuV4FixedDark.dim)
+            Image(
+                painter = painterResource(R.drawable.logo2),
+                contentDescription = "返回主页",
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(XingtuV4FixedDark.dim),
+                modifier = Modifier.width(64.dp)
+                    .aspectRatio(1635.87f / 376.41f)
+                    .clickable { vm.screen = "home" }
+            )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
