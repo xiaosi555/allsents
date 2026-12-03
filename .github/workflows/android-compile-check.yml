@@ -161,6 +161,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_layout_image_previews.py
 
+      - name: Finalize layout floating icons, selection action and preview spacing
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/finalize_layout_floating_tools.py
+
       - name: Refine text-only history selection
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/refine_history_selection.py
