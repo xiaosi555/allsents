@@ -6,8 +6,8 @@ if not gradle.is_file():
     raise SystemExit(f"Android app Gradle file not found: {gradle}")
 
 source = gradle.read_text(encoding="utf-8")
-pattern = re.compile(r'(?m)^(\\s*applicationId\\s*=\\s*)["\\'][^"\\']+["\\']')
-updated, count = pattern.subn(r'\\1"com.allsents.app"', source)
+pattern = re.compile(r'(?m)^(\s*applicationId\s*=\s*)["\'][^"\']+["\']')
+updated, count = pattern.subn(r'\1"com.allsents.app"', source)
 if count != 1:
     raise SystemExit(f"Expected exactly one applicationId declaration, found {count}; refusing unsafe package change.")
 
