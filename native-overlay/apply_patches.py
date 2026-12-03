@@ -3866,3 +3866,149 @@ if "showRefreshedFileName" not in _image_check or "detectHorizontalDragGestures"
 if "Modifier.width(82.dp)" not in _layout_check or "aspectRatio(3f / 4f)" not in _layout_check:
     raise SystemExit("Layout selector must retain width and use a 3:4 preview ratio")
 print("Manual content popup, image filename reveal, and 3:4 layout preview acceptance checks passed.")
+
+
+# ----------------------------------------------------------------------
+# 2026-12-03: refine layout floating icons, article select-all action, and preview top spacing.
+_layout_path = java / "ui/LayoutScreen.kt"
+_layout_text = _layout_path.read_text(encoding="utf-8")
+
+# The old copy-preview button under the random-title window is removed completely.
+_layout_text = _layout_text.replace(
+    '        Spacer(Modifier.height(10.dp))\\n        CopyPreviewButton(vm)\\n',
+    ''
+)
+
+# Replace the previous chip with a compact, right-aligned theme-filled action.
+_old_select_button = '''            val ctx = LocalContext.current
+            ThemeChip("文章全选", false) {
+                showArticleSelectionActions(ctx, vm)
+            }'''
+_new_select_button = '''            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(AppColors.Theme)
+                        .clickable {
+                            showArticleSelectionActions(LocalContext.current, vm)
+                        }
+                        .padding(horizontal = 13.dp, vertical = 7.dp)
+                ) {
+                    Text("文章全选", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }'''
+if _old_select_button in _layout_text:
+    _layout_text = _layout_text.replace(_old_select_button, _new_select_button, 1)
+else:
+    # Accept the pre-v1.0.0 button form as well, but fail rather than silently skip.
+    _legacy = '''            val ctx = LocalContext.current
+            ThemeChip("文章全选", false) {
+                vm.js?.invoke("(function(){var root=document.body;if(!root)return false;root.style.webkitUserSelect='text';root.style.userSelect='text';var range=document.createRange();range.selectNodeContents(root);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);return true;})()")
+                vm.toast("已全选文章内容")
+            }'''
+    if _legacy in _layout_text:
+        _layout_text = _layout_text.replace(_legacy, _new_select_button, 1)
+    else:
+        raise SystemExit("Article select-all button anchor missing; refusing to leave old UI unchanged")
+
+# Use the same thin outlined Material icon family as the app's other navigation icons.
+for imp in [
+    "import androidx.compose.material.icons.Icons",
+    "import androidx.compose.material.icons.outlined.Settings",
+    "import androidx.compose.material.icons.outlined.Title",
+    "import androidx.compose.material.icons.outlined.TextFields",
+    "import androidx.compose.material3.Icon"
+]:
+    if imp not in _layout_text:
+        _layout_text = imp + "\\n" + _layout_text
+
+# Replace the generic text glyph helper with three consistent line icons.
+_entry_start = _layout_text.find("@Composable\\nprivate fun EntryIcon(")
+if _entry_start < 0:
+    raise SystemExit("EntryIcon definition not found in generated LayoutScreen.kt")
+_entry_brace = _layout_text.find("{", _entry_start)
+_depth = 0
+_in_string = False
+_escaped = False
+_entry_end = -1
+for _pos in range(_entry_brace, len(_layout_text)):
+    _ch = _layout_text[_pos]
+    if _in_string:
+        if _escaped:
+            _escaped = False
+        elif _ch == "\\\\":
+            _escaped = True
+        elif _ch == '"':
+            _in_string = False
+        continue
+    if _ch == '"':
+        _in_string = True
+    elif _ch == "{":
+        _depth += 1
+    elif _ch == "}":
+        _depth -= 1
+        if _depth == 0:
+            _entry_end = _pos + 1
+            break
+if _entry_end < 0:
+    raise SystemExit("EntryIcon end not found")
+_entry_impl = """@Composable
+private fun EntryIcon(label: String, active: Boolean, onClick: () -> Unit) {
+    val image = when (label) {
+        "settings", "☷" -> Icons.Outlined.Settings
+        "title", "T" -> Icons.Outlined.Title
+        else -> Icons.Outlined.TextFields
+    }
+    Box(
+        Modifier.size(40.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(if (active) AppColors.Theme.copy(alpha = 0.16f) else Color(0xFF202020))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            image,
+            contentDescription = when (label) {
+                "settings", "☷" -> "编辑设置"
+                "title", "T" -> "随机标题"
+                else -> "输入内容"
+            },
+            tint = if (active) AppColors.Theme else AppColors.TextMain,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}"""
+_layout_text = _layout_text[:_entry_start] + _entry_impl + _layout_text[_entry_end:]
+
+# The three floating-window entry points now use semantic icon keys.
+_layout_text = _layout_text.replace('EntryIcon("☷", vm.showSettings)', 'EntryIcon("settings", vm.showSettings)')
+_layout_text = _layout_text.replace('EntryIcon("T", vm.showTitle)', 'EntryIcon("title", vm.showTitle)')
+_layout_text = _layout_text.replace('EntryIcon("文", showInputContent)', 'EntryIcon("input", showInputContent)')
+
+# Add a modest top inset to the main rendered preview container only.
+# Locate the screen's WebView AndroidView and inset its own modifier, not the whole page.
+_preview_android = _layout_text.find("AndroidView(")
+if _preview_android < 0:
+    raise SystemExit("Rendered preview AndroidView not found; top inset was not applied")
+_modifier_anchor = _layout_text.find("modifier = Modifier.fillMaxSize()", _preview_android)
+if _modifier_anchor < 0:
+    _modifier_anchor = _layout_text.find("Modifier.fillMaxSize()", _preview_android)
+if _modifier_anchor < 0:
+    raise SystemExit("Rendered preview modifier anchor not found")
+_layout_text = _layout_text[:_modifier_anchor] + _layout_text[_modifier_anchor:].replace(
+    "Modifier.fillMaxSize()", "Modifier.fillMaxSize().padding(top = 12.dp)", 1
+)
+
+_layout_path.write_text(_layout_text, encoding="utf-8")
+
+# Strict acceptance checks: no duplicate copy button; themed right-aligned select-all;
+# line icons; and explicit top inset on the rendered WebView.
+_check = _layout_path.read_text(encoding="utf-8")
+if "CopyPreviewButton(vm)" in _check:
+    raise SystemExit("Obsolete copy-preview button remains in LayoutScreen.kt")
+if 'showArticleSelectionActions(LocalContext.current, vm)' not in _check or 'background(AppColors.Theme)' not in _check:
+    raise SystemExit("Theme-filled article select-all action is missing")
+if "Icons.Outlined.Settings" not in _check or "Icons.Outlined.Title" not in _check or "Icons.Outlined.TextFields" not in _check:
+    raise SystemExit("Floating window line icons are incomplete")
+if "padding(top = 12.dp)" not in _check:
+    raise SystemExit("Rendered preview top inset is missing")
+print("Layout floating icons, right-aligned native article selection action, and preview top inset passed.")
