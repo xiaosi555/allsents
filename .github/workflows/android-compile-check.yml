@@ -99,6 +99,10 @@ jobs:
           PY
           rm -f "$PROJECT/app/src/main/res/drawable-nodpi/app_logo.jpg"
 
+      - name: Set Android application package ID
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/set_application_id.py
+
       - name: Apply native project patches
         if: steps.source.outputs.present == 'true'
         run: |
