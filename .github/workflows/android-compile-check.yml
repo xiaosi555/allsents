@@ -2,7 +2,7 @@ name: Android Kotlin Compile Check
 
 on:
   push:
-    branches: [main, 'feature/layout-input-popup-f87dc80']
+    branches: [main, 'feature/layout-input-popup-f87dc80', 'fix/layout-floating-tools-selection-f87dc80']
   workflow_dispatch:
 
 permissions:
