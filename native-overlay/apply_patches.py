@@ -3672,12 +3672,16 @@ private fun EntryIcon(icon: ImageVector, description: String, active: Boolean, o
         )
     }
 }'''
-if _icon_old in _layout_text:
-    _layout_text = _layout_text.replace(_icon_old, _icon_new, 1)
-elif _icon_new in _layout_text:
-    pass
+if _floating_icon_patch_applied:
+    if _icon_old in _layout_text:
+        _layout_text = _layout_text.replace(_icon_old, _icon_new, 1)
+    elif _icon_new not in _layout_text:
+        raise SystemExit("Legacy floating icon call sites were updated but EntryIcon helper is missing")
 else:
-    print("WARNING: legacy EntryIcon helper absent; keeping current LayoutScreen icon implementation")
+    # Do not change the helper signature when the matching call sites are absent.
+    # The current source archive has a newer EntryIcon API; changing only its
+    # declaration causes String/Boolean -> ImageVector/String Kotlin errors.
+    print("WARNING: keeping current EntryIcon declaration because legacy call sites were not patched")
 
 # Remove only the duplicate preview-copy control directly beneath Random Title.
 _title_start = _layout_text.find("@Composable\nprivate fun TitleWindow")
