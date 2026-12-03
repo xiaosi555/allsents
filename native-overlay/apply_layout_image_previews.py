@@ -50,16 +50,6 @@ private fun LayoutPanel(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(AppColors.Field),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
-                    Text(
-                        shortName(layout.name),
-                        Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp),
-                        color = if (selected) AppColors.Theme else AppColors.TextMain,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
         }
