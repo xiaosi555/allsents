@@ -4008,3 +4008,5 @@ for _icon in ["Icons.Outlined.Settings", "Icons.Outlined.Title", "Icons.Outlined
 if "padding(top = 12.dp)" not in _check:
     raise SystemExit("Rendered preview top inset missing")
 print("Layout floating icons, native select-all action and preview top inset passed.")
+
+# Build trigger: layout floating icon and preview spacing refinement.
