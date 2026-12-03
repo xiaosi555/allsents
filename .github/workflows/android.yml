@@ -171,6 +171,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/refine_history_selection.py
 
+      - name: Refine layout floating controls and native selection
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/fix_layout_overlay_and_selection.py
+
       - name: Generate launcher icons and splash screen
         if: steps.source.outputs.present == 'true'
         run: |
