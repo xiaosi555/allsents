@@ -782,7 +782,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 contentDescription = "返回主页",
                 contentScale = ContentScale.Fit,
                 colorFilter = ColorFilter.tint(XingtuV4FixedDark.dim),
-                modifier = Modifier.width(64.dp)
+                modifier = Modifier.width(56.dp)
                     .aspectRatio(1635.87f / 376.41f)
                     .clickable { vm.screen = "home" }
             )
