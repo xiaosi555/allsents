@@ -122,7 +122,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
 
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val bannerHeight = (screenHeight * 0.57f).coerceIn(380.dp, 520.dp)
+    val bannerHeight = (screenHeight * 0.57f).coerceIn(380.dp, 520.dp) + topInset
     val overlap = 112.dp
     val themeColors = remember {
         listOf(
