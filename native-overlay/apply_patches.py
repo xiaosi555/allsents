@@ -3585,3 +3585,231 @@ if _manifest.exists():
     _manifest.write_text(_manifest_text, encoding="utf-8")
 
 print("wechat_spider history article page and My-page route connected.")
+
+
+# ----------------------------------------------------------------------
+# 2026-12-03: polish Layout floating icons, native floating text actions,
+# remove duplicate preview-copy entry from Random Title, and add top spacing.
+_layout_path = java / "ui/LayoutScreen.kt"
+_layout_text = _layout_path.read_text(encoding="utf-8")
+
+_imports = [
+    ("import androidx.compose.material.icons.outlined.Refresh",
+     "import androidx.compose.material.icons.outlined.Refresh\nimport androidx.compose.material.icons.outlined.Settings\nimport androidx.compose.material.icons.outlined.AutoAwesome\nimport androidx.compose.material.icons.outlined.TextFields"),
+    ("import androidx.compose.ui.graphics.SolidColor",
+     "import androidx.compose.ui.graphics.SolidColor\nimport androidx.compose.ui.graphics.vector.ImageVector")
+]
+for old, new in _imports:
+    if new not in _layout_text:
+        if old not in _layout_text:
+            raise SystemExit("Layout floating icon import anchor missing: " + old)
+        _layout_text = _layout_text.replace(old, new, 1)
+
+_icon_calls_old = '''            EntryIcon("☷", vm.showSettings) { vm.showSettings = !vm.showSettings; front = "settings" }
+            EntryIcon("T", vm.showTitle) {
+                vm.showTitle = !vm.showTitle
+                if (vm.showTitle) { vm.loadRandomTitle(); front = "title" }
+            }
+            EntryIcon("文", showInputContent) {
+                showInputContent = !showInputContent
+                if (showInputContent) { inputContent = ""; front = "input" }
+            }'''
+_icon_calls_new = '''            EntryIcon(Icons.Outlined.Settings, "编辑设置", vm.showSettings) { vm.showSettings = !vm.showSettings; front = "settings" }
+            EntryIcon(Icons.Outlined.AutoAwesome, "随机标题", vm.showTitle) {
+                vm.showTitle = !vm.showTitle
+                if (vm.showTitle) { vm.loadRandomTitle(); front = "title" }
+            }
+            EntryIcon(Icons.Outlined.TextFields, "输入内容", showInputContent) {
+                showInputContent = !showInputContent
+                if (showInputContent) { inputContent = ""; front = "input" }
+            }'''
+if _icon_calls_old in _layout_text:
+    _layout_text = _layout_text.replace(_icon_calls_old, _icon_calls_new, 1)
+elif _icon_calls_new not in _layout_text:
+    raise SystemExit("Layout floating icon call sites not found")
+
+_icon_old = '''@Composable
+private fun EntryIcon(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(34.dp).clip(CircleShape)
+            .background(if (active) AppColors.Theme else AppColors.Panel)
+            .border(1.dp, AppColors.Theme.copy(alpha = 0.55f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(label, color = if (active) AppColors.OnTheme else AppColors.Theme, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+}'''
+_icon_new = '''@Composable
+private fun EntryIcon(icon: ImageVector, description: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(36.dp).clip(CircleShape)
+            .background(if (active) AppColors.Theme else AppColors.Panel)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = if (active) AppColors.OnTheme else AppColors.Theme,
+            modifier = Modifier.size(19.dp)
+        )
+    }
+}'''
+if _icon_old in _layout_text:
+    _layout_text = _layout_text.replace(_icon_old, _icon_new, 1)
+elif _icon_new not in _layout_text:
+    raise SystemExit("Layout EntryIcon definition not found")
+
+# Remove only the duplicate preview-copy control directly beneath Random Title.
+_title_start = _layout_text.find("@Composable\nprivate fun TitleWindow")
+_title_end = _layout_text.find("@Composable\nprivate fun SettingsWindow", _title_start)
+if _title_start < 0 or _title_end < 0:
+    raise SystemExit("TitleWindow boundaries missing")
+_title_block = _layout_text[_title_start:_title_end]
+_title_block_new = _title_block.replace('''        Spacer(Modifier.height(10.dp))
+        CopyPreviewButton(vm)
+''', '', 1)
+if _title_block_new == _title_block and "CopyPreviewButton(vm)" in _title_block:
+    raise SystemExit("Random Title duplicate copy button removal failed")
+_layout_text = _layout_text[:_title_start] + _title_block_new + _layout_text[_title_end:]
+
+# Make Article Select a borderless, right-aligned theme-filled control.
+_article_old = '''            ThemeChip("文章全选", false) {
+                showArticleSelectionActions(ctx, vm)
+            }'''
+_article_new = '''            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.clip(RoundedCornerShape(8.dp))
+                    .background(AppColors.Theme)
+                    .clickable { showArticleSelectionActions(ctx, vm) }
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("文章全选", color = AppColors.OnTheme, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }'''
+if _article_old in _layout_text:
+    _layout_text = _layout_text.replace(_article_old, _article_new, 1)
+elif _article_new not in _layout_text:
+    raise SystemExit("Article Select button anchor missing")
+
+# Select the complete rendered preview, including image/HTML nodes. Keep Android's
+# native floating ActionMode, but copy the selected rich HTML rather than plain text.
+_action_start = _layout_text.find("private fun showArticleSelectionActions(")
+_action_end = _layout_text.find("@Composable\nprivate fun CopyPreviewButton", _action_start)
+if _action_start < 0 or _action_end < 0:
+    raise SystemExit("Article selection action boundaries missing")
+_action = r'''private fun showArticleSelectionActions(ctx: android.content.Context, vm: AppViewModel) {
+    val read = vm.jsResult
+    if (read == null) {
+        vm.toast("文章预览尚未就绪")
+        return
+    }
+    val selectScript = """
+        (function() {
+            var root = document.getElementById('previewArea') ||
+                       document.querySelector('[data-preview-root]') ||
+                       document.body;
+            if (!root) return '';
+            root.setAttribute('contenteditable', 'true');
+            root.classList.add('editing');
+            root.style.webkitUserSelect = 'text';
+            root.style.userSelect = 'text';
+            root.focus();
+            var selection = window.getSelection();
+            var range = document.createRange();
+            range.selectNodeContents(root);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            var holder = document.createElement('div');
+            holder.appendChild(range.cloneContents());
+            return JSON.stringify({text: selection.toString(), html: holder.innerHTML});
+        })()
+    """.trimIndent()
+    read(selectScript) { raw ->
+        val payloadText = runCatching {
+            org.json.JSONTokener(raw ?: "null").nextValue() as? String
+        }.getOrNull().orEmpty()
+        val payload = runCatching { org.json.JSONObject(payloadText) }.getOrNull()
+        val selectedText = payload?.optString("text").orEmpty()
+        val selectedHtml = payload?.optString("html").orEmpty()
+        if (selectedText.isBlank() && selectedHtml.isBlank()) {
+            vm.toast("没有可全选的渲染内容")
+            return@read
+        }
+        var base: android.content.Context? = ctx
+        while (base is android.content.ContextWrapper && base !is android.app.Activity) {
+            base = base.baseContext
+        }
+        val activity = base as? android.app.Activity
+        if (activity == null) {
+            vm.toast("无法打开安卓文本操作菜单")
+            return@read
+        }
+        activity.runOnUiThread {
+            activity.startActionMode(object : android.view.ActionMode.Callback {
+                override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
+                    mode.title = null
+                    menu.add(0, 1, 0, "复制")
+                    menu.add(0, 2, 1, "剪切")
+                    menu.add(0, 3, 2, "粘贴")
+                    return true
+                }
+                override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean = false
+                override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean {
+                    when (item.itemId) {
+                        1, 2 -> {
+                            val clipboard = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newHtmlText("文章", selectedText, selectedHtml))
+                            if (item.itemId == 2) {
+                                vm.js?.invoke("(function(){var s=window.getSelection();if(s&&s.rangeCount){s.deleteFromDocument();}})()")
+                                vm.toast("已剪切所选内容")
+                            } else {
+                                vm.toast("已复制所选渲染内容")
+                            }
+                        }
+                        3 -> {
+                            val clipboard = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val pasted = if (clipboard.hasPrimaryClip()) clipboard.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty() else ""
+                            if (pasted.isNotEmpty()) {
+                                val quoted = org.json.JSONObject.quote(pasted)
+                                vm.js?.invoke("document.execCommand('insertText', false, $quoted)")
+                                vm.toast("已粘贴剪贴板文字")
+                            } else vm.toast("剪贴板中没有可粘贴的文字")
+                        }
+                    }
+                    mode.finish()
+                    return true
+                }
+                override fun onDestroyActionMode(mode: android.view.ActionMode) {}
+            }, android.view.ActionMode.TYPE_FLOATING)
+        }
+    }
+}
+
+'''
+_layout_text = _layout_text[:_action_start] + _action + _layout_text[_action_end:]
+
+_layout_path.write_text(_layout_text, encoding="utf-8")
+
+# The preview root previously had zero top padding. Add a small, consistent inset.
+_preview_path = base / "assets/preview.html"
+_preview_text = _preview_path.read_text(encoding="utf-8")
+_old_preview_padding = "#previewArea { box-sizing: border-box; min-height: 100%; width: 100%; padding: 0 15px;"
+_new_preview_padding = "#previewArea { box-sizing: border-box; min-height: 100%; width: 100%; padding: 12px 15px 0;"
+if _old_preview_padding in _preview_text:
+    _preview_text = _preview_text.replace(_old_preview_padding, _new_preview_padding, 1)
+elif _new_preview_padding not in _preview_text:
+    raise SystemExit("Preview top spacing CSS anchor missing")
+_preview_path.write_text(_preview_text, encoding="utf-8")
+
+# Acceptance checks: verify all requested UI and selection behaviors are wired.
+if "Icons.Outlined.Settings" not in _layout_text or "Icons.Outlined.AutoAwesome" not in _layout_text or "Icons.Outlined.TextFields" not in _layout_text:
+    raise SystemExit("Floating icon set incomplete")
+if "CopyPreviewButton(vm)" in _title_block_new:
+    raise SystemExit("Random Title still contains duplicate preview-copy action")
+if "Spacer(Modifier.weight(1f))" not in _title_block_new or "background(AppColors.Theme)" not in _title_block_new:
+    raise SystemExit("Article Select is not right aligned with theme fill")
+if "root.classList.add('editing')" not in _action or "range.selectNodeContents(root)" not in _action or "ClipData.newHtmlText(\"文章\", selectedText, selectedHtml)" not in _action:
+    raise SystemExit("Full rendered selection / rich HTML clipboard path incomplete")
+if "padding: 12px 15px 0" not in _preview_text:
+    raise SystemExit("Preview top spacing not applied")
+print("Layout floating icons, article selection toolbar, duplicate-copy removal, and preview top spacing checks passed.")
