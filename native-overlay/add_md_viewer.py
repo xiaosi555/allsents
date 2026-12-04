@@ -15,6 +15,131 @@ target = ROOT / "ui/MdViewerPage.kt"
 target_source = zlib.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())).decode("utf-8")
 target_source = target_source.replace("target.outputStream().use(input::copyTo)", "target.outputStream().use { output -> input.copyTo(output) }")
 target_source = target_source.replace("PaddingValues(horizontal = 14.dp, vertical = 4.dp, bottom = 24.dp)", "PaddingValues(start = 14.dp, top = 4.dp, end = 14.dp, bottom = 24.dp)")
+
+# Multi-level Markdown outline: headings are parsed once and shared by the TOC and reader.
+target_source = target_source.replace(
+    "import androidx.compose.foundation.lazy.items\\n",
+    "import androidx.compose.foundation.lazy.items\\nimport androidx.compose.foundation.lazy.rememberLazyListState\\nimport kotlinx.coroutines.launch\\n"
+)
+outline_helpers = r"""
+private data class MdHeading(val lineIndex: Int, val level: Int, val title: String)
+
+private fun markdownHeadings(source: String): List<MdHeading> {
+    val lines = source.lines()
+    val result = mutableListOf<MdHeading>()
+    val atx = Regex("^(#{1,6})[ \\t]+(.+?)\\s*#*\\s*$")
+    val setext1 = Regex("^=+\\s*$")
+    val setext2 = Regex("^-+\\s*$")
+    lines.forEachIndexed { index, raw ->
+        val line = raw.trim()
+        val match = atx.matchEntire(line)
+        when {
+            match != null -> result += MdHeading(index, match.groupValues[1].length, match.groupValues[2].trim())
+            index + 1 < lines.size && line.isNotBlank() && setext1.matches(lines[index + 1].trim()) ->
+                result += MdHeading(index, 1, line)
+            index + 1 < lines.size && line.isNotBlank() && setext2.matches(lines[index + 1].trim()) ->
+                result += MdHeading(index, 2, line)
+        }
+    }
+    return result
+}
+
+@Composable
+private fun MarkdownOutline(
+    headings: List<MdHeading>,
+    collapsed: Set<Int>,
+    onToggle: (Int) -> Unit,
+    onJump: (Int) -> Unit
+) {
+    if (headings.isEmpty()) return
+    var expanded by remember { mutableStateOf(true) }
+    val visible = headings.filterIndexed { index, heading ->
+        (0 until index).none { parentIndex ->
+            val parent = headings[parentIndex]
+            parent.level < heading.level &&
+                parent.lineIndex in collapsed &&
+                (parentIndex + 1 until index).none { between -> headings[between].level <= parent.level }
+        }
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.List, contentDescription = "目录", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("目录", Modifier.weight(1f).padding(start = 8.dp), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("${headings.size} 个标题", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (expanded) "收起目录" else "展开目录", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (expanded) {
+                visible.forEach { heading ->
+                    val hasChildren = headings.any { it.lineIndex > heading.lineIndex && it.level > heading.level &&
+                        headings.none { middle -> middle.lineIndex > heading.lineIndex && middle.lineIndex < it.lineIndex && middle.level <= heading.level } }
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = ((heading.level - 1) * 13).dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            heading.title,
+                            Modifier.weight(1f).clickable { onJump(heading.lineIndex) }.padding(vertical = 6.dp),
+                            color = if (heading.level == 1) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = if (heading.level == 1) 14.sp else 13.sp,
+                            fontWeight = if (heading.level == 1) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (hasChildren) {
+                            IconButton(onClick = { onToggle(heading.lineIndex) }, modifier = Modifier.size(30.dp)) {
+                                Icon(
+                                    if (heading.lineIndex in collapsed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore,
+                                    contentDescription = if (heading.lineIndex in collapsed) "展开子标题" else "折叠子标题",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+"""
+if "private data class MdHeading" not in target_source:
+    target_source = target_source.replace("private data class MdFile(val file: File) {", outline_helpers + "\\nprivate data class MdFile(val file: File) {", 1)
+target_source = target_source.replace(
+    "    var message by remember { mutableStateOf(\"\") }",
+    "    var message by remember { mutableStateOf(\"\") }\\n    val headings = remember(source) { markdownHeadings(source) }\\n    var collapsedHeadings by remember(source) { mutableStateOf(headings.filter { it.level >= 2 }.map { it.lineIndex }.toSet()) }",
+    1
+)
+old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
+                items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
+            }"""
+new_reader = """            val readerState = rememberLazyListState()
+            val readerScope = rememberCoroutineScope()
+            LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
+                item {
+                    MarkdownOutline(
+                        headings = headings,
+                        collapsed = collapsedHeadings,
+                        onToggle = { line -> collapsedHeadings = if (line in collapsedHeadings) collapsedHeadings - line else collapsedHeadings + line },
+                        onJump = { line -> readerScope.launch { readerState.animateScrollToItem(line + 2) } }
+                    )
+                }
+                items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
+            }"""
+if old_reader in target_source:
+    target_source = target_source.replace(old_reader, new_reader, 1)
+elif "MarkdownOutline(" not in target_source:
+    raise SystemExit("Could not locate Markdown reader list for TOC insertion.")
+target.write_text(target_source, encoding="utf-8")
+
 target_source = target_source.replace("Column(Modifier.fillMaxSize().background(Color(0xFFF1F1F1)).statusBarsPadding())", "Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).statusBarsPadding())")
 target_source = target_source.replace("Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 6.dp)", "Row(Modifier.fillMaxWidth().height(52.dp).background(XingtuV4FixedDark.bg).padding(horizontal = 10.dp)")
 target_source = target_source.replace('Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFF888888))', 'Icon(Icons.Outlined.ArrowBack, "返回", tint = XingtuV4FixedDark.dim)')
