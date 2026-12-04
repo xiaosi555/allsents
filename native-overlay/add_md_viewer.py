@@ -366,11 +366,12 @@ toolbar_old = """            if (current != null) {
             } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
 toolbar_new = """            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
 toolbar_start = "            if (current != null) {"
-toolbar_end = """            } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
+toolbar_end_marker = '            } else IconButton(onClick = { searching = !searching; query = "" }) {'
 toolbar_start_index = target_source.find(toolbar_start)
-toolbar_end_index = target_source.find(toolbar_end, toolbar_start_index)
-if toolbar_start_index >= 0 and toolbar_end_index >= 0:
-    target_source = target_source[:toolbar_start_index] + toolbar_new + target_source[toolbar_end_index + len(toolbar_end):]
+toolbar_end_index = target_source.find(toolbar_end_marker, toolbar_start_index)
+toolbar_line_end = target_source.find("\\n", toolbar_end_index)
+if toolbar_start_index >= 0 and toolbar_end_index >= 0 and toolbar_line_end >= 0:
+    target_source = target_source[:toolbar_start_index] + toolbar_new + target_source[toolbar_line_end:]
 elif toolbar_new not in target_source:
     raise SystemExit("Markdown reader toolbar edit button anchor missing.")
 
