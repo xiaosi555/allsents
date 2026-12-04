@@ -72,3 +72,7 @@ if 'vm.screen == "md_viewer" -> MdViewerPage' not in MAIN.read_text(encoding="ut
 if not target.is_file() or target.stat().st_size < 5000:
     raise SystemExit("Markdown page source did not expand correctly.")
 print("MD viewer installed: read-first page, explicit edit mode, local file list, create/import/export, search, copy/share/delete.")
+
+print('---MD_VIEWER_SOURCE_BEGIN---')
+print(target_source)
+print('---MD_VIEWER_SOURCE_END---')
