@@ -295,6 +295,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 apply_home_navigation.py
 
+      - name: Add Markdown reader and editor page
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/add_md_viewer.py
+
       - name: Unify icon-only back buttons across pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/normalize_back_buttons.py
