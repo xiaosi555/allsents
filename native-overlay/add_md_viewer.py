@@ -21,7 +21,7 @@ old = '"图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Ou
 new = '"MD 查看" to Icons.Outlined.Article, "文字工具" to Icons.Outlined.TextFields,'
 if old in home:
     home = home.replace(old, new, 1)
-elif '"MD 查看" not in home:
+elif '"MD 查看" to Icons.Outlined.Article' not in home:
     raise SystemExit("Cannot find the first homepage third-row tool.")
 old_call = 'items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }'
 new_call = '''items.forEach { (label, icon) ->
