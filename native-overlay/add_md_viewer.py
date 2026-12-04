@@ -362,7 +362,7 @@ if "fun startReading()" not in target_source:
     target_source = target_source.replace(back_anchor, speech_actions.rstrip() + "\n" + new_back, 1)
 
 toolbar_old = """            if (current != null) {
-                IconButton(onClick = { if (editing) save() else editing = true }) { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, if (editing) "保存" else "编辑", tint = Color(0xFF333333)) }
+                IconButton(onClick = { if (editing) save() else editing = true }) { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, if (editing) "保存" else "编辑", tint = XingtuV4FixedDark.text) }
             } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
 toolbar_new = """            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
 if toolbar_old in target_source:
