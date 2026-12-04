@@ -194,6 +194,14 @@ for old_style, new_style in file_card_replacements:
     if old_style not in target_source:
         raise SystemExit("Markdown imported-file card theme patch anchor missing: " + old_style)
     target_source = target_source.replace(old_style, new_style, 1)
+
+# TEMPORARY DIAGNOSTIC: inspect the reader toolbar and action menu before patching.
+for _needle in ("MoreHoriz", "编辑", "DropdownMenu", "IconButton", "current != null"):
+    _pos = target_source.find(_needle)
+    if _pos >= 0:
+        print("\\n===== MD READER DIAGNOSTIC: " + _needle + " =====\\n")
+        print(target_source[max(0, _pos - 1400):min(len(target_source), _pos + 3600)])
+raise SystemExit("Temporary MD reader inspection complete; no Android sources compiled.")
 target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
