@@ -113,7 +113,7 @@ if "private data class MdHeading" not in target_source:
     target_source = target_source.replace("private data class MdFile(val file: File) {", outline_helpers + "\nprivate data class MdFile(val file: File) {", 1)
 target_source = target_source.replace(
     "    var message by remember { mutableStateOf(\"\") }",
-    "    var message by remember { mutableStateOf(\"\") }\n    val headings = remember(source) { markdownHeadings(source) }\n    var collapsedHeadings by remember(source) { mutableStateOf(headings.filter { it.level >= 2 }.map { it.lineIndex }.toSet()) }",
+    "    var message by remember { mutableStateOf(\"\") }\n    val headings = remember(source) { markdownHeadings(source) }\n    var collapsedHeadings by remember(source) { mutableStateOf(headings.filter { it.level >= 2 }.map { it.lineIndex }.toSet()) }\n    var outlineOpen by remember(source) { mutableStateOf(false) }",
     1
 )
 old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -122,17 +122,38 @@ old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.W
             }"""
 new_reader = """            val readerState = rememberLazyListState()
             val readerScope = rememberCoroutineScope()
-            LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
-                item {
-                    MarkdownOutline(
-                        headings = headings,
-                        collapsed = collapsedHeadings,
-                        onToggle = { line -> collapsedHeadings = if (line in collapsedHeadings) collapsedHeadings - line else collapsedHeadings + line },
-                        onJump = { line -> readerScope.launch { readerState.animateScrollToItem(line + 2) } }
-                    )
+            Box(Modifier.fillMaxSize()) {
+                LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
+                    items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
                 }
-                items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
+                if (headings.isNotEmpty()) {
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp)) {
+                        FloatingActionButton(
+                            onClick = { outlineOpen = true },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(Icons.Outlined.List, contentDescription = "打开目录")
+                        }
+                        DropdownMenu(
+                            expanded = outlineOpen,
+                            onDismissRequest = { outlineOpen = false },
+                            modifier = Modifier.widthIn(min = 220.dp, max = 320.dp).heightIn(max = 420.dp)
+                        ) {
+                            MarkdownOutline(
+                                headings = headings,
+                                collapsed = collapsedHeadings,
+                                onToggle = { line -> collapsedHeadings = if (line in collapsedHeadings) collapsedHeadings - line else collapsedHeadings + line },
+                                onJump = { line ->
+                                    outlineOpen = false
+                                    readerScope.launch { readerState.animateScrollToItem(line + 1) }
+                                }
+                            )
+                        }
+                    }
+                }
             }"""
 if old_reader in target_source:
     target_source = target_source.replace(old_reader, new_reader, 1)
