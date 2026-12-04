@@ -159,13 +159,6 @@ if old_reader in target_source:
     target_source = target_source.replace(old_reader, new_reader, 1)
 elif "MarkdownOutline(" not in target_source:
     raise SystemExit("Could not locate Markdown reader list for TOC insertion.")
-# Temporary source inspection for the Markdown reader toolbar implementation.
-for _needle in ("MoreHoriz", "DropdownMenu(", "IconButton(", "current != null", "current!!"):
-    _positions = [i for i in range(len(target_source)) if target_source.startswith(_needle, i)]
-    for _pos in _positions[:4]:
-        _start = max(0, target_source.rfind("\\n", 0, _pos - 900))
-        _end = target_source.find("\\n", _pos + 1800)
-        print("MD_READER_DEBUG", _needle, target_source[_start:_end if _end >= 0 else len(target_source)])
 target.write_text(target_source, encoding="utf-8")
 
 target_source = target_source.replace("Column(Modifier.fillMaxSize().background(Color(0xFFF1F1F1)).statusBarsPadding())", "Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).statusBarsPadding())")
@@ -201,6 +194,268 @@ for old_style, new_style in file_card_replacements:
     if old_style not in target_source:
         raise SystemExit("Markdown imported-file card theme patch anchor missing: " + old_style)
     target_source = target_source.replace(old_style, new_style, 1)
+# Markdown reader speech: Android system TTS, rate persistence, and overflow-menu ordering.
+package_anchor = "package com.shiwanju.app.ui\n"
+if package_anchor not in target_source:
+    raise SystemExit("Markdown viewer package declaration missing.")
+speech_imports = [
+    "import android.os.Bundle",
+    "import android.speech.tts.TextToSpeech",
+    "import android.speech.tts.UtteranceProgressListener",
+    "import androidx.compose.runtime.DisposableEffect",
+    "import androidx.compose.material3.Slider",
+    "import java.util.Locale",
+]
+for import_line in speech_imports:
+    if import_line not in target_source:
+        target_source = target_source.replace(package_anchor, package_anchor + import_line + "\n", 1)
+
+speech_helpers = r"""
+private fun markdownSpeechText(source: String): String {
+    return source
+        .replace(Regex("(?s)\\x60\\x60\\x60.*?\\x60\\x60\\x60"), " ")
+        .replace(Regex("!\\[([^]]*)]\\([^)]*\\)"), "$1")
+        .replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1")
+        .replace(Regex("(?m)^\\s{0,3}#{1,6}\\s*"), "")
+        .replace(Regex("(?m)^\\s*>\\s?"), "")
+        .replace(Regex("(?m)^\\s*[-*+]\\s+"), "")
+        .replace(Regex("(?m)^\\s*\\d+[.)]\\s+"), "")
+        .replace(Regex("([*_~]{1,3})(.*?)\\1"), "$2")
+        .replace(Regex("(?m)^\\s*[-*_]{3,}\\s*$"), "")
+        .replace(Regex("\\n{3,}"), "\n\n")
+        .trim()
+}
+
+private fun markdownSpeechChunks(text: String, maxLength: Int): List<String> {
+    val limit = maxLength.coerceAtLeast(200)
+    val output = mutableListOf<String>()
+    var current = StringBuilder()
+    val sentences = text.split(Regex("(?<=[。！？；.!?])"))
+    sentences.forEach { sentence ->
+        if (sentence.length > limit) {
+            if (current.isNotEmpty()) {
+                output += current.toString().trim()
+                current = StringBuilder()
+            }
+            sentence.chunked(limit).forEach { part ->
+                if (part.isNotBlank()) output += part.trim()
+            }
+        } else {
+            if (current.length + sentence.length > limit && current.isNotEmpty()) {
+                output += current.toString().trim()
+                current = StringBuilder()
+            }
+            current.append(sentence)
+        }
+    }
+    if (current.isNotEmpty()) output += current.toString().trim()
+    return output.filter { it.isNotBlank() }
+}
+"""
+if "private fun markdownSpeechText(source: String)" not in target_source:
+    helper_anchor = "private data class MdFile(val file: File) {"
+    if helper_anchor not in target_source:
+        raise SystemExit("Markdown file model insertion point missing.")
+    target_source = target_source.replace(helper_anchor, speech_helpers + "\n" + helper_anchor, 1)
+
+state_anchor = '    var message by remember { mutableStateOf("") }'
+speech_state = """    val speechPreferences = remember { context.getSharedPreferences("md_reader_speech", Context.MODE_PRIVATE) }
+    var speechRate by remember { mutableStateOf(speechPreferences.getFloat("rate", 2.0f).coerceIn(0.3f, 3.0f)) }
+    var speechEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+    var speechReady by remember { mutableStateOf(false) }
+    var speaking by remember { mutableStateOf(false) }
+    var speechDialog by remember { mutableStateOf(false) }
+    var lastSpeechUtterance by remember { mutableStateOf("") }
+"""
+if "var speechRate by remember" not in target_source:
+    if state_anchor not in target_source:
+        raise SystemExit("Markdown reader state insertion point missing.")
+    target_source = target_source.replace(state_anchor, state_anchor + "\n" + speech_state.rstrip(), 1)
+
+effect_anchor = '    var outlineOpen by remember(source) { mutableStateOf(false) }'
+speech_effect = r"""
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context.applicationContext) { status ->
+            speechReady = status == TextToSpeech.SUCCESS
+            if (!speechReady) message = "系统朗读服务初始化失败"
+        }
+        speechEngine = engine
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == lastSpeechUtterance) speaking = false
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                if (utteranceId == lastSpeechUtterance) {
+                    speaking = false
+                    message = "系统朗读失败"
+                }
+            }
+        })
+        onDispose {
+            engine.stop()
+            engine.shutdown()
+            speechEngine = null
+            speechReady = false
+            speaking = false
+        }
+    }
+"""
+if "DisposableEffect(context)" not in target_source:
+    if effect_anchor not in target_source:
+        raise SystemExit("Markdown reader speech lifecycle insertion point missing.")
+    target_source = target_source.replace(effect_anchor, effect_anchor + "\n" + speech_effect.rstrip(), 1)
+
+open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
+open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
+if open_anchor in target_source:
+    target_source = target_source.replace(open_anchor, open_replacement, 1)
+elif open_replacement not in target_source:
+    raise SystemExit("Markdown open action anchor missing.")
+
+back_anchor = '    fun back() { when { editing -> if (changed) save() else editing = false; current != null -> { current = null; source = "" }; else -> onBack() } }'
+speech_actions = r"""
+    fun stopReading() {
+        speechEngine?.stop()
+        speaking = false
+        lastSpeechUtterance = ""
+    }
+    fun startReading() {
+        val engine = speechEngine
+        if (engine == null || !speechReady) {
+            message = "系统朗读服务正在初始化，请稍后再试"
+            return
+        }
+        val plainText = markdownSpeechText(source)
+        val chunks = markdownSpeechChunks(plainText, TextToSpeech.getMaxSpeechInputLength().coerceAtMost(3500))
+        if (chunks.isEmpty()) {
+            message = "当前文档没有可朗读的正文"
+            return
+        }
+        engine.stop()
+        engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))
+        val token = System.nanoTime().toString()
+        val utteranceIds = chunks.indices.map { "md_" + token + "_" + it }
+        lastSpeechUtterance = utteranceIds.last()
+        speaking = true
+        chunks.forEachIndexed { index, chunk ->
+            val result = engine.speak(
+                chunk,
+                if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+                Bundle(),
+                utteranceIds[index]
+            )
+            if (result == TextToSpeech.ERROR) {
+                engine.stop()
+                speaking = false
+                message = "系统朗读启动失败"
+                return
+            }
+        }
+    }
+"""
+if "fun startReading()" not in target_source:
+    if back_anchor not in target_source:
+        raise SystemExit("Markdown back action anchor missing.")
+    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); when {")
+    target_source = target_source.replace(back_anchor, speech_actions.rstrip() + "\n" + new_back, 1)
+
+toolbar_old = """            if (current != null) {
+                IconButton(onClick = { if (editing) save() else editing = true }) { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, if (editing) "保存" else "编辑", tint = Color(0xFF333333)) }
+            } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
+toolbar_new = """            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
+if toolbar_old in target_source:
+    target_source = target_source.replace(toolbar_old, toolbar_new, 1)
+elif toolbar_new not in target_source:
+    raise SystemExit("Markdown reader toolbar edit button anchor missing.")
+
+menu_old = """                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text("新建 MD") }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { menu = false; create() })
+                    DropdownMenuItem(text = { Text("导入 MD 文件") }, leadingIcon = { Icon(Icons.Outlined.FileOpen, null) }, onClick = { menu = false; importFile.launch(arrayOf("text/*", "application/octet-stream")) })
+                    if (current != null) {
+                        DropdownMenuItem(text = { Text("导出文件") }, leadingIcon = { Icon(Icons.Outlined.FileDownload, null) }, onClick = { menu = false; exportFile.launch(current!!.name) })
+                        DropdownMenuItem(text = { Text("复制 Markdown") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = { menu = false; (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Markdown", source)); message = "已复制源文" })
+                        DropdownMenuItem(text = { Text("分享") }, leadingIcon = { Icon(Icons.Outlined.Share, null) }, onClick = { menu = false; share() })
+                        DropdownMenuItem(text = { Text("删除文件", color = Color(0xFFCC4444)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFCC4444)) }, onClick = { menu = false; askDelete = true })
+                    }
+                }"""
+menu_new = """                DropdownMenu(menu, { menu = false }) {
+                    if (current != null) {
+                        DropdownMenuItem(
+                            text = { Text(if (editing) "保存" else "编辑") },
+                            leadingIcon = { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, null) },
+                            onClick = { menu = false; if (editing) save() else { stopReading(); editing = true } }
+                        )
+                        if (!editing) {
+                            DropdownMenuItem(
+                                text = { Text(if (speaking) "朗读中 · 调整语速" else "朗读") },
+                                leadingIcon = { Icon(Icons.Outlined.PlayArrow, null) },
+                                onClick = { menu = false; speechDialog = true }
+                            )
+                            DropdownMenuItem(text = { Text("导出文件") }, leadingIcon = { Icon(Icons.Outlined.FileDownload, null) }, onClick = { menu = false; exportFile.launch(current!!.name) })
+                            DropdownMenuItem(text = { Text("复制 Markdown") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = { menu = false; (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Markdown", source)); message = "已复制源文" })
+                            DropdownMenuItem(text = { Text("分享") }, leadingIcon = { Icon(Icons.Outlined.Share, null) }, onClick = { menu = false; share() })
+                            DropdownMenuItem(text = { Text("删除文件", color = Color(0xFFCC4444)) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFCC4444)) }, onClick = { menu = false; askDelete = true })
+                        }
+                    } else {
+                        DropdownMenuItem(text = { Text("新建 MD") }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { menu = false; create() })
+                        DropdownMenuItem(text = { Text("导入 MD 文件") }, leadingIcon = { Icon(Icons.Outlined.FileOpen, null) }, onClick = { menu = false; importFile.launch(arrayOf("text/*", "application/octet-stream")) })
+                    }
+                }"""
+if menu_old in target_source:
+    target_source = target_source.replace(menu_old, menu_new, 1)
+elif menu_new not in target_source:
+    raise SystemExit("Markdown reader overflow menu anchor missing.")
+
+dialog_anchor = '    if (askDelete) AlertDialog(onDismissRequest = { askDelete = false },'
+speech_dialog = r"""
+    if (speechDialog) AlertDialog(
+        onDismissRequest = { speechDialog = false },
+        title = { Text("朗读设置") },
+        text = {
+            Column {
+                Text("语速：" + String.format(Locale.getDefault(), "%.2f", speechRate) + "×", fontSize = 14.sp)
+                Slider(
+                    value = speechRate,
+                    onValueChange = { value ->
+                        speechRate = value
+                        speechPreferences.edit().putFloat("rate", value).apply()
+                        if (speaking) speechEngine?.setSpeechRate(value)
+                    },
+                    valueRange = 0.3f..3.0f,
+                    steps = 53
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("0.30×", color = Color.Gray, fontSize = 11.sp)
+                    Text("3.00×", color = Color.Gray, fontSize = 11.sp)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (speaking) stopReading() else startReading()
+                speechDialog = false
+            }) { Text(if (speaking) "停止朗读" else "开始朗读") }
+        },
+        dismissButton = {
+            TextButton(onClick = { speechDialog = false }) { Text("关闭") }
+        }
+    )
+"""
+if "if (speechDialog) AlertDialog(" not in target_source:
+    if dialog_anchor not in target_source:
+        raise SystemExit("Markdown delete dialog insertion point missing.")
+    target_source = target_source.replace(dialog_anchor, speech_dialog.rstrip() + "\n    " + dialog_anchor, 1)
+
+if "Text(if (speaking) \"朗读中 · 调整语速\" else \"朗读\")" not in target_source:
+    raise SystemExit("Markdown reader speech menu verification failed.")
+if 'speechPreferences.edit().putFloat("rate", value).apply()' not in target_source:
+    raise SystemExit("Markdown reader rate persistence verification failed.")
+if "engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))" not in target_source:
+    raise SystemExit("Markdown reader TTS speed verification failed.")
+
+
 target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
