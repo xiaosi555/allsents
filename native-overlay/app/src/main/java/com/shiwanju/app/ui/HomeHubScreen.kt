@@ -59,7 +59,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -122,7 +121,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
     }
 
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val bannerHeight = 230.dp + topInset
     // Entry cards overlap the carousel only slightly, matching the reference composition.
     val overlap = 16.dp
@@ -212,7 +210,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
-                // 功能卡片位于渐变层上方；卡片尺寸和间距按参考图放大。
+                // 功能卡片位于渐变层上方；采用紧凑尺寸，避免两排入口占据过多屏幕。
                 Column(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
@@ -341,9 +339,9 @@ private fun HomeSecondaryEntry(
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(38.dp))
-        Spacer(Modifier.height(12.dp))
-        Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+        Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
