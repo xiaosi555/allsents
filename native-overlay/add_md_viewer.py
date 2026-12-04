@@ -333,7 +333,7 @@ if "DisposableEffect(context)" not in target_source:
     target_source = target_source.replace(effect_anchor, effect_anchor + "\n" + speech_effect.rstrip(), 1)
 
 open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
-open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
+open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; readerSelection.clear(); current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 if open_anchor in target_source:
     target_source = target_source.replace(open_anchor, open_replacement, 1)
 elif open_replacement not in target_source:
@@ -384,7 +384,7 @@ speech_actions = r"""
 if "fun startReading()" not in target_source:
     if back_anchor not in target_source:
         raise SystemExit("Markdown back action anchor missing.")
-    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); when {")
+    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); readerSelection.clear(); when {")
     target_source = target_source.replace(back_anchor, speech_actions.rstrip() + "\n" + new_back, 1)
 
 toolbar_old = """            if (current != null) {
