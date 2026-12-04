@@ -1,0 +1,62 @@
+from pathlib import Path
+import base64
+import zlib
+
+ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
+HOME = ROOT / "ui/HomeHubScreen.kt"
+MAIN = ROOT / "MainActivity.kt"
+PAYLOAD = Path("native-overlay/md_viewer_source.zlib.b64")
+for path in (HOME, MAIN, PAYLOAD):
+    if not path.is_file():
+        raise SystemExit(f"Required MD viewer input missing: {path}")
+
+# Expand the checked-in compressed Kotlin source into the Android project.
+target = ROOT / "ui/MdViewerPage.kt"
+target.write_bytes(zlib.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())))
+
+home = HOME.read_text(encoding="utf-8")
+old = '"图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,'
+new = '"MD 查看" to Icons.Outlined.Article, "文字工具" to Icons.Outlined.TextFields,'
+if old in home:
+    home = home.replace(old, new, 1)
+elif '"MD 查看" not in home:
+    raise SystemExit("Cannot find the first homepage third-row tool.")
+old_call = 'items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }'
+new_call = '''items.forEach { (label, icon) ->
+                            HomeToolEntry(label, icon, Modifier.weight(1f)) {
+                                if (label == "MD 查看") onNavigate("md_viewer")
+                            }
+                        }'''
+if old_call in home:
+    home = home.replace(old_call, new_call, 1)
+elif 'onNavigate("md_viewer")' not in home:
+    raise SystemExit("Cannot wire the MD homepage entry.")
+home = home.replace(
+    'private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {\n    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },',
+    'private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {\n    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),',
+    1
+)
+if 'onClick: () -> Unit = {})' not in home:
+    raise SystemExit("HomeToolEntry callback installation failed.")
+HOME.write_text(home, encoding="utf-8")
+
+main = MAIN.read_text(encoding="utf-8")
+if "import com.shiwanju.app.ui.MdViewerPage" not in main:
+    anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
+    if anchor not in main:
+        raise SystemExit("Cannot find HomeHubScreen import.")
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.MdViewerPage\n", 1)
+if 'vm.screen == "md_viewer" -> MdViewerPage' not in main:
+    anchor = '                        vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }\n'
+    if anchor not in main:
+        raise SystemExit("Cannot find the home route in MainActivity.")
+    main = main.replace(anchor, anchor + '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }\n', 1)
+MAIN.write_text(main, encoding="utf-8")
+
+if '"MD 查看" to Icons.Outlined.Article' not in HOME.read_text(encoding="utf-8"):
+    raise SystemExit("MD home label verification failed.")
+if 'vm.screen == "md_viewer" -> MdViewerPage' not in MAIN.read_text(encoding="utf-8"):
+    raise SystemExit("MD route verification failed.")
+if not target.is_file() or target.stat().st_size < 5000:
+    raise SystemExit("Markdown page source did not expand correctly.")
+print("MD viewer installed: read-first page, explicit edit mode, local file list, create/import/export, search, copy/share/delete.")
