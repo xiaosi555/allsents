@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Lens
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -110,7 +111,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     LaunchedEffect(pager) {
         while (true) {
             delay(4500)
-            pager.animateScrollToPage((pager.currentPage + 1) % banners.size)
+            pager.animateScrollToPage((pager.currentPage + 1) % banners.size, animationSpec = tween(durationMillis = 800))
         }
     }
 
@@ -161,6 +162,21 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
+                // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
+                Box(
+                    Modifier.fillMaxWidth()
+                        .height(bannerHeight + 56.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.48f to Color.Transparent,
+                                0.68f to Color(0xCC000000),
+                                0.88f to Color(0xF5000000),
+                                1f to Color(0xFF000000)
+                            )
+                        )
+                )
+
                 // Fixed search overlay stays in place while the banner artwork changes.
                 Row(
                     Modifier.align(Alignment.TopStart)
@@ -179,21 +195,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
-                // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
-                Box(
-                    Modifier.fillMaxWidth()
-                        .height(bannerHeight + 56.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.48f to Color.Transparent,
-                                0.68f to Color(0xCC000000),
-                                0.88f to Color(0xF5000000),
-                                1f to Color(0xFF000000)
-                            )
-                        )
-                )
-
                 // 分页器靠左放置在轮播区下沿，支持点击与手势滑动。
                 Row(
                     Modifier.align(Alignment.TopStart)
@@ -208,7 +209,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 .height(5.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color.White.copy(alpha = if (pager.currentPage == index) 1f else .48f))
-                                .clickable { scope.launch { pager.animateScrollToPage(index) } }
+                                .clickable { scope.launch { pager.animateScrollToPage(index, animationSpec = tween(durationMillis = 800)) } }
                         )
                     }
                 }
