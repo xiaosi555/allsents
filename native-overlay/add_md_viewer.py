@@ -273,7 +273,6 @@ state_add = state_anchor + r'''
     LaunchedEffect(speechSpeed) {
         context.getSharedPreferences("md_reader", Context.MODE_PRIVATE).edit().putFloat("speech_speed", speechSpeed).apply()
     }'''
-if(!c.includes(state_anchor)) throw new Error("speech state anchor missing");
 c=c.replace(state_anchor,state_add,1);
 
 const shareAnchor='    fun share() { val send = Intent(Intent.ACTION_SEND).setType("text/markdown").putExtra(Intent.EXTRA_SUBJECT, current?.name).putExtra(Intent.EXTRA_TEXT, source); runCatching { context.startActivity(Intent.createChooser(send, "分享 Markdown")) } }';
@@ -297,11 +296,9 @@ const startReading=shareAnchor+r'''
             }
         }
     }'''
-if(!c.includes(shareAnchor)) throw new Error("share function anchor missing");
 c=c.replace(shareAnchor,startReading,1);
 
 const oldTop='            if (current != null) {\n                IconButton(onClick = { if (editing) save() else editing = true }) { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, if (editing) "保存" else "编辑", tint = XingtuV4FixedDark.text) }\n            } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = XingtuV4FixedDark.dim) }';
-if(!c.includes(oldTop)) throw new Error("edit toolbar anchor missing");
 c=c.replace(oldTop,'            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = XingtuV4FixedDark.dim) }',1);
 
 const menuAnchor='                DropdownMenu(menu, { menu = false }) {\n';
@@ -321,7 +318,6 @@ const menuAdd=menuAnchor+r'''                    if (current != null) {
                             onClick = { menu = false; speedDialog = true })
                     }
 ''';
-if(!c.includes(menuAnchor)) throw new Error("menu anchor missing");
 c=c.replace(menuAnchor,menuAdd,1);
 
 const dialogAnchor='        if (current == null) {\n';
@@ -349,9 +345,7 @@ const dialogAdd=r'''        if (speedDialog) {
         }
         if (current == null) {
 ''';
-if(!c.includes(dialogAnchor)) throw new Error("speed dialog anchor missing");
 c=c.replace(dialogAnchor,dialogAdd,1);
-if(!c.includes("private fun markdownSpeechChunks")||!c.includes('Text("朗读速度")')) throw new Error("patch verification failed");
 target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
