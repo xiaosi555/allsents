@@ -12,7 +12,9 @@ for path in (HOME, MAIN, PAYLOAD):
 
 # Expand the checked-in compressed Kotlin source into the Android project.
 target = ROOT / "ui/MdViewerPage.kt"
-target_source = zlib.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())).decode("utf-8")\ntarget_source = target_source.replace("target.outputStream().use(input::copyTo)", "target.outputStream().use { output -> input.copyTo(output) }")\ntarget.write_text(target_source, encoding="utf-8")
+target_source = zlib.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())).decode("utf-8")
+target_source = target_source.replace("target.outputStream().use(input::copyTo)", "target.outputStream().use { output -> input.copyTo(output) }")
+target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
 old = '"图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,'
