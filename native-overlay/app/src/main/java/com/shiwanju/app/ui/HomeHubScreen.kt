@@ -124,8 +124,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
     }
 
-    // Use screen-relative height so the banner keeps the reference proportion across devices.
-    val bannerHeight = (screenHeight * 0.53f).coerceIn(280.dp, 520.dp) + topInset
+    // Keep the hero compact: the banner should not push both entry rows too far down.
+    // The image itself remains full-width and extends behind the first row via `overlap`.
+    val bannerHeight = (screenHeight * 0.45f).coerceIn(240.dp, 420.dp) + topInset
     // Entry cards overlap the carousel only slightly, matching the reference composition.
     val overlap = 16.dp
     // Each banner owns a preset theme; pager progress interpolates both entry rows together.
@@ -150,7 +151,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         ) {
             Box(
                 Modifier.fillMaxWidth()
-                    .height(bannerHeight + 104.dp + 12.dp + 92.dp - overlap)
+                    .height(bannerHeight + 84.dp + 12.dp + 76.dp - overlap)
             ) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
@@ -214,7 +215,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
-                // 功能卡片位于渐变层上方；采用紧凑尺寸，避免两排入口占据过多屏幕。
+                // 功能卡片位于渐变层上方；第一排84dp、第二排76dp，控制整体首屏高度。
                 Column(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
@@ -224,7 +225,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
                             "文案页", Icons.Filled.EditNote,
-                            Modifier.weight(1f).height(104.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", Icons.Filled.Article,
@@ -338,7 +339,7 @@ private fun HomeSecondaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Column(
-        modifier.height(92.dp).clip(RoundedCornerShape(22.dp))
+        modifier.height(76.dp).clip(RoundedCornerShape(22.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
