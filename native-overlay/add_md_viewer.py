@@ -18,8 +18,8 @@ target_source = target_source.replace("PaddingValues(horizontal = 14.dp, vertica
 
 # Multi-level Markdown outline: headings are parsed once and shared by the TOC and reader.
 target_source = target_source.replace(
-    "import androidx.compose.foundation.lazy.items\\n",
-    "import androidx.compose.foundation.lazy.items\\nimport androidx.compose.foundation.lazy.rememberLazyListState\\nimport kotlinx.coroutines.launch\\n"
+    "import androidx.compose.foundation.lazy.items\n",
+    "import androidx.compose.foundation.lazy.items\nimport androidx.compose.foundation.lazy.rememberLazyListState\nimport kotlinx.coroutines.launch\n"
 )
 outline_helpers = r"""
 private data class MdHeading(val lineIndex: Int, val level: Int, val title: String)
@@ -113,7 +113,7 @@ if "private data class MdHeading" not in target_source:
     target_source = target_source.replace("private data class MdFile(val file: File) {", outline_helpers + "\nprivate data class MdFile(val file: File) {", 1)
 target_source = target_source.replace(
     "    var message by remember { mutableStateOf(\"\") }",
-    "    var message by remember { mutableStateOf(\"\") }\\n    val headings = remember(source) { markdownHeadings(source) }\\n    var collapsedHeadings by remember(source) { mutableStateOf(headings.filter { it.level >= 2 }.map { it.lineIndex }.toSet()) }",
+    "    var message by remember { mutableStateOf(\\\"\\\") }\n    val headings = remember(source) { markdownHeadings(source) }\n    var collapsedHeadings by remember(source) { mutableStateOf(headings.filter { it.level >= 2 }.map { it.lineIndex }.toSet()) }",
     1
 )
 old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
