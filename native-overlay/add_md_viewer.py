@@ -365,10 +365,13 @@ toolbar_old = """            if (current != null) {
                 IconButton(onClick = { if (editing) save() else editing = true }) { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, if (editing) "保存" else "编辑", tint = XingtuV4FixedDark.text) }
             } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
 toolbar_new = """            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
-toolbar_pattern = r'(?s)            if \\(current != null\\) \\{\\s*IconButton\\(onClick = \\{ if \\(editing\\) save\\(\\) else editing = true \\}\\).*?\\n            \\} else IconButton\\(onClick = \\{ searching = !searching; query = "" \\}\\) \\{ Icon\\(Icons\\.Outlined\\.Search, "搜索", tint = Color\\(0xFF888888\\)\\) \\}'
-import re
-target_source, toolbar_count = re.subn(toolbar_pattern, toolbar_new, target_source, count=1)
-if toolbar_count != 1 and toolbar_new not in target_source:
+toolbar_start = "            if (current != null) {"
+toolbar_end = """            } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
+toolbar_start_index = target_source.find(toolbar_start)
+toolbar_end_index = target_source.find(toolbar_end, toolbar_start_index)
+if toolbar_start_index >= 0 and toolbar_end_index >= 0:
+    target_source = target_source[:toolbar_start_index] + toolbar_new + target_source[toolbar_end_index + len(toolbar_end):]
+elif toolbar_new not in target_source:
     raise SystemExit("Markdown reader toolbar edit button anchor missing.")
 
 menu_old = """                DropdownMenu(menu, { menu = false }) {
