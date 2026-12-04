@@ -126,7 +126,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
     // Keep the hero compact: the banner should not push both entry rows too far down.
     // The image itself remains full-width and extends behind the first row via `overlap`.
-    val bannerHeight = (screenHeight * 0.45f).coerceIn(240.dp, 420.dp) + topInset
+    // Reference screenshot dimensions are pixels, not dp; use a compact dp-scaled hero.
+    // Keep the carousel around 30% of the app window, with a firm cap to prevent tall screens expanding it.
+    val bannerHeight = (screenHeight * 0.30f).coerceIn(200.dp, 300.dp) + topInset
     // Entry cards overlap the carousel only slightly, matching the reference composition.
     val overlap = 16.dp
     // Each banner owns a preset theme; pager progress interpolates both entry rows together.
