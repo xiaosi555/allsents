@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +100,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
     // App launch is routed to HomeHubScreen; start image preloading immediately in background.
     LaunchedEffect(Unit) {
@@ -121,7 +123,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
     }
 
-    val bannerHeight = 230.dp + topInset
+    // Use screen-relative height so the banner keeps the reference proportion across devices.
+    val bannerHeight = (screenHeight * 0.53f).coerceIn(280.dp, 520.dp) + topInset
     // Entry cards overlap the carousel only slightly, matching the reference composition.
     val overlap = 16.dp
     // Each banner owns a preset theme; pager progress interpolates both entry rows together.
@@ -137,7 +140,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val toColor = themeColors[(((basePage + 1) % themeColors.size) + themeColors.size) % themeColors.size]
     val activeTheme = lerp(fromColor, toColor, fraction)
     // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
-    val cardEnd = lerp(activeTheme, Color.Black, 0.12f)
+    val cardEnd = lerp(activeTheme, Color.Black, 0.18f)
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         // 首页内容整体滚动；底部导航继续固定。轮播图、渐变与第一排入口采用叠层布局。
@@ -146,7 +149,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         ) {
             Box(
                 Modifier.fillMaxWidth()
-                    .height(bannerHeight + 84.dp + 10.dp + 76.dp - overlap)
+                    .height(bannerHeight + 104.dp + 12.dp + 92.dp - overlap)
             ) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
@@ -215,17 +218,17 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
                         .padding(top = bannerHeight - overlap, start = 16.dp, end = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
-                            "文章页", Icons.Filled.Article,
-                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
-                        ) { onNavigate("xingtu_article_editor_v4") }
-                        HomePrimaryEntry(
                             "文案页", Icons.Filled.EditNote,
-                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(104.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
+                        HomePrimaryEntry(
+                            "文章页", Icons.Filled.Article,
+                            Modifier.weight(1f).height(104.dp), activeTheme, cardEnd
+                        ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -334,7 +337,7 @@ private fun HomeSecondaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Column(
-        modifier.height(76.dp).clip(RoundedCornerShape(22.dp))
+        modifier.height(92.dp).clip(RoundedCornerShape(22.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
