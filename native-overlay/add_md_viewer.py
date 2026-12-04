@@ -110,7 +110,7 @@ private fun MarkdownOutline(
 }
 """
 if "private data class MdHeading" not in target_source:
-    target_source = target_source.replace("private data class MdFile(val file: File) {", outline_helpers + "\\nprivate data class MdFile(val file: File) {", 1)
+    target_source = target_source.replace("private data class MdFile(val file: File) {", outline_helpers + "\nprivate data class MdFile(val file: File) {", 1)
 target_source = target_source.replace(
     "    var message by remember { mutableStateOf(\"\") }",
     "    var message by remember { mutableStateOf(\"\") }\\n    val headings = remember(source) { markdownHeadings(source) }\\n    var collapsedHeadings by remember(source) { mutableStateOf(headings.filter { it.level >= 2 }.map { it.lineIndex }.toSet()) }",
