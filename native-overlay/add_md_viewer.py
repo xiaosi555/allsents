@@ -170,13 +170,31 @@ target_source = target_source.replace('Icon(Icons.Outlined.Search, "搜索", tin
 target_source = target_source.replace('Icon(Icons.Outlined.MoreHoriz, "更多", tint = Color(0xFF888888))', 'Icon(Icons.Outlined.MoreHoriz, "更多", tint = XingtuV4FixedDark.dim)')
 target_source = target_source.replace('Text("我的 Markdown", color = Color(0xFF333333)', 'Text("我的 Markdown", color = XingtuV4FixedDark.text')
 target_source = target_source.replace('Text("${files.size} 个文件", color = Color.Gray', 'Text("${files.size} 个文件", color = XingtuV4FixedDark.dim')
-target.write_text(target_source, encoding="utf-8")
 
-# Temporary inspection of imported-file list card styling.
-_lines = target_source.splitlines()
-for _i, _line in enumerate(_lines):
-    if any(_key in _line for _key in ("Card(", "CardDefaults.cardColors", "background(Color.White)", "Color(0xFF")):
-        print(f"MDVIEW_STYLE_LINE {_i+1}: " + " | ".join(_lines[max(0, _i-3):min(len(_lines), _i+5)]))
+# Imported Markdown document cards follow the app's active Material theme.
+file_card_replacements = [
+    (
+        'Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).clickable { open(doc.file) }.padding(16.dp)) {',
+        'Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)).clickable { open(doc.file) }.padding(16.dp)) {'
+    ),
+    (
+        'Text(doc.title, color = Color(0xFF242424)',
+        'Text(doc.title, color = MaterialTheme.colorScheme.onSurface'
+    ),
+    (
+        '}, Modifier.padding(top = 6.dp), color = Color.Gray, fontSize = 12.sp',
+        '}, Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp'
+    ),
+    (
+        'Modifier.padding(top = 8.dp), color = Color.LightGray, fontSize = 11.sp',
+        'Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp'
+    ),
+]
+for old_style, new_style in file_card_replacements:
+    if old_style not in target_source:
+        raise SystemExit("Markdown imported-file card theme patch anchor missing: " + old_style)
+    target_source = target_source.replace(old_style, new_style, 1)
+target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
 old = '"图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,'
