@@ -159,6 +159,13 @@ if old_reader in target_source:
     target_source = target_source.replace(old_reader, new_reader, 1)
 elif "MarkdownOutline(" not in target_source:
     raise SystemExit("Could not locate Markdown reader list for TOC insertion.")
+# Temporary source inspection for the Markdown reader toolbar implementation.
+for _needle in ("MoreHoriz", "DropdownMenu(", "IconButton(", "current != null", "current!!"):
+    _positions = [i for i in range(len(target_source)) if target_source.startswith(_needle, i)]
+    for _pos in _positions[:4]:
+        _start = max(0, target_source.rfind("\\n", 0, _pos - 900))
+        _end = target_source.find("\\n", _pos + 1800)
+        print("MD_READER_DEBUG", _needle, target_source[_start:_end if _end >= 0 else len(target_source)])
 target.write_text(target_source, encoding="utf-8")
 
 target_source = target_source.replace("Column(Modifier.fillMaxSize().background(Color(0xFFF1F1F1)).statusBarsPadding())", "Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).statusBarsPadding())")
