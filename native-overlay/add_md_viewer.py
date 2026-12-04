@@ -140,9 +140,11 @@ new_reader = """            val readerState = rememberLazyListState()
                     }
             }
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                SelectionContainer(state = readerSelection) {
+                    LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
                     items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
+                    }
                 }
                 if (headings.isNotEmpty()) {
                     Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp)) {
@@ -221,6 +223,8 @@ speech_imports = [
     "import android.speech.tts.UtteranceProgressListener",
     "import androidx.compose.runtime.DisposableEffect",
     "import androidx.compose.material3.Slider",
+    "import androidx.compose.foundation.text.selection.SelectionContainer",
+    "import androidx.compose.foundation.text.selection.rememberSelectionState",
     "import java.util.Locale",
     "import androidx.compose.runtime.LaunchedEffect",
     "import androidx.compose.runtime.snapshotFlow",
@@ -286,6 +290,7 @@ speech_state = """    val speechPreferences = remember { context.getSharedPrefer
     var speaking by remember { mutableStateOf(false) }
     var speechDialog by remember { mutableStateOf(false) }
     var lastSpeechUtterance by remember { mutableStateOf("") }
+    val readerSelection = rememberSelectionState()
 """
 if "var speechRate by remember" not in target_source:
     if state_anchor not in target_source:
@@ -347,7 +352,8 @@ speech_actions = r"""
             message = "系统朗读服务正在初始化，请稍后再试"
             return
         }
-        val plainText = markdownSpeechText(source)
+        val selectedText = readerSelection.selectedTexts.joinToString("\n") { it.text }.trim()
+        val plainText = markdownSpeechText(selectedText.ifBlank { source })
         val chunks = markdownSpeechChunks(plainText, TextToSpeech.getMaxSpeechInputLength().coerceAtMost(3500))
         if (chunks.isEmpty()) {
             message = "当前文档没有可朗读的正文"
