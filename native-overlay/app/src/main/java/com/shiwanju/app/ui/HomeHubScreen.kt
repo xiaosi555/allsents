@@ -102,80 +102,88 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // 轮播图与首排入口作为同一视觉区：渐变在底层，入口卡片绘制在渐变上方。
-            Box(Modifier.fillMaxWidth()) {
+            // 图片、渐变、首排入口分三层绘制：渐变覆盖图片底部，并延伸到卡片背后。
+            val heroHeight = 214.dp
+            val heroTailHeight = 10.dp + HOME_ENTRY_HEIGHT.dp
+            Box(Modifier.fillMaxWidth().height(heroHeight + heroTailHeight)) {
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxWidth().height(heroHeight)
+                ) { page ->
+                    Image(
+                        painter = painterResource(banners[page]),
+                        contentDescription = "首页轮播图",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                // 渐变必须绘制在轮播图之上，而不是图片下方；首排卡片随后绘制，保持卡片原色。
                 Box(
-                    Modifier.fillMaxWidth().height(278.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.00f to Color.Transparent,
-                                    0.54f to Color.Transparent,
-                                    0.72f to AppColors.MyBg.copy(alpha = 0.72f),
-                                    1.00f to AppColors.MyBg
-                                )
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.00f to Color.Transparent,
+                                0.66f to Color.Transparent,
+                                0.78f to AppColors.MyBg.copy(alpha = 0.34f),
+                                0.90f to AppColors.MyBg.copy(alpha = 0.88f),
+                                1.00f to AppColors.MyBg
                             )
                         )
+                    )
                 )
-                Column(Modifier.fillMaxWidth()) {
-                    Box(Modifier.fillMaxWidth().height(214.dp + topInset)) {
-                        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                            Image(
-                                painter = painterResource(banners[page]),
-                                contentDescription = "首页轮播图",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
 
-                        // 左上搜索胶囊：独立叠放在图片上，不参与图片底部渐变。
-                        Row(
-                            Modifier.align(Alignment.TopStart)
-                                .padding(start = 16.dp, top = topInset + 38.dp)
-                                .width(108.dp).height(32.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0xFF777D83).copy(alpha = 0.58f))
-                                .padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Icon(Icons.Outlined.Search, contentDescription = "搜索", tint = Color.White,
-                                modifier = Modifier.size(17.dp))
-                            Text("搜索", color = Color.White.copy(alpha = 0.94f), fontSize = 13.sp,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                // 搜索框以屏幕顶部安全区为基准，尺寸按原图比例控制。
+                Row(
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = 16.dp, top = topInset + 34.dp)
+                        .width(108.dp).height(32.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF777D83).copy(alpha = 0.58f))
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Icon(Icons.Outlined.Search, contentDescription = "搜索", tint = Color.White,
+                        modifier = Modifier.size(17.dp))
+                    Text("搜索", color = Color.White.copy(alpha = 0.94f), fontSize = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
 
-                        // 原图为左下方短轨道 + 白色滑块，不使用居中圆点。
-                        Box(
-                            Modifier.align(Alignment.BottomStart)
-                                .padding(start = 16.dp, bottom = 9.dp)
-                                .width(42.dp).height(5.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.34f))
-                        ) {
-                            Box(
-                                Modifier.align(Alignment.CenterStart)
-                                    .offset(x = (pager.currentPage * 11).dp)
-                                    .width(9.dp).height(5.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.White)
-                            )
+                // 左下短轨道，滑块随当前轮播页移动；轨道支持点击切换。
+                Box(
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = 16.dp, top = heroHeight - 9.dp)
+                        .width(42.dp).height(5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.34f))
+                        .clickable {
+                            scope.launch { pager.animateScrollToPage((pager.currentPage + 1) % banners.size) }
                         }
+                ) {
+                    Box(
+                        Modifier.align(Alignment.CenterStart)
+                            .offset(x = (pager.currentPage * 16.5f).dp)
+                            .width(9.dp).height(5.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                    )
+                }
+
+                // 首排卡片在渐变之上，渐变不会染色卡片本身。
+                Row(
+                    Modifier.align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .padding(top = heroHeight + 10.dp, start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HomePrimaryEntry("文章页", Icons.Outlined.Article,
+                        Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
+                        onNavigate("xingtu_article_editor_v4")
                     }
-
-                    // 首排入口保持现有文案页/文章页功能和卡片样式。
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        HomePrimaryEntry("文章页", Icons.Outlined.Article,
-                            Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
-                            onNavigate("xingtu_article_editor_v4")
-                        }
-                        HomePrimaryEntry("文案页", Icons.Outlined.Create,
-                            Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
-                            onNavigate("layout")
-                        }
+                    HomePrimaryEntry("文案页", Icons.Outlined.Create,
+                        Modifier.weight(1f).height(HOME_ENTRY_HEIGHT.dp)) {
+                        onNavigate("layout")
                     }
                 }
             }
