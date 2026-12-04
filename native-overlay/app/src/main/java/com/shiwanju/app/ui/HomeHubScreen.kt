@@ -123,9 +123,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
 
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val bannerHeight = (screenHeight * 0.57f).coerceIn(380.dp, 520.dp) + topInset
+    val bannerHeight = 230.dp + topInset
     // Entry cards overlap the carousel only slightly, matching the reference composition.
-    val overlap = 20.dp
+    val overlap = 16.dp
     // Each banner owns a preset theme; pager progress interpolates both entry rows together.
     val themeColors = remember {
         listOf(
@@ -148,7 +148,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         ) {
             Box(
                 Modifier.fillMaxWidth()
-                    .height(bannerHeight + 160.dp + 16.dp + 150.dp - overlap)
+                    .height(bannerHeight + 84.dp + 10.dp + 76.dp - overlap)
             ) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
@@ -181,7 +181,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 64.dp)
+                        .height(bannerHeight + 56.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
@@ -217,16 +217,16 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
                         .padding(top = bannerHeight - overlap, start = 16.dp, end = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
                             "文章页", Icons.Filled.Article,
-                            Modifier.weight(1f).height(160.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                         HomePrimaryEntry(
                             "文案页", Icons.Filled.EditNote,
-                            Modifier.weight(1f).height(160.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                     }
 
@@ -315,17 +315,17 @@ private fun HomePrimaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(34.dp))
+        modifier.clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick)
     ) {
         Column(
             Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(52.dp))
-            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(34.dp))
+            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -336,9 +336,9 @@ private fun HomeSecondaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Column(
-        modifier.height(150.dp).clip(RoundedCornerShape(30.dp))
+        modifier.height(76.dp).clip(RoundedCornerShape(22.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
-            .clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 3.dp),
+            .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(38.dp))
