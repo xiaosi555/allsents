@@ -172,6 +172,12 @@ target_source = target_source.replace('Text("我的 Markdown", color = Color(0xF
 target_source = target_source.replace('Text("${files.size} 个文件", color = Color.Gray', 'Text("${files.size} 个文件", color = XingtuV4FixedDark.dim')
 target.write_text(target_source, encoding="utf-8")
 
+# Temporary inspection of imported-file list card styling.
+_lines = target_source.splitlines()
+for _i, _line in enumerate(_lines):
+    if any(_key in _line for _key in ("Card(", "CardDefaults.cardColors", "background(Color.White)", "Color(0xFF")):
+        print(f"MDVIEW_STYLE_LINE {_i+1}: " + " | ".join(_lines[max(0, _i-3):min(len(_lines), _i+5)]))
+
 home = HOME.read_text(encoding="utf-8")
 old = '"图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,'
 new = '"MD 查看" to Icons.Outlined.Article, "文字工具" to Icons.Outlined.TextFields,'
