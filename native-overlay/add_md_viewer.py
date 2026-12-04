@@ -14,6 +14,13 @@ for path in (HOME, MAIN, PAYLOAD):
 target = ROOT / "ui/MdViewerPage.kt"
 target_source = zlib.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())).decode("utf-8")
 target_source = target_source.replace("target.outputStream().use(input::copyTo)", "target.outputStream().use { output -> input.copyTo(output) }")
+target_source = target_source.replace("Column(Modifier.fillMaxSize().background(Color(0xFFF1F1F1)).statusBarsPadding())", "Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).statusBarsPadding())")
+target_source = target_source.replace("Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 6.dp)", "Row(Modifier.fillMaxWidth().height(52.dp).background(XingtuV4FixedDark.bg).padding(horizontal = 10.dp)")
+target_source = target_source.replace('Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFF888888))', 'Icon(Icons.Outlined.ArrowBack, "返回", tint = XingtuV4FixedDark.dim)')
+target_source = target_source.replace('color = Color(0xFF202020), fontSize = 18.sp', 'color = XingtuV4FixedDark.text, fontSize = 18.sp')
+target_source = target_source.replace('tint = Color(0xFF333333)', 'tint = XingtuV4FixedDark.text')
+target_source = target_source.replace('Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888))', 'Icon(Icons.Outlined.Search, "搜索", tint = XingtuV4FixedDark.dim)')
+target_source = target_source.replace('Icon(Icons.Outlined.MoreHoriz, "更多", tint = Color(0xFF888888))', 'Icon(Icons.Outlined.MoreHoriz, "更多", tint = XingtuV4FixedDark.dim)')
 target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
