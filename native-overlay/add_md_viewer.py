@@ -369,7 +369,7 @@ toolbar_start = "            if (current != null) {"
 toolbar_end_marker = '            } else IconButton(onClick = { searching = !searching; query = "" }) {'
 toolbar_start_index = target_source.find(toolbar_start)
 toolbar_end_index = target_source.find(toolbar_end_marker, toolbar_start_index)
-toolbar_line_end = target_source.find("\\n", toolbar_end_index)
+toolbar_line_end = target_source.find("\n", toolbar_end_index)
 if toolbar_start_index >= 0 and toolbar_end_index >= 0 and toolbar_line_end >= 0:
     target_source = target_source[:toolbar_start_index] + toolbar_new + target_source[toolbar_line_end:]
 elif toolbar_new not in target_source:
