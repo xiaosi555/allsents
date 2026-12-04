@@ -229,7 +229,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", Icons.Filled.Article,
-                            Modifier.weight(1f).height(104.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
