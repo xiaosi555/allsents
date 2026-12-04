@@ -3601,9 +3601,19 @@ _imports = [
 ]
 for old, new in _imports:
     if new not in _layout_text:
-        if old not in _layout_text:
-            raise SystemExit("Layout floating icon import anchor missing: " + old)
-        _layout_text = _layout_text.replace(old, new, 1)
+        if old in _layout_text:
+            _layout_text = _layout_text.replace(old, new, 1)
+        else:
+            # The source archive may already have reorganized or removed the old
+            # Refresh/SolidColor imports. Insert the required imports after package
+            # declaration instead of aborting the entire Android build pipeline.
+            additions = new.splitlines()[1:]
+            missing = [line for line in additions if line not in _layout_text]
+            if missing:
+                package_end = _layout_text.find("\n")
+                if package_end < 0 or not _layout_text.startswith("package "):
+                    raise SystemExit("LayoutScreen.kt package declaration missing; cannot add floating icon imports")
+                _layout_text = _layout_text[:package_end + 1] + "\n".join(missing) + "\n" + _layout_text[package_end + 1:]
 
 _icon_calls_old = '''            EntryIcon("☷", vm.showSettings) { vm.showSettings = !vm.showSettings; front = "settings" }
             EntryIcon("T", vm.showTitle) {
