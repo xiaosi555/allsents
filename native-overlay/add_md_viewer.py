@@ -122,6 +122,23 @@ old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.W
             }"""
 new_reader = """            val readerState = rememberLazyListState()
             val readerScope = rememberCoroutineScope()
+            val readerPositionKey = current!!.absolutePath
+            val readerPositionPrefs = remember { context.getSharedPreferences("md_reader_positions", Context.MODE_PRIVATE) }
+            LaunchedEffect(readerPositionKey) {
+                val savedIndex = readerPositionPrefs.getInt("line:$readerPositionKey", 0).coerceAtLeast(0)
+                val savedOffset = readerPositionPrefs.getInt("offset:$readerPositionKey", 0).coerceAtLeast(0)
+                readerState.scrollToItem(savedIndex, savedOffset)
+            }
+            LaunchedEffect(readerPositionKey) {
+                snapshotFlow { readerState.firstVisibleItemIndex to readerState.firstVisibleItemScrollOffset }
+                    .distinctUntilChanged()
+                    .collect { (index, offset) ->
+                        readerPositionPrefs.edit()
+                            .putInt("line:$readerPositionKey", index)
+                            .putInt("offset:$readerPositionKey", offset)
+                            .apply()
+                    }
+            }
             Box(Modifier.fillMaxSize()) {
                 LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
@@ -205,6 +222,9 @@ speech_imports = [
     "import androidx.compose.runtime.DisposableEffect",
     "import androidx.compose.material3.Slider",
     "import java.util.Locale",
+    "import androidx.compose.runtime.LaunchedEffect",
+    "import androidx.compose.runtime.snapshotFlow",
+    "import kotlinx.coroutines.flow.distinctUntilChanged",
 ]
 for import_line in speech_imports:
     if import_line not in target_source:
