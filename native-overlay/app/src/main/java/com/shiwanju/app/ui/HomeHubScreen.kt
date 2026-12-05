@@ -252,14 +252,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
-                    "图片工具" to Icons.Outlined.PhotoLibrary, "Reader" to Icons.Filled.MenuBook,
+                    "图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,
                     "配色" to Icons.Outlined.Palette, "裁剪" to Icons.Outlined.Crop,
                     "装饰" to Icons.Outlined.AutoAwesome, "图层" to Icons.Outlined.Layers,
                     "版式" to Icons.Outlined.Dashboard, "其他" to Icons.Outlined.MoreHoriz
                 )
                 toolItems.chunked(4).forEach { items ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) { if (label == "Reader") onNavigate("md_viewer") } }
+                        items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }
                     }
                 }
 
@@ -322,7 +322,7 @@ private fun HomePrimaryEntry(
     Box(
         modifier.clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
-            .clickable(onClick = onClick)
+            .clickable { /* 占位入口，暂不跳转 */ }
     ) {
         Column(
             Modifier.align(Alignment.Center),
@@ -354,7 +354,7 @@ private fun HomeSecondaryEntry(
 }
 
 @Composable
-private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
     Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(26.dp))
