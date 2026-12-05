@@ -1,0 +1,124 @@
+package com.shiwanju.app.ui
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal data class ReadestBook(
+    val uri: String,
+    val title: String,
+    val format: String,
+    val addedAt: Long,
+    val lastOpenedAt: Long = 0L
+)
+
+internal data class ReadestBookmark(
+    val title: String,
+    val position: Int,
+    val createdAt: Long
+)
+
+internal object ReadestLocalStore {
+    private const val LIBRARY_PREFS = "readest_library_v1"
+    private const val READER_PREFS = "readest_reader_v1"
+
+    private fun library(context: Context) =
+        context.getSharedPreferences(LIBRARY_PREFS, Context.MODE_PRIVATE)
+
+    private fun reader(context: Context) =
+        context.getSharedPreferences(READER_PREFS, Context.MODE_PRIVATE)
+
+    fun loadBooks(context: Context): List<ReadestBook> = runCatching {
+        val array = JSONArray(library(context).getString("books", "[]") ?: "[]")
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val uri = item.optString("uri")
+            if (uri.isBlank()) null else ReadestBook(
+                uri = uri,
+                title = item.optString("title", "未命名文档"),
+                format = item.optString("format", "MD"),
+                addedAt = item.optLong("addedAt"),
+                lastOpenedAt = item.optLong("lastOpenedAt")
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    fun saveBooks(context: Context, books: List<ReadestBook>) {
+        val array = JSONArray()
+        books.forEach { book ->
+            array.put(JSONObject()
+                .put("uri", book.uri)
+                .put("title", book.title)
+                .put("format", book.format)
+                .put("addedAt", book.addedAt)
+                .put("lastOpenedAt", book.lastOpenedAt))
+        }
+        library(context).edit().putString("books", array.toString()).apply()
+    }
+
+    fun markOpened(context: Context, uri: String) {
+        val books = loadBooks(context).map {
+            if (it.uri == uri) it.copy(lastOpenedAt = System.currentTimeMillis()) else it
+        }
+        saveBooks(context, books)
+    }
+
+    fun removeBook(context: Context, uri: String) {
+        saveBooks(context, loadBooks(context).filterNot { it.uri == uri })
+    }
+
+    fun progress(context: Context, uri: String): Int =
+        reader(context).getInt("progress:$uri", 0)
+
+    fun saveProgress(context: Context, uri: String, position: Int) {
+        reader(context).edit().putInt("progress:$uri", position.coerceAtLeast(0)).apply()
+    }
+
+    fun fontSize(context: Context, uri: String): Float =
+        reader(context).getFloat("font:$uri", 18f).coerceIn(13f, 30f)
+
+    fun saveFontSize(context: Context, uri: String, value: Float) {
+        reader(context).edit().putFloat("font:$uri", value.coerceIn(13f, 30f)).apply()
+    }
+
+    fun lineSpacing(context: Context, uri: String): Float =
+        reader(context).getFloat("lineSpacing:$uri", 1.7f).coerceIn(1.2f, 2.4f)
+
+    fun saveLineSpacing(context: Context, uri: String, value: Float) {
+        reader(context).edit().putFloat("lineSpacing:$uri", value.coerceIn(1.2f, 2.4f)).apply()
+    }
+
+    fun pageMargin(context: Context, uri: String): Float =
+        reader(context).getFloat("margin:$uri", 24f).coerceIn(12f, 48f)
+
+    fun savePageMargin(context: Context, uri: String, value: Float) {
+        reader(context).edit().putFloat("margin:$uri", value.coerceIn(12f, 48f)).apply()
+    }
+
+    fun theme(context: Context, uri: String): String =
+        reader(context).getString("theme:$uri", "浅色") ?: "浅色"
+
+    fun saveTheme(context: Context, uri: String, value: String) {
+        reader(context).edit().putString("theme:$uri", value).apply()
+    }
+
+    fun loadBookmarks(context: Context, uri: String): List<ReadestBookmark> = runCatching {
+        val array = JSONArray(reader(context).getString("bookmarks:$uri", "[]") ?: "[]")
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            ReadestBookmark(item.optString("title", "阅读位置"), item.optInt("position"), item.optLong("createdAt"))
+        }
+    }.getOrDefault(emptyList())
+
+    fun saveBookmarks(context: Context, uri: String, bookmarks: List<ReadestBookmark>) {
+        val array = JSONArray()
+        bookmarks.forEach { item ->
+            array.put(JSONObject().put("title", item.title).put("position", item.position).put("createdAt", item.createdAt))
+        }
+        reader(context).edit().putString("bookmarks:$uri", array.toString()).apply()
+    }
+}
+
+internal enum class ReadestPanel {
+    NONE, TOC, BOOKMARKS, FONT, THEME, PROGRESS, MORE
+}
