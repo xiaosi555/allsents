@@ -9,7 +9,9 @@ internal data class ReaderAnnotation(
     val text: String,
     val prefix: String,
     val suffix: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val color: Long = 0xFFFFD66B,
+    val note: String = ""
 )
 
 internal fun loadReaderAnnotations(prefs: android.content.SharedPreferences, bookKey: String): List<ReaderAnnotation> {
@@ -22,7 +24,7 @@ internal fun loadReaderAnnotations(prefs: android.content.SharedPreferences, boo
             val end = item.optInt("end", -1)
             val text = item.optString("text")
             if (start < 0 || end <= start || text.isBlank()) null
-            else ReaderAnnotation(start, end, text, item.optString("prefix"), item.optString("suffix"), item.optLong("createdAt"))
+            else ReaderAnnotation(start, end, text, item.optString("prefix"), item.optString("suffix"), item.optLong("createdAt"), item.optLong("color", 0xFFFFD66B), item.optString("note"))
         }
     }.getOrDefault(emptyList())
 }
@@ -32,7 +34,8 @@ internal fun saveReaderAnnotations(prefs: android.content.SharedPreferences, boo
     annotations.forEach { item ->
         array.put(org.json.JSONObject()
             .put("start", item.start).put("end", item.end).put("text", item.text)
-            .put("prefix", item.prefix).put("suffix", item.suffix).put("createdAt", item.createdAt))
+             .put("prefix", item.prefix).put("suffix", item.suffix).put("createdAt", item.createdAt)
+            .put("color", item.color).put("note", item.note))
     }
     prefs.edit().putString("annotations:$bookKey", array.toString()).apply()
 }
@@ -77,3 +80,45 @@ internal fun saveReaderBookmarks(prefs: android.content.SharedPreferences, bookK
     prefs.edit().putString("bookmarks:$bookKey", array.toString()).apply()
 }
 
+
+/** Re-anchor a saved selection using its quote and surrounding context. */
+internal fun resolveReaderAnnotationRange(content: String, annotation: ReaderAnnotation): IntRange? {
+    val length = annotation.text.length
+    if (length == 0 || length > content.length) return null
+    val storedStart = annotation.start
+    if (storedStart >= 0 && storedStart + length <= content.length &&
+        content.regionMatches(storedStart, annotation.text, 0, length)) {
+        return storedStart until (storedStart + length)
+    }
+    val candidates = mutableListOf<Pair<Int, Int>>()
+    var from = 0
+    while (from <= content.length - length) {
+        val found = content.indexOf(annotation.text, from)
+        if (found < 0) break
+        var score = 0
+        val before = content.substring((found - annotation.prefix.length).coerceAtLeast(0), found)
+        val after = content.substring(found + length, (found + length + annotation.suffix.length).coerceAtMost(content.length))
+        val expectedBefore = annotation.prefix.takeLast(before.length)
+        val expectedAfter = annotation.suffix.take(after.length)
+        score += commonSuffixLength(before, expectedBefore) * 2
+        score += commonPrefixLength(after, expectedAfter) * 2
+        score -= kotlin.math.abs(found - storedStart).coerceAtMost(200)
+        candidates += found to score
+        from = found + 1
+    }
+    val best = candidates.maxByOrNull { it.second } ?: return null
+    if (candidates.count { it.second == best.second } > 1) return null
+    return best.first until (best.first + length)
+}
+
+private fun commonSuffixLength(a: String, b: String): Int {
+    var count = 0
+    while (count < a.length && count < b.length && a[a.length - 1 - count] == b[b.length - 1 - count]) count++
+    return count
+}
+
+private fun commonPrefixLength(a: String, b: String): Int {
+    var count = 0
+    while (count < a.length && count < b.length && a[count] == b[count]) count++
+    return count
+}
