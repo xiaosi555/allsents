@@ -475,22 +475,45 @@ fun ReaderReadingPage(
                             "重点" -> {
                                 Text(highlights.size.toString() + " 处段落重点 · " + annotations.size + " 处文字高亮", fontSize = 11.sp, color = mutedText)
                                 Spacer(Modifier.height(8.dp))
-                                if (highlights.isEmpty()) {
-                                    Text("长按段落的旧版重点标记仍保留；文字高亮请拖动选择正文。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                } else {
-                                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                                        highlights.sortedBy { it.lineIndex }.forEach { mark ->
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Column(Modifier.weight(1f).clickable { jumpToLine(mark.lineIndex) }.padding(vertical = 10.dp)) {
-                                                    Text("第 ${mark.lineIndex + 1} 段", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
-                                                    Text(mark.text, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                                }
-                                                IconButton(onClick = { toggleHighlight(mark.lineIndex, mark.text) }) {
-                                                    Icon(Icons.Outlined.DeleteOutline, "取消重点标记")
-                                                }
+                                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                                    if (highlights.isEmpty() && annotations.isEmpty()) {
+                                        Text("长按段落可添加旧版重点；拖动选择正文可创建文字高亮和笔记。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    highlights.sortedBy { it.lineIndex }.forEach { mark ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f).clickable { jumpToLine(mark.lineIndex) }.padding(vertical = 10.dp)) {
+                                                Text("段落重点 · 第 ${mark.lineIndex + 1} 行", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                                Text(mark.text, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                             }
-                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                                            IconButton(onClick = { toggleHighlight(mark.lineIndex, mark.text) }) {
+                                                Icon(Icons.Outlined.DeleteOutline, "取消重点标记")
+                                            }
                                         }
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                                    }
+                                    annotations.sortedByDescending { it.createdAt }.forEach { mark ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(Modifier.size(10.dp).background(Color(mark.color), RoundedCornerShape(50)))
+                                            Column(Modifier.weight(1f).clickable {
+                                                val range = resolveReaderAnnotationRange(plainContent, mark)
+                                                val lineIndex = range?.first?.let { offset ->
+                                                    lineStartOffsets.indexOfLast { it <= offset }.coerceAtLeast(0)
+                                                } ?: 0
+                                                jumpToLine(lineIndex)
+                                            }.padding(start = 8.dp, top = 9.dp, bottom = 9.dp)) {
+                                                Text(mark.text, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                                Text(mark.note.ifBlank { "添加笔记" }, fontSize = 10.sp, color = mutedText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            IconButton(onClick = {
+                                                annotationNoteDraft = mark.note
+                                                editingAnnotation = mark
+                                            }) { Icon(Icons.Outlined.EditNote, "编辑笔记和颜色") }
+                                            IconButton(onClick = {
+                                                annotations = annotations.filterNot { it.createdAt == mark.createdAt }
+                                                saveReaderAnnotations(prefs, bookKey, annotations)
+                                            }) { Icon(Icons.Outlined.DeleteOutline, "删除文字标注") }
+                                        }
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
                                     }
                                 }
                             }
@@ -637,12 +660,70 @@ fun ReaderReadingPage(
                                 }
                             }
                             "朗读" -> {
-                                Text("声屿离线朗读", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = pageText)
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    "阅读器的朗读界面将在接入声屿本地 TTS 引擎后启用。本阶段尚未连接播放服务，不会误启动系统朗读。",
-                                    fontSize = 12.sp, color = mutedText, lineHeight = 18.sp
-                                )
+                                Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                                    Text("本机 TTS 朗读", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = pageText)
+                                    Text(ttsStatus, fontSize = 11.sp, color = mutedText, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+                                    Text("朗读引擎", fontSize = 11.sp, color = mutedText)
+                                    Box {
+                                        OutlinedButton(onClick = { ttsEngineMenuExpanded = true }) {
+                                            Text(installedTtsEngines.firstOrNull { it.packageName == selectedTtsEnginePackage }?.label
+                                                ?: if (selectedTtsEnginePackage == null) "系统默认引擎" else selectedTtsEnginePackage!!)
+                                            Icon(Icons.Outlined.ArrowDropDown, null)
+                                        }
+                                        DropdownMenu(expanded = ttsEngineMenuExpanded, onDismissRequest = { ttsEngineMenuExpanded = false }) {
+                                            DropdownMenuItem(text = { Text("系统默认引擎") }, onClick = {
+                                                selectedTtsEnginePackage = null
+                                                ttsEngineMenuExpanded = false
+                                            })
+                                            installedTtsEngines.forEach { engine ->
+                                                DropdownMenuItem(text = { Text(engine.label) }, onClick = {
+                                                    selectedTtsEnginePackage = engine.packageName
+                                                    ttsEngineMenuExpanded = false
+                                                    ttsVoiceId = null
+                                                })
+                                            }
+                                        }
+                                    }
+                                    Text("音色", fontSize = 11.sp, color = mutedText, modifier = Modifier.padding(top = 8.dp))
+                                    Box {
+                                        OutlinedButton(onClick = { ttsVoiceMenuExpanded = true }, enabled = ttsVoices.isNotEmpty()) {
+                                            Text(ttsVoices.firstOrNull { it.id == ttsVoiceId }?.label ?: "系统默认音色")
+                                            Icon(Icons.Outlined.ArrowDropDown, null)
+                                        }
+                                        DropdownMenu(expanded = ttsVoiceMenuExpanded, onDismissRequest = { ttsVoiceMenuExpanded = false }) {
+                                            DropdownMenuItem(text = { Text("系统默认音色") }, onClick = {
+                                                ttsVoiceId = null
+                                                ttsVoiceMenuExpanded = false
+                                            })
+                                            ttsVoices.forEach { voice ->
+                                                DropdownMenuItem(
+                                                    text = { Text(voice.label + if (voice.offline) " · 离线" else " · 在线") },
+                                                    onClick = { ttsVoiceId = voice.id; ttsVoiceMenuExpanded = false }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text("语速  ${String.format(java.util.Locale.ROOT, "%.1f", ttsRate)}×", fontSize = 11.sp, color = pageText, modifier = Modifier.padding(top = 8.dp))
+                                    Slider(value = ttsRate, onValueChange = { ttsRate = it }, valueRange = .5f..2.5f)
+                                    Text("进度  ${ttsProgress.first}/${ttsProgress.second} 段", fontSize = 11.sp, color = mutedText)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Button(onClick = {
+                                            val currentLine = lineOffsets.entries.filter { it.value <= scrollState.value }
+                                                .maxByOrNull { it.value }?.key ?: 0
+                                            ttsController.speak(displayLines.drop(currentLine).filter { it.isNotBlank() }.joinToString("\\n"))
+                                        }, enabled = ttsStatus.startsWith("已连接") && !ttsController.speaking) {
+                                            Icon(Icons.Outlined.PlayArrow, null)
+                                            Text("从当前位置朗读")
+                                        }
+                                        OutlinedButton(onClick = {
+                                            if (ttsStatus == "已暂停") ttsController.resume() else ttsController.pause()
+                                        }, enabled = ttsController.speaking || ttsStatus == "已暂停") {
+                                            Text(if (ttsStatus == "已暂停") "继续" else "暂停")
+                                        }
+                                        IconButton(onClick = { ttsController.stop() }) { Icon(Icons.Outlined.Stop, "停止朗读") }
+                                    }
+                                    Text("通过 Android TTS 标准接口调用设备已安装的引擎；可选择离线音色。声屿应用当前未对外声明 TTS_SERVICE，因此这里不会冒充直连声屿内部服务。", fontSize = 10.sp, color = mutedText, lineHeight = 15.sp)
+                                }
                             }
                         }
                     }
@@ -685,6 +766,46 @@ fun ReaderReadingPage(
             }
         }
 
+
+        if (editingAnnotation != null) {
+            val editing = editingAnnotation!!
+            AlertDialog(
+                onDismissRequest = { editingAnnotation = null },
+                title = { Text("编辑文字标注") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(editing.text, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        OutlinedTextField(
+                            value = annotationNoteDraft,
+                            onValueChange = { annotationNoteDraft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("笔记（可选）") },
+                            minLines = 2
+                        )
+                        Text("高亮颜色", fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            annotationColors.forEach { color ->
+                                Box(
+                                    Modifier.size(28.dp)
+                                        .background(Color(color), RoundedCornerShape(50))
+                                        .clickable { editingAnnotation = editing.copy(color = color) }
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        annotations = annotations.map {
+                            if (it.createdAt == editing.createdAt) it.copy(color = editing.color, note = annotationNoteDraft.trim()) else it
+                        }
+                        saveReaderAnnotations(prefs, bookKey, annotations)
+                        editingAnnotation = null
+                    }) { Text("保存") }
+                },
+                dismissButton = { TextButton(onClick = { editingAnnotation = null }) { Text("取消") } }
+            )
+        }
     }
 }
 }
