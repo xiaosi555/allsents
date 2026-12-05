@@ -10,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.NoteAlt
@@ -38,9 +40,21 @@ internal fun ReadestSidePanel(
     onDeleteBookmark: (ReadestBookmark) -> Unit
 ) {
     var tocQuery by remember(selectedTab) { mutableStateOf("") }
-    val filteredHeadings = remember(headings, tocQuery) {
-        if (tocQuery.isBlank()) headings
-        else headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
+    var collapsedLines by remember(headings) { mutableStateOf(emptySet<Int>()) }
+    val filteredHeadings = remember(headings, tocQuery, collapsedLines) {
+        if (tocQuery.isNotBlank()) {
+            headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
+        } else {
+            val visible = mutableListOf<Triple<Int, Int, String>>()
+            val ancestors = mutableListOf<Triple<Int, Int, String>>()
+            headings.forEach { item ->
+                while (ancestors.isNotEmpty() && ancestors.last().second >= item.second) ancestors.removeAt(ancestors.lastIndex)
+                val hidden = ancestors.any { it.first in collapsedLines }
+                if (!hidden) visible += item
+                ancestors += item
+            }
+            visible
+        }
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -93,6 +107,8 @@ internal fun ReadestSidePanel(
                                 itemsIndexed(filteredHeadings, key = { _, item -> item.first }) { _, item ->
                                     val (line, level, heading) = item
                                     val isCurrent = line == activeHeadingLine
+                                    val hasChildren = tocQuery.isBlank() && headings.any { it.first > line && it.second > level } &&
+                                        headings.firstOrNull { it.first > line }?.second?.let { it > level } == true
                                     Row(
                                         Modifier.fillMaxWidth()
                                             .background(
@@ -101,13 +117,29 @@ internal fun ReadestSidePanel(
                                             )
                                             .clickable { onJump(line) }
                                             .padding(
-                                                start = (16 + (level - 1).coerceAtMost(5) * 14).dp,
-                                                end = 16.dp,
-                                                top = 13.dp,
-                                                bottom = 13.dp
+                                                start = (12 + (level - 1).coerceAtMost(5) * 14).dp,
+                                                end = 12.dp,
+                                                top = 11.dp,
+                                                bottom = 11.dp
                                             ),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        if (hasChildren) {
+                                            IconButton(
+                                                onClick = {
+                                                    collapsedLines = if (line in collapsedLines) collapsedLines - line else collapsedLines + line
+                                                },
+                                                modifier = Modifier.size(30.dp)
+                                            ) {
+                                                Icon(
+                                                    if (line in collapsedLines) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore,
+                                                    contentDescription = if (line in collapsedLines) "展开章节" else "折叠章节",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        } else {
+                                            Spacer(Modifier.width(30.dp))
+                                        }
                                         if (isCurrent) {
                                             Box(
                                                 Modifier.width(3.dp).height(22.dp)
