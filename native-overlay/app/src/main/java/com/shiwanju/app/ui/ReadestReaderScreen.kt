@@ -62,6 +62,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val fg = if (dark) Color(0xFFE7E7E7) else Color(0xFF292A2D)
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
+    val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
 
     LaunchedEffect(bookUri, scroll.maxValue) {
         if (!restored && (scroll.maxValue > 0 || ReadestLocalStore.progress(context, bookUri) == 0)) {
@@ -225,6 +226,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             selectedTab = sideTab,
             headings = headings,
             bookmarks = bookmarks,
+            activeHeadingLine = activeHeadingLine,
             onTabChange = { sideTab = it },
             onClose = { panel = ReadestPanel.NONE },
             onJump = { position ->
