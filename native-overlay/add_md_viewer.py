@@ -292,6 +292,9 @@ package_anchor = "package com.shiwanju.app.ui\n"
 if package_anchor not in target_source:
     raise SystemExit("Markdown viewer package declaration missing.")
 speech_imports = [
+    "import androidx.compose.material.icons.outlined.SettingsVoice",
+    "import androidx.compose.material.icons.outlined.Stop",
+    "import androidx.compose.material.icons.outlined.VolumeUp",
     "import androidx.compose.material3.Surface",
     "import androidx.compose.runtime.CompositionLocalProvider",
     "import android.os.Bundle",
