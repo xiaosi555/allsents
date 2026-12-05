@@ -43,13 +43,13 @@ if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in MAIN.read_text(e
 # Add real reading-appearance controls to the existing Markdown reading surface.
 MD_PAGE = UI / "MdViewerPage.kt"
 md = MD_PAGE.read_text(encoding="utf-8")
-package_anchor = "package com.shiwanju.app.ui\\n"
+package_anchor = "package com.shiwanju.app.ui\n"
 for imp in (
     "import androidx.compose.material3.LocalTextStyle",
     "import androidx.compose.ui.text.TextStyle",
 ):
     if imp not in md:
-        md = md.replace(package_anchor, package_anchor + imp + "\\n", 1)
+        md = md.replace(package_anchor, package_anchor + imp + "\n", 1)
 
 state_anchor = '    var outlineOpen by remember(source) { mutableStateOf(false) }'
 settings_state = """    var readerFontSize by remember { mutableStateOf(18f) }
@@ -65,7 +65,7 @@ settings_state = """    var readerFontSize by remember { mutableStateOf(18f) }
 if "var readerFontSize by remember" not in md:
     if state_anchor not in md:
         raise SystemExit("Reader appearance state anchor missing.")
-    md = md.replace(state_anchor, state_anchor + "\\n" + settings_state, 1)
+    md = md.replace(state_anchor, state_anchor + "\n" + settings_state, 1)
 
 md = md.replace(
     "CompositionLocalProvider(LocalTextToolbar provides readerTextToolbar)",
@@ -138,7 +138,7 @@ appearance_dialog = """    if (readerSettingsOpen) AlertDialog(
 if "if (readerSettingsOpen) AlertDialog(" not in md:
     if dialog_anchor not in md:
         raise SystemExit("Reader appearance dialog insertion anchor missing.")
-    md = md.replace(dialog_anchor, appearance_dialog + "\\n    " + dialog_anchor, 1)
+    md = md.replace(dialog_anchor, appearance_dialog + "\n    " + dialog_anchor, 1)
 
 if 'Text("阅读外观")' not in md or "readerBackground" not in md or "readerFontSize" not in md:
     raise SystemExit("Reader appearance integration verification failed.")
