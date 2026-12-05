@@ -390,7 +390,7 @@ fun ReaderReadingPage(
                             "字体" -> {
                                 Text("字号  ${fontSize.toInt()} sp", fontSize = 12.sp, color = pageText)
                                 Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 13f..34f)
-                                Text("行距  ${String.format("%.2f", lineSpacing)}", fontSize = 12.sp, color = pageText)
+                                Text("行距  ${lineSpacing} 倍", fontSize = 12.sp, color = pageText)
                                 Slider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.4f)
                                 Text("页边距  ${pageMargin.toInt()} dp", fontSize = 12.sp, color = pageText)
                                 Slider(value = pageMargin, onValueChange = { pageMargin = it }, valueRange = 12f..44f)
@@ -421,32 +421,29 @@ fun ReaderReadingPage(
                     .navigationBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    @Composable
-                    fun ReaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean = false, action: () -> Unit) {
-                        Column(
-                            Modifier.weight(1f).clickable(onClick = action).padding(vertical = 5.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
-                            Text(label, fontSize = 10.sp, color = if (selected) MaterialTheme.colorScheme.primary else mutedText, maxLines = 1)
-                        }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).clickable { panel = if (panel == "目录") "none" else "目录" }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.FormatListBulleted, "目录", tint = if (panel == "目录") MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
+                        Text("目录", fontSize = 10.sp, color = if (panel == "目录") MaterialTheme.colorScheme.primary else mutedText)
                     }
-                    ReaderAction(Icons.Outlined.FormatListBulleted, "目录", panel == "目录") {
-                        panel = if (panel == "目录") "none" else "目录"
+                    Column(Modifier.weight(1f).clickable { panel = if (panel == "颜色") "none" else "颜色" }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.Palette, "颜色", tint = if (panel == "颜色") MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
+                        Text("颜色", fontSize = 10.sp, color = if (panel == "颜色") MaterialTheme.colorScheme.primary else mutedText)
                     }
-                    ReaderAction(Icons.Outlined.Palette, "颜色", panel == "颜色") {
-                        panel = if (panel == "颜色") "none" else "颜色"
-                    }
-                    ReaderAction(Icons.Outlined.Timeline, "进度", panel == "进度") {
+                    Column(Modifier.weight(1f).clickable {
                         pendingProgress = progress.toFloat()
                         panel = if (panel == "进度") "none" else "进度"
+                    }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.ShowChart, "进度", tint = if (panel == "进度") MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
+                        Text("进度", fontSize = 10.sp, color = if (panel == "进度") MaterialTheme.colorScheme.primary else mutedText)
                     }
-                    ReaderAction(Icons.Outlined.TextFields, "字体", panel == "字体") {
-                        panel = if (panel == "字体") "none" else "字体"
+                    Column(Modifier.weight(1f).clickable { panel = if (panel == "字体") "none" else "字体" }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.TextFields, "字体", tint = if (panel == "字体") MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
+                        Text("字体", fontSize = 10.sp, color = if (panel == "字体") MaterialTheme.colorScheme.primary else mutedText)
                     }
-                    ReaderAction(Icons.Outlined.Headphones, "朗读", panel == "朗读") {
-                        panel = if (panel == "朗读") "none" else "朗读"
+                    Column(Modifier.weight(1f).clickable { panel = if (panel == "朗读") "none" else "朗读" }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.Headphones, "朗读", tint = if (panel == "朗读") MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
+                        Text("朗读", fontSize = 10.sp, color = if (panel == "朗读") MaterialTheme.colorScheme.primary else mutedText)
                     }
                 }
             }
