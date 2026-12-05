@@ -307,7 +307,9 @@ fun ReaderReadingPage(
                     indication = null
                 ) { if (panel == "none") showChrome = !showChrome }
         ) {
-            CompositionLocalProvider(LocalTextToolbar provides readerTextToolbar) {\n                SelectionContainer {\n            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = pageMargin.dp, vertical = 26.dp)) {
+            CompositionLocalProvider(LocalTextToolbar provides readerTextToolbar) {
+                SelectionContainer {
+            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = pageMargin.dp, vertical = 26.dp)) {
                 Text(bookTitle, fontSize = 27.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 36.sp, fontFamily = fontFamily)
                 Spacer(Modifier.height(25.dp))
                 lines.forEachIndexed { lineIndex, raw ->
