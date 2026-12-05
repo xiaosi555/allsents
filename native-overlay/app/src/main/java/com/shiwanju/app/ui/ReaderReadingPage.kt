@@ -25,6 +25,27 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
+private data class ReaderBookmark(val title: String, val position: Int, val createdAt: Long)
+
+private fun loadReaderBookmarks(prefs: android.content.SharedPreferences, bookKey: String): List<ReaderBookmark> {
+    val raw = prefs.getString("bookmarks:$bookKey", "[]") ?: "[]"
+    return runCatching {
+        val array = org.json.JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            ReaderBookmark(item.optString("title", "阅读位置"), item.optInt("position", 0), item.optLong("createdAt"))
+        }
+    }.getOrDefault(emptyList())
+}
+
+private fun saveReaderBookmarks(prefs: android.content.SharedPreferences, bookKey: String, bookmarks: List<ReaderBookmark>) {
+    val array = org.json.JSONArray()
+    bookmarks.forEach { item ->
+        array.put(org.json.JSONObject().put("title", item.title).put("position", item.position).put("createdAt", item.createdAt))
+    }
+    prefs.edit().putString("bookmarks:$bookKey", array.toString()).apply()
+}
+
 @Composable
 fun ReaderReadingPage(
     onBack: () -> Unit,
@@ -46,7 +67,7 @@ fun ReaderReadingPage(
         "无衬线" -> FontFamily.SansSerif
         else -> FontFamily.Default
     }
-    var bookmarked by remember(bookKey) { mutableStateOf(prefs.getBoolean("bookmark:$bookKey", false)) }
+    var bookmarks by remember(bookKey) { mutableStateOf(loadReaderBookmarks(prefs, bookKey)) }
     val lines = remember(bookContent) { bookContent.lines() }
     val scrollState = rememberScrollState()
     val headingOffsets = remember(bookKey) { mutableStateMapOf<Int, Int>() }
@@ -92,16 +113,48 @@ fun ReaderReadingPage(
                 Text(if (lines.size > 1) "${lines.size} 行 · 本地阅读" else "本地阅读", fontSize = 11.sp, color = pageText.copy(alpha = .65f))
             }
             IconButton(onClick = {
-                bookmarked = !bookmarked
-                prefs.edit().putBoolean("bookmark:$bookKey", bookmarked).apply()
+                val current = scrollState.value
+                val percent = if (scrollState.maxValue > 0) current * 100 / scrollState.maxValue else 0
+                val heading = headingOffsets.entries.filter { it.value <= current }.maxByOrNull { it.value }?.key
+                val title = if (heading != null) lines.getOrNull(heading)?.trim()?.trimStart('#')?.trim().orEmpty().ifBlank { "阅读位置" } else "阅读进度 $percent%"
+                if (bookmarks.none { kotlin.math.abs(it.position - current) < 24 }) {
+                    bookmarks = (bookmarks + ReaderBookmark(title, current, System.currentTimeMillis())).sortedBy { it.position }
+                    saveReaderBookmarks(prefs, bookKey, bookmarks)
+                }
+                panel = "书签"
             }) {
-                Icon(if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, "书签", tint = if (bookmarked) MaterialTheme.colorScheme.primary else pageText)
+                Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = pageText)
             }
             IconButton(onClick = { panel = if (panel == "目录") "none" else "目录" }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = pageText) }
             IconButton(onClick = { panel = if (panel == "设置") "none" else "设置" }) { Icon(Icons.Outlined.Tune, "阅读设置", tint = pageText) }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            if (panel == "目录") {
+            if (panel == "目录" || panel == "书签") {
+                if (panel == "书签") {
+                    Column(Modifier.width(230.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(12.dp)) {
+                        Text("书签", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        if (bookmarks.isEmpty()) {
+                            Text("还没有书签，点击顶部书签图标保存当前位置。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            bookmarks.forEachIndexed { index, mark ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f).clickable {
+                                        panel = "none"
+                                        readerScope.launch { scrollState.animateScrollTo(mark.position.coerceIn(0, scrollState.maxValue)) }
+                                    }.padding(vertical = 7.dp)) {
+                                        Text(mark.title, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text("${if (scrollState.maxValue > 0) (mark.position * 100 / scrollState.maxValue).coerceIn(0, 100) else 0}% · ${java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(mark.createdAt))}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    IconButton(onClick = {
+                                        bookmarks = bookmarks.filterIndexed { i, _ -> i != index }
+                                        saveReaderBookmarks(prefs, bookKey, bookmarks)
+                                    }) { Icon(Icons.Outlined.DeleteOutline, "删除书签", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                }
+                            }
+                        }
+                    }
+                } else {
                 val headings = remember(bookContent) { lines.mapIndexedNotNull { index, line ->
                     val trimmed = line.trim()
                     val level = trimmed.takeWhile { it == '#' }.length
@@ -118,6 +171,7 @@ fun ReaderReadingPage(
                             readerScope.launch { scrollState.animateScrollTo(target) }
                         }.padding(vertical = 9.dp, horizontal = 6.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
+                }
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scrollState).padding(horizontal = 24.dp, vertical = 24.dp)) {
