@@ -38,7 +38,7 @@ if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in main:
 if 'vm.screen == "reader_reading" -> ReaderReadingPage' not in main:
     if route not in main:
         raise SystemExit("Cannot find Markdown route for Reader reading screen.")
-    main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage { vm.goBackScreen() }\n' + route, 1)
+    main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage(onBack = { vm.goBackScreen() })\n' + route, 1)
 MAIN.write_text(main, encoding="utf-8")
 
 if 'onNavigate("reader_library")' not in HOME.read_text(encoding="utf-8"):
