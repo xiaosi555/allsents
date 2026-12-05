@@ -322,7 +322,7 @@ private fun HomePrimaryEntry(
     Box(
         modifier.clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
-            .clickable { /* 占位入口，暂不跳转 */ }
+            .clickable(onClick = onClick)
     ) {
         Column(
             Modifier.align(Alignment.Center),
@@ -355,7 +355,7 @@ private fun HomeSecondaryEntry(
 
 @Composable
 private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),
+    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(5.dp))
