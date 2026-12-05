@@ -391,60 +391,91 @@ speech_effect = r"""
         val initLock = Any()
         var created: TextToSpeech? = null
         var earlyStatus: Int? = null
+        var disposed = false
+
         fun finishInitialization(instance: TextToSpeech, status: Int) {
             if (status != TextToSpeech.SUCCESS) {
                 speechReady = false
-                message = "系统朗读服务初始化失败，请检查手机是否安装并启用了 TTS 引擎"
+                message = "系统朗读服务初始化失败，请检查手机的文字转语音（TTS）服务是否已启用"
                 return
             }
-            val languageResult = instance.setLanguage(Locale.SIMPLIFIED_CHINESE)
-            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                instance.setLanguage(Locale.getDefault())
+
+            // Install callbacks first. Voice enumeration and language metadata are optional:
+            // some Android TTS providers throw while exposing voices, but can still speak.
+            runCatching {
+                instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { }
+                    override fun onDone(utteranceId: String?) {
+                        if (utteranceId == lastSpeechUtterance) speaking = false
+                    }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        if (utteranceId == lastSpeechUtterance) {
+                            speaking = false
+                            message = "系统朗读失败，请检查当前语音引擎"
+                        }
+                    }
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        if (utteranceId == lastSpeechUtterance) {
+                            speaking = false
+                            message = "系统朗读失败（$errorCode）"
+                        }
+                    }
+                })
+            }.onFailure {
+                message = "朗读回调设置异常：${it.message ?: "未知错误"}"
             }
-            val voices = instance.voices.orEmpty().sortedWith(compareBy({ if (it.locale.language == "zh") 0 else 1 }, { it.name }))
+
+            runCatching { instance.setLanguage(Locale.SIMPLIFIED_CHINESE) }
+            val voices = runCatching { instance.voices.orEmpty() }.getOrDefault(emptyList())
+                .sortedWith(compareBy({ if (it.locale.language == "zh") 0 else 1 }, { it.name }))
             availableSpeechVoices = voices.map { it.name }.distinct()
             val savedVoice = speechPreferences.getString("voice", "").orEmpty()
-            speechVoiceName = savedVoice.takeIf { name -> voices.any { it.name == name } } ?: instance.voice?.name.orEmpty()
-            voices.firstOrNull { it.name == speechVoiceName }?.let { instance.setVoice(it) }
-            instance.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))
-            instance.setPitch(speechPitch.coerceIn(0.5f, 2.0f))
-            instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) {
-                    if (utteranceId == lastSpeechUtterance) speaking = false
-                }
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) {
-                    if (utteranceId == lastSpeechUtterance) {
-                        speaking = false
-                        message = "系统朗读失败"
-                    }
-                }
-                override fun onError(utteranceId: String?, errorCode: Int) {
-                    if (utteranceId == lastSpeechUtterance) {
-                        speaking = false
-                        message = "系统朗读失败（$errorCode）"
-                    }
-                }
-            })
-            speechReady = true
+            val preferredVoice = savedVoice.takeIf { name -> voices.any { it.name == name } }
+                ?: voices.firstOrNull { it.locale.language == "zh" }?.name
+                ?: runCatching { instance.voice?.name }.getOrNull().orEmpty()
+            speechVoiceName = preferredVoice
+            voices.firstOrNull { it.name == preferredVoice }?.let { voice ->
+                runCatching { instance.setVoice(voice) }
+            }
+            runCatching { instance.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f)) }
+            runCatching { instance.setPitch(speechPitch.coerceIn(0.5f, 2.0f)) }
+
+            if (!disposed) {
+                speechReady = true
+                message = ""
+            }
         }
+
         val listener = TextToSpeech.OnInitListener { status ->
             val instance = synchronized(initLock) {
                 created ?: run { earlyStatus = status; null }
             }
-            if (instance != null) finishInitialization(instance, status)
+            if (instance != null && !disposed) finishInitialization(instance, status)
         }
-        val engine = TextToSpeech(context.applicationContext, listener)
-        val pendingStatus = synchronized(initLock) {
-            created = engine
-            earlyStatus.also { earlyStatus = null }
+
+        val engine = runCatching { TextToSpeech(context.applicationContext, listener) }
+            .getOrElse { error ->
+                speechReady = false
+                message = "无法启动系统朗读服务：${error.message ?: "请检查手机 TTS 设置"}"
+                null
+            }
+
+        if (engine != null) {
+            val pendingStatus = synchronized(initLock) {
+                created = engine
+                earlyStatus.also { earlyStatus = null }
+            }
+            speechEngine = engine
+            pendingStatus?.let { finishInitialization(engine, it) }
         }
-        speechEngine = engine
-        pendingStatus?.let { finishInitialization(engine, it) }
+
         onDispose {
-            engine.stop()
-            engine.shutdown()
+            disposed = true
+            engine?.let {
+                runCatching { it.stop() }
+                it.shutdown()
+            }
             speechEngine = null
             speechReady = false
             speaking = false
