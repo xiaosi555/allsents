@@ -62,6 +62,17 @@
   - 安装 Readest 时同步复制 `ReadestSidePanel.kt`。
   - 保持旧 Reader 文件复制和入口路由不变。
 
+### 本轮继续推进（2026-12-05）
+
+- 确认主页已有独立「Readest」卡片，点击路由为 `readest_library`，直接进入新书库；没有重复添加入口。
+- 确认旧 Reader 仍使用 `reader_library`，新旧入口与路由分离。
+- 阅读页顶部栏继续由 `ReadestHeaderBar` 独立承载。
+- 底部五入口由 `ReadestMobileFooterBar` 承载，当前激活面板显示主题色，重复点击颜色/进度/字体/朗读入口可收起。
+- 新增 `ReadestFooterPanel.kt`，将颜色、进度、字体等设置由模态 BottomSheet 改为固定在底部导航上方的非模态面板容器，面板高度限制为 200–400dp，保留顶部拖柄视觉。
+- 安装脚本同步复制新增的 `ReadestFooterPanel.kt`。
+
+本轮仍未声称完成真实文本范围标注、EPUB/PDF 引擎或声屿 TTS。
+
 ## 4. 下一阶段实施顺序
 
 ### 阶段 A：页面组件拆分
