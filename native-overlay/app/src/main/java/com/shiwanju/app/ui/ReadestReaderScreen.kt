@@ -97,7 +97,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 panel = ReadestPanel.BOOKMARKS
             }) { Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = fg) }
             IconButton(onClick = { searchOpen = true }) { Icon(Icons.Outlined.Search, "搜索", tint = fg) }
-            IconButton(onClick = { panel = ReadestPanel.TOC }) { Icon(Icons.Outlined.Toc, "目录", tint = fg) }
+            IconButton(onClick = { panel = ReadestPanel.TOC }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = fg) }
         }
         HorizontalDivider(color = fg.copy(alpha = .1f))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -140,7 +140,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 scope.launch { scroll.scrollTo((it * scroll.maxValue).roundToInt()) }
             }, modifier = Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 12.dp))
             Row(Modifier.fillMaxWidth().height(58.dp).navigationBarsPadding(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                ReadestFooterButton(Icons.Outlined.Toc, "目录") { panel = ReadestPanel.TOC }
+                ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { panel = ReadestPanel.TOC }
                 ReadestFooterButton(Icons.Outlined.Bookmarks, "书签") { panel = ReadestPanel.BOOKMARKS }
                 ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
                 ReadestFooterButton(Icons.Outlined.Palette, "主题") { panel = ReadestPanel.THEME }
