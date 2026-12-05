@@ -142,7 +142,7 @@ fun ReaderLibraryPage(
                 Spacer(Modifier.height(18.dp))
                 Text("阅读器功能", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
-                ReaderFeatureRow(Icons.Outlined.Toc, "目录与章节", "按章节快速定位")
+                ReaderFeatureRow(Icons.Outlined.List, "目录与章节", "按章节快速定位")
                 ReaderFeatureRow(Icons.Outlined.BookmarkBorder, "书签与笔记", "记录阅读位置和想法")
                 ReaderFeatureRow(Icons.Outlined.TextFields, "阅读外观", "字体、字号、行距与主题")
                 ReaderFeatureRow(Icons.Outlined.VolumeUp, "语音朗读", "保留现有 Markdown 朗读能力")
