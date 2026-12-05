@@ -141,11 +141,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }, modifier = Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 12.dp))
             Row(Modifier.fillMaxWidth().height(58.dp).navigationBarsPadding(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { panel = ReadestPanel.TOC }
-                ReadestFooterButton(Icons.Outlined.Bookmarks, "书签") { panel = ReadestPanel.BOOKMARKS }
-                ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
-                ReadestFooterButton(Icons.Outlined.Palette, "主题") { panel = ReadestPanel.THEME }
+                ReadestFooterButton(Icons.Outlined.Palette, "颜色") { panel = ReadestPanel.THEME }
                 ReadestFooterButton(Icons.Outlined.Tune, "进度") { panel = ReadestPanel.PROGRESS }
-                ReadestFooterButton(Icons.Outlined.MoreHoriz, "更多") { panel = ReadestPanel.MORE }
+                ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
+                ReadestFooterButton(Icons.Outlined.Headphones, "朗读") { panel = ReadestPanel.MORE }
             }
         }
     }
