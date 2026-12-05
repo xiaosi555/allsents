@@ -155,7 +155,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
                     scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
                 }
-                ReadestPanel.MORE -> ReadestMoreSettingsPanel(format = bookUri.substringAfterLast('.').substringBefore('?').uppercase().ifBlank { "本地文档" })
+                ReadestPanel.MORE -> ReadestMoreSettingsPanel(format = "Markdown / TXT")
                 else -> Unit
             }
         }
@@ -168,7 +168,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
             onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
             onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
-            onSpeak = { panel = if (panel == ReadestPanel.MORE) ReadestPanel.NONE else ReadestPanel.MORE }
+            onMore = { panel = if (panel == ReadestPanel.MORE) ReadestPanel.NONE else ReadestPanel.MORE }
         )
     }
 
