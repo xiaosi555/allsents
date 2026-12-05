@@ -384,7 +384,7 @@ speech_actions = r"""
 if "fun startReading()" not in target_source:
     if back_anchor not in target_source:
         raise SystemExit("Markdown back action anchor missing.")
-    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); clipboardManager.clear(); when {")
+    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); when {")
     target_source = target_source.replace(back_anchor, speech_actions.rstrip() + "\n" + new_back, 1)
 
 toolbar_old = """            if (current != null) {
