@@ -140,7 +140,7 @@ new_reader = """            val readerState = rememberLazyListState()
                     }
             }
             Box(Modifier.fillMaxSize()) {
-                SelectionContainer(state = readerSelection) {
+                SelectionContainer {
                     LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
                     items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
@@ -224,7 +224,7 @@ speech_imports = [
     "import androidx.compose.runtime.DisposableEffect",
     "import androidx.compose.material3.Slider",
     "import androidx.compose.foundation.text.selection.SelectionContainer",
-    "import androidx.compose.foundation.text.selection.rememberSelectionState",
+    "import androidx.compose.ui.platform.LocalClipboardManager",
     "import java.util.Locale",
     "import androidx.compose.runtime.LaunchedEffect",
     "import androidx.compose.runtime.snapshotFlow",
@@ -290,7 +290,7 @@ speech_state = """    val speechPreferences = remember { context.getSharedPrefer
     var speaking by remember { mutableStateOf(false) }
     var speechDialog by remember { mutableStateOf(false) }
     var lastSpeechUtterance by remember { mutableStateOf("") }
-    val readerSelection = rememberSelectionState()
+    val clipboardManager = LocalClipboardManager.current
 """
 if "var speechRate by remember" not in target_source:
     if state_anchor not in target_source:
@@ -333,7 +333,7 @@ if "DisposableEffect(context)" not in target_source:
     target_source = target_source.replace(effect_anchor, effect_anchor + "\n" + speech_effect.rstrip(), 1)
 
 open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
-open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; readerSelection.clear(); current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
+open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 if open_anchor in target_source:
     target_source = target_source.replace(open_anchor, open_replacement, 1)
 elif open_replacement not in target_source:
@@ -352,8 +352,8 @@ speech_actions = r"""
             message = "系统朗读服务正在初始化，请稍后再试"
             return
         }
-        val selectedText = readerSelection.selectedTexts.joinToString("\n") { it.text }.trim()
-        val plainText = markdownSpeechText(selectedText.ifBlank { source })
+        val selectedText = clipboardManager.getText()?.text?.trim().orEmpty()
+        val plainText = markdownSpeechText(selectedText.takeIf { it.isNotBlank() && source.contains(it) } ?: source)
         val chunks = markdownSpeechChunks(plainText, TextToSpeech.getMaxSpeechInputLength().coerceAtMost(3500))
         if (chunks.isEmpty()) {
             message = "当前文档没有可朗读的正文"
@@ -384,7 +384,7 @@ speech_actions = r"""
 if "fun startReading()" not in target_source:
     if back_anchor not in target_source:
         raise SystemExit("Markdown back action anchor missing.")
-    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); readerSelection.clear(); when {")
+    new_back = back_anchor.replace("fun back() { when {", "fun back() { if (speaking) stopReading(); clipboardManager.clear(); when {")
     target_source = target_source.replace(back_anchor, speech_actions.rstrip() + "\n" + new_back, 1)
 
 toolbar_old = """            if (current != null) {
