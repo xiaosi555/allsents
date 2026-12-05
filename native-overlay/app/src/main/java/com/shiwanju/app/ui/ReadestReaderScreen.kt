@@ -210,7 +210,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     ReadestPanel.MORE -> {
                         ListItem(leadingContent = { Icon(Icons.Outlined.Info, null) }, headlineContent = { Text("格式") }, supportingContent = { Text("当前支持本地 Markdown 与 TXT。") })
                         ListItem(leadingContent = { Icon(Icons.Outlined.Headphones, null) }, headlineContent = { Text("朗读") }, supportingContent = { Text("朗读引擎将在后续阶段独立接入。") })
-                        ListItem(leadingContent = { Icon(Icons.Outlined.EditNote, null) }, headlineContent = { Text("笔记与高亮") }, supportingContent = { Text("后续阶段实现精确选区、批注与笔记管理。") })
+                        ListItem(leadingContent = { Icon(Icons.Outlined.Note, null) }, headlineContent = { Text("笔记与高亮") }, supportingContent = { Text("后续阶段实现精确选区、批注与笔记管理。") })
                     }
                     ReadestPanel.NONE -> Unit
                 }
