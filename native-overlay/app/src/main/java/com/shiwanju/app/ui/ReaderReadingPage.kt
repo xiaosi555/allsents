@@ -68,9 +68,11 @@ fun ReaderReadingPage(
         else -> FontFamily.Default
     }
     var bookmarks by remember(bookKey) { mutableStateOf(loadReaderBookmarks(prefs, bookKey)) }
+    var searchQuery by remember(bookKey) { mutableStateOf("") }
     val lines = remember(bookContent) { bookContent.lines() }
     val scrollState = rememberScrollState()
     val headingOffsets = remember(bookKey) { mutableStateMapOf<Int, Int>() }
+    val lineOffsets = remember(bookKey) { mutableStateMapOf<Int, Int>() }
     val readerScope = rememberCoroutineScope()
     val pageBg = when (theme) {
         "护眼" -> Color(0xFFE8E6D5)
@@ -125,11 +127,51 @@ fun ReaderReadingPage(
             }) {
                 Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = pageText)
             }
+            IconButton(onClick = { panel = if (panel == "搜索") "none" else "搜索" }) { Icon(Icons.Outlined.Search, "搜索正文", tint = pageText) }
             IconButton(onClick = { panel = if (panel == "目录") "none" else "目录" }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = pageText) }
             IconButton(onClick = { panel = if (panel == "设置") "none" else "设置" }) { Icon(Icons.Outlined.Tune, "阅读设置", tint = pageText) }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            if (panel == "目录" || panel == "书签") {
+            if (panel == "搜索") {
+                val matches = remember(bookContent, searchQuery) {
+                    if (searchQuery.isBlank()) emptyList() else lines.mapIndexedNotNull { index, line ->
+                        if (line.contains(searchQuery.trim(), ignoreCase = true)) index to line.trim() else null
+                    }
+                }
+                Column(Modifier.width(250.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("搜索正文", Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        IconButton(onClick = { panel = "none" }) { Icon(Icons.Outlined.Close, "关闭搜索") }
+                    }
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("输入关键词") },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Outlined.Close, "清空")
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (searchQuery.isBlank()) "输入关键词搜索当前文档" else "找到 ${matches.size} 处", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        matches.forEach { (lineIndex, snippet) ->
+                            Column(Modifier.fillMaxWidth().clickable {
+                                val target = (lineOffsets[lineIndex] ?: 0).coerceIn(0, scrollState.maxValue)
+                                panel = "none"
+                                readerScope.launch { scrollState.animateScrollTo(target) }
+                            }.padding(vertical = 9.dp, horizontal = 4.dp)) {
+                                Text("第 ${lineIndex + 1} 行", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                Text(snippet, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            } else if (panel == "目录" || panel == "书签") {
                 if (panel == "书签") {
                     Column(Modifier.width(230.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(12.dp)) {
                         Text("书签", fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -193,9 +235,11 @@ fun ReaderReadingPage(
                             fontFamily = readerFontFamily,
                             modifier = Modifier.fillMaxWidth()
                                 .padding(vertical = if (isHeading) 8.dp else 2.dp)
-                                .then(if (isHeading) Modifier.onGloballyPositioned { coordinates ->
-                                    headingOffsets[lineIndex] = coordinates.positionInParent().y.toInt()
-                                } else Modifier)
+                                .onGloballyPositioned { coordinates ->
+                                    val y = coordinates.positionInParent().y.toInt()
+                                    lineOffsets[lineIndex] = y
+                                    if (isHeading) headingOffsets[lineIndex] = y
+                                }
                         )
                     }
                 }
