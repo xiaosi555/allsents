@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -36,6 +38,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val lines = remember(bookContent) { bookContent.lines() }
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
+    var chromeVisible by remember(bookUri) { mutableStateOf(true) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
     var searchOpen by remember(bookUri) { mutableStateOf(false) }
     var searchQuery by remember(bookUri) { mutableStateOf("") }
@@ -80,11 +83,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(bookUri, margin) { ReadestLocalStore.savePageMargin(context, bookUri, margin) }
     LaunchedEffect(bookUri, theme) { ReadestLocalStore.saveTheme(context, bookUri, theme) }
 
-    BackHandler(enabled = searchOpen || panel != ReadestPanel.NONE) {
-        if (searchOpen) searchOpen = false else panel = ReadestPanel.NONE
+    BackHandler(enabled = searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {
+        when {
+            searchOpen -> searchOpen = false
+            panel != ReadestPanel.NONE -> panel = ReadestPanel.NONE
+            else -> chromeVisible = true
+        }
     }
 
     Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {
+        if (chromeVisible) {
         ReadestHeaderBar(
             title = bookTitle,
             contentColor = fg,
@@ -104,7 +112,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
         )
         HorizontalDivider(color = fg.copy(alpha = .1f))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        }
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .pointerInput(panel, searchOpen) {
+                    detectTapGestures {
+                        if (panel == ReadestPanel.NONE && !searchOpen) chromeVisible = !chromeVisible
+                    }
+                }
+        ) {
             SelectionContainer {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 28.dp)) {
                     Text(bookTitle, color = fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 37.sp)
@@ -162,7 +178,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
 
 
-        ReadestMobileFooterBar(
+        if (chromeVisible) ReadestMobileFooterBar(
             selectedPanel = panel,
             onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
             onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
