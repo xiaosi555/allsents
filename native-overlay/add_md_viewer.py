@@ -488,7 +488,7 @@ if "DisposableEffect(context)" not in target_source:
         raise SystemExit("Markdown reader speech lifecycle insertion point missing.")
     target_source = target_source.replace(effect_anchor, effect_anchor + "\n" + speech_effect.rstrip(), 1)
 
-# A broken or disabled Android TTS provider may never deliver OnInit; fail visibly instead of waiting forever.
+open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 timeout_block = r"""
     LaunchedEffect(speechEngine, speechReady) {
         if (speechEngine != null && !speechReady) {
@@ -500,13 +500,7 @@ timeout_block = r"""
     }
 """
 if "系统朗读服务响应超时" not in target_source:
-    target_source = target_source.replace(
-        "open_anchor = '    fun open(file: File) { current = file;",
-        timeout_block.rstrip() + "\n\n" + "open_anchor = '    fun open(file: File) { current = file;",
-        1
-    )
-
-open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
+    target_source = target_source.replace(open_anchor, timeout_block.rstrip() + "\n" + open_anchor, 1)
 open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 if open_anchor in target_source:
     target_source = target_source.replace(open_anchor, open_replacement, 1)
