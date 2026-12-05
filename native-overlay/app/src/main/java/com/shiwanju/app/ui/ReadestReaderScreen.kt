@@ -155,7 +155,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
                     scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
                 }
-                ReadestPanel.MORE -> ReadestMoreSettingsPanel(currentFormat = bookUri.substringAfterLast('.').substringBefore('?').uppercase().ifBlank { "本地文档" })
+                ReadestPanel.MORE -> ReadestMoreSettingsPanel(format = bookUri.substringAfterLast('.').substringBefore('?').uppercase().ifBlank { "本地文档" })
                 else -> Unit
             }
         }
