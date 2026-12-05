@@ -366,29 +366,51 @@ fun ReaderReadingPage(
 
         if (showChrome) {
             HorizontalDivider(color = pageText.copy(alpha = .08f))
-            Row(Modifier.fillMaxWidth().background(if (dark) Color(0xFF202226) else Color(0xFFF5F4F1))
-                .navigationBarsPadding().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { scope.launch { scrollState.animateScrollTo((scrollState.value - 520).coerceAtLeast(0)) } }) {
-                    Icon(Icons.Outlined.ChevronLeft, "上一页", tint = pageText)
-                }
-                Column(Modifier.weight(1f)) {
-                    Slider(value = pendingProgress.takeIf { it > 0f } ?: progress.toFloat(),
-                        onValueChange = { pendingProgress = it },
-                        onValueChangeFinished = {
-                            scope.launch { scrollState.animateScrollTo((pendingProgress / 100f * scrollState.maxValue).toInt().coerceIn(0, scrollState.maxValue)) }
-                            pendingProgress = 0f
-                        }, valueRange = 0f..100f)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(progress.toString() + "%", fontSize = 10.sp, color = mutedText)
-                        Spacer(Modifier.weight(1f))
-                        val currentHeading = headingOffsets.entries.filter { it.value <= scrollState.value }.maxByOrNull { it.value }?.key
-                        Text(currentHeading?.let { lines.getOrNull(it)?.trim()?.trimStart('#')?.trim().orEmpty() }?.take(16) ?: "阅读进度", fontSize = 10.sp, color = mutedText, maxLines = 1)
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(if (dark) Color(0xFF202226) else Color(0xFFF5F4F1))
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { scope.launch { scrollState.animateScrollTo((scrollState.value - 520).coerceAtLeast(0)) } }) {
+                        Icon(Icons.Outlined.ChevronLeft, "上一页", tint = pageText)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Slider(value = pendingProgress.takeIf { it > 0f } ?: progress.toFloat(),
+                            onValueChange = { pendingProgress = it },
+                            onValueChangeFinished = {
+                                scope.launch { scrollState.animateScrollTo((pendingProgress / 100f * scrollState.maxValue).toInt().coerceIn(0, scrollState.maxValue)) }
+                                pendingProgress = 0f
+                            }, valueRange = 0f..100f)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(progress.toString() + "%", fontSize = 10.sp, color = mutedText)
+                            Spacer(Modifier.weight(1f))
+                            val currentHeading = headingOffsets.entries.filter { it.value <= scrollState.value }.maxByOrNull { it.value }?.key
+                            Text(currentHeading?.let { lines.getOrNull(it)?.trim()?.trimStart('#')?.trim().orEmpty() }?.take(16) ?: "阅读进度", fontSize = 10.sp, color = mutedText, maxLines = 1)
+                        }
+                    }
+                    IconButton(onClick = { scope.launch { scrollState.animateScrollTo((scrollState.value + 520).coerceAtMost(scrollState.maxValue)) } }) {
+                        Icon(Icons.Outlined.ChevronRight, "下一页", tint = pageText)
                     }
                 }
-                IconButton(onClick = { scope.launch { scrollState.animateScrollTo((scrollState.value + 520).coerceAtMost(scrollState.maxValue)) } }) {
-                    Icon(Icons.Outlined.ChevronRight, "下一页", tint = pageText)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    @Composable
+                    fun ReaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean = false, action: () -> Unit) {
+                        Column(
+                            Modifier.weight(1f).clickable(onClick = action).padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(21.dp))
+                            Text(label, fontSize = 10.sp, color = if (selected) MaterialTheme.colorScheme.primary else mutedText, maxLines = 1)
+                        }
+                    }
+                    ReaderAction(Icons.Outlined.FormatListBulleted, "目录", panel == "目录") { panel = if (panel == "目录") "none" else "目录" }
+                    ReaderAction(Icons.Outlined.Search, "搜索", panel == "搜索") { panel = if (panel == "搜索") "none" else "搜索" }
+                    ReaderAction(Icons.Outlined.BookmarkAdd, "书签", panel == "书签") { addBookmark() }
+                    ReaderAction(Icons.Outlined.Palette, "主题", panel == "设置" && settingTab == "主题") { panel = "设置"; settingTab = "主题" }
+                    ReaderAction(Icons.Outlined.TextFields, "字体", panel == "设置" && settingTab == "字体") { panel = "设置"; settingTab = "字体" }
                 }
-                IconButton(onClick = { panel = "设置"; settingTab = "字体" }) { Icon(Icons.Outlined.TextFields, "字体设置", tint = pageText) }
             }
         }
     }
