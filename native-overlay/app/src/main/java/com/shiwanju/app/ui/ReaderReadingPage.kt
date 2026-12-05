@@ -3,6 +3,7 @@ package com.shiwanju.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +30,26 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private data class ReaderBookmark(val title: String, val position: Int, val createdAt: Long)
+private data class ReaderHighlight(val lineIndex: Int, val text: String, val createdAt: Long)
+
+private fun loadReaderHighlights(prefs: android.content.SharedPreferences, bookKey: String): List<ReaderHighlight> {
+    val raw = prefs.getString("highlights:$bookKey", "[]") ?: "[]"
+    return runCatching {
+        val array = org.json.JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            ReaderHighlight(item.optInt("lineIndex", -1), item.optString("text"), item.optLong("createdAt"))
+        }.filter { it.lineIndex >= 0 }
+    }.getOrDefault(emptyList())
+}
+
+private fun saveReaderHighlights(prefs: android.content.SharedPreferences, bookKey: String, highlights: List<ReaderHighlight>) {
+    val array = org.json.JSONArray()
+    highlights.forEach { item ->
+        array.put(org.json.JSONObject().put("lineIndex", item.lineIndex).put("text", item.text).put("createdAt", item.createdAt))
+    }
+    prefs.edit().putString("highlights:$bookKey", array.toString()).apply()
+}
 
 private fun loadReaderBookmarks(prefs: android.content.SharedPreferences, bookKey: String): List<ReaderBookmark> {
     val raw = prefs.getString("bookmarks:$bookKey", "[]") ?: "[]"
@@ -79,6 +100,7 @@ fun ReaderReadingPage(
     var isIndent by remember(bookKey) { mutableStateOf(prefs.getBoolean("indent:$bookKey", false)) }
     var isUnderline by remember(bookKey) { mutableStateOf(prefs.getBoolean("underline:$bookKey", false)) }
     var bookmarks by remember(bookKey) { mutableStateOf(loadReaderBookmarks(prefs, bookKey)) }
+    var highlights by remember(bookKey) { mutableStateOf(loadReaderHighlights(prefs, bookKey)) }
     var searchQuery by remember(bookKey) { mutableStateOf("") }
     var pendingProgress by remember(bookKey) { mutableFloatStateOf(0f) }
 
@@ -150,6 +172,14 @@ fun ReaderReadingPage(
         panel = "none"
         scope.launch { scrollState.animateScrollTo(target) }
     }
+    fun toggleHighlight(index: Int, text: String) {
+        highlights = if (highlights.any { it.lineIndex == index }) {
+            highlights.filterNot { it.lineIndex == index }
+        } else {
+            highlights + ReaderHighlight(index, text, System.currentTimeMillis())
+        }
+        saveReaderHighlights(prefs, bookKey, highlights)
+    }
 
     Column(Modifier.fillMaxSize().background(pageBg).statusBarsPadding()) {
         if (showChrome) {
@@ -193,6 +223,11 @@ fun ReaderReadingPage(
                             lineHeight = (fontSize * lineSpacing).sp,
                             color = pageText, textAlign = alignment, fontFamily = fontFamily,
                             modifier = Modifier.fillMaxWidth()
+                                .background(if (highlights.any { it.lineIndex == lineIndex }) Color(0xFFFFE7A3).copy(alpha = if (dark) .22f else .58f) else Color.Transparent, RoundedCornerShape(5.dp))
+                                .combinedClickable(
+                                    onClick = { },
+                                    onLongClick = { if (!isHeading) toggleHighlight(lineIndex, displayText) }
+                                )
                                 .padding(start = if (isIndent && !isHeading) 18.dp else 0.dp, top = if (isHeading) 8.dp else 2.dp, bottom = if (isHeading) 8.dp else 2.dp)
                                 .onGloballyPositioned { coordinates ->
                                     val y = coordinates.positionInParent().y.toInt()
@@ -205,7 +240,7 @@ fun ReaderReadingPage(
                 Spacer(Modifier.height(60.dp))
             }
 
-            if (panel == "目录" || panel == "书签" || panel == "搜索") {
+            if (panel == "目录" || panel == "书签" || panel == "搜索" || panel == "重点") {
                 Surface(
                     Modifier.align(Alignment.CenterStart).fillMaxHeight().widthIn(max = 310.dp).fillMaxWidth(.84f),
                     color = if (dark) Color(0xFF24262B) else Color(0xFFFFFEFC),
@@ -214,7 +249,7 @@ fun ReaderReadingPage(
                 ) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (panel == "目录") "目录" else if (panel == "书签") "书签" else "搜索正文", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(when (panel) { "目录" -> "目录"; "书签" -> "书签"; "重点" -> "重点标记"; else -> "搜索正文" }, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             IconButton(onClick = { panel = "none" }) { Icon(Icons.Outlined.Close, "关闭") }
                         }
                         when (panel) {
@@ -228,6 +263,28 @@ fun ReaderReadingPage(
                                             .padding(start = ((lines[index].trim().takeWhile { it == '#' }.length - 1).coerceAtLeast(0) * 10).dp, top = 11.dp, bottom = 11.dp, end = 5.dp),
                                             fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                                    }
+                                }
+                            }
+                            "重点" -> {
+                                Text(highlights.size.toString() + " 处重点标记 · 长按正文段落可添加或取消", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(8.dp))
+                                if (highlights.isEmpty()) {
+                                    Text("长按正文中的段落，即可将它加入重点列表。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                                        highlights.sortedBy { it.lineIndex }.forEach { mark ->
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f).clickable { jumpToLine(mark.lineIndex) }.padding(vertical = 10.dp)) {
+                                                    Text("第 ${mark.lineIndex + 1} 段", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                                    Text(mark.text, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                                }
+                                                IconButton(onClick = { toggleHighlight(mark.lineIndex, mark.text) }) {
+                                                    Icon(Icons.Outlined.DeleteOutline, "取消重点标记")
+                                                }
+                                            }
+                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                                        }
                                     }
                                 }
                             }
@@ -408,6 +465,7 @@ fun ReaderReadingPage(
                     ReaderAction(Icons.Outlined.FormatListBulleted, "目录", panel == "目录") { panel = if (panel == "目录") "none" else "目录" }
                     ReaderAction(Icons.Outlined.Search, "搜索", panel == "搜索") { panel = if (panel == "搜索") "none" else "搜索" }
                     ReaderAction(Icons.Outlined.BookmarkAdd, "书签", panel == "书签") { addBookmark() }
+                    ReaderAction(Icons.Outlined.Bookmark, "重点", panel == "重点") { panel = if (panel == "重点") "none" else "重点" }
                     ReaderAction(Icons.Outlined.Palette, "主题", panel == "设置" && settingTab == "主题") { panel = "设置"; settingTab = "主题" }
                     ReaderAction(Icons.Outlined.TextFields, "字体", panel == "设置" && settingTab == "字体") { panel = "设置"; settingTab = "字体" }
                 }
