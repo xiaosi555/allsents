@@ -54,14 +54,9 @@ fun ReaderReadingPage(
     val clipboardManager = LocalClipboardManager.current
     val prefs = remember { context.getSharedPreferences("reader_positions_v1", android.content.Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
-    val lines = remember(bookContent) { bookContent.lines() }
-    val displayLines = remember(lines) {
-        lines.map { raw ->
-            val trimmed = raw.trim()
-            val level = trimmed.takeWhile { it == '#' }.length
-            if (level in 1..6 && trimmed.length > level) trimmed.drop(level).trim() else trimmed
-        }
-    }
+    val markdownLines = remember(bookContent) { parseReaderMarkdown(bookContent.lines()) }
+    val lines = remember(markdownLines) { markdownLines.map { it.sourceLine } }
+    val displayLines = remember(markdownLines) { markdownLines.map { it.displayText } }
     val lineStartOffsets = remember(displayLines) {
         var offset = 0
         displayLines.map { line ->
@@ -116,6 +111,42 @@ fun ReaderReadingPage(
     }
     var searchQuery by remember(bookKey) { mutableStateOf("") }
     var pendingProgress by remember(bookKey) { mutableFloatStateOf(0f) }
+    var editingAnnotation by remember(bookKey) { mutableStateOf<ReaderAnnotation?>(null) }
+    var annotationNoteDraft by remember(bookKey) { mutableStateOf("") }
+    val annotationColors = listOf(0xFFFFD66B, 0xFF8ED1A8, 0xFF8FC5F2, 0xFFF4A6B8, 0xFFC3A6F2)
+    var ttsStatus by remember(bookKey) { mutableStateOf("正在初始化系统 TTS…") }
+    var ttsProgress by remember(bookKey) { mutableStateOf(0 to 0) }
+    var ttsRate by remember(bookKey) { mutableFloatStateOf(prefs.getFloat("ttsRate:$bookKey", 1f)) }
+    var ttsVoiceId by remember(bookKey) { mutableStateOf(prefs.getString("ttsVoice:$bookKey", null)) }
+    var selectedTtsEnginePackage by remember(bookKey) { mutableStateOf(prefs.getString("ttsEngine:$bookKey", null)) }
+    var ttsEngineMenuExpanded by remember { mutableStateOf(false) }
+    var ttsVoiceMenuExpanded by remember { mutableStateOf(false) }
+    var ttsVoices by remember(bookKey) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
+    val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
+    val ttsController = remember(bookKey, selectedTtsEnginePackage) {
+        ReaderTtsController(context, selectedTtsEnginePackage,
+            onStatus = { ttsStatus = it },
+            onProgress = { done, total -> ttsProgress = done to total })
+    }
+    DisposableEffect(ttsController) { onDispose { ttsController.release() } }
+    LaunchedEffect(ttsStatus, ttsController) {
+        if (ttsStatus.startsWith("已连接")) {
+            ttsVoices = ttsController.voices()
+            ttsVoiceId?.let(ttsController::setVoice)
+            ttsController.setRate(ttsRate)
+        }
+    }
+    LaunchedEffect(ttsVoiceId, ttsController) {
+        ttsController.setVoice(ttsVoiceId)
+        prefs.edit().putString("ttsVoice:$bookKey", ttsVoiceId).apply()
+    }
+    LaunchedEffect(ttsRate, ttsController) {
+        prefs.edit().putFloat("ttsRate:$bookKey", ttsRate).apply()
+        ttsController.setRate(ttsRate)
+    }
+    LaunchedEffect(selectedTtsEnginePackage) {
+        prefs.edit().putString("ttsEngine:$bookKey", selectedTtsEnginePackage).apply()
+    }
 
     val fontFamily = when (fontFamilyName) {
         "宋体" -> FontFamily.Serif
@@ -247,12 +278,16 @@ fun ReaderReadingPage(
                 Text(bookTitle, fontSize = 27.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 36.sp, fontFamily = fontFamily)
                 Spacer(Modifier.height(25.dp))
                 lines.forEachIndexed { lineIndex, raw ->
-                    val trimmed = raw.trim()
-                    if (trimmed.isBlank()) Spacer(Modifier.height(10.dp))
+                    val block = markdownLines[lineIndex]
+                    val displayText = block.displayText
+                    if (block.kind == ReaderMarkdownKind.RULE) {
+                        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = pageText.copy(alpha = .28f))
+                    } else if (block.kind == ReaderMarkdownKind.FENCE) {
+                        Spacer(Modifier.height(4.dp))
+                    } else if (displayText.isBlank()) Spacer(Modifier.height(10.dp))
                     else {
-                        val level = trimmed.takeWhile { it == '#' }.length
-                        val isHeading = level in 1..6 && trimmed.length > level
-                        val displayText = if (isHeading) trimmed.drop(level).trim() else trimmed
+                        val level = block.headingLevel
+                        val isHeading = level in 1..6
                         val alignment = when (textAlignName) {
                             "两端对齐" -> TextAlign.Justify
                             "居中" -> TextAlign.Center
@@ -263,13 +298,13 @@ fun ReaderReadingPage(
                         val annotatedLine = buildAnnotatedString {
                             append(displayText)
                             annotations.forEach { mark ->
-                                val start = maxOf(mark.start, lineStart)
-                                val end = minOf(mark.end, lineStart + displayText.length)
-                                if (start < end && plainContent.substring(mark.start.coerceIn(0, plainContent.length), mark.end.coerceIn(0, plainContent.length)) == mark.text) {
-                                    addStyle(
-                                        SpanStyle(background = Color(0xFFFFD66B).copy(alpha = if (dark) .34f else .62f)),
-                                        start - lineStart,
-                                        end - lineStart
+                                val range = resolveReaderAnnotationRange(plainContent, mark)
+                                if (range != null) {
+                                    val start = maxOf(range.first, lineStart)
+                                    val end = minOf(range.last + 1, lineStart + displayText.length)
+                                    if (start < end) addStyle(
+                                        SpanStyle(background = Color(mark.color).copy(alpha = if (dark) .38f else .62f)),
+                                        start - lineStart, end - lineStart
                                     )
                                 }
                             }
@@ -281,10 +316,26 @@ fun ReaderReadingPage(
                             fontStyle = if (isItalic) FontStyle.Italic else FontStyle.Normal,
                             textDecoration = if (isUnderline) TextDecoration.Underline else TextDecoration.None,
                             lineHeight = (fontSize * lineSpacing).sp,
-                            color = pageText, textAlign = alignment, fontFamily = fontFamily,
+                            color = pageText, textAlign = alignment,
+                            fontFamily = if (block.kind == ReaderMarkdownKind.CODE || block.kind == ReaderMarkdownKind.TABLE) FontFamily.Monospace else fontFamily,
                             modifier = Modifier.fillMaxWidth()
-                                .background(if (highlights.any { it.lineIndex == lineIndex }) Color(0xFFFFE7A3).copy(alpha = if (dark) .22f else .58f) else Color.Transparent, RoundedCornerShape(5.dp))
-                                .padding(start = if (isIndent && !isHeading) 18.dp else 0.dp, top = if (isHeading) 8.dp else 2.dp, bottom = if (isHeading) 8.dp else 2.dp)
+                                .background(
+                                    when {
+                                        block.kind == ReaderMarkdownKind.CODE -> if (dark) Color(0xFF292D34) else Color(0xFFF0F1F3)
+                                        block.kind == ReaderMarkdownKind.QUOTE -> MaterialTheme.colorScheme.primary.copy(alpha = if (dark) .12f else .07f)
+                                        block.kind == ReaderMarkdownKind.TABLE -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f)
+                                        highlights.any { it.lineIndex == lineIndex } -> Color(0xFFFFE7A3).copy(alpha = if (dark) .22f else .58f)
+                                        else -> Color.Transparent
+                                    }, RoundedCornerShape(5.dp)
+                                )
+                                .padding(
+                                    start = when (block.kind) {
+                                        ReaderMarkdownKind.QUOTE -> 12.dp + (block.quoteDepth - 1).coerceAtLeast(0) * 8.dp
+                                        ReaderMarkdownKind.BULLET, ReaderMarkdownKind.NUMBERED -> 8.dp + block.listDepth * 12.dp
+                                        else -> if (isIndent && !isHeading) 18.dp else 0.dp
+                                    },
+                                    top = if (isHeading) 8.dp else 4.dp, bottom = if (isHeading) 8.dp else 4.dp
+                                )
                                 .onGloballyPositioned { coordinates ->
                                     val y = coordinates.positionInParent().y.toInt()
                                     lineOffsets[lineIndex] = y
@@ -314,18 +365,21 @@ fun ReaderReadingPage(
                                 withFrameNanos { }
                                 val selected = clipboardManager.getText()?.text?.trim().orEmpty()
                                 if (selected.isBlank()) return@launch
-                                val first = plainContent.indexOf(selected)
-                                val last = if (first >= 0) plainContent.indexOf(selected, first + 1) else -1
-                                if (first < 0 || last >= 0) return@launch
+                                val currentLine = lineOffsets.entries.filter { it.value <= scrollState.value }
+                                    .maxByOrNull { it.value }?.key ?: 0
+                                val preferred = lineStartOffsets.getOrElse(currentLine) { 0 }
+                                val first = findReaderTextOccurrence(plainContent, selected, preferred) ?: return@launch
                                 val end = first + selected.length
                                 val mark = ReaderAnnotation(
                                     first, end, selected,
-                                    plainContent.substring((first - 32).coerceAtLeast(0), first),
-                                    plainContent.substring(end, (end + 32).coerceAtMost(plainContent.length)),
+                                    plainContent.substring((first - 48).coerceAtLeast(0), first),
+                                    plainContent.substring(end, (end + 48).coerceAtMost(plainContent.length)),
                                     System.currentTimeMillis()
                                 )
                                 annotations = annotations.filterNot { it.start == first && it.end == end } + mark
                                 saveReaderAnnotations(prefs, bookKey, annotations)
+                                annotationNoteDraft = ""
+                                editingAnnotation = mark
                             }
                         }) { Text("高亮标注", color = MaterialTheme.colorScheme.primary) }
                         TextButton(onClick = {
