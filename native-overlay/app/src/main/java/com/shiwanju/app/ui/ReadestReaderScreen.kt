@@ -138,43 +138,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
-        ReadestMobileFooterBar(
-            selectedPanel = panel,
-            onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
-            onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
-            onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
-            onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
-            onSpeak = { panel = if (panel == ReadestPanel.MORE) ReadestPanel.NONE else ReadestPanel.MORE }
-        )
-    }
-
-    if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
-        ReadestSidePanel(
-            title = bookTitle,
-            selectedTab = sideTab,
-            headings = headings,
-            bookmarks = bookmarks,
-            onTabChange = { sideTab = it },
-            onClose = { panel = ReadestPanel.NONE },
-            onJump = { position ->
-                panel = ReadestPanel.NONE
-                scope.launch {
-                    val target = if (sideTab == ReadestSideTab.TOC) {
-                        (headingOffsets[position] ?: (position * 60)).coerceIn(0, scroll.maxValue)
-                    } else position.coerceIn(0, scroll.maxValue)
-                    scroll.animateScrollTo(target)
-                }
-            },
-            onDeleteBookmark = { item ->
-                bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
-                ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
-            }
-        )
-    }
-
     if (panel != ReadestPanel.NONE && panel != ReadestPanel.TOC && panel != ReadestPanel.BOOKMARKS) {
-        ModalBottomSheet(onDismissRequest = { panel = ReadestPanel.NONE }) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+        ReadestFooterPanel {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
                 Text(when (panel) {
                     ReadestPanel.TOC -> "目录"
                     ReadestPanel.BOOKMARKS -> "书签"
@@ -240,6 +206,41 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 TextButton(onClick = { panel = ReadestPanel.NONE }, modifier = Modifier.align(Alignment.End)) { Text("关闭") }
             }
         }
+    }
+
+
+        ReadestMobileFooterBar(
+            selectedPanel = panel,
+            onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
+            onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
+            onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
+            onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
+            onSpeak = { panel = if (panel == ReadestPanel.MORE) ReadestPanel.NONE else ReadestPanel.MORE }
+        )
+    }
+
+    if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
+        ReadestSidePanel(
+            title = bookTitle,
+            selectedTab = sideTab,
+            headings = headings,
+            bookmarks = bookmarks,
+            onTabChange = { sideTab = it },
+            onClose = { panel = ReadestPanel.NONE },
+            onJump = { position ->
+                panel = ReadestPanel.NONE
+                scope.launch {
+                    val target = if (sideTab == ReadestSideTab.TOC) {
+                        (headingOffsets[position] ?: (position * 60)).coerceIn(0, scroll.maxValue)
+                    } else position.coerceIn(0, scroll.maxValue)
+                    scroll.animateScrollTo(target)
+                }
+            },
+            onDeleteBookmark = { item ->
+                bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
+                ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
+            }
+        )
     }
 
     if (searchOpen) {
