@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReaderReadingPage(
@@ -39,6 +40,7 @@ fun ReaderReadingPage(
     var bookmarked by remember { mutableStateOf(false) }
     val lines = remember(bookContent) { bookContent.lines() }
     val scrollState = rememberScrollState()
+    val readerScope = rememberCoroutineScope()
     val pageBg = when (theme) {
         "护眼" -> Color(0xFFE8E6D5)
         "夜间" -> Color(0xFF202124)
@@ -85,7 +87,7 @@ fun ReaderReadingPage(
                         Text(heading, Modifier.fillMaxWidth().clickable {
                             val target = if (lines.isEmpty()) 0 else (scrollState.maxValue * lineIndex / lines.size).coerceIn(0, scrollState.maxValue)
                             panel = "none"
-                            kotlinx.coroutines.MainScope().launch { scrollState.animateScrollTo(target) }
+                            readerScope.launch { scrollState.animateScrollTo(target) }
                         }.padding(vertical = 9.dp, horizontal = 6.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
