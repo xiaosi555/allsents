@@ -6,6 +6,21 @@ ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
 HOME = ROOT / "ui/HomeHubScreen.kt"
 MAIN = ROOT / "MainActivity.kt"
 PAYLOAD = Path("native-overlay/md_viewer_source.zlib.b64")
+# Android 11+ package visibility: allow the app to discover installed system TTS services.
+MANIFEST = Path("source/ShiWanJu-Android/app/src/main/AndroidManifest.xml")
+if not MANIFEST.is_file():
+    raise SystemExit(f"Required Android manifest missing: {MANIFEST}")
+manifest_text = MANIFEST.read_text(encoding="utf-8")
+if "android.intent.action.TTS_SERVICE" not in manifest_text:
+    queries = """    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+"""
+    manifest_text = manifest_text.replace("<application", queries + "    <application", 1)
+    MANIFEST.write_text(manifest_text, encoding="utf-8")
+
 for path in (HOME, MAIN, PAYLOAD):
     if not path.is_file():
         raise SystemExit(f"Required MD viewer input missing: {path}")
