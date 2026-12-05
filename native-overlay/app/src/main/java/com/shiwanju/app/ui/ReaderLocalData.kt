@@ -122,3 +122,19 @@ private fun commonPrefixLength(a: String, b: String): Int {
     while (count < a.length && count < b.length && a[count] == b[count]) count++
     return count
 }
+
+/** Select the closest matching occurrence to the currently visible text region. */
+internal fun findReaderTextOccurrence(content: String, selected: String, preferredOffset: Int): Int? {
+    if (selected.isBlank()) return null
+    val candidates = mutableListOf<Int>()
+    var from = 0
+    while (from <= content.length - selected.length) {
+        val found = content.indexOf(selected, from)
+        if (found < 0) break
+        candidates += found
+        from = found + 1
+    }
+    val best = candidates.minByOrNull { kotlin.math.abs(it - preferredOffset) } ?: return null
+    if (candidates.count { kotlin.math.abs(it - preferredOffset) == kotlin.math.abs(best - preferredOffset) } > 1) return null
+    return best
+}
