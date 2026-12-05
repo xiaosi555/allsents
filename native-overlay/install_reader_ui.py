@@ -100,3 +100,11 @@ MAIN.write_text(main, encoding="utf-8")
 if 'vm.screen == "readest_library" -> ReadestLibraryPage' not in MAIN.read_text(encoding="utf-8"):
     raise SystemExit("Readest route verification failed.")
 print("Independent Readest page installed; legacy Reader entry and implementation preserved.")
+
+
+# The Readest implementation is intentionally installed as a separate module set.
+for filename in ("ReadestModels.kt", "ReadestLibraryScreen.kt", "ReadestReaderScreen.kt"):
+    source = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui") / filename
+    if not source.is_file():
+        raise SystemExit(f"Readest module missing: {source}")
+    (UI / filename).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
