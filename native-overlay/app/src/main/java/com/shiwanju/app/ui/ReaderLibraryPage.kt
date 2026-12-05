@@ -172,7 +172,7 @@ fun ReaderLibraryPage(
                 Text("我的书库", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 Text("${books.size} 本本地书籍 · MD / TXT", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FilledTonalButton(onClick = { importLauncher.launch(arrayOf("text/*", "application/octet-stream")) }) {
+            FilledTonalButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
                 Icon(Icons.Outlined.Add, null)
                 Spacer(Modifier.width(5.dp))
                 Text("导入书籍")
