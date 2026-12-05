@@ -139,11 +139,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }
         }
         ReadestMobileFooterBar(
+            selectedPanel = panel,
             onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
-            onColor = { panel = ReadestPanel.THEME },
-            onProgress = { panel = ReadestPanel.PROGRESS },
-            onFont = { panel = ReadestPanel.FONT },
-            onSpeak = { panel = ReadestPanel.MORE }
+            onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
+            onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
+            onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
+            onSpeak = { panel = if (panel == ReadestPanel.MORE) ReadestPanel.NONE else ReadestPanel.MORE }
         )
     }
 
