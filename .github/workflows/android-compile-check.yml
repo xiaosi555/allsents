@@ -274,6 +274,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/add_md_viewer.py
 
+      - name: Install Reader library screen and route
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_reader_ui.py
+
       - name: Unify icon-only back buttons across pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/normalize_back_buttons.py
