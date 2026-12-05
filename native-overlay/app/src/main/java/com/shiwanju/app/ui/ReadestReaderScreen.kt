@@ -36,6 +36,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val lines = remember(bookContent) { bookContent.lines() }
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
+    var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
     var searchOpen by remember(bookUri) { mutableStateOf(false) }
     var searchQuery by remember(bookUri) { mutableStateOf("") }
     var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
@@ -94,10 +95,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     bookmarks = (bookmarks + ReadestBookmark(label, current, System.currentTimeMillis())).sortedBy { it.position }
                     ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
                 }
+                sideTab = ReadestSideTab.BOOKMARKS
                 panel = ReadestPanel.BOOKMARKS
             }) { Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = fg) }
             IconButton(onClick = { searchOpen = true }) { Icon(Icons.Outlined.Search, "搜索", tint = fg) }
-            IconButton(onClick = { panel = ReadestPanel.TOC }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = fg) }
+            IconButton(onClick = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = fg) }
         }
         HorizontalDivider(color = fg.copy(alpha = .1f))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -137,7 +139,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
         Row(Modifier.fillMaxWidth().height(58.dp).background(MaterialTheme.colorScheme.surface).navigationBarsPadding(),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { panel = ReadestPanel.TOC }
+            ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
             ReadestFooterButton(Icons.Outlined.Palette, "颜色") { panel = ReadestPanel.THEME }
             ReadestFooterButton(Icons.Outlined.Tune, "进度") { panel = ReadestPanel.PROGRESS }
             ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
@@ -145,7 +147,31 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
 
-    if (panel != ReadestPanel.NONE) {
+    if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
+        ReadestSidePanel(
+            title = bookTitle,
+            selectedTab = sideTab,
+            headings = headings,
+            bookmarks = bookmarks,
+            onTabChange = { sideTab = it },
+            onClose = { panel = ReadestPanel.NONE },
+            onJump = { position ->
+                panel = ReadestPanel.NONE
+                scope.launch {
+                    val target = if (sideTab == ReadestSideTab.TOC) {
+                        (headingOffsets[position] ?: (position * 60)).coerceIn(0, scroll.maxValue)
+                    } else position.coerceIn(0, scroll.maxValue)
+                    scroll.animateScrollTo(target)
+                }
+            },
+            onDeleteBookmark = { item ->
+                bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
+                ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
+            }
+        )
+    }
+
+    if (panel != ReadestPanel.NONE && panel != ReadestPanel.TOC && panel != ReadestPanel.BOOKMARKS) {
         ModalBottomSheet(onDismissRequest = { panel = ReadestPanel.NONE }) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
                 Text(when (panel) {
