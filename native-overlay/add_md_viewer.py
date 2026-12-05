@@ -137,7 +137,7 @@ old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.W
             }"""
 new_reader = """            val readerState = rememberLazyListState()
             val readerScope = rememberCoroutineScope()
-            LaunchedEffect(activeSpeechChunk, readerPositionKey = current!!.absolutePath) {
+            LaunchedEffect(activeSpeechChunk, current!!.absolutePath) {
                 if (activeSpeechChunk.isNotBlank()) {
                     val activeLineIndex = source.lines().indexOfFirst { rawLine ->
                         val plainLine = markdownSpeechText(rawLine)
