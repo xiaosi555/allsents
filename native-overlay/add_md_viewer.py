@@ -137,6 +137,18 @@ old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.W
             }"""
 new_reader = """            val readerState = rememberLazyListState()
             val readerScope = rememberCoroutineScope()
+            LaunchedEffect(activeSpeechChunk, readerPositionKey = current!!.absolutePath) {
+                if (activeSpeechChunk.isNotBlank()) {
+                    val activeLineIndex = source.lines().indexOfFirst { rawLine ->
+                        val plainLine = markdownSpeechText(rawLine)
+                        plainLine.isNotBlank() && (
+                            plainLine.contains(activeSpeechChunk, ignoreCase = true) ||
+                            activeSpeechChunk.contains(plainLine, ignoreCase = true)
+                        )
+                    }
+                    if (activeLineIndex >= 0) readerState.animateScrollToItem(activeLineIndex + 1)
+                }
+            }
             var selectionMenuVisible by remember { mutableStateOf(false) }
             var selectionCopyAction by remember { mutableStateOf<(() -> Unit)?>(null) }
             val readerTextToolbar = remember {
@@ -175,7 +187,21 @@ new_reader = """            val readerState = rememberLazyListState()
                     SelectionContainer {
                     LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
-                    items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
+                    items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) ->
+                        val plainLine = markdownSpeechText(line)
+                        val isActiveSpeechLine = activeSpeechChunk.isNotBlank() && plainLine.isNotBlank() && (
+                            plainLine.contains(activeSpeechChunk, ignoreCase = true) ||
+                            activeSpeechChunk.contains(plainLine, ignoreCase = true)
+                        )
+                        Box(
+                            Modifier.fillMaxWidth()
+                                .background(
+                                    if (isActiveSpeechLine) Color(0xFFFFE9A8) else Color.Transparent,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .padding(horizontal = if (isActiveSpeechLine) 8.dp else 0.dp, vertical = if (isActiveSpeechLine) 6.dp else 0.dp)
+                        ) { MarkdownLine(line) }
+                    }
                     }
                     }
                 }
@@ -497,6 +523,8 @@ speech_state = """    val speechPreferences = remember { context.getSharedPrefer
     var speechReady by remember { mutableStateOf(false) }
     var speechInitFinished by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
+    var speechChunks by remember { mutableStateOf<List<String>>(emptyList()) }
+    var activeSpeechChunk by remember { mutableStateOf("") }
     var speechDialog by remember { mutableStateOf(false) }
     var lastSpeechUtterance by remember { mutableStateOf("") }
     val clipboardManager = LocalClipboardManager.current
@@ -534,7 +562,10 @@ speech_effect = r"""
             // some Android TTS providers throw while exposing voices, but can still speak.
             runCatching {
                 instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) { }
+                    override fun onStart(utteranceId: String?) {
+                        val chunkIndex = utteranceId?.substringAfterLast('_')?.toIntOrNull()
+                        if (chunkIndex != null) activeSpeechChunk = speechChunks.getOrNull(chunkIndex).orEmpty()
+                    }
                     override fun onDone(utteranceId: String?) {
                         if (utteranceId == lastSpeechUtterance) speaking = false
                     }
@@ -681,6 +712,8 @@ speech_actions = r"""
             return
         }
         engine.stop()
+        speechChunks = chunks
+        activeSpeechChunk = chunks.firstOrNull().orEmpty()
         miniPlayerVisible = true
         miniPlayerExpanded = true
         miniPlayerPaused = false
