@@ -330,8 +330,8 @@ fun ReaderReadingPage(
                                 )
                                 .padding(
                                     start = when (block.kind) {
-                                        ReaderMarkdownKind.QUOTE -> 12.dp + (block.quoteDepth - 1).coerceAtLeast(0) * 8.dp
-                                        ReaderMarkdownKind.BULLET, ReaderMarkdownKind.NUMBERED -> 8.dp + block.listDepth * 12.dp
+                                        ReaderMarkdownKind.QUOTE -> 12.dp + ((block.quoteDepth - 1).coerceAtLeast(0) * 8).dp
+                                        ReaderMarkdownKind.BULLET, ReaderMarkdownKind.NUMBERED -> 8.dp + (block.listDepth * 12).dp
                                         else -> if (isIndent && !isHeading) 18.dp else 0.dp
                                     },
                                     top = if (isHeading) 8.dp else 4.dp, bottom = if (isHeading) 8.dp else 4.dp
