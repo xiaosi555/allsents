@@ -624,7 +624,7 @@ if "if (speechDialog) AlertDialog(" not in target_source:
         raise SystemExit("Markdown delete dialog insertion point missing.")
     target_source = target_source.replace(dialog_anchor, speech_dialog.rstrip() + "\n    " + dialog_anchor, 1)
 
-if "Text(if (speaking) \"朗读中 · 调整语速\" else \"朗读\")" not in target_source:
+if 'Text("朗读设置")' not in target_source:
     raise SystemExit("Markdown reader speech menu verification failed.")
 if 'speechPreferences.edit().putFloat("rate", value).apply()' not in target_source:
     raise SystemExit("Markdown reader rate persistence verification failed.")
