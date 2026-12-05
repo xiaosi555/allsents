@@ -122,6 +122,22 @@ old_reader = """            LazyColumn(Modifier.fillMaxSize().background(Color.W
             }"""
 new_reader = """            val readerState = rememberLazyListState()
             val readerScope = rememberCoroutineScope()
+            var selectionMenuVisible by remember { mutableStateOf(false) }
+            var selectionCopyAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+            val readerTextToolbar = remember {
+                object : TextToolbar {
+                    override val status: TextToolbarStatus
+                        get() = if (selectionMenuVisible) TextToolbarStatus.Shown else TextToolbarStatus.Hidden
+                    override fun showMenu(rect: Rect, onCopyRequested: (() -> Unit)?, onPasteRequested: (() -> Unit)?, onCutRequested: (() -> Unit)?, onSelectAllRequested: (() -> Unit)?) {
+                        selectionCopyAction = onCopyRequested
+                        selectionMenuVisible = onCopyRequested != null
+                    }
+                    override fun hide() {
+                        selectionMenuVisible = false
+                        selectionCopyAction = null
+                    }
+                }
+            }
             val readerPositionKey = current!!.absolutePath
             val readerPositionPrefs = remember { context.getSharedPreferences("md_reader_positions", Context.MODE_PRIVATE) }
             LaunchedEffect(readerPositionKey) {
@@ -140,10 +156,38 @@ new_reader = """            val readerState = rememberLazyListState()
                     }
             }
             Box(Modifier.fillMaxSize()) {
-                SelectionContainer {
+                CompositionLocalProvider(LocalTextToolbar provides readerTextToolbar) {
+                    SelectionContainer {
                     LazyColumn(state = readerState, modifier = Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     item { Text(current!!.nameWithoutExtension, color = Color(0xFF222222), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp) }
                     items(source.lines().mapIndexed { i, line -> i to line }, key = { it.first }) { (_, line) -> MarkdownLine(line) }
+                    }
+                    }
+                }
+                if (selectionMenuVisible) {
+                    Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp), shape = RoundedCornerShape(22.dp), color = AppColors.MyCard, shadowElevation = 8.dp) {
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                selectionCopyAction?.invoke()
+                                selectionMenuVisible = false
+                                message = "已复制所选内容"
+                            }) {
+                                Icon(Icons.Outlined.ContentCopy, null)
+                                Text("复制", Modifier.padding(start = 5.dp))
+                            }
+                            TextButton(onClick = {
+                                selectionCopyAction?.invoke()
+                                selectionMenuVisible = false
+                                readerScope.launch {
+                                    withFrameNanos { }
+                                    val selected = clipboardManager.getText()?.text?.trim().orEmpty()
+                                    if (selected.isBlank()) message = "没有读取到选中的文字" else startReading(selected)
+                                }
+                            }) {
+                                Icon(Icons.Outlined.VolumeUp, null)
+                                Text("听当前", Modifier.padding(start = 5.dp))
+                            }
+                        }
                     }
                 }
                 if (headings.isNotEmpty()) {
@@ -255,6 +299,11 @@ speech_imports = [
     "import androidx.compose.material3.Slider",
     "import androidx.compose.foundation.text.selection.SelectionContainer",
     "import androidx.compose.ui.platform.LocalClipboardManager",
+    "import androidx.compose.ui.platform.LocalTextToolbar",
+    "import androidx.compose.ui.platform.TextToolbar",
+    "import androidx.compose.ui.platform.TextToolbarStatus",
+    "import androidx.compose.ui.geometry.Rect",
+    "import androidx.compose.runtime.withFrameNanos",
     "import java.util.Locale",
     "import androidx.compose.runtime.LaunchedEffect",
     "import androidx.compose.runtime.snapshotFlow",
@@ -315,6 +364,10 @@ if "private fun markdownSpeechText(source: String)" not in target_source:
 state_anchor = '    var message by remember { mutableStateOf("") }'
 speech_state = """    val speechPreferences = remember { context.getSharedPreferences("md_reader_speech", Context.MODE_PRIVATE) }
     var speechRate by remember { mutableStateOf(speechPreferences.getFloat("rate", 2.0f).coerceIn(0.3f, 3.0f)) }
+    var speechPitch by remember { mutableStateOf(speechPreferences.getFloat("pitch", 1.0f).coerceIn(0.5f, 2.0f)) }
+    var speechVoiceName by remember { mutableStateOf(speechPreferences.getString("voice", "").orEmpty()) }
+    var availableSpeechVoices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var voiceMenuOpen by remember { mutableStateOf(false) }
     var speechEngine by remember { mutableStateOf<TextToSpeech?>(null) }
     var speechReady by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
@@ -330,24 +383,60 @@ if "var speechRate by remember" not in target_source:
 effect_anchor = '    var outlineOpen by remember(source) { mutableStateOf(false) }'
 speech_effect = r"""
     DisposableEffect(context) {
-        val engine = TextToSpeech(context.applicationContext) { status ->
-            speechReady = status == TextToSpeech.SUCCESS
-            if (!speechReady) message = "系统朗读服务初始化失败"
+        val initLock = Any()
+        var created: TextToSpeech? = null
+        var earlyStatus: Int? = null
+        fun finishInitialization(instance: TextToSpeech, status: Int) {
+            if (status != TextToSpeech.SUCCESS) {
+                speechReady = false
+                message = "系统朗读服务初始化失败，请检查手机是否安装并启用了 TTS 引擎"
+                return
+            }
+            val languageResult = instance.setLanguage(Locale.SIMPLIFIED_CHINESE)
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                instance.setLanguage(Locale.getDefault())
+            }
+            val voices = instance.voices.orEmpty().sortedWith(compareBy({ if (it.locale.language == "zh") 0 else 1 }, { it.name }))
+            availableSpeechVoices = voices.map { it.name }.distinct()
+            val savedVoice = speechPreferences.getString("voice", "").orEmpty()
+            speechVoiceName = savedVoice.takeIf { name -> voices.any { it.name == name } } ?: instance.voice?.name.orEmpty()
+            voices.firstOrNull { it.name == speechVoiceName }?.let { instance.setVoice(it) }
+            instance.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))
+            instance.setPitch(speechPitch.coerceIn(0.5f, 2.0f))
+            instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId == lastSpeechUtterance) speaking = false
+                }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    if (utteranceId == lastSpeechUtterance) {
+                        speaking = false
+                        message = "系统朗读失败"
+                    }
+                }
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    if (utteranceId == lastSpeechUtterance) {
+                        speaking = false
+                        message = "系统朗读失败（$errorCode）"
+                    }
+                }
+            })
+            speechReady = true
+        }
+        val listener = TextToSpeech.OnInitListener { status ->
+            val instance = synchronized(initLock) {
+                created ?: run { earlyStatus = status; null }
+            }
+            if (instance != null) finishInitialization(instance, status)
+        }
+        val engine = TextToSpeech(context.applicationContext, listener)
+        val pendingStatus = synchronized(initLock) {
+            created = engine
+            earlyStatus.also { earlyStatus = null }
         }
         speechEngine = engine
-        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) = Unit
-            override fun onDone(utteranceId: String?) {
-                if (utteranceId == lastSpeechUtterance) speaking = false
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                if (utteranceId == lastSpeechUtterance) {
-                    speaking = false
-                    message = "系统朗读失败"
-                }
-            }
-        })
+        pendingStatus?.let { finishInitialization(engine, it) }
         onDispose {
             engine.stop()
             engine.shutdown()
@@ -376,36 +465,42 @@ speech_actions = r"""
         speaking = false
         lastSpeechUtterance = ""
     }
-    fun startReading() {
+    fun startReading(selectedText: String? = null) {
         val engine = speechEngine
         if (engine == null || !speechReady) {
             message = "系统朗读服务正在初始化，请稍后再试"
             return
         }
-        val selectedText = clipboardManager.getText()?.text?.trim().orEmpty()
-        val plainText = markdownSpeechText(selectedText.takeIf { it.isNotBlank() && source.contains(it) } ?: source)
+        val plainText = if (selectedText != null) selectedText.trim() else markdownSpeechText(source)
+        if (plainText.isBlank()) {
+            message = if (selectedText != null) "没有读取到选中的文字" else "当前文档没有可朗读的正文"
+            return
+        }
+        val voices = engine.voices.orEmpty()
+        val selectedVoice = voices.firstOrNull { it.name == speechVoiceName }
+        if (selectedVoice != null) engine.setVoice(selectedVoice)
+        else {
+            val languageResult = engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) engine.setLanguage(Locale.getDefault())
+        }
+        engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))
+        engine.setPitch(speechPitch.coerceIn(0.5f, 2.0f))
         val chunks = markdownSpeechChunks(plainText, TextToSpeech.getMaxSpeechInputLength().coerceAtMost(3500))
         if (chunks.isEmpty()) {
-            message = "当前文档没有可朗读的正文"
+            message = "当前没有可朗读的文字"
             return
         }
         engine.stop()
-        engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))
         val token = System.nanoTime().toString()
         val utteranceIds = chunks.indices.map { "md_" + token + "_" + it }
         lastSpeechUtterance = utteranceIds.last()
         speaking = true
         chunks.forEachIndexed { index, chunk ->
-            val result = engine.speak(
-                chunk,
-                if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
-                Bundle(),
-                utteranceIds[index]
-            )
+            val result = engine.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), utteranceIds[index])
             if (result == TextToSpeech.ERROR) {
                 engine.stop()
                 speaking = false
-                message = "系统朗读启动失败"
+                message = "系统朗读启动失败，请检查当前语音引擎和音色"
                 return
             }
         }
@@ -420,7 +515,10 @@ if "fun startReading()" not in target_source:
 toolbar_old = """            if (current != null) {
                 IconButton(onClick = { if (editing) save() else editing = true }) { Icon(if (editing) Icons.Outlined.Save else Icons.Outlined.Edit, if (editing) "保存" else "编辑", tint = XingtuV4FixedDark.text) }
             } else IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
-toolbar_new = """            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }"""
+toolbar_new = """            if (current == null) IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFF888888)) }
+            else if (!editing) IconButton(onClick = { if (speaking) stopReading() else startReading() }) {
+                Icon(if (speaking) Icons.Outlined.Stop else Icons.Outlined.VolumeUp, if (speaking) "停止朗读" else "朗读", tint = XingtuV4FixedDark.text)
+            }"""
 toolbar_start = "            if (current != null) {"
 toolbar_end_marker = '            } else IconButton(onClick = { searching = !searching; query = "" }) {'
 toolbar_start_index = target_source.find(toolbar_start)
@@ -450,8 +548,8 @@ menu_new = """                DropdownMenu(menu, { menu = false }) {
                         )
                         if (!editing) {
                             DropdownMenuItem(
-                                text = { Text(if (speaking) "朗读中 · 调整语速" else "朗读") },
-                                leadingIcon = { Icon(Icons.Outlined.PlayArrow, null) },
+                                text = { Text("朗读设置") },
+                                leadingIcon = { Icon(Icons.Outlined.SettingsVoice, null) },
                                 onClick = { menu = false; speechDialog = true }
                             )
                             DropdownMenuItem(text = { Text("导出文件") }, leadingIcon = { Icon(Icons.Outlined.FileDownload, null) }, onClick = { menu = false; exportFile.launch(current!!.name) })
@@ -476,21 +574,36 @@ speech_dialog = r"""
         title = { Text("朗读设置") },
         text = {
             Column {
+                Text("音色", fontSize = 14.sp)
+                Box {
+                    TextButton(onClick = { voiceMenuOpen = true }) { Text(speechVoiceName.ifBlank { "系统默认音色" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    DropdownMenu(expanded = voiceMenuOpen, onDismissRequest = { voiceMenuOpen = false }) {
+                        availableSpeechVoices.forEach { voiceName ->
+                            DropdownMenuItem(text = { Text(voiceName, maxLines = 1, overflow = TextOverflow.Ellipsis) }, onClick = {
+                                speechVoiceName = voiceName
+                                speechPreferences.edit().putString("voice", voiceName).apply()
+                                speechEngine?.voices?.firstOrNull { it.name == voiceName }?.let { speechEngine?.setVoice(it) }
+                                voiceMenuOpen = false
+                            })
+                        }
+                    }
+                }
                 Text("语速：" + String.format(Locale.getDefault(), "%.2f", speechRate) + "×", fontSize = 14.sp)
-                Slider(
-                    value = speechRate,
-                    onValueChange = { value ->
-                        speechRate = value
-                        speechPreferences.edit().putFloat("rate", value).apply()
-                        if (speaking) speechEngine?.setSpeechRate(value)
-                    },
-                    valueRange = 0.3f..3.0f,
-                    steps = 53
-                )
+                Slider(value = speechRate, onValueChange = { value ->
+                    speechRate = value
+                    speechPreferences.edit().putFloat("rate", value).apply()
+                    speechEngine?.setSpeechRate(value)
+                }, valueRange = 0.3f..3.0f, steps = 53)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("0.30×", color = Color.Gray, fontSize = 11.sp)
                     Text("3.00×", color = Color.Gray, fontSize = 11.sp)
                 }
+                Text("音调：" + String.format(Locale.getDefault(), "%.2f", speechPitch) + "×", fontSize = 14.sp)
+                Slider(value = speechPitch, onValueChange = { value ->
+                    speechPitch = value
+                    speechPreferences.edit().putFloat("pitch", value).apply()
+                    speechEngine?.setPitch(value)
+                }, valueRange = 0.5f..2.0f, steps = 29)
             }
         },
         confirmButton = {
