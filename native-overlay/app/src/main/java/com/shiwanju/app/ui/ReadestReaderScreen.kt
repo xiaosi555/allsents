@@ -135,17 +135,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-            Slider(value = progress.coerceIn(0f, 1f), onValueChange = {
-                scope.launch { scroll.scrollTo((it * scroll.maxValue).roundToInt()) }
-            }, modifier = Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 12.dp))
-            Row(Modifier.fillMaxWidth().height(58.dp).navigationBarsPadding(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { panel = ReadestPanel.TOC }
-                ReadestFooterButton(Icons.Outlined.Palette, "颜色") { panel = ReadestPanel.THEME }
-                ReadestFooterButton(Icons.Outlined.Tune, "进度") { panel = ReadestPanel.PROGRESS }
-                ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
-                ReadestFooterButton(Icons.Outlined.Headphones, "朗读") { panel = ReadestPanel.MORE }
-            }
+        Row(Modifier.fillMaxWidth().height(58.dp).background(MaterialTheme.colorScheme.surface).navigationBarsPadding(),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { panel = ReadestPanel.TOC }
+            ReadestFooterButton(Icons.Outlined.Palette, "颜色") { panel = ReadestPanel.THEME }
+            ReadestFooterButton(Icons.Outlined.Tune, "进度") { panel = ReadestPanel.PROGRESS }
+            ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
+            ReadestFooterButton(Icons.Outlined.Headphones, "朗读") { panel = ReadestPanel.MORE }
         }
     }
 
