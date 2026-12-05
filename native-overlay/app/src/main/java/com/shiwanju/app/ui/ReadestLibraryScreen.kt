@@ -37,7 +37,7 @@ internal fun ReadestLibraryScreen(
     val filtered = remember(books, query, sortNewest) {
         books.filter { it.title.contains(query.trim(), ignoreCase = true) }
             .sortedWith(if (sortNewest) compareByDescending<ReadestBook> { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
-                else compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+                else compareBy<ReadestBook> { it.title.lowercase() })
     }
     val recent = remember(books) { books.filter { it.lastOpenedAt > 0L }.sortedByDescending { it.lastOpenedAt }.take(8) }
 
@@ -144,7 +144,7 @@ internal fun ReadestLibraryScreen(
                             Text(book.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("\${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        IconButton(onClick = { onRemove(book) }) { Icon(Icons.Outlined.MoreVert, "更多操作") }
+                        IconButton(onClick = { onRemove(book) }) { Icon(Icons.Outlined.DeleteOutline, "从书库移除") }
                     }
                 }
             }
