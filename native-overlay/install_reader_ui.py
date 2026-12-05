@@ -6,14 +6,16 @@ MAIN = ROOT / "MainActivity.kt"
 HOME = UI / "HomeHubScreen.kt"
 SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLibraryPage.kt")
 READING_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderReadingPage.kt")
+DATA_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLocalData.kt")
 TARGET = UI / "ReaderLibraryPage.kt"
 
-for path in (MAIN, HOME, SOURCE, READING_SOURCE):
+for path in (MAIN, HOME, SOURCE, READING_SOURCE, DATA_SOURCE):
     if not path.is_file():
         raise SystemExit(f"Required Reader source missing: {path}")
 
 TARGET.write_text(SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
 (UI / "ReaderReadingPage.kt").write_text(READING_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+(UI / "ReaderLocalData.kt").write_text(DATA_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
 home = home.replace('if (label == "Reader") onNavigate("md_viewer")',
