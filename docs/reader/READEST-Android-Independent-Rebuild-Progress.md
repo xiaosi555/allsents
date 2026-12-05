@@ -33,6 +33,14 @@
 
 ## 3. 本轮变更
 
+### Reader 页面组件拆分（本轮继续）
+
+- 新增 `ReadestReaderChrome.kt`，将阅读顶部栏 `ReadestHeaderBar` 与手机底部导航 `ReadestMobileFooterBar` 拆为独立 Composable。
+- `ReadestReaderScreen.kt` 改为调用独立组件，书签、搜索、目录等动作仍由阅读页状态协调器管理，避免把业务状态下沉到纯 UI 组件。
+- 安装脚本同步复制新组件文件；主页原有 Readest 卡片入口保持 `readest_library` 路由。
+
+
+
 ### 新增
 
 - `ReadestSidePanel.kt`
@@ -97,9 +105,9 @@
 - [x] 新增独立 Readest 导航侧栏组件。
 - [x] 目录、标注、书签三个标签显示。
 - [x] 目录与书签点击定位、书签删除接入。
-- [x] 安装脚本列入新增组件。
-- [ ] 最新 Kotlin 编译检查（Actions 运行中，待结果）。
-- [ ] 最新 APK 构建（Actions 运行中，待结果）。
+- [x] 安装脚本列入新增组件（含 `ReadestReaderChrome.kt`）。
+- [ ] 本轮组件拆分后的 Kotlin 编译检查（提交后等待 Actions）。
+- [ ] 本轮组件拆分后的 APK 构建（提交后等待 Actions）。
 - [ ] 真机侧栏交互、返回键、系统安全区验收。
 - [ ] 标注真实选区及数据持久化。
 
