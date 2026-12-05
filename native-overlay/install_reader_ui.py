@@ -79,7 +79,7 @@ md = md.replace(
 )
 
 # Make the controls reachable from the reader's existing overflow menu.
-menu_anchor = '                    if (current != null) {'
+menu_anchor = '                DropdownMenu(menu, { menu = false }) {\\n                    if (current != null) {'
 menu_item = """                    if (current != null) {
                         DropdownMenuItem(
                             text = { Text("阅读外观") },
