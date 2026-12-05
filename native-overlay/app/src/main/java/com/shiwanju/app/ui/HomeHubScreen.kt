@@ -241,10 +241,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         HomeSecondaryEntry("版式", Icons.Filled.ViewQuilt, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:layouts") }
                         HomeSecondaryEntry("更多", Icons.Filled.Apps, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:more") }
                     }
-                    HomePrimaryEntry(
-                        "Readest", Icons.Filled.MenuBook,
-                        Modifier.fillMaxWidth().height(68.dp), activeTheme, cardEnd
-                    ) { onNavigate("readest_library") }
                 }
             }
 
@@ -263,7 +259,15 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 )
                 toolItems.chunked(4).forEach { items ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }
+                        items.forEach { (label, icon) ->
+                            if (label == "配色") {
+                                HomeToolEntry("Readest", Icons.Filled.MenuBook, Modifier.weight(1f)) {
+                                    onNavigate("readest_library")
+                                }
+                            } else {
+                                HomeToolEntry(label, icon, Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
 
@@ -358,8 +362,11 @@ private fun HomeSecondaryEntry(
 }
 
 @Composable
-private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },
+private fun HomeToolEntry(
+    title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null
+) {
+    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp))
+        .clickable { onClick?.invoke() },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(5.dp))
