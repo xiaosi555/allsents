@@ -65,7 +65,7 @@ internal fun ReadestLibraryScreen(
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("书库", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("\${books.size} 本书籍", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${books.size} 本书籍", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
                 TextButton(onClick = { sortMenu = true }) {
@@ -89,7 +89,7 @@ internal fun ReadestLibraryScreen(
             Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
                 Text("最近阅读", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(recent, key = { "recent:\${it.uri}" }) { book ->
+                    items(recent, key = { "recent:${it.uri}" }) { book ->
                         Column(Modifier.width(94.dp).clickable { onOpen(book) }) {
                             ReadestBookCover(book, Modifier.fillMaxWidth().height(118.dp))
                             Text(book.title, Modifier.padding(top = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -142,7 +142,7 @@ internal fun ReadestLibraryScreen(
                         ReadestBookCover(book, Modifier.width(54.dp).height(72.dp))
                         Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
                             Text(book.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("\${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { onRemove(book) }) { Icon(Icons.Outlined.DeleteOutline, "从书库移除") }
                     }
