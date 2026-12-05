@@ -32,12 +32,13 @@ if "mutableStateListOf" not in vm:
     if anchor not in vm:
         raise SystemExit("AppViewModel state import anchor not found")
     vm = vm.replace(anchor, anchor + "import androidx.compose.runtime.mutableStateListOf\n", 1)
-vm = vm.replace('var screen by mutableStateOf("layout")          // layout / my', 'var screen by mutableStateOf("layout")          // layout / my / editor routes', 1)
-if 'private val screenHistory = mutableStateListOf("layout")' not in vm:
-    anchor = '    var screen by mutableStateOf("layout")          // layout / my / editor routes\n'
+vm = vm.replace('var screen by mutableStateOf("layout")          // layout / my', 'var screen by mutableStateOf("home")            // home / layout / my / editor routes', 1)
+if 'private val screenHistory = mutableStateListOf("home")' not in vm:
+    # The home page is the initial route; the former layout page remains a separate destination.
+    anchor = '    var screen by mutableStateOf("home")            // home / layout / my / editor routes\n'
     if anchor not in vm:
         raise SystemExit("AppViewModel screen state anchor not found")
-    vm = vm.replace(anchor, anchor + '''    private val screenHistory = mutableStateListOf("layout")
+    vm = vm.replace(anchor, anchor + '''    private val screenHistory = mutableStateListOf("home")
     // Restores the home copy-layout carousel after returning from a destination.
     var homeLayoutScrollIndex by mutableStateOf(0)
     var homeLayoutScrollOffset by mutableStateOf(0)
