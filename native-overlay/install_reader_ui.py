@@ -31,7 +31,10 @@ tts_query = """    <queries>
 """
 if "android.intent.action.TTS_SERVICE" not in manifest:
     if "<queries>" in manifest:
-        manifest = manifest.replace("<queries>", "<queries>\n        <intent><action android:name=\\"android.intent.action.TTS_SERVICE\\" /></intent>", 1)
+        manifest = manifest.replace("<queries>", """<queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>""", 1)
     else:
         if "<application" not in manifest:
             raise SystemExit("Cannot add Android TTS package visibility query: application tag missing.")
