@@ -241,6 +241,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         HomeSecondaryEntry("版式", Icons.Filled.ViewQuilt, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:layouts") }
                         HomeSecondaryEntry("更多", Icons.Filled.Apps, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:more") }
                     }
+                    HomePrimaryEntry(
+                        "Readest", Icons.Filled.MenuBook,
+                        Modifier.fillMaxWidth().height(68.dp), activeTheme, cardEnd
+                    ) { onNavigate("readest_library") }
                 }
             }
 
