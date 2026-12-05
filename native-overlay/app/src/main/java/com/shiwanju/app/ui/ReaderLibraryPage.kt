@@ -89,7 +89,7 @@ fun ReaderLibraryPage(
     ) { uri ->
         if (uri != null) {
             runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 val name = displayReaderFileName(context, uri)
                 val extension = name.substringAfterLast('.', "").lowercase()
                 require(extension in setOf("md", "markdown", "txt")) { "当前先支持导入 .md、.markdown 和 .txt 文件" }
