@@ -139,72 +139,24 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
-    if (panel != ReadestPanel.NONE && panel != ReadestPanel.TOC && panel != ReadestPanel.BOOKMARKS) {
+    if (panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
+        panel == ReadestPanel.PROGRESS || panel == ReadestPanel.MORE) {
         ReadestFooterPanel {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
-                Text(when (panel) {
-                    ReadestPanel.TOC -> "目录"
-                    ReadestPanel.BOOKMARKS -> "书签"
-                    ReadestPanel.FONT -> "字体与排版"
-                    ReadestPanel.THEME -> "阅读主题"
-                    ReadestPanel.PROGRESS -> "阅读进度"
-                    else -> "更多阅读工具"
-                }, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
-                when (panel) {
-                    ReadestPanel.TOC -> {
-                        if (headings.isEmpty()) Text("当前文档没有识别到 Markdown 标题。")
-                        else Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                            headings.forEach { (index, level, title) ->
-                                Text(title, Modifier.fillMaxWidth().clickable {
-                                    panel = ReadestPanel.NONE
-                                    scope.launch { scroll.animateScrollTo((headingOffsets[index] ?: (index * 60)).coerceIn(0, scroll.maxValue)) }
-                                }.padding(start = ((level - 1) * 12).dp, top = 10.dp, bottom = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                    ReadestPanel.BOOKMARKS -> {
-                        if (bookmarks.isEmpty()) Text("还没有书签。")
-                        bookmarks.forEach { item ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = {
-                                    panel = ReadestPanel.NONE
-                                    scope.launch { scroll.animateScrollTo(item.position.coerceIn(0, scroll.maxValue)) }
-                                }, modifier = Modifier.weight(1f)) { Text(item.title) }
-                                IconButton(onClick = {
-                                    bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
-                                    ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
-                                }) { Icon(Icons.Outlined.DeleteOutline, "删除书签") }
-                            }
-                        }
-                    }
-                    ReadestPanel.FONT -> {
-                        ReadestSetting("字号", fontSize, 13f..30f, { fontSize = it }, fontSize.toInt().toString() + " sp")
-                        ReadestSetting("行距", lineSpacing, 1.2f..2.4f, { lineSpacing = it }, String.format("%.1f", lineSpacing))
-                        ReadestSetting("页边距", margin, 12f..48f, { margin = it }, margin.toInt().toString() + " dp")
-                    }
-                    ReadestPanel.THEME -> {
-                        listOf("浅色", "护眼", "羊皮纸", "深灰", "夜间").forEach { name ->
-                            Row(Modifier.fillMaxWidth().clickable { theme = name }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = theme == name, onClick = { theme = name })
-                                Text(name)
-                            }
-                        }
-                    }
-                    ReadestPanel.PROGRESS -> {
-                        Text("当前阅读进度 " + (progress * 100).toInt() + "%")
-                        Slider(value = progress.coerceIn(0f, 1f), onValueChange = {
-                            scope.launch { scroll.scrollTo((it * scroll.maxValue).roundToInt()) }
-                        })
-                    }
-                    ReadestPanel.MORE -> {
-                        ListItem(leadingContent = { Icon(Icons.Outlined.Info, null) }, headlineContent = { Text("格式") }, supportingContent = { Text("当前支持本地 Markdown 与 TXT。") })
-                        ListItem(leadingContent = { Icon(Icons.Outlined.Headphones, null) }, headlineContent = { Text("朗读") }, supportingContent = { Text("朗读引擎将在后续阶段独立接入。") })
-                        ListItem(leadingContent = { Icon(Icons.Outlined.Note, null) }, headlineContent = { Text("笔记与高亮") }, supportingContent = { Text("后续阶段实现精确选区、批注与笔记管理。") })
-                    }
-                    ReadestPanel.NONE -> Unit
+            when (panel) {
+                ReadestPanel.FONT -> ReadestFontSettingsPanel(
+                    fontSize = fontSize,
+                    lineSpacing = lineSpacing,
+                    margin = margin,
+                    onFontSizeChange = { fontSize = it },
+                    onLineSpacingChange = { lineSpacing = it },
+                    onMarginChange = { margin = it }
+                )
+                ReadestPanel.THEME -> ReadestThemeSettingsPanel(theme, onThemeChange = { theme = it })
+                ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
+                    scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
                 }
-                TextButton(onClick = { panel = ReadestPanel.NONE }, modifier = Modifier.align(Alignment.End)) { Text("关闭") }
+                ReadestPanel.MORE -> ReadestMoreSettingsPanel(currentFormat = bookUri.substringAfterLast('.').substringBefore('?').uppercase().ifBlank { "本地文档" })
+                else -> Unit
             }
         }
     }
