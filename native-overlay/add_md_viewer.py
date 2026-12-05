@@ -862,22 +862,22 @@ if "engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))" not in target_source:
 target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
-old = '"图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,'
-new = '"MD 查看" to Icons.Outlined.Article, "文字工具" to Icons.Outlined.TextFields,'
+old = '"文字工具" to Icons.Outlined.TextFields'
+new = '"Reader" to Icons.Outlined.Book'
 if old in home:
     home = home.replace(old, new, 1)
-elif '"MD 查看" to Icons.Outlined.Article' not in home:
-    raise SystemExit("Cannot find the first homepage third-row tool.")
+elif '"Reader" to Icons.Outlined.Book' not in home:
+    raise SystemExit("Cannot find the homepage text tool entry.")
 old_call = 'items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }'
 new_call = '''items.forEach { (label, icon) ->
                             HomeToolEntry(label, icon, Modifier.weight(1f)) {
-                                if (label == "MD 查看") onNavigate("md_viewer")
+                                if (label == "Reader") onNavigate("md_viewer")
                             }
                         }'''
 if old_call in home:
     home = home.replace(old_call, new_call, 1)
-elif 'onNavigate("md_viewer")' not in home:
-    raise SystemExit("Cannot wire the MD homepage entry.")
+elif 'if (label == "Reader") onNavigate("md_viewer")' not in home:
+    raise SystemExit("Cannot wire the Reader homepage entry.")
 home = home.replace(
     'private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {\n    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },',
     'private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {\n    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),',
@@ -900,8 +900,8 @@ if 'vm.screen == "md_viewer" -> MdViewerPage' not in main:
     main = main.replace(anchor, anchor + '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }\n', 1)
 MAIN.write_text(main, encoding="utf-8")
 
-if '"MD 查看" to Icons.Outlined.Article' not in HOME.read_text(encoding="utf-8"):
-    raise SystemExit("MD home label verification failed.")
+if '"Reader" to Icons.Outlined.Book' not in HOME.read_text(encoding="utf-8"):
+    raise SystemExit("Reader home label verification failed.")
 if 'vm.screen == "md_viewer" -> MdViewerPage' not in MAIN.read_text(encoding="utf-8"):
     raise SystemExit("MD route verification failed.")
 if not target.is_file() or target.stat().st_size < 5000:
