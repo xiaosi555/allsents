@@ -1,17 +1,21 @@
 package com.shiwanju.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.NoteAlt
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -27,11 +31,18 @@ internal fun ReadestSidePanel(
     selectedTab: ReadestSideTab,
     headings: List<Triple<Int, Int, String>>,
     bookmarks: List<ReadestBookmark>,
+    activeHeadingLine: Int?,
     onTabChange: (ReadestSideTab) -> Unit,
     onClose: () -> Unit,
     onJump: (Int) -> Unit,
     onDeleteBookmark: (ReadestBookmark) -> Unit
 ) {
+    var tocQuery by remember(selectedTab) { mutableStateOf("") }
+    val filteredHeadings = remember(headings, tocQuery) {
+        if (tocQuery.isBlank()) headings
+        else headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -51,18 +62,80 @@ internal fun ReadestSidePanel(
             }
             when (selectedTab) {
                 ReadestSideTab.TOC -> {
-                    if (headings.isEmpty()) {
-                        ReadestSideEmpty("当前文档没有可用目录", "识别到 Markdown 标题后会显示在这里")
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-                            itemsIndexed(headings) { _, item ->
-                                val (line, level, heading) = item
-                                Row(Modifier.fillMaxWidth().clickable { onJump(line) }.padding(start = (16 + (level - 1) * 14).dp, end = 16.dp, top = 13.dp, bottom = 13.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Text(heading, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                        fontWeight = if (level == 1) FontWeight.SemiBold else FontWeight.Normal)
+                    Column(Modifier.fillMaxSize()) {
+                        OutlinedTextField(
+                            value = tocQuery,
+                            onValueChange = { tocQuery = it },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                            singleLine = true,
+                            placeholder = { Text("搜索目录") },
+                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (tocQuery.isNotEmpty()) {
+                                    IconButton(onClick = { tocQuery = "" }) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                                    }
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
+                            }
+                        )
+                        if (headings.isEmpty()) {
+                            ReadestSideEmpty("当前文档没有可用目录", "识别到 Markdown 标题后会显示在这里")
+                        } else if (filteredHeadings.isEmpty()) {
+                            ReadestSideEmpty("没有匹配的目录", "试试其他标题关键词")
+                        } else {
+                            Text(
+                                if (tocQuery.isBlank()) "${headings.size} 个章节" else "找到 ${filteredHeadings.size} 个章节",
+                                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
+                                itemsIndexed(filteredHeadings, key = { _, item -> item.first }) { _, item ->
+                                    val (line, level, heading) = item
+                                    val isCurrent = line == activeHeadingLine
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .background(
+                                                if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .55f)
+                                                else MaterialTheme.colorScheme.surface
+                                            )
+                                            .clickable { onJump(line) }
+                                            .padding(
+                                                start = (16 + (level - 1).coerceAtMost(5) * 14).dp,
+                                                end = 16.dp,
+                                                top = 13.dp,
+                                                bottom = 13.dp
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (isCurrent) {
+                                            Box(
+                                                Modifier.width(3.dp).height(22.dp)
+                                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp))
+                                            )
+                                            Spacer(Modifier.width(9.dp))
+                                        } else {
+                                            Spacer(Modifier.width(12.dp))
+                                        }
+                                        Text(
+                                            heading,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = when {
+                                                isCurrent || level == 1 -> FontWeight.SemiBold
+                                                else -> FontWeight.Normal
+                                            },
+                                            color = if (isCurrent) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        if (isCurrent) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("当前", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                                }
                             }
                         }
                     }
@@ -73,7 +146,7 @@ internal fun ReadestSidePanel(
                         ReadestSideEmpty("还没有书签", "使用阅读页顶部的书签按钮保存当前位置")
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-                            itemsIndexed(bookmarks) { _, item ->
+                            itemsIndexed(bookmarks, key = { _, item -> item.createdAt }) { _, item ->
                                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f).clickable { onJump(item.position) }.padding(vertical = 9.dp)) {
                                         Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
