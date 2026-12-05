@@ -21,9 +21,9 @@
 | Reader orchestration | ReadestReaderScreen | MVP，仍需拆分状态协调 |
 | HeaderBar | ReadestReaderScreen 顶部栏 | 基础完成 |
 | MobileFooterBar / NavigationBar | ReadestReaderScreen 五入口底栏 | 基础完成 |
-| NavigationPanel | 阅读进度面板 | 基础完成，像素滚动定位 |
-| ColorPanel | 阅读主题面板 | 基础完成，系统亮度尚未接入 |
-| FontLayoutPanel | 字号、行距、页边距设置 | 基础完成，字体家族/段落排版待补 |
+| NavigationPanel | ReadestReaderSettingsPanels.kt：阅读进度面板 | 已拆为独立 Composable，仍使用像素滚动定位 |
+| ColorPanel | ReadestReaderSettingsPanels.kt：阅读主题面板 | 已拆为独立 Composable，系统亮度尚未接入 |
+| FontLayoutPanel | ReadestReaderSettingsPanels.kt：字号、行距、页边距设置 | 已拆为独立 Composable；字体家族/段落排版待补 |
 | SideBar / TabNavigation | ReadestSidePanel | 本轮新增：目录、标注、书签三标签 |
 | TOCView | ReadestSidePanel 目录标签 | Markdown 标题树基础版 |
 | Annotator | 标注标签 | 目前是结构入口，精确选区/持久化高亮未完成 |
@@ -114,6 +114,14 @@
 2. 长文性能、低内存、横竖屏和平板布局。
 3. 旧 Reader 和 allsents 其他页面回归。
 
+### 阅读设置面板独立化（2026-12-05）
+
+- 新增 `ReadestReaderSettingsPanels.kt`，将字体与排版、阅读主题、阅读进度、更多文档信息拆成独立 Composable。
+- 阅读页只保留面板选择和状态协调，设置 UI 不再全部堆叠在 `ReadestReaderScreen.kt`。
+- 底部第五项调整为「更多」，不再用朗读图标暗示声屿 TTS 已经接入；更多面板明确区分当前可用能力与后续接入项。
+- 修正书库数量字符串和最近阅读项目 key 的插值问题，避免书籍数量显示为模板文本以及最近阅读条目使用重复 key。
+- 安装脚本增加复制 `ReadestReaderSettingsPanels.kt`。
+
 ## 5. 本轮验收状态
 
 - [x] 新旧 Reader 独立入口和源码边界保持。
@@ -123,8 +131,8 @@
 - [x] 目录关键词过滤与当前阅读章节状态提示。
 - [x] 目录父子章节展开/收起基础交互。
 - [x] 安装脚本列入新增组件（含 `ReadestReaderChrome.kt`）。
-- [ ] 目录树交互提交后的 Kotlin 编译检查（提交后等待 Actions）。
-- [ ] 目录树交互提交后的 APK 构建（提交后等待 Actions）。
+- [ ] 本轮设置面板拆分及书库修正后的 Kotlin 编译检查（等待 Actions）。
+- [ ] 本轮设置面板拆分及书库修正后的 APK 构建（等待 Actions）。
 - [ ] 真机侧栏交互、返回键、系统安全区验收。
 - [ ] 标注真实选区及数据持久化。
 
