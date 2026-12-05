@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,6 +49,7 @@ fun ReaderReadingPage(
     var bookmarked by remember(bookKey) { mutableStateOf(prefs.getBoolean("bookmark:$bookKey", false)) }
     val lines = remember(bookContent) { bookContent.lines() }
     val scrollState = rememberScrollState()
+    val headingOffsets = remember(bookKey) { mutableStateMapOf<Int, Int>() }
     val readerScope = rememberCoroutineScope()
     val pageBg = when (theme) {
         "护眼" -> Color(0xFFE8E6D5)
@@ -110,7 +113,7 @@ fun ReaderReadingPage(
                     if (headings.isEmpty()) Text("本文档没有 Markdown 标题", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     headings.forEach { (lineIndex, heading) ->
                         Text(heading, Modifier.fillMaxWidth().clickable {
-                            val target = if (lines.isEmpty()) 0 else (scrollState.maxValue * lineIndex / lines.size).coerceIn(0, scrollState.maxValue)
+                            val target = (headingOffsets[lineIndex] ?: 0).coerceIn(0, scrollState.maxValue)
                             panel = "none"
                             readerScope.launch { scrollState.animateScrollTo(target) }
                         }.padding(vertical = 9.dp, horizontal = 6.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -120,7 +123,7 @@ fun ReaderReadingPage(
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scrollState).padding(horizontal = 24.dp, vertical = 24.dp)) {
                 Text(bookTitle, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 34.sp, fontFamily = readerFontFamily)
                 Spacer(Modifier.height(22.dp))
-                lines.forEach { raw ->
+                lines.forEachIndexed { lineIndex, raw ->
                     val trimmed = raw.trim()
                     if (trimmed.isBlank()) Spacer(Modifier.height(10.dp))
                     else {
@@ -134,7 +137,11 @@ fun ReaderReadingPage(
                             lineHeight = (fontSize * lineSpacing).sp,
                             color = pageText,
                             fontFamily = readerFontFamily,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = if (isHeading) 8.dp else 2.dp)
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(vertical = if (isHeading) 8.dp else 2.dp)
+                                .then(if (isHeading) Modifier.onGloballyPositioned { coordinates ->
+                                    headingOffsets[lineIndex] = coordinates.positionInParent().y.toInt()
+                                } else Modifier)
                         )
                     }
                 }
