@@ -105,7 +105,7 @@ internal fun ReadestLibraryScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f), RoundedCornerShape(24.dp)).padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
             ) {
-                Icon(Icons.Outlined.AutoStories, null, modifier = Modifier.size(58.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.MenuBook, null, modifier = Modifier.size(58.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(16.dp))
                 Text(if (query.isBlank()) "书库还是空的" else "没有找到相关书籍", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text(if (query.isBlank()) "导入本地文档，开始建立你的阅读空间。" else "试试其他书名或关键词。",
