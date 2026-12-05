@@ -1,0 +1,108 @@
+# Readest Android 独立重构实施记录
+
+更新时间：2026-12-05  
+目标仓库：`xiaosi555/allsents`  
+目标分支：`allsents_1.0`  
+参考项目：`https://github.com/xiaosi555/readest`
+
+## 1. 项目边界
+
+- 新增的 Readest 是 allsents 内独立的 Kotlin + Jetpack Compose 阅读器实现。
+- 原有 Reader 页面、源码、数据及入口继续保留，不将旧 Reader 改名或覆盖。
+- 仅参考 Readest 可观察的界面层级、交互流程和功能组织；不复制上游实现代码。
+- 不引入 Readest 的 AGPL-3.0 源码，不改变 allsents 当前许可证。
+- 新 Readest 当前只承诺实际完成并经过验证的功能；尚未接入的 EPUB、PDF、精确标注和声屿 TTS 不显示为已支持。
+
+## 2. 参考结构映射
+
+| Readest 的职责 | Android 独立实现 | 当前状态 |
+|---|---|---|
+| Library / BooksGrid | ReadestLibraryPage、ReadestLibraryScreen | 第一轮完成 |
+| Reader orchestration | ReadestReaderScreen | MVP，仍需拆分状态协调 |
+| HeaderBar | ReadestReaderScreen 顶部栏 | 基础完成 |
+| MobileFooterBar / NavigationBar | ReadestReaderScreen 五入口底栏 | 基础完成 |
+| NavigationPanel | 阅读进度面板 | 基础完成，像素滚动定位 |
+| ColorPanel | 阅读主题面板 | 基础完成，系统亮度尚未接入 |
+| FontLayoutPanel | 字号、行距、页边距设置 | 基础完成，字体家族/段落排版待补 |
+| SideBar / TabNavigation | ReadestSidePanel | 本轮新增：目录、标注、书签三标签 |
+| TOCView | ReadestSidePanel 目录标签 | Markdown 标题树基础版 |
+| Annotator | 标注标签 | 目前是结构入口，精确选区/持久化高亮未完成 |
+| Bookmarks | 书签标签 | 新增、定位、删除已接入 |
+| BookView / document engine | 当前 Compose Markdown 行渲染 | MVP，尚非完整文档引擎 |
+| TTS mini/player | 暂未接入声屿 | 未完成 |
+
+## 3. 本轮变更
+
+### 新增
+
+- `ReadestSidePanel.kt`
+  - 独立的全屏阅读导航侧栏。
+  - 采用目录、标注、书签三个标签。
+  - 目录条目按 Markdown 标题层级缩进。
+  - 点击目录或书签可关闭侧栏并回到正文定位。
+  - 书签列表支持定位和删除。
+  - 标注标签提供独立入口和空状态，不伪装成已完成的高亮管理功能。
+
+### 修改
+
+- `ReadestReaderScreen.kt`
+  - 顶栏目录入口和底栏目录入口打开目录侧栏。
+  - 顶栏添加书签后打开书签标签。
+  - 目录/书签不再与字体、主题、进度等底部设置面板共用同一种弹层。
+  - 其余主题、字号、进度面板继续独立存在。
+- `install_reader_ui.py`
+  - 安装 Readest 时同步复制 `ReadestSidePanel.kt`。
+  - 保持旧 Reader 文件复制和入口路由不变。
+
+## 4. 下一阶段实施顺序
+
+### 阶段 A：页面组件拆分
+1. 将 HeaderBar、正文容器、MobileFooterBar 拆成独立 Composable。
+2. 将 Color、Progress、Font 面板拆分为独立组件。
+3. 将页面状态与持久化仓库分离。
+4. 保持 Readest 与旧 Reader 的源码、路由和数据键隔离。
+
+### 阶段 B：导航和文档位置模型
+1. 目录树增加父子层级、展开/收起和当前章节状态。
+2. 阅读位置由滚动像素升级为稳定的段落/文本锚点。
+3. 字体变化、屏幕旋转和重新打开文档后恢复语义位置。
+4. 搜索结果与目录定位共用文档位置模型。
+
+### 阶段 C：标注系统
+1. 接入真实文本选区范围，不用整段模拟选区。
+2. 建立高亮、颜色、笔记和删除的数据模型。
+3. 侧栏标注标签列出真实标注并支持定位。
+4. 文档变化后使用文本上下文锚点恢复范围，无法唯一匹配时不猜测。
+
+### 阶段 D：文档引擎
+1. 定义 ReaderDocumentEngine 接口及能力声明。
+2. 完整 Markdown/CommonMark/GFM 渲染和链接、图片、代码块处理。
+3. TXT 编码检测与章节识别。
+4. 独立评估 EPUB 与 PDF 引擎、许可证、体积和 Android 兼容性。
+
+### 阶段 E：朗读
+1. 先确认声屿公开服务协议。
+2. 只有存在明确 exported Binder/AIDL/SDK 协议时才接入声屿内部引擎。
+3. 实现朗读控制器、迷你播放器、完整播放器、段落同步和生命周期释放。
+4. 不以 Android 系统 TTS 占位冒充声屿离线 TTS。
+
+### 阶段 F：书库与回归
+1. 书籍元数据、封面、重复导入、错误恢复。
+2. 长文性能、低内存、横竖屏和平板布局。
+3. 旧 Reader 和 allsents 其他页面回归。
+
+## 5. 本轮验收状态
+
+- [x] 新旧 Reader 独立入口和源码边界保持。
+- [x] 新增独立 Readest 导航侧栏组件。
+- [x] 目录、标注、书签三个标签显示。
+- [x] 目录与书签点击定位、书签删除接入。
+- [x] 安装脚本列入新增组件。
+- [ ] 最新 Kotlin 编译检查（Actions 运行中，待结果）。
+- [ ] 最新 APK 构建（Actions 运行中，待结果）。
+- [ ] 真机侧栏交互、返回键、系统安全区验收。
+- [ ] 标注真实选区及数据持久化。
+
+## 6. 构建规则
+
+每个阶段独立提交。先检查安装脚本，再运行 Kotlin 编译检查；通过后检查 APK 构建与 artifact。构建成功只证明打包通过，不代表真机功能验收完成。失败时先修复，不叠加下一阶段功能。
