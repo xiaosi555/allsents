@@ -20,7 +20,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun ReaderLibraryPage(
     onBack: () -> Unit,
-    onOpenMarkdown: () -> Unit
+    onOpenMarkdown: () -> Unit,
+    onOpenReadingDemo: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(false) }
@@ -95,6 +96,11 @@ fun ReaderLibraryPage(
             Column(Modifier.weight(1f)) {
                 Text("我的书库", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("本地阅读空间", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = onOpenReadingDemo) {
+                Icon(Icons.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(5.dp))
+                Text("阅读界面")
             }
             TextButton(onClick = onOpenMarkdown) {
                 Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
