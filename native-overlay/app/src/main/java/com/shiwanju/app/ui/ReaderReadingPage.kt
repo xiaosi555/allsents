@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +37,13 @@ fun ReaderReadingPage(
     var fontSize by remember(bookKey) { mutableFloatStateOf(prefs.getFloat("font:$bookKey", 18f)) }
     var lineSpacing by remember(bookKey) { mutableFloatStateOf(prefs.getFloat("spacing:$bookKey", 1.65f)) }
     var scrollMode by remember(bookKey) { mutableStateOf(prefs.getString("mode:$bookKey", "滚动") ?: "滚动") }
+    var fontFamilyName by remember(bookKey) { mutableStateOf(prefs.getString("family:$bookKey", "默认") ?: "默认") }
+    val readerFontFamily = when (fontFamilyName) {
+        "宋体" -> FontFamily.Serif
+        "等宽" -> FontFamily.Monospace
+        "无衬线" -> FontFamily.SansSerif
+        else -> FontFamily.Default
+    }
     var bookmarked by remember(bookKey) { mutableStateOf(prefs.getBoolean("bookmark:$bookKey", false)) }
     val lines = remember(bookContent) { bookContent.lines() }
     val scrollState = rememberScrollState()
@@ -62,12 +70,13 @@ fun ReaderReadingPage(
             }
         }
     }
-    LaunchedEffect(bookKey, theme, fontSize, lineSpacing, scrollMode) {
+    LaunchedEffect(bookKey, theme, fontSize, lineSpacing, scrollMode, fontFamilyName) {
         prefs.edit()
             .putString("theme:$bookKey", theme)
             .putFloat("font:$bookKey", fontSize)
             .putFloat("spacing:$bookKey", lineSpacing)
             .putString("mode:$bookKey", scrollMode)
+            .putString("family:$bookKey", fontFamilyName)
             .apply()
     }
     BackHandler { if (panel != "none") panel = "none" else onBack() }
@@ -109,7 +118,7 @@ fun ReaderReadingPage(
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scrollState).padding(horizontal = 24.dp, vertical = 24.dp)) {
-                Text(bookTitle, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 34.sp)
+                Text(bookTitle, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 34.sp, fontFamily = readerFontFamily)
                 Spacer(Modifier.height(22.dp))
                 lines.forEach { raw ->
                     val trimmed = raw.trim()
@@ -124,6 +133,7 @@ fun ReaderReadingPage(
                             fontWeight = if (isHeading) FontWeight.Bold else FontWeight.Normal,
                             lineHeight = (fontSize * lineSpacing).sp,
                             color = pageText,
+                            fontFamily = readerFontFamily,
                             modifier = Modifier.fillMaxWidth().padding(vertical = if (isHeading) 8.dp else 2.dp)
                         )
                     }
@@ -144,6 +154,12 @@ fun ReaderReadingPage(
                 Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 14f..30f)
                 Text("行距  ${String.format("%.1f", lineSpacing)}", fontSize = 12.sp)
                 Slider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.3f)
+                Text("字体", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("默认", "宋体", "无衬线", "等宽").forEach { family ->
+                        FilterChip(selected = fontFamilyName == family, onClick = { fontFamilyName = family }, label = { Text(family, fontSize = 11.sp) })
+                    }
+                }
                 Text("阅读方式", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("滚动", "翻页").forEach { FilterChip(selected = scrollMode == it, onClick = { scrollMode = it }, label = { Text(it) }) }
