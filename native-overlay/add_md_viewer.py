@@ -925,6 +925,9 @@ if 'vm.screen == "md_viewer" -> MdViewerPage' not in main:
     main = main.replace(anchor, anchor + '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }\n', 1)
 MAIN.write_text(main, encoding="utf-8")
 
+# Persist the transformed homepage before verifying it and continuing to MainActivity.
+HOME.write_text(home, encoding="utf-8")
+
 if '"Reader" to Icons.Filled.MenuBook' not in HOME.read_text(encoding="utf-8"):
     raise SystemExit("Reader home label verification failed.")
 if 'vm.screen == "md_viewer" -> MdViewerPage' not in MAIN.read_text(encoding="utf-8"):
