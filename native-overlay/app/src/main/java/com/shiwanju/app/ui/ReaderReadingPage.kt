@@ -194,7 +194,7 @@ fun ReaderReadingPage(
                 IconButton(onClick = { addBookmark() }) { Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = pageText) }
                 IconButton(onClick = { panel = if (panel == "搜索") "none" else "搜索" }) { Icon(Icons.Outlined.Search, "搜索正文", tint = pageText) }
                 IconButton(onClick = { panel = if (panel == "目录") "none" else "目录" }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = pageText) }
-                IconButton(onClick = { panel = if (panel == "设置") "none" else "设置" }) { Icon(Icons.Outlined.Tune, "阅读设置", tint = pageText) }
+                IconButton(onClick = { panel = if (panel == "重点") "none" else "重点" }) { Icon(Icons.Outlined.Tune, "重点标记", tint = pageText) }
             }
             HorizontalDivider(color = pageText.copy(alpha = .08f))
         }
@@ -335,93 +335,83 @@ fun ReaderReadingPage(
                 }
             }
 
-            if (panel == "设置") {
+            if (panel == "颜色" || panel == "进度" || panel == "字体" || panel == "朗读") {
                 Surface(
-                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().widthIn(max = 330.dp).fillMaxWidth(.88f),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .heightIn(min = 150.dp, max = 340.dp),
                     color = if (dark) Color(0xFF24262B) else Color(0xFFFFFEFC),
-                    shadowElevation = 12.dp,
-                    shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp)
+                    shadowElevation = 14.dp,
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
                 ) {
-                    Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("阅读设置", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            IconButton(onClick = { panel = "none" }) { Icon(Icons.Outlined.Close, "关闭") }
+                            Text(panel, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = pageText)
+                            IconButton(onClick = { panel = "none" }) { Icon(Icons.Outlined.Close, "关闭", tint = pageText) }
                         }
-                        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f), RoundedCornerShape(12.dp)).padding(3.dp)) {
-                            listOf("主题", "布局", "字体", "更多").forEach { tab ->
-                                Box(Modifier.weight(1f).background(if (settingTab == tab) MaterialTheme.colorScheme.surface else Color.Transparent, RoundedCornerShape(9.dp))
-                                    .clickable { settingTab = tab }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                    Text(tab, fontSize = 12.sp, fontWeight = if (settingTab == tab) FontWeight.SemiBold else FontWeight.Normal)
+                        when (panel) {
+                            "颜色" -> {
+                                Text("阅读主题", fontSize = 12.sp, color = mutedText)
+                                Spacer(Modifier.height(10.dp))
+                                listOf("浅色", "护眼", "羊皮纸", "深灰", "夜间").chunked(3).forEach { group ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        group.forEach { item ->
+                                            FilterChip(selected = theme == item, onClick = { theme = item }, label = { Text(item, fontSize = 12.sp) })
+                                        }
+                                    }
+                                }
+                                Text("主题会立即应用到正文和阅读界面。", fontSize = 11.sp, color = mutedText, modifier = Modifier.padding(top = 6.dp))
+                            }
+                            "进度" -> {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("阅读进度", Modifier.weight(1f), fontSize = 12.sp, color = mutedText)
+                                    Text("$progress%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = pageText)
+                                }
+                                Slider(
+                                    value = pendingProgress.takeIf { it > 0f } ?: progress.toFloat(),
+                                    onValueChange = { pendingProgress = it },
+                                    onValueChangeFinished = {
+                                        scope.launch {
+                                            scrollState.animateScrollTo(
+                                                (pendingProgress / 100f * scrollState.maxValue).toInt().coerceIn(0, scrollState.maxValue)
+                                            )
+                                        }
+                                    },
+                                    valueRange = 0f..100f
+                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    OutlinedButton(onClick = {
+                                        scope.launch { scrollState.animateScrollTo((scrollState.value - 520).coerceAtLeast(0)) }
+                                    }) { Icon(Icons.Outlined.ChevronLeft, null); Text("上一页") }
+                                    OutlinedButton(onClick = {
+                                        scope.launch { scrollState.animateScrollTo((scrollState.value + 520).coerceAtMost(scrollState.maxValue)) }
+                                    }) { Text("下一页"); Icon(Icons.Outlined.ChevronRight, null) }
                                 }
                             }
-                        }
-                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 12.dp)) {
-                            when (settingTab) {
-                                "主题" -> {
-                                    Text("阅读主题", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Spacer(Modifier.height(9.dp))
-                                    listOf("浅色", "羊皮纸", "护眼", "深灰", "夜间").chunked(3).forEach { group ->
-                                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                            group.forEach { item -> FilterChip(selected = theme == item, onClick = { theme = item }, label = { Text(item, fontSize = 11.sp) }) }
-                                        }
-                                    }
-                                    Spacer(Modifier.height(16.dp))
-                                    Text("页面预览", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Box(Modifier.fillMaxWidth().height(92.dp).padding(top = 8.dp).background(pageBg, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                                        Column {
-                                            Text("Aa 中文阅读", color = pageText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                            Text("让长篇阅读更舒适。", color = pageText.copy(alpha = .75f), fontSize = 11.sp)
-                                        }
-                                    }
-                                }
-                                "布局" -> {
-                                    Text("阅读模式", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        listOf("滚动", "翻页").forEach { mode -> FilterChip(selected = scrollMode == mode, onClick = { scrollMode = mode }, label = { Text(mode) }) }
-                                    }
-                                    Text("页面边距  " + pageMargin.toInt() + " dp", fontSize = 12.sp, modifier = Modifier.padding(top = 13.dp))
-                                    Slider(value = pageMargin, onValueChange = { pageMargin = it }, valueRange = 12f..44f)
-                                    Text("行距  " + String.format("%.2f", lineSpacing), fontSize = 12.sp)
-                                    Slider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.4f)
-                                    Text("段落排版", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
-                                    listOf("左对齐", "两端对齐", "居中", "右对齐").forEach { align ->
-                                        Row(Modifier.fillMaxWidth().clickable { textAlignName = align }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            RadioButton(selected = textAlignName == align, onClick = { textAlignName = align })
-                                            Text(align, fontSize = 13.sp)
-                                        }
-                                    }
-                                }
-                                "字体" -> {
-                                    Text("字体大小  " + fontSize.toInt() + " sp", fontSize = 12.sp)
-                                    Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 13f..34f)
-                                    Text("字体", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 7.dp))
+                            "字体" -> {
+                                Text("字号  \${fontSize.toInt()} sp", fontSize = 12.sp, color = pageText)
+                                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 13f..34f)
+                                Text("行距  \${String.format("%.2f", lineSpacing)}", fontSize = 12.sp, color = pageText)
+                                Slider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.4f)
+                                Text("页边距  \${pageMargin.toInt()} dp", fontSize = 12.sp, color = pageText)
+                                Slider(value = pageMargin, onValueChange = { pageMargin = it }, valueRange = 12f..44f)
+                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     listOf("默认", "宋体", "无衬线", "等宽").forEach { family ->
-                                        Row(Modifier.fillMaxWidth().clickable { fontFamilyName = family }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            RadioButton(selected = fontFamilyName == family, onClick = { fontFamilyName = family })
-                                            Text(family, fontSize = 13.sp)
-                                        }
+                                        FilterChip(selected = fontFamilyName == family, onClick = { fontFamilyName = family }, label = { Text(family, fontSize = 11.sp) })
                                     }
-                                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) { Text("加粗", Modifier.weight(1f), fontSize = 13.sp); Switch(checked = isBold, onCheckedChange = { isBold = it }) }
-                                    Row(verticalAlignment = Alignment.CenterVertically) { Text("斜体", Modifier.weight(1f), fontSize = 13.sp); Switch(checked = isItalic, onCheckedChange = { isItalic = it }) }
-                                    Row(verticalAlignment = Alignment.CenterVertically) { Text("下划线", Modifier.weight(1f), fontSize = 13.sp); Switch(checked = isUnderline, onCheckedChange = { isUnderline = it }) }
-                                }
-                                else -> {
-                                    Row(verticalAlignment = Alignment.CenterVertically) { Text("段首缩进", Modifier.weight(1f), fontSize = 13.sp); Switch(checked = isIndent, onCheckedChange = { isIndent = it }) }
-                                    Text("当前文档设置会单独保存，不影响其他书籍。", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
-                                    TextButton(onClick = {
-                                        theme = "浅色"; fontSize = 18f; lineSpacing = 1.65f; scrollMode = "滚动"
-                                        fontFamilyName = "默认"; pageMargin = 24f; textAlignName = "左对齐"
-                                        isBold = false; isItalic = false; isIndent = false; isUnderline = false
-                                    }) { Text("恢复默认阅读样式") }
                                 }
                             }
+                            "朗读" -> {
+                                Text("声屿离线朗读", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = pageText)
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "阅读器的朗读界面将在接入声屿本地 TTS 引擎后启用。本阶段尚未连接播放服务，不会误启动系统朗读。",
+                                    fontSize = 12.sp, color = mutedText, lineHeight = 18.sp
+                                )
+                            }
                         }
-                        FilledTonalButton(onClick = { panel = "none" }, modifier = Modifier.fillMaxWidth()) { Text("完成") }
                     }
                 }
             }
-        }
 
         if (showChrome) {
             HorizontalDivider(color = pageText.copy(alpha = .08f))
@@ -453,6 +443,14 @@ fun ReaderReadingPage(
                         Icon(Icons.Outlined.ChevronRight, "下一页", tint = pageText)
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment =        if (showChrome) {
+            HorizontalDivider(color = pageText.copy(alpha = .08f))
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(if (dark) Color(0xFF202226) else Color(0xFFF5F4F1))
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
+            ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     @Composable
                     fun ReaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean = false, action: () -> Unit) {
@@ -460,18 +458,29 @@ fun ReaderReadingPage(
                             Modifier.weight(1f).clickable(onClick = action).padding(vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(21.dp))
+                            Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else mutedText, modifier = Modifier.size(22.dp))
                             Text(label, fontSize = 10.sp, color = if (selected) MaterialTheme.colorScheme.primary else mutedText, maxLines = 1)
                         }
                     }
-                    ReaderAction(Icons.Outlined.FormatListBulleted, "目录", panel == "目录") { panel = if (panel == "目录") "none" else "目录" }
-                    ReaderAction(Icons.Outlined.Search, "搜索", panel == "搜索") { panel = if (panel == "搜索") "none" else "搜索" }
-                    ReaderAction(Icons.Outlined.BookmarkAdd, "书签", panel == "书签") { addBookmark() }
-                    ReaderAction(Icons.Outlined.Bookmark, "重点", panel == "重点") { panel = if (panel == "重点") "none" else "重点" }
-                    ReaderAction(Icons.Outlined.Palette, "主题", panel == "设置" && settingTab == "主题") { panel = "设置"; settingTab = "主题" }
-                    ReaderAction(Icons.Outlined.TextFields, "字体", panel == "设置" && settingTab == "字体") { panel = "设置"; settingTab = "字体" }
+                    ReaderAction(Icons.Outlined.FormatListBulleted, "目录", panel == "目录") {
+                        panel = if (panel == "目录") "none" else "目录"
+                    }
+                    ReaderAction(Icons.Outlined.Palette, "颜色", panel == "颜色") {
+                        panel = if (panel == "颜色") "none" else "颜色"
+                    }
+                    ReaderAction(Icons.Outlined.Timeline, "进度", panel == "进度") {
+                        pendingProgress = progress.toFloat()
+                        panel = if (panel == "进度") "none" else "进度"
+                    }
+                    ReaderAction(Icons.Outlined.TextFields, "字体", panel == "字体") {
+                        panel = if (panel == "字体") "none" else "字体"
+                    }
+                    ReaderAction(Icons.Outlined.Headphones, "朗读", panel == "朗读") {
+                        panel = if (panel == "朗读") "none" else "朗读"
+                    }
                 }
             }
         }
+
     }
 }
