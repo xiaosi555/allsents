@@ -64,12 +64,16 @@ internal class ReaderTtsController(
             }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
-                speaking = false
-                onStatus("朗读失败，请检查所选音色")
+                if (utteranceId?.startsWith("reader_${session}_") == true) {
+                    speaking = false
+                    onStatus("朗读失败，请检查所选音色")
+                }
             }
             override fun onError(utteranceId: String?, errorCode: Int) {
-                speaking = false
-                onStatus("朗读失败（$errorCode）")
+                if (utteranceId?.startsWith("reader_${session}_") == true) {
+                    speaking = false
+                    onStatus("朗读失败（$errorCode）")
+                }
             }
         })
         onStatus("已连接：${tts?.defaultEngine ?: "系统默认引擎"}")
@@ -115,6 +119,7 @@ internal class ReaderTtsController(
 
     fun pause() {
         if (!ready || !speaking) return
+        session += 1
         tts?.stop()
         speaking = false
         onStatus("已暂停")
@@ -128,6 +133,7 @@ internal class ReaderTtsController(
     }
 
     fun stop() {
+        session += 1
         tts?.stop()
         speaking = false
         chunks = emptyList()
