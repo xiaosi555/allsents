@@ -242,7 +242,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
 }
 
 @Composable
-private fun ReadestFooterButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun RowScope.ReadestFooterButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, null, modifier = Modifier.size(21.dp))
         Text(label, fontSize = 10.sp)
