@@ -248,7 +248,7 @@ fun ReaderReadingPage(
                             modifier = Modifier.fillMaxWidth()
                                 .background(if (highlights.any { it.lineIndex == lineIndex }) Color(0xFFFFE7A3).copy(alpha = if (dark) .22f else .58f) else Color.Transparent, RoundedCornerShape(5.dp))
                                 .combinedClickable(
-                                    onClick = { },
+                                    onClick = { if (panel == "none") showChrome = !showChrome },
                                     onLongClick = { if (!isHeading) toggleHighlight(lineIndex, displayText) }
                                 )
                                 .padding(start = if (isIndent && !isHeading) 18.dp else 0.dp, top = if (isHeading) 8.dp else 2.dp, bottom = if (isHeading) 8.dp else 2.dp)
