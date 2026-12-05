@@ -7,15 +7,36 @@ HOME = UI / "HomeHubScreen.kt"
 SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLibraryPage.kt")
 READING_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderReadingPage.kt")
 DATA_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLocalData.kt")
+MARKDOWN_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderMarkdownEngine.kt")
+TTS_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderTtsEngine.kt")
+MANIFEST = Path("source/ShiWanJu-Android/app/src/main/AndroidManifest.xml")
 TARGET = UI / "ReaderLibraryPage.kt"
 
-for path in (MAIN, HOME, SOURCE, READING_SOURCE, DATA_SOURCE):
+for path in (MAIN, HOME, SOURCE, READING_SOURCE, DATA_SOURCE, MARKDOWN_SOURCE, TTS_SOURCE, MANIFEST):
     if not path.is_file():
         raise SystemExit(f"Required Reader source missing: {path}")
 
 TARGET.write_text(SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
 (UI / "ReaderReadingPage.kt").write_text(READING_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
 (UI / "ReaderLocalData.kt").write_text(DATA_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+(UI / "ReaderMarkdownEngine.kt").write_text(MARKDOWN_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+(UI / "ReaderTtsEngine.kt").write_text(TTS_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+
+manifest = MANIFEST.read_text(encoding="utf-8")
+tts_query = """    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+"""
+if "android.intent.action.TTS_SERVICE" not in manifest:
+    if "<queries>" in manifest:
+        manifest = manifest.replace("<queries>", "<queries>\\n        <intent><action android:name=\\"android.intent.action.TTS_SERVICE\\" /></intent>", 1)
+    else:
+        if "<application" not in manifest:
+            raise SystemExit("Cannot add Android TTS package visibility query: application tag missing.")
+        manifest = manifest.replace("<application", tts_query + "\\n    <application", 1)
+    MANIFEST.write_text(manifest, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
 home = home.replace('if (label == "Reader") onNavigate("md_viewer")',
@@ -50,4 +71,4 @@ if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in MAIN.read_text(e
 
 # Keep the legacy Markdown reader source untouched; appearance controls will be implemented in Reader.
 
-print("Reader library UI installed; legacy Markdown viewer remains available as its first import/read target.")
+print("Reader library UI, Markdown block parser and Android TTS adapter installed; TTS service package visibility verified.")
