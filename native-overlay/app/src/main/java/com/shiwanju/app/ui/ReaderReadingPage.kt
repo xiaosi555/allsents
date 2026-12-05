@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +71,7 @@ private fun saveReaderBookmarks(prefs: android.content.SharedPreferences, bookKe
     prefs.edit().putString("bookmarks:$bookKey", array.toString()).apply()
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReaderReadingPage(
     onBack: () -> Unit,
