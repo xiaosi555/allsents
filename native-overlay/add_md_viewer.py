@@ -213,6 +213,36 @@ for old_style, new_style in file_card_replacements:
     if old_style not in target_source:
         raise SystemExit("Markdown imported-file card theme patch anchor missing: " + old_style)
     target_source = target_source.replace(old_style, new_style, 1)
+
+# Keep Markdown file cards and the reader outline surfaces identical to Settings cards.
+target_source = target_source.replace(
+    "containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)",
+    "containerColor = AppColors.MyCard"
+)
+target_source = target_source.replace(
+    "color = MaterialTheme.colorScheme.onSurfaceVariant",
+    "color = AppColors.MyDim"
+)
+target_source = target_source.replace(
+    "color = MaterialTheme.colorScheme.onSurface",
+    "color = AppColors.MyText"
+)
+target_source = target_source.replace(
+    "background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))",
+    "background(AppColors.MyCard, RoundedCornerShape(12.dp))"
+)
+target_source = target_source.replace(
+    "color = MaterialTheme.colorScheme.onSurface",
+    "color = AppColors.MyText"
+)
+target_source = target_source.replace(
+    "color = MaterialTheme.colorScheme.onSurfaceVariant",
+    "color = AppColors.MyDim"
+)
+target_source = target_source.replace(
+    "modifier = Modifier.widthIn(min = 220.dp, max = 320.dp).heightIn(max = 420.dp)",
+    "modifier = Modifier.widthIn(min = 220.dp, max = 320.dp).heightIn(max = 420.dp).background(AppColors.MyCard, RoundedCornerShape(12.dp))"
+)
 # Markdown reader speech: Android system TTS, rate persistence, and overflow-menu ordering.
 package_anchor = "package com.shiwanju.app.ui\n"
 if package_anchor not in target_source:
