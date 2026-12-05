@@ -141,6 +141,16 @@ fun ReaderReadingPage(
             if (level in 1..6 && trimmed.length > level) index to trimmed.drop(level).trim() else null
         }
     }
+    var collapsedHeadingIndices by remember(bookKey) { mutableStateOf<Set<Int>>(emptySet()) }
+    val visibleHeadings = remember(headings, collapsedHeadingIndices, lines) {
+        headings.filter { (index, _) ->
+            val level = lines[index].trim().takeWhile { it == '#' }.length
+            headings.filter { (ancestorIndex, _) ->
+                ancestorIndex < index &&
+                    lines[ancestorIndex].trim().takeWhile { it == '#' }.length < level
+            }.all { (ancestorIndex, _) -> ancestorIndex !in collapsedHeadingIndices }
+        }
+    }
     val activeHeadingIndex = headings.filter { (index, _) -> (headingOffsets[index] ?: 0) <= scrollState.value }
         .maxByOrNull { headingOffsets[it.first] ?: 0 }?.first
     val matches = remember(bookContent, searchQuery) {
@@ -355,7 +365,16 @@ fun ReaderReadingPage(
                                 Spacer(Modifier.height(8.dp))
                                 if (headings.isEmpty()) Text("本文档没有 Markdown 标题", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 else Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                                    headings.forEach { (index, heading) ->
+                                    visibleHeadings.forEach { (index, heading) ->
+                                        val level = lines[index].trim().takeWhile { it == '#' }.length
+                                        val hasChildren = headings.any { (childIndex, _) ->
+                                            childIndex > index &&
+                                                lines[childIndex].trim().takeWhile { it == '#' }.length > level &&
+                                                headings.none { (middleIndex, _) ->
+                                                    middleIndex in (index + 1) until childIndex &&
+                                                        lines[middleIndex].trim().takeWhile { it == '#' }.length <= level
+                                                }
+                                        }
                                         Row(
                                             Modifier.fillMaxWidth()
                                                 .background(
@@ -363,16 +382,37 @@ fun ReaderReadingPage(
                                                     else Color.Transparent,
                                                     RoundedCornerShape(8.dp)
                                                 )
-                                                .clickable { jumpToLine(index) }
-                                                .padding(start = ((lines[index].trim().takeWhile { it == '#' }.length - 1).coerceAtLeast(0) * 10 + 8).dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                                .padding(start = ((level - 1).coerceAtLeast(0) * 10 + 4).dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            if (activeHeadingIndex == index) {
-                                                Box(Modifier.width(3.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
-                                                Spacer(Modifier.width(8.dp))
+                                            if (hasChildren) {
+                                                IconButton(
+                                                    onClick = {
+                                                        collapsedHeadingIndices = if (index in collapsedHeadingIndices) {
+                                                            collapsedHeadingIndices - index
+                                                        } else {
+                                                            collapsedHeadingIndices + index
+                                                        }
+                                                    },
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        if (index in collapsedHeadingIndices) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore,
+                                                        contentDescription = if (index in collapsedHeadingIndices) "展开章节" else "折叠章节",
+                                                        tint = mutedText
+                                                    )
+                                                }
+                                            } else {
+                                                Spacer(Modifier.width(32.dp))
                                             }
-                                            Text(heading, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                                color = if (activeHeadingIndex == index) MaterialTheme.colorScheme.primary else pageText)
+                                            Text(
+                                                heading,
+                                                Modifier.weight(1f).clickable { jumpToLine(index) }.padding(vertical = 7.dp),
+                                                fontSize = 13.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                color = if (activeHeadingIndex == index) MaterialTheme.colorScheme.primary else pageText
+                                            )
                                         }
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
                                     }
@@ -474,10 +514,10 @@ fun ReaderReadingPage(
                             "进度" -> {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("阅读进度", Modifier.weight(1f), fontSize = 12.sp, color = mutedText)
-                                    Text("$progress%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = pageText)
+                                    Text("${pendingProgress.toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = pageText)
                                 }
                                 Slider(
-                                    value = pendingProgress.takeIf { it > 0f } ?: progress.toFloat(),
+                                    value = pendingProgress.coerceIn(0f, 100f),
                                     onValueChange = { pendingProgress = it },
                                     onValueChangeFinished = {
                                         scope.launch {
@@ -496,6 +536,22 @@ fun ReaderReadingPage(
                                         scope.launch { scrollState.animateScrollTo((scrollState.value + 520).coerceAtMost(scrollState.maxValue)) }
                                     }) { Text("下一页"); Icon(Icons.Outlined.ChevronRight, null) }
                                 }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    OutlinedButton(
+                                        enabled = headings.indexOfFirst { (index, _) -> (headingOffsets[index] ?: 0) > scrollState.value } > 0,
+                                        onClick = {
+                                            val previous = headings.lastOrNull { (index, _) -> (headingOffsets[index] ?: 0) < scrollState.value }
+                                            previous?.let { jumpToLine(it.first) }
+                                        }
+                                    ) { Text("上一章") }
+                                    OutlinedButton(
+                                        enabled = headings.any { (index, _) -> (headingOffsets[index] ?: 0) > scrollState.value },
+                                        onClick = {
+                                            headings.firstOrNull { (index, _) -> (headingOffsets[index] ?: 0) > scrollState.value }
+                                                ?.let { jumpToLine(it.first) }
+                                        }
+                                    ) { Text("下一章") }
+                                }
                             }
                             "字体" -> {
                                 Text("字号  ${fontSize.toInt()} sp", fontSize = 12.sp, color = pageText)
@@ -508,6 +564,22 @@ fun ReaderReadingPage(
                                     listOf("默认", "宋体", "无衬线", "等宽").forEach { family ->
                                         FilterChip(selected = fontFamilyName == family, onClick = { fontFamilyName = family }, label = { Text(family, fontSize = 11.sp) })
                                     }
+                                }
+                                Text("段落对齐", fontSize = 12.sp, color = pageText, modifier = Modifier.padding(top = 7.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("左对齐", "两端对齐", "居中", "右对齐").forEach { alignment ->
+                                        FilterChip(
+                                            selected = textAlignName == alignment,
+                                            onClick = { textAlignName = alignment },
+                                            label = { Text(alignment, fontSize = 10.sp) }
+                                        )
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    FilterChip(selected = isBold, onClick = { isBold = !isBold }, label = { Text("加粗", fontSize = 10.sp) })
+                                    FilterChip(selected = isItalic, onClick = { isItalic = !isItalic }, label = { Text("斜体", fontSize = 10.sp) })
+                                    FilterChip(selected = isIndent, onClick = { isIndent = !isIndent }, label = { Text("首行缩进", fontSize = 10.sp) })
+                                    FilterChip(selected = isUnderline, onClick = { isUnderline = !isUnderline }, label = { Text("下划线", fontSize = 10.sp) })
                                 }
                             }
                             "朗读" -> {
