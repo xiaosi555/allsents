@@ -215,6 +215,86 @@ new_reader = """            val readerState = rememberLazyListState()
                         }
                     }
                 }
+
+                if (miniPlayerVisible) {
+                    LaunchedEffect(miniPlayerVisible, miniPlayerExpanded, miniPlayerTouchToken) {
+                        if (miniPlayerVisible && miniPlayerExpanded) {
+                            delay(3000)
+                            if (miniPlayerVisible && miniPlayerExpanded) {
+                                miniPlayerExpanded = false
+                                miniPlayerX = 0f
+                            }
+                        }
+                    }
+                    val compactWidthPx = with(miniPlayerDensity) { 54.dp.toPx() }
+                    val expandedWidthPx = with(miniPlayerDensity) { 174.dp.toPx() }
+                    val screenWidthPx = with(miniPlayerDensity) { miniPlayerConfiguration.screenWidthDp.dp.toPx() }
+                    val playerWidthPx = if (miniPlayerExpanded) expandedWidthPx else compactWidthPx
+                    val playerHeightPx = with(miniPlayerDensity) { 54.dp.toPx() }
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset { IntOffset(miniPlayerX.roundToInt(), miniPlayerY.roundToInt()) }
+                            .pointerInput(miniPlayerExpanded) {
+                                detectDragGestures(
+                                    onDragStart = { miniPlayerTouchToken++ },
+                                    onDragEnd = {
+                                        val maxX = (screenWidthPx - playerWidthPx).coerceAtLeast(0f)
+                                        miniPlayerX = if (miniPlayerX + playerWidthPx / 2f < screenWidthPx / 2f) 0f else maxX
+                                        miniPlayerTouchToken++
+                                    }
+                                ) { change, dragAmount ->
+                                    change.consume()
+                                    miniPlayerX = (miniPlayerX + dragAmount.x).coerceIn(0f, (screenWidthPx - playerWidthPx).coerceAtLeast(0f))
+                                    miniPlayerY = (miniPlayerY + dragAmount.y).coerceIn(-with(miniPlayerDensity) { 600.dp.toPx() }, -playerHeightPx)
+                                    miniPlayerTouchToken++
+                                }
+                            }
+                            .combinedClickable(
+                                onClick = {
+                                    if (!miniPlayerExpanded) {
+                                        miniPlayerExpanded = true
+                                        miniPlayerTouchToken++
+                                    }
+                                },
+                                onLongClick = { stopReading() }
+                            ),
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = if (miniPlayerExpanded) 0.96f else 0.58f),
+                        shadowElevation = 8.dp
+                    ) {
+                        if (miniPlayerExpanded) {
+                            Row(
+                                modifier = Modifier.height(54.dp).width(174.dp).padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                Icon(Icons.Outlined.MusicNote, contentDescription = "音频播放", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                                IconButton(onClick = {
+                                    miniPlayerTouchToken++
+                                    if (speaking) pauseReading() else startReading()
+                                }) {
+                                    Icon(if (speaking) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                        contentDescription = if (speaking) "暂停" else "播放",
+                                        tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                                IconButton(onClick = { stopReading() }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "关闭并停止", tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier.size(54.dp).clickable {
+                                    miniPlayerExpanded = true
+                                    miniPlayerTouchToken++
+                                },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.MusicNote, contentDescription = "展开音频播放器", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                            }
+                        }
+                    }
+                }
                 if (headings.isNotEmpty()) {
                     Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp)) {
                         FloatingActionButton(
@@ -339,6 +419,18 @@ speech_imports = [
     "import androidx.compose.runtime.snapshotFlow",
     "import kotlinx.coroutines.flow.distinctUntilChanged",
     "import kotlinx.coroutines.delay",
+    "import androidx.compose.material.icons.outlined.MusicNote",
+    "import androidx.compose.material.icons.outlined.PlayArrow",
+    "import androidx.compose.material.icons.outlined.Pause",
+    "import androidx.compose.material.icons.outlined.Close",
+    "import androidx.compose.foundation.gestures.detectDragGestures",
+    "import androidx.compose.foundation.combinedClickable",
+    "import androidx.compose.ui.input.pointer.pointerInput",
+    "import androidx.compose.ui.unit.IntOffset",
+    "import androidx.compose.ui.geometry.Offset",
+    "import androidx.compose.ui.platform.LocalDensity",
+    "import androidx.compose.ui.platform.LocalConfiguration",
+    "kotlin.math.roundToInt",
 ]
 for import_line in speech_imports:
     if import_line not in target_source:
@@ -406,6 +498,14 @@ speech_state = """    val speechPreferences = remember { context.getSharedPrefer
     var speechDialog by remember { mutableStateOf(false) }
     var lastSpeechUtterance by remember { mutableStateOf("") }
     val clipboardManager = LocalClipboardManager.current
+    var miniPlayerVisible by remember { mutableStateOf(false) }
+    var miniPlayerExpanded by remember { mutableStateOf(true) }
+    var miniPlayerPaused by remember { mutableStateOf(false) }
+    var miniPlayerX by remember { mutableFloatStateOf(0f) }
+    var miniPlayerY by remember { mutableFloatStateOf(0f) }
+    var miniPlayerTouchToken by remember { mutableIntStateOf(0) }
+    val miniPlayerDensity = LocalDensity.current
+    val miniPlayerConfiguration = LocalConfiguration.current
 """
 if "var speechRate by remember" not in target_source:
     if state_anchor not in target_source:
@@ -542,6 +642,14 @@ speech_actions = r"""
         speechEngine?.stop()
         speaking = false
         lastSpeechUtterance = ""
+        miniPlayerVisible = false
+        miniPlayerPaused = false
+    }
+    fun pauseReading() {
+        speechEngine?.stop()
+        speaking = false
+        miniPlayerPaused = true
+        miniPlayerVisible = true
     }
     fun startReading(selectedText: String? = null) {
         val engine = speechEngine
@@ -571,6 +679,10 @@ speech_actions = r"""
             return
         }
         engine.stop()
+        miniPlayerVisible = true
+        miniPlayerExpanded = true
+        miniPlayerPaused = false
+        miniPlayerTouchToken++
         val token = System.nanoTime().toString()
         val utteranceIds = chunks.indices.map { "md_" + token + "_" + it }
         lastSpeechUtterance = utteranceIds.last()
