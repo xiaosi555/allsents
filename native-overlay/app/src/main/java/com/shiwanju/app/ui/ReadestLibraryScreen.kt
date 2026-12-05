@@ -1,0 +1,168 @@
+package com.shiwanju.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+internal fun ReadestLibraryScreen(
+    books: List<ReadestBook>,
+    onImport: () -> Unit,
+    onOpen: (ReadestBook) -> Unit,
+    onRemove: (ReadestBook) -> Unit
+) {
+    var searchVisible by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var gridMode by remember { mutableStateOf(true) }
+    var sortNewest by remember { mutableStateOf(true) }
+    var sortMenu by remember { mutableStateOf(false) }
+
+    val filtered = remember(books, query, sortNewest) {
+        books.filter { it.title.contains(query.trim(), ignoreCase = true) }
+            .sortedWith(if (sortNewest) compareByDescending<ReadestBook> { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
+                else compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    }
+    val recent = remember(books) { books.filter { it.lastOpenedAt > 0L }.sortedByDescending { it.lastOpenedAt }.take(8) }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Readest", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) query = "" }) {
+                Icon(if (searchVisible) Icons.Outlined.Close else Icons.Outlined.Search, contentDescription = "搜索书库")
+            }
+            IconButton(onClick = { gridMode = !gridMode }) {
+                Icon(if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = "切换书库视图")
+            }
+            IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, contentDescription = "导入书籍") }
+        }
+        if (searchVisible) {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                placeholder = { Text("搜索书名") },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "清除") } },
+                shape = RoundedCornerShape(14.dp)
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("书库", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text("\${books.size} 本书籍", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box {
+                TextButton(onClick = { sortMenu = true }) {
+                    Icon(Icons.Outlined.Sort, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (sortNewest) "最近添加" else "书名")
+                    Icon(Icons.Outlined.ArrowDropDown, null)
+                }
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    DropdownMenuItem(text = { Text("最近阅读 / 添加") }, onClick = { sortNewest = true; sortMenu = false })
+                    DropdownMenuItem(text = { Text("按书名排序") }, onClick = { sortNewest = false; sortMenu = false })
+                }
+            }
+            FilledTonalButton(onClick = onImport) {
+                Icon(Icons.Outlined.FileOpen, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(5.dp))
+                Text("导入")
+            }
+        }
+        if (recent.isNotEmpty() && query.isBlank()) {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
+                Text("最近阅读", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(recent, key = { "recent:\${it.uri}" }) { book ->
+                        Column(Modifier.width(94.dp).clickable { onOpen(book) }) {
+                            ReadestBookCover(book, Modifier.fillMaxWidth().height(118.dp))
+                            Text(book.title, Modifier.padding(top = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+            }
+        }
+        if (filtered.isEmpty()) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(20.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f), RoundedCornerShape(24.dp)).padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+            ) {
+                Icon(Icons.Outlined.AutoStories, null, modifier = Modifier.size(58.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(16.dp))
+                Text(if (query.isBlank()) "书库还是空的" else "没有找到相关书籍", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (query.isBlank()) "导入本地文档，开始建立你的阅读空间。" else "试试其他书名或关键词。",
+                    Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                if (query.isBlank()) {
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = onImport) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("导入书籍") }
+                }
+            }
+        } else if (gridMode) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(112.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                gridItems(filtered, key = { it.uri }) { book ->
+                    Column(Modifier.fillMaxWidth().clickable { onOpen(book) }) {
+                        ReadestBookCover(book, Modifier.fillMaxWidth().height(154.dp))
+                        Text(book.title, Modifier.padding(top = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(book.format, Modifier.padding(top = 3.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(filtered, key = { it.uri }) { book ->
+                    Row(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                            .clickable { onOpen(book) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ReadestBookCover(book, Modifier.width(54.dp).height(72.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
+                            Text(book.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("\${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { onRemove(book) }) { Icon(Icons.Outlined.MoreVert, "更多操作") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier) {
+    val cover = if (book.format == "TXT") MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer
+    val ink = if (book.format == "TXT") MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    Box(modifier.background(cover, RoundedCornerShape(8.dp)).padding(10.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(Icons.Outlined.MenuBook, null, tint = ink, modifier = Modifier.size(27.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(book.title, color = ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(5.dp))
+            Text(book.format, color = ink.copy(alpha = .65f), fontSize = 8.sp)
+        }
+    }
+}
