@@ -5,13 +5,15 @@ UI = ROOT / "ui"
 MAIN = ROOT / "MainActivity.kt"
 HOME = UI / "HomeHubScreen.kt"
 SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLibraryPage.kt")
+READING_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderReadingPage.kt")
 TARGET = UI / "ReaderLibraryPage.kt"
 
-for path in (MAIN, HOME, SOURCE):
+for path in (MAIN, HOME, SOURCE, READING_SOURCE):
     if not path.is_file():
         raise SystemExit(f"Required Reader source missing: {path}")
 
 TARGET.write_text(SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+(UI / "ReaderReadingPage.kt").write_text(READING_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
 home = home.replace('if (label == "Reader") onNavigate("md_viewer")',
@@ -33,6 +35,10 @@ if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in main:
     if route not in main:
         raise SystemExit("Cannot find existing Markdown route in MainActivity.")
     main = main.replace(route, new_route, 1)
+if 'vm.screen == "reader_reading" -> ReaderReadingPage' not in main:
+    if route not in main:
+        raise SystemExit("Cannot find Markdown route for Reader reading screen.")
+    main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage { vm.goBackScreen() }\\n' + route, 1)
 MAIN.write_text(main, encoding="utf-8")
 
 if 'onNavigate("reader_library")' not in HOME.read_text(encoding="utf-8"):
