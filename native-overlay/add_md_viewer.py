@@ -862,30 +862,55 @@ if "engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))" not in target_source:
 target.write_text(target_source, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
+# Keep the legacy Markdown Reader entry separate from the new Readest entry.
+# Readest occupies the former palette slot and must not be overwritten by this installer.
 old = '"文字工具" to Icons.Outlined.TextFields'
-new = '"Reader" to Icons.Outlined.Book'
+new = '"Reader" to Icons.Filled.MenuBook'
 if old in home:
     home = home.replace(old, new, 1)
-elif '"Reader" to Icons.Outlined.Book' not in home:
-    raise SystemExit("Cannot find the homepage text tool entry.")
-old_call = 'items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }'
-new_call = '''items.forEach { (label, icon) ->
-                            HomeToolEntry(label, icon, Modifier.weight(1f)) {
-                                if (label == "Reader") onNavigate("md_viewer")
+elif new not in home:
+    raise SystemExit("Cannot find the legacy Markdown Reader homepage slot.")
+
+legacy_route = 'if (label == "Reader") onNavigate("md_viewer")'
+if legacy_route not in home:
+    old_call = 'items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }'
+    new_call = '''items.forEach { (label, icon) ->
+                            if (label == "Reader") {
+                                HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("md_viewer") }
+                            } else {
+                                HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }'''
-if old_call in home:
-    home = home.replace(old_call, new_call, 1)
-elif 'if (label == "Reader") onNavigate("md_viewer")' not in home:
-    raise SystemExit("Cannot wire the Reader homepage entry.")
-home = home.replace(
-    'private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {\n    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },',
-    'private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {\n    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),',
-    1
-)
-if 'onClick: () -> Unit = {})' not in home:
+    if old_call in home:
+        home = home.replace(old_call, new_call, 1)
+    elif 'if (label == "配色") {' in home:
+        anchor = 'items.forEach { (label, icon) ->\n                            if (label == "配色") {'
+        wired = '''items.forEach { (label, icon) ->
+                            if (label == "Reader") {
+                                HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("md_viewer") }
+                            } else if (label == "配色") {'''
+        if anchor not in home:
+            raise SystemExit("Cannot locate the updated home tool-entry branch.")
+        home = home.replace(anchor, wired, 1)
+    else:
+        raise SystemExit("Cannot wire the legacy Reader homepage entry.")
+
+# Support both the original no-callback helper and the newer callback-capable helper.
+old_helper = '''private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
+    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable { /* 占位入口，暂不跳转 */ },'''
+new_helper = '''private fun HomeToolEntry(title: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    Column(modifier.height(68.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick),'''
+if old_helper in home:
+    home = home.replace(old_helper, new_helper, 1)
+if 'onClick: () -> Unit = {})' not in home and 'onClick: (() -> Unit)? = null' not in home:
     raise SystemExit("HomeToolEntry callback installation failed.")
-HOME.write_text(home, encoding="utf-8")
+if 'clickable(onClick = onClick)' not in home and '.clickable { onClick?.invoke() }' not in home:
+    raise SystemExit("HomeToolEntry click handling verification failed.")
+if '"Readest"' not in home or 'onNavigate("readest_library")' not in home:
+    raise SystemExit("Readest homepage entry was not preserved.")
+if 'onNavigate("md_viewer")' not in home:
+    raise SystemExit("Legacy Reader route verification failed.")
+
 
 main = MAIN.read_text(encoding="utf-8")
 if "import com.shiwanju.app.ui.MdViewerPage" not in main:
