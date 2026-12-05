@@ -84,10 +84,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
 
     Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = fg) }
-            Text(bookTitle, Modifier.weight(1f), color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = {
+        ReadestHeaderBar(
+            title = bookTitle,
+            contentColor = fg,
+            onBack = onBack,
+            onAddBookmark = {
                 val current = scroll.value
                 val active = headings.filter { (i, _, _) -> (headingOffsets[i] ?: Int.MAX_VALUE) <= current }.lastOrNull()
                 val label = active?.third ?: ("阅读位置 " + (progress * 100).roundToInt() + "%")
@@ -97,10 +98,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
                 sideTab = ReadestSideTab.BOOKMARKS
                 panel = ReadestPanel.BOOKMARKS
-            }) { Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = fg) }
-            IconButton(onClick = { searchOpen = true }) { Icon(Icons.Outlined.Search, "搜索", tint = fg) }
-            IconButton(onClick = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = fg) }
-        }
+            },
+            onSearch = { searchOpen = true },
+            onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
+        )
         HorizontalDivider(color = fg.copy(alpha = .1f))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             SelectionContainer {
@@ -137,14 +138,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(58.dp).background(MaterialTheme.colorScheme.surface).navigationBarsPadding(),
-            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            ReadestFooterButton(Icons.Outlined.FormatListBulleted, "目录") { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
-            ReadestFooterButton(Icons.Outlined.Palette, "颜色") { panel = ReadestPanel.THEME }
-            ReadestFooterButton(Icons.Outlined.Tune, "进度") { panel = ReadestPanel.PROGRESS }
-            ReadestFooterButton(Icons.Outlined.TextFields, "字体") { panel = ReadestPanel.FONT }
-            ReadestFooterButton(Icons.Outlined.Headphones, "朗读") { panel = ReadestPanel.MORE }
-        }
+        ReadestMobileFooterBar(
+            onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
+            onColor = { panel = ReadestPanel.THEME },
+            onProgress = { panel = ReadestPanel.PROGRESS },
+            onFont = { panel = ReadestPanel.FONT },
+            onSpeak = { panel = ReadestPanel.MORE }
+        )
     }
 
     if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
@@ -259,14 +259,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             },
             confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
-    }
-}
-
-@Composable
-private fun RowScope.ReadestFooterButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, null, modifier = Modifier.size(21.dp))
-        Text(label, fontSize = 10.sp)
     }
 }
 
