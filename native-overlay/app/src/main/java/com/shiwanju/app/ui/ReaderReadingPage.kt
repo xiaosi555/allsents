@@ -388,11 +388,11 @@ fun ReaderReadingPage(
                                 }
                             }
                             "字体" -> {
-                                Text("字号  \${fontSize.toInt()} sp", fontSize = 12.sp, color = pageText)
+                                Text("字号  ${fontSize.toInt()} sp", fontSize = 12.sp, color = pageText)
                                 Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 13f..34f)
-                                Text("行距  \${String.format("%.2f", lineSpacing)}", fontSize = 12.sp, color = pageText)
+                                Text("行距  ${String.format("%.2f", lineSpacing)}", fontSize = 12.sp, color = pageText)
                                 Slider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.4f)
-                                Text("页边距  \${pageMargin.toInt()} dp", fontSize = 12.sp, color = pageText)
+                                Text("页边距  ${pageMargin.toInt()} dp", fontSize = 12.sp, color = pageText)
                                 Slider(value = pageMargin, onValueChange = { pageMargin = it }, valueRange = 12f..44f)
                                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     listOf("默认", "宋体", "无衬线", "等宽").forEach { family ->
@@ -414,36 +414,6 @@ fun ReaderReadingPage(
             }
 
         if (showChrome) {
-            HorizontalDivider(color = pageText.copy(alpha = .08f))
-            Column(
-                Modifier.fillMaxWidth()
-                    .background(if (dark) Color(0xFF202226) else Color(0xFFF5F4F1))
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { scope.launch { scrollState.animateScrollTo((scrollState.value - 520).coerceAtLeast(0)) } }) {
-                        Icon(Icons.Outlined.ChevronLeft, "上一页", tint = pageText)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Slider(value = pendingProgress.takeIf { it > 0f } ?: progress.toFloat(),
-                            onValueChange = { pendingProgress = it },
-                            onValueChangeFinished = {
-                                scope.launch { scrollState.animateScrollTo((pendingProgress / 100f * scrollState.maxValue).toInt().coerceIn(0, scrollState.maxValue)) }
-                                pendingProgress = 0f
-                            }, valueRange = 0f..100f)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(progress.toString() + "%", fontSize = 10.sp, color = mutedText)
-                            Spacer(Modifier.weight(1f))
-                            val currentHeading = headingOffsets.entries.filter { it.value <= scrollState.value }.maxByOrNull { it.value }?.key
-                            Text(currentHeading?.let { lines.getOrNull(it)?.trim()?.trimStart('#')?.trim().orEmpty() }?.take(16) ?: "阅读进度", fontSize = 10.sp, color = mutedText, maxLines = 1)
-                        }
-                    }
-                    IconButton(onClick = { scope.launch { scrollState.animateScrollTo((scrollState.value + 520).coerceAtMost(scrollState.maxValue)) } }) {
-                        Icon(Icons.Outlined.ChevronRight, "下一页", tint = pageText)
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment =        if (showChrome) {
             HorizontalDivider(color = pageText.copy(alpha = .08f))
             Column(
                 Modifier.fillMaxWidth()
