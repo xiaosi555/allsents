@@ -313,6 +313,7 @@ speech_imports = [
     "import androidx.compose.runtime.LaunchedEffect",
     "import androidx.compose.runtime.snapshotFlow",
     "import kotlinx.coroutines.flow.distinctUntilChanged",
+    "import kotlinx.coroutines.delay",
 ]
 for import_line in speech_imports:
     if import_line not in target_source:
@@ -487,6 +488,24 @@ if "DisposableEffect(context)" not in target_source:
         raise SystemExit("Markdown reader speech lifecycle insertion point missing.")
     target_source = target_source.replace(effect_anchor, effect_anchor + "\n" + speech_effect.rstrip(), 1)
 
+# A broken or disabled Android TTS provider may never deliver OnInit; fail visibly instead of waiting forever.
+timeout_block = r"""
+    LaunchedEffect(speechEngine, speechReady) {
+        if (speechEngine != null && !speechReady) {
+            delay(15000)
+            if (speechEngine != null && !speechReady) {
+                message = "系统朗读服务响应超时，请到手机设置中检查并启用文字转语音（TTS）引擎"
+            }
+        }
+    }
+"""
+if "系统朗读服务响应超时" not in target_source:
+    target_source = target_source.replace(
+        "open_anchor = '    fun open(file: File) { current = file;",
+        timeout_block.rstrip() + "\n\n" + "open_anchor = '    fun open(file: File) { current = file;",
+        1
+    )
+
 open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 open_replacement = '    fun open(file: File) { speechEngine?.stop(); speaking = false; current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 if open_anchor in target_source:
@@ -512,15 +531,17 @@ speech_actions = r"""
             message = if (selectedText != null) "没有读取到选中的文字" else "当前文档没有可朗读的正文"
             return
         }
-        val voices = engine.voices.orEmpty()
-        val selectedVoice = voices.firstOrNull { it.name == speechVoiceName }
-        if (selectedVoice != null) engine.setVoice(selectedVoice)
-        else {
-            val languageResult = engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
-            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) engine.setLanguage(Locale.getDefault())
+        val selectedVoice = runCatching { engine.voices.orEmpty().firstOrNull { it.name == speechVoiceName } }.getOrNull()
+        if (selectedVoice != null) {
+            runCatching { engine.setVoice(selectedVoice) }
+        } else {
+            val languageResult = runCatching { engine.setLanguage(Locale.SIMPLIFIED_CHINESE) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                runCatching { engine.setLanguage(Locale.getDefault()) }
+            }
         }
-        engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f))
-        engine.setPitch(speechPitch.coerceIn(0.5f, 2.0f))
+        runCatching { engine.setSpeechRate(speechRate.coerceIn(0.3f, 3.0f)) }
+        runCatching { engine.setPitch(speechPitch.coerceIn(0.5f, 2.0f)) }
         val chunks = markdownSpeechChunks(plainText, TextToSpeech.getMaxSpeechInputLength().coerceAtMost(3500))
         if (chunks.isEmpty()) {
             message = "当前没有可朗读的文字"
@@ -532,11 +553,13 @@ speech_actions = r"""
         lastSpeechUtterance = utteranceIds.last()
         speaking = true
         chunks.forEachIndexed { index, chunk ->
-            val result = engine.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), utteranceIds[index])
+            val result = runCatching {
+                engine.speak(chunk, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), utteranceIds[index])
+            }.getOrDefault(TextToSpeech.ERROR)
             if (result == TextToSpeech.ERROR) {
-                engine.stop()
+                runCatching { engine.stop() }
                 speaking = false
-                message = "系统朗读启动失败，请检查当前语音引擎和音色"
+                message = "系统朗读启动失败，请检查手机的文字转语音引擎是否可用"
                 return
             }
         }
