@@ -501,9 +501,9 @@ speech_state = """    val speechPreferences = remember { context.getSharedPrefer
     var miniPlayerVisible by remember { mutableStateOf(false) }
     var miniPlayerExpanded by remember { mutableStateOf(true) }
     var miniPlayerPaused by remember { mutableStateOf(false) }
-    var miniPlayerX by remember { mutableFloatStateOf(0f) }
-    var miniPlayerY by remember { mutableFloatStateOf(0f) }
-    var miniPlayerTouchToken by remember { mutableIntStateOf(0) }
+    var miniPlayerX by remember { mutableStateOf(0f) }
+    var miniPlayerY by remember { mutableStateOf(0f) }
+    var miniPlayerTouchToken by remember { mutableStateOf(0) }
     val miniPlayerDensity = LocalDensity.current
     val miniPlayerConfiguration = LocalConfiguration.current
 """
