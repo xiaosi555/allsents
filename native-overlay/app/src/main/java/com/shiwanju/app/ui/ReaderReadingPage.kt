@@ -3,6 +3,7 @@ package com.shiwanju.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
@@ -143,6 +144,12 @@ fun ReaderReadingPage(
             restored = true
         }
     }
+    LaunchedEffect(showChrome, panel, scrollState.isScrollInProgress) {
+        if (showChrome && panel == "none") {
+            kotlinx.coroutines.delay(2800)
+            showChrome = false
+        }
+    }
     LaunchedEffect(bookKey, restored) {
         if (restored) snapshotFlow { scrollState.value }.distinctUntilChanged().collect {
             prefs.edit().putInt(bookKey, it).apply()
@@ -157,7 +164,13 @@ fun ReaderReadingPage(
             .putBoolean("italic:$bookKey", isItalic).putBoolean("indent:$bookKey", isIndent)
             .putBoolean("underline:$bookKey", isUnderline).apply()
     }
-    BackHandler { if (panel != "none") panel = "none" else onBack() }
+    BackHandler {
+        when {
+            panel != "none" -> panel = "none"
+            showChrome -> showChrome = false
+            else -> onBack()
+        }
+    }
 
     fun addBookmark() {
         val current = scrollState.value
@@ -199,7 +212,13 @@ fun ReaderReadingPage(
             HorizontalDivider(color = pageText.copy(alpha = .08f))
         }
 
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { if (panel == "none") showChrome = !showChrome }
+        ) {
             Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = pageMargin.dp, vertical = 26.dp)) {
                 Text(bookTitle, fontSize = 27.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 36.sp, fontFamily = fontFamily)
                 Spacer(Modifier.height(25.dp))
@@ -243,6 +262,13 @@ fun ReaderReadingPage(
             }
 
             if (panel == "目录" || panel == "书签" || panel == "搜索" || panel == "重点") {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (dark) .42f else .24f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { panel = "none" }
+                )
                 Surface(
                     Modifier.align(Alignment.CenterStart).fillMaxHeight().widthIn(max = 310.dp).fillMaxWidth(.84f),
                     color = if (dark) Color(0xFF24262B) else Color(0xFFFFFEFC),
