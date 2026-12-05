@@ -169,7 +169,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 Text(title, Modifier.fillMaxWidth().clickable {
                                     panel = ReadestPanel.NONE
                                     scope.launch { scroll.animateScrollTo((headingOffsets[index] ?: (index * 60)).coerceIn(0, scroll.maxValue)) }
-                                }.padding(start = ((level - 1) * 12).dp, vertical = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }.padding(start = ((level - 1) * 12).dp, top = 10.dp, bottom = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
