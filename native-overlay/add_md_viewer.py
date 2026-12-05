@@ -250,15 +250,17 @@ new_reader = """            val readerState = rememberLazyListState()
                                     miniPlayerTouchToken++
                                 }
                             }
-                            .combinedClickable(
-                                onClick = {
-                                    if (!miniPlayerExpanded) {
-                                        miniPlayerExpanded = true
-                                        miniPlayerTouchToken++
-                                    }
-                                },
-                                onLongClick = { stopReading() }
-                            ),
+                            .pointerInput(miniPlayerExpanded) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (!miniPlayerExpanded) {
+                                            miniPlayerExpanded = true
+                                            miniPlayerTouchToken++
+                                        }
+                                    },
+                                    onLongPress = { stopReading() }
+                                )
+                            },
                         shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = if (miniPlayerExpanded) 0.96f else 0.58f),
                         shadowElevation = 8.dp
@@ -424,13 +426,13 @@ speech_imports = [
     "import androidx.compose.material.icons.outlined.Pause",
     "import androidx.compose.material.icons.outlined.Close",
     "import androidx.compose.foundation.gestures.detectDragGestures",
-    "import androidx.compose.foundation.combinedClickable",
+    "import androidx.compose.foundation.gestures.detectTapGestures",
     "import androidx.compose.ui.input.pointer.pointerInput",
     "import androidx.compose.ui.unit.IntOffset",
     "import androidx.compose.ui.geometry.Offset",
     "import androidx.compose.ui.platform.LocalDensity",
     "import androidx.compose.ui.platform.LocalConfiguration",
-    "kotlin.math.roundToInt",
+    "import kotlin.math.roundToInt",
 ]
 for import_line in speech_imports:
     if import_line not in target_source:
