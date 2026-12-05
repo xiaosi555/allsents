@@ -27,10 +27,10 @@ if "import com.shiwanju.app.ui.ReaderLibraryPage" not in main:
     anchor = "import com.shiwanju.app.ui.MdViewerPage\n"
     if anchor not in main:
         raise SystemExit("Cannot find MdViewerPage import in MainActivity.")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReaderLibraryPage\n", 1)
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReaderLibraryPage\nimport com.shiwanju.app.ui.ReaderReadingPage\n", 1)
 
 route = '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }'
-new_route = '                        vm.screen == "reader_library" -> ReaderLibraryPage(\n                            onBack = { vm.goBackScreen() },\n                            onOpenMarkdown = { vm.navigateScreen("md_viewer") }\n                        )\n' + route
+new_route = '                        vm.screen == "reader_library" -> ReaderLibraryPage(\n                            onBack = { vm.goBackScreen() },\n                            onOpenMarkdown = { vm.navigateScreen("md_viewer") },\n                            onOpenReadingDemo = { vm.navigateScreen("reader_reading") }\n                        )\n' + route
 if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in main:
     if route not in main:
         raise SystemExit("Cannot find existing Markdown route in MainActivity.")
@@ -38,7 +38,7 @@ if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in main:
 if 'vm.screen == "reader_reading" -> ReaderReadingPage' not in main:
     if route not in main:
         raise SystemExit("Cannot find Markdown route for Reader reading screen.")
-    main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage { vm.goBackScreen() }\\n' + route, 1)
+    main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage { vm.goBackScreen() }\n' + route, 1)
 MAIN.write_text(main, encoding="utf-8")
 
 if 'onNavigate("reader_library")' not in HOME.read_text(encoding="utf-8"):
