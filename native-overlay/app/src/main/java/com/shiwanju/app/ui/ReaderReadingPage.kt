@@ -131,6 +131,8 @@ fun ReaderReadingPage(
             if (level in 1..6 && trimmed.length > level) index to trimmed.drop(level).trim() else null
         }
     }
+    val activeHeadingIndex = headings.filter { (index, _) -> (headingOffsets[index] ?: 0) <= scrollState.value }
+        .maxByOrNull { headingOffsets[it.first] ?: 0 }?.first
     val matches = remember(bookContent, searchQuery) {
         if (searchQuery.isBlank()) emptyList() else lines.mapIndexedNotNull { index, line ->
             if (line.contains(searchQuery.trim(), ignoreCase = true)) index to line.trim() else null
@@ -145,9 +147,9 @@ fun ReaderReadingPage(
         }
     }
     LaunchedEffect(showChrome, panel, scrollState.isScrollInProgress) {
-        if (showChrome && panel == "none") {
+        if (showChrome && panel == "none" && !scrollState.isScrollInProgress) {
             kotlinx.coroutines.delay(2800)
-            showChrome = false
+            if (panel == "none" && !scrollState.isScrollInProgress) showChrome = false
         }
     }
     LaunchedEffect(bookKey, restored) {
@@ -277,25 +279,40 @@ fun ReaderReadingPage(
                 ) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(when (panel) { "目录" -> "目录"; "书签" -> "书签"; "重点" -> "重点标记"; else -> "搜索正文" }, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(when (panel) { "目录" -> "目录"; "书签" -> "书签"; "重点" -> "重点标记"; else -> "搜索正文" }, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = pageText)
                             IconButton(onClick = { panel = "none" }) { Icon(Icons.Outlined.Close, "关闭") }
                         }
                         when (panel) {
                             "目录" -> {
-                                Text("章节导航", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (activeHeadingIndex != null) "当前章节 · ${headings.firstOrNull { it.first == activeHeadingIndex }?.second.orEmpty()}" else "章节导航", fontSize = 11.sp, color = mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(8.dp))
                                 if (headings.isEmpty()) Text("本文档没有 Markdown 标题", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 else Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                                     headings.forEach { (index, heading) ->
-                                        Text(heading, Modifier.fillMaxWidth().clickable { jumpToLine(index) }
-                                            .padding(start = ((lines[index].trim().takeWhile { it == '#' }.length - 1).coerceAtLeast(0) * 10).dp, top = 11.dp, bottom = 11.dp, end = 5.dp),
-                                            fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Row(
+                                            Modifier.fillMaxWidth()
+                                                .background(
+                                                    if (activeHeadingIndex == index) MaterialTheme.colorScheme.primary.copy(alpha = if (dark) .18f else .09f)
+                                                    else Color.Transparent,
+                                                    RoundedCornerShape(8.dp)
+                                                )
+                                                .clickable { jumpToLine(index) }
+                                                .padding(start = ((lines[index].trim().takeWhile { it == '#' }.length - 1).coerceAtLeast(0) * 10 + 8).dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (activeHeadingIndex == index) {
+                                                Box(Modifier.width(3.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
+                                                Spacer(Modifier.width(8.dp))
+                                            }
+                                            Text(heading, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                                color = if (activeHeadingIndex == index) MaterialTheme.colorScheme.primary else pageText)
+                                        }
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
                                     }
                                 }
                             }
                             "重点" -> {
-                                Text(highlights.size.toString() + " 处重点标记 · 长按正文段落可添加或取消", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(highlights.size.toString() + " 处重点标记 · 长按正文段落可添加或取消", fontSize = 11.sp, color = mutedText)
                                 Spacer(Modifier.height(8.dp))
                                 if (highlights.isEmpty()) {
                                     Text("长按正文中的段落，即可将它加入重点列表。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -317,7 +334,7 @@ fun ReaderReadingPage(
                                 }
                             }
                             "书签" -> {
-                                Text(bookmarks.size.toString() + " 个阅读位置", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(bookmarks.size.toString() + " 个阅读位置", fontSize = 11.sp, color = mutedText)
                                 Spacer(Modifier.height(8.dp))
                                 if (bookmarks.isEmpty()) Text("点击顶部书签按钮，保存当前阅读位置。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 else Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -345,7 +362,7 @@ fun ReaderReadingPage(
                                 OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it },
                                     modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("输入关键词") },
                                     trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Outlined.Close, "清空") } })
-                                Text(if (searchQuery.isBlank()) "搜索当前文档" else "找到 " + matches.size + " 处", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                                Text(if (searchQuery.isBlank()) "搜索当前文档" else "找到 " + matches.size + " 处", fontSize = 11.sp, color = mutedText, modifier = Modifier.padding(vertical = 8.dp))
                                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                                     matches.forEach { (index, snippet) ->
                                         Column(Modifier.fillMaxWidth().clickable { jumpToLine(index) }.padding(vertical = 10.dp)) {
