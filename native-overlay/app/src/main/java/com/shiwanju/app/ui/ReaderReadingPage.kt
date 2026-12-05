@@ -538,7 +538,7 @@ fun ReaderReadingPage(
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     OutlinedButton(
-                                        enabled = headings.indexOfFirst { (index, _) -> (headingOffsets[index] ?: 0) > scrollState.value } > 0,
+                                        enabled = headings.any { (index, _) -> (headingOffsets[index] ?: 0) < scrollState.value },
                                         onClick = {
                                             val previous = headings.lastOrNull { (index, _) -> (headingOffsets[index] ?: 0) < scrollState.value }
                                             previous?.let { jumpToLine(it.first) }
