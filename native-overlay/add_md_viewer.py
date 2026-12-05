@@ -376,6 +376,7 @@ speech_state = """    val speechPreferences = remember { context.getSharedPrefer
     var voiceMenuOpen by remember { mutableStateOf(false) }
     var speechEngine by remember { mutableStateOf<TextToSpeech?>(null) }
     var speechReady by remember { mutableStateOf(false) }
+    var speechInitFinished by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
     var speechDialog by remember { mutableStateOf(false) }
     var lastSpeechUtterance by remember { mutableStateOf("") }
@@ -395,6 +396,7 @@ speech_effect = r"""
         var disposed = false
 
         fun finishInitialization(instance: TextToSpeech, status: Int) {
+            speechInitFinished = true
             if (status != TextToSpeech.SUCCESS) {
                 speechReady = false
                 message = "系统朗读服务初始化失败，请检查手机的文字转语音（TTS）服务是否已启用"
@@ -458,6 +460,7 @@ speech_effect = r"""
         val engine = runCatching { TextToSpeech(context.applicationContext, listener) }
             .getOrElse { error ->
                 speechReady = false
+                speechInitFinished = true
                 message = "无法启动系统朗读服务：${error.message ?: "请检查手机 TTS 设置"}"
                 null
             }
@@ -479,6 +482,7 @@ speech_effect = r"""
             }
             speechEngine = null
             speechReady = false
+            speechInitFinished = false
             speaking = false
         }
     }
@@ -490,10 +494,10 @@ if "DisposableEffect(context)" not in target_source:
 
 open_anchor = '    fun open(file: File) { current = file; source = runCatching { file.readText(Charsets.UTF_8) }.getOrDefault(""); editing = false; changed = false }'
 timeout_block = r"""
-    LaunchedEffect(speechEngine, speechReady) {
-        if (speechEngine != null && !speechReady) {
+    LaunchedEffect(speechEngine, speechInitFinished) {
+        if (speechEngine != null && !speechInitFinished) {
             delay(15000)
-            if (speechEngine != null && !speechReady) {
+            if (speechEngine != null && !speechInitFinished) {
                 message = "系统朗读服务响应超时，请到手机设置中检查并启用文字转语音（TTS）引擎"
             }
         }
