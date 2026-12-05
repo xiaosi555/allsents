@@ -196,7 +196,17 @@ new_reader = """            val readerState = rememberLazyListState()
                                 readerScope.launch {
                                     withFrameNanos { }
                                     val selected = clipboardManager.getText()?.text?.trim().orEmpty()
-                                    if (selected.isBlank()) message = "没有读取到选中的文字" else startReading(selected)
+                                    if (selected.isBlank()) {
+                                        message = "没有读取到选中的文字"
+                                    } else {
+                                        val fullText = markdownSpeechText(source)
+                                        val startAt = fullText.indexOf(selected)
+                                        if (startAt < 0) {
+                                            message = "无法定位所选文字在正文中的位置，请重新选择后再试"
+                                        } else {
+                                            startReading(fullText.substring(startAt))
+                                        }
+                                    }
                                 }
                             }) {
                                 Icon(Icons.Outlined.VolumeUp, null)
