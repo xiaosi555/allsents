@@ -10,6 +10,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.TextToolbarStatus
+import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.platform.LocalTextToolbar
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -32,6 +43,41 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private data class ReaderBookmark(val title: String, val position: Int, val createdAt: Long)
+
+private data class ReaderAnnotation(
+    val start: Int,
+    val end: Int,
+    val text: String,
+    val prefix: String,
+    val suffix: String,
+    val createdAt: Long
+)
+
+private fun loadReaderAnnotations(prefs: android.content.SharedPreferences, bookKey: String): List<ReaderAnnotation> {
+    val raw = prefs.getString("annotations:$bookKey", "[]") ?: "[]"
+    return runCatching {
+        val array = org.json.JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val start = item.optInt("start", -1)
+            val end = item.optInt("end", -1)
+            val text = item.optString("text")
+            if (start < 0 || end <= start || text.isBlank()) null
+            else ReaderAnnotation(start, end, text, item.optString("prefix"), item.optString("suffix"), item.optLong("createdAt"))
+        }
+    }.getOrDefault(emptyList())
+}
+
+private fun saveReaderAnnotations(prefs: android.content.SharedPreferences, bookKey: String, annotations: List<ReaderAnnotation>) {
+    val array = org.json.JSONArray()
+    annotations.forEach { item ->
+        array.put(org.json.JSONObject()
+            .put("start", item.start).put("end", item.end).put("text", item.text)
+            .put("prefix", item.prefix).put("suffix", item.suffix).put("createdAt", item.createdAt))
+    }
+    prefs.edit().putString("annotations:$bookKey", array.toString()).apply()
+}
+
 private data class ReaderHighlight(val lineIndex: Int, val text: String, val createdAt: Long)
 
 private fun loadReaderHighlights(prefs: android.content.SharedPreferences, bookKey: String): List<ReaderHighlight> {
@@ -81,9 +127,26 @@ fun ReaderReadingPage(
     bookKey: String = "reader-demo"
 ) {
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val prefs = remember { context.getSharedPreferences("reader_positions_v1", android.content.Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     val lines = remember(bookContent) { bookContent.lines() }
+    val displayLines = remember(lines) {
+        lines.map { raw ->
+            val trimmed = raw.trim()
+            val level = trimmed.takeWhile { it == '#' }.length
+            if (level in 1..6 && trimmed.length > level) trimmed.drop(level).trim() else trimmed
+        }
+    }
+    val lineStartOffsets = remember(displayLines) {
+        var offset = 0
+        displayLines.map { line ->
+            val start = offset
+            offset += line.length + 1
+            start
+        }
+    }
+    val plainContent = remember(displayLines) { displayLines.joinToString("\n") }
     val scrollState = rememberScrollState()
     val headingOffsets = remember(bookKey) { mutableStateMapOf<Int, Int>() }
     val lineOffsets = remember(bookKey) { mutableStateMapOf<Int, Int>() }
@@ -104,6 +167,29 @@ fun ReaderReadingPage(
     var isUnderline by remember(bookKey) { mutableStateOf(prefs.getBoolean("underline:$bookKey", false)) }
     var bookmarks by remember(bookKey) { mutableStateOf(loadReaderBookmarks(prefs, bookKey)) }
     var highlights by remember(bookKey) { mutableStateOf(loadReaderHighlights(prefs, bookKey)) }
+    var annotations by remember(bookKey) { mutableStateOf(loadReaderAnnotations(prefs, bookKey)) }
+    var selectionMenuVisible by remember(bookKey) { mutableStateOf(false) }
+    var selectionCopyAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val readerTextToolbar = remember {
+        object : TextToolbar {
+            override val status: TextToolbarStatus
+                get() = if (selectionMenuVisible) TextToolbarStatus.Shown else TextToolbarStatus.Hidden
+            override fun showMenu(
+                rect: Rect,
+                onCopyRequested: (() -> Unit)?,
+                onPasteRequested: (() -> Unit)?,
+                onCutRequested: (() -> Unit)?,
+                onSelectAllRequested: (() -> Unit)?
+            ) {
+                selectionCopyAction = onCopyRequested
+                selectionMenuVisible = onCopyRequested != null
+            }
+            override fun hide() {
+                selectionMenuVisible = false
+                selectionCopyAction = null
+            }
+        }
+    }
     var searchQuery by remember(bookKey) { mutableStateOf("") }
     var pendingProgress by remember(bookKey) { mutableFloatStateOf(0f) }
 
@@ -221,7 +307,7 @@ fun ReaderReadingPage(
                     indication = null
                 ) { if (panel == "none") showChrome = !showChrome }
         ) {
-            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = pageMargin.dp, vertical = 26.dp)) {
+            CompositionLocalProvider(LocalTextToolbar provides readerTextToolbar) {\n                SelectionContainer {\n            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = pageMargin.dp, vertical = 26.dp)) {
                 Text(bookTitle, fontSize = 27.sp, fontWeight = FontWeight.Bold, color = pageText, lineHeight = 36.sp, fontFamily = fontFamily)
                 Spacer(Modifier.height(25.dp))
                 lines.forEachIndexed { lineIndex, raw ->
@@ -237,8 +323,23 @@ fun ReaderReadingPage(
                             "右对齐" -> TextAlign.End
                             else -> TextAlign.Start
                         }
+                        val lineStart = lineStartOffsets.getOrElse(lineIndex) { 0 }
+                        val annotatedLine = buildAnnotatedString {
+                            append(displayText)
+                            annotations.forEach { mark ->
+                                val start = maxOf(mark.start, lineStart)
+                                val end = minOf(mark.end, lineStart + displayText.length)
+                                if (start < end && plainContent.substring(mark.start.coerceIn(0, plainContent.length), mark.end.coerceIn(0, plainContent.length)) == mark.text) {
+                                    addStyle(
+                                        SpanStyle(background = Color(0xFFFFD66B).copy(alpha = if (dark) .34f else .62f)),
+                                        start - lineStart,
+                                        end - lineStart
+                                    )
+                                }
+                            }
+                        }
                         Text(
-                            displayText,
+                            annotatedLine,
                             fontSize = if (isHeading) (fontSize + if (level == 1) 7 else 3).sp else fontSize.sp,
                             fontWeight = if (isHeading || isBold) FontWeight.Bold else FontWeight.Normal,
                             fontStyle = if (isItalic) FontStyle.Italic else FontStyle.Normal,
@@ -247,10 +348,6 @@ fun ReaderReadingPage(
                             color = pageText, textAlign = alignment, fontFamily = fontFamily,
                             modifier = Modifier.fillMaxWidth()
                                 .background(if (highlights.any { it.lineIndex == lineIndex }) Color(0xFFFFE7A3).copy(alpha = if (dark) .22f else .58f) else Color.Transparent, RoundedCornerShape(5.dp))
-                                .combinedClickable(
-                                    onClick = { if (panel == "none") showChrome = !showChrome },
-                                    onLongClick = { if (!isHeading) toggleHighlight(lineIndex, displayText) }
-                                )
                                 .padding(start = if (isIndent && !isHeading) 18.dp else 0.dp, top = if (isHeading) 8.dp else 2.dp, bottom = if (isHeading) 8.dp else 2.dp)
                                 .onGloballyPositioned { coordinates ->
                                     val y = coordinates.positionInParent().y.toInt()
@@ -261,6 +358,50 @@ fun ReaderReadingPage(
                     }
                 }
                 Spacer(Modifier.height(60.dp))
+                }
+            }
+            }
+
+            if (selectionMenuVisible && panel == "none") {
+                Surface(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (dark) Color(0xFF303238) else Color(0xFFFFFEFC),
+                    shadowElevation = 10.dp
+                ) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            selectionCopyAction?.invoke()
+                            selectionMenuVisible = false
+                            selectionCopyAction = null
+                            scope.launch {
+                                withFrameNanos { }
+                                val selected = clipboardManager.getText()?.text?.trim().orEmpty()
+                                if (selected.isBlank()) return@launch
+                                val first = plainContent.indexOf(selected)
+                                val last = if (first >= 0) plainContent.indexOf(selected, first + 1) else -1
+                                if (first < 0 || last >= 0) return@launch
+                                val end = first + selected.length
+                                val mark = ReaderAnnotation(
+                                    first, end, selected,
+                                    plainContent.substring((first - 32).coerceAtLeast(0), first),
+                                    plainContent.substring(end, (end + 32).coerceAtMost(plainContent.length)),
+                                    System.currentTimeMillis()
+                                )
+                                annotations = annotations.filterNot { it.start == first && it.end == end } + mark
+                                saveReaderAnnotations(prefs, bookKey, annotations)
+                            }
+                        }) { Text("高亮标注", color = MaterialTheme.colorScheme.primary) }
+                        TextButton(onClick = {
+                            selectionCopyAction?.invoke()
+                            selectionMenuVisible = false
+                            selectionCopyAction = null
+                        }) { Text("复制", color = pageText) }
+                        IconButton(onClick = {
+                            readerTextToolbar.hide()
+                        }) { Icon(Icons.Outlined.Close, "关闭选区工具栏", tint = pageText) }
+                    }
+                }
             }
 
             if (panel == "目录" || panel == "书签" || panel == "搜索" || panel == "重点") {
@@ -312,10 +453,10 @@ fun ReaderReadingPage(
                                 }
                             }
                             "重点" -> {
-                                Text(highlights.size.toString() + " 处重点标记 · 长按正文段落可添加或取消", fontSize = 11.sp, color = mutedText)
+                                Text(highlights.size.toString() + " 处段落重点 · " + annotations.size + " 处文字高亮", fontSize = 11.sp, color = mutedText)
                                 Spacer(Modifier.height(8.dp))
                                 if (highlights.isEmpty()) {
-                                    Text("长按正文中的段落，即可将它加入重点列表。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("长按段落的旧版重点标记仍保留；文字高亮请拖动选择正文。", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } else {
                                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                                         highlights.sortedBy { it.lineIndex }.forEach { mark ->
