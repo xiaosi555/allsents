@@ -2,6 +2,8 @@ name: Android APK Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [allsents_1.0]
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
     types: [completed]
