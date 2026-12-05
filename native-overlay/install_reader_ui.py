@@ -75,3 +75,28 @@ if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in MAIN.read_text(e
 # Keep the legacy Markdown reader source untouched; appearance controls will be implemented in Reader.
 
 print("Reader library UI, Markdown block parser and Android TTS adapter installed; TTS service package visibility verified.")
+
+
+
+# Install the new Readest implementation as a separate destination. Legacy Reader files above stay untouched.
+READEST_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReadestLibraryPage.kt")
+if not READEST_SOURCE.is_file():
+    raise SystemExit(f"Readest source missing: {READEST_SOURCE}")
+(UI / "ReadestLibraryPage.kt").write_text(READEST_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+
+main = MAIN.read_text(encoding="utf-8")
+if "import com.shiwanju.app.ui.ReadestLibraryPage" not in main:
+    anchor = "import com.shiwanju.app.ui.MdViewerPage\n"
+    if anchor not in main:
+        raise SystemExit("Cannot find MdViewerPage import for Readest.")
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReadestLibraryPage\n", 1)
+route = '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }'
+new_route = '                        vm.screen == "readest_library" -> ReadestLibraryPage(onBack = { vm.goBackScreen() })\n' + route
+if 'vm.screen == "readest_library" -> ReadestLibraryPage' not in main:
+    if route not in main:
+        raise SystemExit("Cannot find Markdown route for Readest.")
+    main = main.replace(route, new_route, 1)
+MAIN.write_text(main, encoding="utf-8")
+if 'vm.screen == "readest_library" -> ReadestLibraryPage' not in MAIN.read_text(encoding="utf-8"):
+    raise SystemExit("Readest route verification failed.")
+print("Independent Readest page installed; legacy Reader entry and implementation preserved.")
