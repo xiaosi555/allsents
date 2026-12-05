@@ -31,6 +31,19 @@
 | BookView / document engine | 当前 Compose Markdown 行渲染 | MVP，尚非完整文档引擎 |
 | TTS mini/player | 暂未接入声屿 | 未完成 |
 
+## 2.1 上游 Readest 结构核对（2026-12-06）
+
+本轮直接核对上游 `readest/readest` 的当前目录结构，而不是只按名称猜测功能：
+
+- 书库入口：`src/app/library/page.tsx`，由 `LibraryHeader`、`RecentShelf`、`Bookshelf`、`BookItem`、导入菜单、搜索/排序/筛选和选择模式等组件组成。
+- 阅读主流程：`src/app/reader/components/Reader.tsx` 负责阅读器外层生命周期、系统 UI、屏幕常亮和全局弹层；`ReaderContent` 承载文档阅读内容。
+- 阅读工具栏：`HeaderBar` 与 `MobileFooterBar` 分离；底栏组合 `ColorPanel`、`NavigationPanel`、`FontLayoutPanel` 和 `NavigationBar`。
+- 阅读侧栏：`SideBar` 组合目录、搜索、标注/笔记等内容；`TabNavigation` 管理目录、标注、书签等标签。
+- 正文引擎：`FoliateViewer` 是核心阅读视图的一部分，不能用简单逐行 Text 渲染冒充完整 EPUB/PDF 引擎。
+- 其他重要能力：注释工具、书签、搜索结果导航、自动滚动、TTS 播放器、阅读统计、页面状态和同步。
+
+独立 Android 版本继续使用 Kotlin/Compose 重写这些交互职责，不复制上游实现代码。现阶段优先完成手机端可验证的阅读主流程，再按组件边界逐步补齐书库管理、真实文档引擎、标注和朗读。
+
 ## 3. 本轮变更
 
 ### Reader 页面组件拆分（本轮继续）
@@ -76,6 +89,13 @@
 - 安装脚本同步复制新增的 `ReadestFooterPanel.kt`。
 
 本轮仍未声称完成真实文本范围标注、EPUB/PDF 引擎或声屿 TTS。
+
+### 阅读页沉浸式工具栏（2026-12-06）
+
+- 阅读正文单击可切换顶部工具栏与底部导航的显示/隐藏，便于沉浸阅读。
+- 系统返回键在搜索/面板之后优先恢复隐藏的工具栏，不直接退出阅读页。
+- 目录、书签、设置面板打开时不因正文点击误触发工具栏切换。
+- 当前实现已提交，等待 Kotlin 编译与 APK 构建验证；长按文本选择应保持可用，仍需真机验收。
 
 ## 4. 下一阶段实施顺序
 
