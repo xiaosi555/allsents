@@ -54,7 +54,7 @@ internal class ReaderTtsController(
                 onStatus("正在朗读")
             }
             override fun onDone(utteranceId: String?) {
-                if (disposed || utteranceId != "reader_$session_$current") return
+                if (disposed || utteranceId != "reader_${session}_$current") return
                 current += 1
                 onProgress(current, chunks.size)
                 if (current < chunks.size) speakCurrent() else {
