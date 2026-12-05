@@ -52,6 +52,7 @@ internal fun ReadestHeaderBar(
 
 @Composable
 internal fun ReadestMobileFooterBar(
+    selectedPanel: ReadestPanel,
     onToc: () -> Unit,
     onColor: () -> Unit,
     onProgress: () -> Unit,
@@ -64,22 +65,23 @@ internal fun ReadestMobileFooterBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", onToc)
-        ReadestFooterItem(Icons.Outlined.Palette, "颜色", onColor)
-        ReadestFooterItem(Icons.Outlined.Tune, "进度", onProgress)
-        ReadestFooterItem(Icons.Outlined.TextFields, "字体", onFont)
-        ReadestFooterItem(Icons.Outlined.Headphones, "朗读", onSpeak)
+        ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, onToc)
+        ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, onColor)
+        ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, onProgress)
+        ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, onFont)
+        ReadestFooterItem(Icons.Outlined.Headphones, "朗读", selectedPanel == ReadestPanel.MORE, onSpeak)
     }
 }
 
 @Composable
-private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp))
-        Text(label, fontSize = 10.sp)
+        Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
+        Text(label, fontSize = 10.sp, color = tint)
     }
 }
