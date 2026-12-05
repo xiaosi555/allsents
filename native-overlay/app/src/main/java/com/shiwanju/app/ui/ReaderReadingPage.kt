@@ -711,7 +711,7 @@ fun ReaderReadingPage(
                                             val currentLine = lineOffsets.entries.filter { it.value <= scrollState.value }
                                                 .maxByOrNull { it.value }?.key ?: 0
                                             ttsController.speak(displayLines.drop(currentLine).filter { it.isNotBlank() }.joinToString("\\n"))
-                                        }, enabled = ttsStatus.startsWith("已连接") && !ttsController.speaking) {
+                                        }, enabled = ttsController.ready && !ttsController.speaking) {
                                             Icon(Icons.Outlined.PlayArrow, null)
                                             Text("从当前位置朗读")
                                         }
