@@ -20,7 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Composable
@@ -33,11 +32,11 @@ fun ReaderReadingPage(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("reader_positions_v1", android.content.Context.MODE_PRIVATE) }
     var panel by remember { mutableStateOf("none") }
-    var theme by remember { mutableStateOf("浅色") }
-    var fontSize by remember { mutableFloatStateOf(18f) }
-    var lineSpacing by remember { mutableFloatStateOf(1.65f) }
-    var scrollMode by remember { mutableStateOf("滚动") }
-    var bookmarked by remember { mutableStateOf(false) }
+    var theme by remember(bookKey) { mutableStateOf(prefs.getString("theme:$bookKey", "浅色") ?: "浅色") }
+    var fontSize by remember(bookKey) { mutableFloatStateOf(prefs.getFloat("font:$bookKey", 18f)) }
+    var lineSpacing by remember(bookKey) { mutableFloatStateOf(prefs.getFloat("spacing:$bookKey", 1.65f)) }
+    var scrollMode by remember(bookKey) { mutableStateOf(prefs.getString("mode:$bookKey", "滚动") ?: "滚动") }
+    var bookmarked by remember(bookKey) { mutableStateOf(prefs.getBoolean("bookmark:$bookKey", false)) }
     val lines = remember(bookContent) { bookContent.lines() }
     val scrollState = rememberScrollState()
     val readerScope = rememberCoroutineScope()
@@ -48,14 +47,28 @@ fun ReaderReadingPage(
     }
     val pageText = if (theme == "夜间") Color(0xFFE4E4E4) else MaterialTheme.colorScheme.onBackground
 
-    LaunchedEffect(bookKey) {
-        val saved = prefs.getInt(bookKey, 0).coerceIn(0, Int.MAX_VALUE)
-        scrollState.scrollTo(saved.coerceAtMost(scrollState.maxValue))
-    }
+    var positionRestored by remember(bookKey) { mutableStateOf(false) }
     LaunchedEffect(bookKey, scrollState.maxValue) {
-        snapshotFlow { scrollState.value }.distinctUntilChanged().collect { position ->
-            prefs.edit().putInt(bookKey, position).apply()
+        if (!positionRestored && (scrollState.maxValue > 0 || prefs.getInt(bookKey, 0) == 0)) {
+            val saved = prefs.getInt(bookKey, 0).coerceIn(0, Int.MAX_VALUE)
+            scrollState.scrollTo(saved.coerceAtMost(scrollState.maxValue))
+            positionRestored = true
         }
+    }
+    LaunchedEffect(bookKey, positionRestored) {
+        if (positionRestored) {
+            snapshotFlow { scrollState.value }.distinctUntilChanged().collect { position ->
+                prefs.edit().putInt(bookKey, position).apply()
+            }
+        }
+    }
+    LaunchedEffect(bookKey, theme, fontSize, lineSpacing, scrollMode) {
+        prefs.edit()
+            .putString("theme:$bookKey", theme)
+            .putFloat("font:$bookKey", fontSize)
+            .putFloat("spacing:$bookKey", lineSpacing)
+            .putString("mode:$bookKey", scrollMode)
+            .apply()
     }
     BackHandler { if (panel != "none") panel = "none" else onBack() }
 
@@ -66,7 +79,10 @@ fun ReaderReadingPage(
                 Text(bookTitle, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = pageText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(if (lines.size > 1) "${lines.size} 行 · 本地阅读" else "本地阅读", fontSize = 11.sp, color = pageText.copy(alpha = .65f))
             }
-            IconButton(onClick = { bookmarked = !bookmarked }) {
+            IconButton(onClick = {
+                bookmarked = !bookmarked
+                prefs.edit().putBoolean("bookmark:$bookKey", bookmarked).apply()
+            }) {
                 Icon(if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder, "书签", tint = if (bookmarked) MaterialTheme.colorScheme.primary else pageText)
             }
             IconButton(onClick = { panel = if (panel == "目录") "none" else "目录" }) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = pageText) }
