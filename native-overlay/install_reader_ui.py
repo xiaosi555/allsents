@@ -42,10 +42,16 @@ if "android.intent.action.TTS_SERVICE" not in manifest:
     MANIFEST.write_text(manifest, encoding="utf-8")
 
 home = HOME.read_text(encoding="utf-8")
-home = home.replace('if (label == "Reader") onNavigate("md_viewer")',
-                    'if (label == "Reader") onNavigate("reader_library")', 1)
-if 'if (label == "Reader") onNavigate("reader_library")' not in home:
-    raise SystemExit("Cannot route Reader homepage entry to the library.")
+# The legacy Reader entry is wired by add_md_viewer.py as a HomeToolEntry
+# callback. Replace only that callback; do not touch the separate Readest route.
+legacy_md_callback = 'HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("md_viewer") }'
+legacy_reader_callback = 'HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("reader_library") }'
+if legacy_md_callback in home:
+    home = home.replace(legacy_md_callback, legacy_reader_callback, 1)
+elif 'if (label == "Reader") onNavigate("reader_library")' in home:
+    pass
+elif legacy_reader_callback not in home:
+    raise SystemExit("Cannot route legacy Reader homepage callback to its library.")
 HOME.write_text(home, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
