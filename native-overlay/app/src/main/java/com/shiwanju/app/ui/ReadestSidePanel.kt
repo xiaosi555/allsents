@@ -69,8 +69,8 @@ internal fun ReadestSidePanel(
         Surface(
             modifier = Modifier.align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .fillMaxWidth()
-                .widthIn(max = 440.dp),
+                .widthIn(max = 440.dp)
+                .fillMaxWidth(),
             shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp,
