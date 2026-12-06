@@ -83,7 +83,7 @@ internal fun ReadestSidePanel(
                 .clickable(onClick = onClose)
         )
         Surface(
-            modifier = Modifier.align(Alignment.CenterStart)
+            modifier = Modifier.align(Alignment.CenterEnd)
                 .fillMaxHeight()
                 .fillMaxWidth(0.88f)
                 .widthIn(max = 420.dp)
@@ -100,7 +100,7 @@ internal fun ReadestSidePanel(
                         }
                     )
                 },
-            shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
+            shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
             color = backgroundColor,
             contentColor = contentColor,
             tonalElevation = 2.dp,
