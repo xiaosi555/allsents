@@ -141,7 +141,7 @@ screen = READ_EST_SCREEN.read_text(encoding="utf-8")
 screen = replace_readest_once(
     screen,
     '    var searchOpen by remember(bookUri) { mutableStateOf(false) }',
-    '    var searchOpen by remember(bookUri) { mutableStateOf(false) }\\n    var infoDialogOpen by remember(bookUri) { mutableStateOf(false) }',
+    '    var searchOpen by remember(bookUri) { mutableStateOf(false) }\n    var infoDialogOpen by remember(bookUri) { mutableStateOf(false) }',
     "document info state"
 )
 old_header = """        ReadestHeaderBar(
@@ -187,8 +187,8 @@ new_header = """        ReadestHeaderBar(
 screen = replace_readest_once(screen, old_header, new_header, "reader header actions")
 screen = replace_readest_once(
     screen,
-    '    BackHandler(enabled = searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {\\n        when {\\n            searchOpen -> searchOpen = false',
-    '    BackHandler(enabled = infoDialogOpen || searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {\\n        when {\\n            infoDialogOpen -> infoDialogOpen = false\\n            searchOpen -> searchOpen = false',
+    '    BackHandler(enabled = searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {\n        when {\n            searchOpen -> searchOpen = false',
+    '    BackHandler(enabled = infoDialogOpen || searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {\n        when {\n            infoDialogOpen -> infoDialogOpen = false\n            searchOpen -> searchOpen = false',
     "reader back hierarchy"
 )
 screen = replace_readest_once(
