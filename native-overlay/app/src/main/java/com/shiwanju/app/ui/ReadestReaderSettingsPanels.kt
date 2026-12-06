@@ -458,7 +458,7 @@ internal fun ReadestProgressSettingsPanel(
                 Text(currentChapter.ifBlank { "正文" }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("\${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                Text("${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                 Text("全书进度", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -474,7 +474,7 @@ internal fun ReadestProgressSettingsPanel(
         }
         Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
             OutlinedButton(onClick = { chapterMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("章节定位 · \${chapters.size} 个章节", modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("章节定位 · ${chapters.size} 个章节", modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("⌄")
             }
             DropdownMenu(expanded = chapterMenu, onDismissRequest = { chapterMenu = false }) {
