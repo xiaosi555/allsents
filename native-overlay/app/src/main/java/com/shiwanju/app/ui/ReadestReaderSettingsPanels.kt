@@ -275,7 +275,7 @@ internal fun ReadestThemeSettingsPanel(
                                 ReadestPaperTextureCanvas(
                                     modifier = Modifier.fillMaxSize(),
                                     texture = option.first,
-                                    opacity = .92f,
+                                    opacity = .28f,
                                     dark = false,
                                     sizeMode = "auto"
                                 )
@@ -302,7 +302,7 @@ internal fun ReadestThemeSettingsPanel(
             Slider(
                 value = paperTextureOpacity.coerceIn(0f, 1f),
                 onValueChange = onPaperTextureOpacityChange,
-                valueRange = 0f..1f
+                valueRange = 0f..0.45f
             )
             Text("纹理尺寸", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -405,9 +405,9 @@ private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode:
                     if (streak > .975f) .10f else 0f
             }.coerceIn(0f, 1f)
             val channel = if (dark) {
-                (8f + variation * 112f).toInt().coerceIn(0, 120)
+                (12f + variation * 34f).toInt().coerceIn(12, 46)
             } else {
-                (250f - variation * 112f).toInt().coerceIn(138, 255)
+                (250f - variation * 30f).toInt().coerceIn(220, 250)
             }
             pixels[y * baseSize + x] = AndroidColor.argb(255, channel, channel, channel)
         }
