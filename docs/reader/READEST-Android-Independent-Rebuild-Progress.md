@@ -277,4 +277,5 @@
 - 相关代码提交：`02d758585eeda31130fc9eef2207e65de1b1caa4`、`ff41e52a141c6dcc75d79c0d688be96bee3596ce`、`3b210d4feb7950d067395a6055ea8193c27eba0e`、`8cb4326a318925d55e923933be9e20a24222edce`。
 - 本轮修改仅涉及 Readest 专属组件；旧 Reader、主页入口、文章页、排版页和主导航未修改。
 - 新修复后的 Actions：Android APK Build #2064（提交 `3b210d4feb7950d067395a6055ea8193c27eba0e`）已启动；需等待其 Kotlin 编译/APK 结果。该运行不包含其后提交的底部指示条提交 `8cb4326`，因此最终代码仍需以最新分支头 SHA 单独验证。
+- 最新代码提交 `8cb4326a318925d55e923933be9e20a24222edce` 已触发独立验证：Kotlin Compile Check #1936（run `47621930084`）与 Android APK Build #2065（run `47621930095`）均处于运行中；结果以这两个 run 最终状态为准。
 - 仍未完成：真实字符范围标注、EPUB/PDF 引擎、Readest 完整播放器/mini player、侧栏拖动关闭、逐主题真机截图验收。
