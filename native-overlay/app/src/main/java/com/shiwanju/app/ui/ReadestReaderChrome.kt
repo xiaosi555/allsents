@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,6 +143,48 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
             color = tint,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1
+        )
+    }
+}
+
+
+@Composable
+internal fun ReadestReadingProgressBand(
+    progress: Float,
+    remainingMinutes: Int,
+    backgroundColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    val fraction = progress.coerceIn(0f, 1f)
+    Column(
+        Modifier.fillMaxWidth()
+            .background(backgroundColor.copy(alpha = .97f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "阅读进度 ${(fraction * 100).toInt()}%",
+                color = contentColor,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                if (remainingMinutes > 0) "剩余约 $remainingMinutes 分钟" else "即将读完",
+                color = contentColor.copy(alpha = .68f),
+                fontSize = 10.sp
+            )
+        }
+        LinearProgressIndicator(
+            progress = fraction,
+            modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(2.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = contentColor.copy(alpha = .12f)
         )
     }
 }
