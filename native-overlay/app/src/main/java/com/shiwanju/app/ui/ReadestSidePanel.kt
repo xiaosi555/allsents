@@ -40,6 +40,8 @@ internal fun ReadestSidePanel(
     headings: List<Triple<Int, Int, String>>,
     bookmarks: List<ReadestBookmark>,
     activeHeadingLine: Int?,
+    currentPosition: Int,
+    maxPosition: Int,
     onTabChange: (ReadestSideTab) -> Unit,
     onClose: () -> Unit,
     onJump: (Int) -> Unit,
@@ -262,7 +264,7 @@ internal fun ReadestSidePanel(
                     }
                     ReadestSideTab.BOOKMARKS -> {
                         Column(Modifier.weight(1f).fillMaxWidth()) {
-                            Text("书签", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {\n                                Text("书签", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)\n                                Spacer(Modifier.width(8.dp))\n                                Text("${bookmarks.size}", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))\n                            }
                             if (bookmarks.isEmpty()) {
                                 ReadestSideEmpty("还没有书签", "在阅读页顶部点击书签图标，保存当前位置")
                             } else {
@@ -277,7 +279,13 @@ internal fun ReadestSidePanel(
                                             Spacer(Modifier.width(14.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                                Text("阅读位置 · ${item.position}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                val percent = if (maxPosition > 0) (item.position.toFloat() / maxPosition * 100f).toInt().coerceIn(0, 100) else 0
+                                                Text("阅读进度 · $percent%", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            if (kotlin.math.abs(item.position - currentPosition) < 36) {
+                                                Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                                    Text("当前位置", Modifier.padding(horizontal = 6.dp, vertical = 4.dp), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                                }
                                             }
                                             IconButton(onClick = { onDeleteBookmark(item) }) {
                                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除书签")

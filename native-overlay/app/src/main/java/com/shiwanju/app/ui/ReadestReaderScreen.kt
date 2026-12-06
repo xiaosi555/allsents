@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -26,6 +27,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -189,11 +191,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val readingWidth = maxWidth.coerceAtMost(760.dp)
+                val readingWidth = maxWidth.coerceAtMost(720.dp)
                 SelectionContainer {
                 Column(
                     Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
-                        .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 34.dp)
+                        .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 42.dp)
                 ) {
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(12.dp))
@@ -313,6 +315,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             headings = headings,
             bookmarks = bookmarks,
             activeHeadingLine = activeHeadingLine,
+            currentPosition = scroll.value,
+            maxPosition = scroll.maxValue,
             onTabChange = { sideTab = it },
             onClose = { panel = ReadestPanel.NONE },
             onJump = { position ->
@@ -445,11 +449,11 @@ private fun ReadestDocumentBlock(block: ReadestMarkdownBlock, fontSize: Float, l
                 .onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() },
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp)
         }
-        ReadestBlockType.PARAGRAPH -> Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(bottom = 15.dp),
-            color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight)
+        ReadestBlockType.PARAGRAPH -> Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight, textAlign = TextAlign.Justify, letterSpacing = 0.12.sp)
         ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = 14.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
-            Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
                 Spacer(Modifier.width(12.dp))
                 Text(readestInlineText(block.text), color = foreground.copy(alpha = .82f), fontSize = fontSize.sp, lineHeight = lineHeight)
@@ -462,8 +466,9 @@ private fun ReadestDocumentBlock(block: ReadestMarkdownBlock, fontSize: Float, l
         }
         ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp),
             color = foreground.copy(alpha = .07f), shape = RoundedCornerShape(10.dp)) {
-            Text(block.text, Modifier.fillMaxWidth().padding(14.dp), color = foreground.copy(alpha = .9f),
-                fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = (fontSize * 1.35f).sp)
+            Text(block.text, Modifier.horizontalScroll(rememberScrollState()).padding(14.dp), color = foreground.copy(alpha = .9f),
+                fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = (fontSize * 1.5f).sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         }
         ReadestBlockType.RULE -> HorizontalDivider(Modifier.padding(vertical = 18.dp), color = foreground.copy(alpha = .2f))
         ReadestBlockType.TABLE -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
