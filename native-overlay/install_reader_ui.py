@@ -229,23 +229,10 @@ READ_EST_SCREEN.write_text(screen, encoding="utf-8")
 print("Readest header milestone installed: bookmark toggle, search, TOC, annotation navigation and document info.")
 
 
-# Readest milestone 1b: make the navigation drawer a true full-screen overlay and
-# make the TOC footer item follow the same toggle/one-panel rule as other panels.
+# Readest milestone 1b: the reader source now owns its full-screen Box composition.
+# Do not wrap it in another Column/Box here; the body, header, footer, panels and
+# side drawer are already sibling overlays in ReadestReaderScreen.kt.
 screen = READ_EST_SCREEN.read_text(encoding="utf-8")
-screen = replace_readest_once(
-    screen,
-    '    Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {',
-    '    Box(Modifier.fillMaxSize().background(bg)) {\n        Column(Modifier.fillMaxSize().statusBarsPadding()) {',
-    "reader root overlay container"
-)
-# The content Column already closes before the side panel in the source layout.
-# Keep the side panel as a sibling overlay inside the root Box.
-screen = replace_readest_once(
-    screen,
-    '    if (searchOpen) {',
-    '    }\n\n    if (searchOpen) {',
-    "close reader root overlay before dialogs"
-)
 screen = replace_readest_once(
     screen,
     '            onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },',
@@ -253,4 +240,4 @@ screen = replace_readest_once(
     "TOC footer panel toggle"
 )
 READ_EST_SCREEN.write_text(screen, encoding="utf-8")
-print("Readest navigation overlay and TOC toggle installed.")
+print("Readest overlay composition preserved; TOC footer uses a consistent toggle.")
