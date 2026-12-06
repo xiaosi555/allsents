@@ -4,8 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -93,6 +94,47 @@ internal fun ReadestFontSettingsPanel(
     }
 }
 
+internal data class ReadestThemePalette(
+    val background: Color,
+    val foreground: Color,
+    val accent: Color
+)
+
+internal data class ReadestThemeOption(
+    val id: String,
+    val label: String,
+    val light: ReadestThemePalette,
+    val dark: ReadestThemePalette
+)
+
+internal val readestThemeOptions = listOf(
+    ReadestThemeOption("default", "默认", ReadestThemePalette(Color(0xFFFFFFFF), Color(0xFF171717), Color(0xFF0066CC)), ReadestThemePalette(Color(0xFF222222), Color(0xFFE0E0E0), Color(0xFF77BBEE))),
+    ReadestThemeOption("gray", "灰色", ReadestThemePalette(Color(0xFFE0E0E0), Color(0xFF222222), Color(0xFF4488CC)), ReadestThemePalette(Color(0xFF444444), Color(0xFFC6C6C6), Color(0xFF88CCEE))),
+    ReadestThemeOption("sepia", "羊皮纸", ReadestThemePalette(Color(0xFFF1E8D0), Color(0xFF5B4636), Color(0xFF008B8B)), ReadestThemePalette(Color(0xFF342E25), Color(0xFFFFD595), Color(0xFF48D1CC))),
+    ReadestThemeOption("grass", "草木", ReadestThemePalette(Color(0xFFD7DBBD), Color(0xFF232C16), Color(0xFF177B4D)), ReadestThemePalette(Color(0xFF333627), Color(0xFFD8DEBA), Color(0xFFA6D608))),
+    ReadestThemeOption("cherry", "樱桃", ReadestThemePalette(Color(0xFFF0D1D5), Color(0xFF4E1609), Color(0xFFDE3838)), ReadestThemePalette(Color(0xFF462F32), Color(0xFFE5C4C8), Color(0xFFFF646E))),
+    ReadestThemeOption("sky", "天空", ReadestThemePalette(Color(0xFFCEDEF5), Color(0xFF262D48), Color(0xFF2D53E5)), ReadestThemePalette(Color(0xFF282E47), Color(0xFFBABEE1), Color(0xFFFF646E))),
+    ReadestThemeOption("solarized", "Solarized", ReadestThemePalette(Color(0xFFFDF6E3), Color(0xFF586E75), Color(0xFF268BD2)), ReadestThemePalette(Color(0xFF002B36), Color(0xFF93A1A1), Color(0xFF268BD2))),
+    ReadestThemeOption("gruvbox", "Gruvbox", ReadestThemePalette(Color(0xFFFBF1C7), Color(0xFF3C3836), Color(0xFF076678)), ReadestThemePalette(Color(0xFF282828), Color(0xFFEBDBB2), Color(0xFF83A598))),
+    ReadestThemeOption("nord", "Nord", ReadestThemePalette(Color(0xFFECEFF4), Color(0xFF2E3440), Color(0xFF5E81AC)), ReadestThemePalette(Color(0xFF2E3440), Color(0xFFD8DEE9), Color(0xFF88C0D0))),
+    ReadestThemeOption("contrast", "高对比度", ReadestThemePalette(Color(0xFFFFFFFF), Color(0xFF000000), Color(0xFF4488CC)), ReadestThemePalette(Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFF88CCEE))),
+    ReadestThemeOption("sunset", "日落", ReadestThemePalette(Color(0xFFFFF7F0), Color(0xFF423126), Color(0xFFFE6B64)), ReadestThemePalette(Color(0xFF3C2B25), Color(0xFFF6E1D7), Color(0xFFFF9C94)))
+)
+
+internal fun normalizeReadestTheme(theme: String): String = when (theme) {
+    "浅色" -> "default"
+    "护眼" -> "grass"
+    "羊皮纸" -> "sepia"
+    "深灰", "夜间" -> "gray"
+    else -> readestThemeOptions.firstOrNull { it.id == theme }?.id ?: "default"
+}
+
+internal fun readestThemePalette(theme: String, dark: Boolean): ReadestThemePalette {
+    val option = readestThemeOptions.firstOrNull { it.id == normalizeReadestTheme(theme) }
+        ?: readestThemeOptions.first()
+    return if (dark) option.dark else option.light
+}
+
 @Composable
 internal fun ReadestThemeSettingsPanel(
     theme: String,
@@ -100,16 +142,13 @@ internal fun ReadestThemeSettingsPanel(
     onThemeChange: (String) -> Unit,
     onBrightnessChange: (Float) -> Unit
 ) {
-    val themes = listOf(
-        Triple("浅色", Color(0xFFFAF9F6), Color(0xFF292A2D)),
-        Triple("护眼", Color(0xFFE9E7D8), Color(0xFF35372D)),
-        Triple("羊皮纸", Color(0xFFF2E7D0), Color(0xFF4A3D2D)),
-        Triple("深灰", Color(0xFF303238), Color(0xFFE7E7E7)),
-        Triple("夜间", Color(0xFF17191D), Color(0xFFE7E7E7))
-    )
+    val selectedTheme = normalizeReadestTheme(theme)
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读主题", "调节屏幕亮度，并选择阅读纸张")
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        ReadestPanelHeading("阅读主题", "调节屏幕亮度，并选择阅读配色")
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text("☼", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Slider(
                 value = brightness.coerceIn(0.05f, 1f),
@@ -117,30 +156,62 @@ internal fun ReadestThemeSettingsPanel(
                 valueRange = 0.05f..1f,
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
             )
-            Text("${(brightness * 100).toInt()}%", fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "${(brightness.coerceIn(0.05f, 1f) * 100).toInt()}%",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(themes) { item ->
-                val selected = theme == item.first
-                Column(Modifier.width(76.dp).clickable { onThemeChange(item.first) },
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(Modifier.fillMaxWidth().height(54.dp),
-                        shape = RoundedCornerShape(10.dp), color = item.second,
-                        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Aa", color = item.third, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                        }
+        Text(
+            "主题颜色",
+            Modifier.padding(bottom = 10.dp),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxWidth().height(268.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(readestThemeOptions, key = { it.id }) { item ->
+                val palette = item.light
+                val selected = selectedTheme == item.id
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(80.dp).clickable { onThemeChange(item.id) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = palette.background,
+                    contentColor = palette.foreground,
+                    border = BorderStroke(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) palette.accent
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    ),
+                    shadowElevation = if (selected) 3.dp else 1.dp
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Aa", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = palette.foreground)
+                        Text(
+                            item.label,
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = palette.foreground,
+                            maxLines = 1
+                        )
                     }
-                    Text(item.first, Modifier.padding(top = 6.dp), fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        Text("当前主题：$theme", Modifier.padding(top = 14.dp), fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "已选：${readestThemeOptions.firstOrNull { it.id == selectedTheme }?.label ?: "默认"}",
+            Modifier.padding(top = 10.dp),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
