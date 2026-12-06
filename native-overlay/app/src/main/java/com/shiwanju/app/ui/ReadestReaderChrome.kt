@@ -45,9 +45,9 @@ internal fun ReadestHeaderBar(
     onOpenTheme: () -> Unit, onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(56.dp).background(backgroundColor).padding(horizontal = 8.dp),
+    Row(Modifier.fillMaxWidth().height(44.dp).background(backgroundColor).padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
             Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -55,7 +55,7 @@ internal fun ReadestHeaderBar(
                 color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
-        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(36.dp)) {
             Icon(if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                 contentDescription = if (isBookmarked) "移除书签" else "添加书签", tint = contentColor)
         }
@@ -117,32 +117,18 @@ internal fun ReadestMobileFooterBar(
 private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, contentColor: Color, onClick: () -> Unit) {
     val tint = if (selected) MaterialTheme.colorScheme.primary else contentColor.copy(alpha = .72f)
     Column(
-        Modifier.weight(1f).fillMaxHeight()
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .075f) else Color.Transparent,
-                androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-            )
-            .clickable(onClick = onClick),
+        Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            Modifier.size(34.dp).background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent,
-                androidx.compose.foundation.shape.CircleShape
-            ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(23.dp), tint = tint)
-        }
-        Box(
-            Modifier.padding(top = 2.dp)
-                .width(if (selected) 18.dp else 0.dp)
-                .height(2.dp)
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    androidx.compose.foundation.shape.RoundedCornerShape(2.dp)
-                )
+        Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
+        Text(
+            label,
+            Modifier.padding(top = 2.dp),
+            color = tint,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
         )
     }
 }
