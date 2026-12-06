@@ -109,6 +109,13 @@ internal object ReadestLocalStore {
         reader(context).edit().putString("theme:$uri", value).apply()
     }
 
+    fun brightness(context: Context, uri: String): Float =
+        reader(context).getFloat("brightness:$uri", 0.55f).coerceIn(0.05f, 1f)
+
+    fun saveBrightness(context: Context, uri: String, value: Float) {
+        reader(context).edit().putFloat("brightness:$uri", value.coerceIn(0.05f, 1f)).apply()
+    }
+
     fun loadBookmarks(context: Context, uri: String): List<ReadestBookmark> = runCatching {
         val array = JSONArray(reader(context).getString("bookmarks:$uri", "[]") ?: "[]")
         (0 until array.length()).mapNotNull { index ->
