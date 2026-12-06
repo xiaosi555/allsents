@@ -81,6 +81,27 @@ internal object ReadestLocalStore {
         reader(context).edit().putInt("progress:$uri", position.coerceAtLeast(0)).apply()
     }
 
+    fun progressFraction(context: Context, uri: String): Float? {
+        val prefs = reader(context)
+        val key = "progressFraction:$uri"
+        return if (prefs.contains(key)) prefs.getFloat(key, 0f).coerceIn(0f, 1f) else null
+    }
+
+    fun saveProgressFraction(context: Context, uri: String, fraction: Float) {
+        reader(context).edit().putFloat("progressFraction:$uri", fraction.coerceIn(0f, 1f)).apply()
+    }
+
+    fun loadPositionHistory(context: Context, uri: String): List<Float> = runCatching {
+        val array = JSONArray(reader(context).getString("positionHistory:$uri", "[]") ?: "[]")
+        (0 until array.length()).map { array.optDouble(it).toFloat().coerceIn(0f, 1f) }
+    }.getOrDefault(emptyList())
+
+    fun savePositionHistory(context: Context, uri: String, positions: List<Float>) {
+        val array = JSONArray()
+        positions.takeLast(50).forEach { array.put(it.coerceIn(0f, 1f).toDouble()) }
+        reader(context).edit().putString("positionHistory:$uri", array.toString()).apply()
+    }
+
     fun fontSize(context: Context, uri: String): Float =
         reader(context).getFloat("font:$uri", 18f).coerceIn(13f, 30f)
 
