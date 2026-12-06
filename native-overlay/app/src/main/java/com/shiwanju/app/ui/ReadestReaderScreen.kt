@@ -95,8 +95,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val viewport = scroll.viewportSize.coerceAtLeast(1)
     val totalScreens = kotlin.math.ceil((scroll.maxValue + viewport).toDouble() / viewport).toInt().coerceAtLeast(1)
     val currentScreen = (scroll.value / viewport + 1).coerceIn(1, totalScreens)
-    val chapterPositions = headings.mapNotNull { (_, _, title) ->
-        val line = headings.firstOrNull { it.third == title }?.first ?: return@mapNotNull null
+    val chapterPositions = headings.mapNotNull { (line, _, title) ->
         headingOffsets[line]?.let { title to it }
     }.distinctBy { it.second }.sortedBy { it.second }
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
