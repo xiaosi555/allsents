@@ -303,3 +303,16 @@
 - 仅修改 Readest 专属的 `ReadestReaderScreen.kt`、`ReadestModels.kt`、`ReadestSidePanel.kt` 和本进度文档；旧 Reader、主页入口、其他页面与主导航保持不变。
 - 主分支参考截图 `IMG_20261206_144319.jpg` 已确认存在于仓库，但当前工具无法读取该二进制图片内容；本轮不宣称完成逐像素截图验收。
 - 最新源码提交 `2430b97bf8a2e6d731d6f3774cd3bd36eac41fb2` 的 Kotlin Compile 与 APK Build 需以对应 Actions 最终结果为准。
+
+
+
+### 2026-12-06 阅读页编译修复与底部导航收敛
+
+- 修复提交：`1601cecd413e548271e1cb256abcc70367ecbcbe`。
+- 修复原因：`ReadestDocumentBlock` 的 Compose `Box` Modifier 链末尾多出一个右括号，导致 Kotlin 在该位置报 Syntax error，并引发后续 Composable context 连锁错误。
+- `ReadestReaderScreen.kt`：删除多余括号，保留现有文档块布局、选区容器和长按摘录逻辑，不改变数据格式及阅读位置存储。
+- `ReadestReaderChrome.kt`：底部五入口由“图标+文字”改为与参考截图一致的紧凑图标导航，放大触控图标区域、保留无障碍 contentDescription、主题色选中底和短指示条；五个入口及其回调均保持原有功能。
+- 参考主分支 `IMG_20261206_144319.jpg`：确认其展示了顶部阅读工具条、右侧笔记区、正文阅读区，以及底部目录/颜色/进度/字体/朗读图标导航和相应设置面板。本次先收敛底部导航的视觉结构；顶部工具栏、笔记面板和完整设置面板仍需逐项对照优化。
+- 本轮未修改主页、Readest 主页入口、旧 Reader、文章页、排版页或其他页面。
+- 上一轮最新分支头 `548d1be5196d8cbfac422f04a0f8ed8b1ce17c7f` 的 Kotlin Compile Check（run `47623922764`）和 APK Build（run `47623922729`）均失败；两者均定位到上述 `ReadestReaderScreen.kt` 语法错误。本修复提交后的新一轮 CI 必须通过后，才能确认修复有效。
+- 当前底部导航视觉已按参考截图收敛，但真实字符范围标注、笔记编辑、EPUB/PDF 引擎、完整播放器及真机截图验收仍未完成。
