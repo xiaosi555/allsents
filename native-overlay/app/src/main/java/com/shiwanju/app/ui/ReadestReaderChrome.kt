@@ -141,6 +141,15 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1
         )
+        Box(
+            Modifier.padding(top = 2.dp)
+                .width(if (selected) 16.dp else 0.dp)
+                .height(2.dp)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    androidx.compose.foundation.shape.RoundedCornerShape(2.dp)
+                )
+        )
     }
 }
 
