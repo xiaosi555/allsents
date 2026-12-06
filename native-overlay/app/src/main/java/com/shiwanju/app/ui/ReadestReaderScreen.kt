@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -482,10 +481,13 @@ private fun ReadestDocumentBlock(
     onLongPress: (String, Int) -> Unit
 ) {
     val lineHeight = (fontSize * lineSpacing).sp
-    Box(Modifier.fillMaxWidth().combinedClickable(
-        onClick = {},
-        onLongClick = { onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }, block.line) }
-    ).onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() }
+    Box(Modifier.fillMaxWidth()
+        .pointerInput(block.text, block.line) {
+            detectTapGestures(onLongPress = {
+                onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }, block.line)
+            })
+        }
+        .onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() }
     )) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
