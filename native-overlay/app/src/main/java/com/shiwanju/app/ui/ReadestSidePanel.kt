@@ -255,21 +255,21 @@ internal fun ReadestSidePanel(
                         modifier = Modifier.weight(1f),
                         selected = selectedTab == ReadestSideTab.TOC,
                         label = "目录",
-                        icon = { Icon(Icons.Outlined.FormatListBulleted, contentDescription = null) },
+                        icon = Icons.Outlined.FormatListBulleted,
                         onClick = { onTabChange(ReadestSideTab.TOC) }
                     )
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
                         selected = selectedTab == ReadestSideTab.ANNOTATIONS,
                         label = "标注",
-                        icon = { Icon(Icons.Outlined.NoteAlt, contentDescription = null) },
+                        icon = Icons.Outlined.NoteAlt,
                         onClick = { onTabChange(ReadestSideTab.ANNOTATIONS) }
                     )
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
                         selected = selectedTab == ReadestSideTab.BOOKMARKS,
                         label = "书签",
-                        icon = { Icon(Icons.Outlined.BookmarkBorder, contentDescription = null) },
+                        icon = Icons.Outlined.BookmarkBorder,
                         onClick = { onTabChange(ReadestSideTab.BOOKMARKS) }
                     )
                 }
@@ -283,21 +283,23 @@ private fun ReadestSideTabButton(
     modifier: Modifier,
     selected: Boolean,
     label: String,
-    icon: @Composable () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.height(50.dp).clickable(onClick = onClick),
+        modifier = modifier.height(52.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .85f) else Color.Transparent,
         border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f)) else null
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            CompositionLocalProvider(LocalContentColor provides if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
-                icon()
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(22.dp),
+                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
