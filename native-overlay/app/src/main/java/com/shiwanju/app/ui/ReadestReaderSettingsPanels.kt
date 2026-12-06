@@ -4,9 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -170,17 +169,16 @@ internal fun ReadestThemeSettingsPanel(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxWidth().height(268.dp),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(end = 4.dp)
         ) {
             items(readestThemeOptions, key = { it.id }) { item ->
                 val palette = if (dark) item.dark else item.light
                 val selected = selectedTheme == item.id
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(80.dp).clickable { onThemeChange(item.id) },
+                    modifier = Modifier.width(104.dp).height(78.dp).clickable { onThemeChange(item.id) },
                     shape = RoundedCornerShape(10.dp),
                     color = palette.background,
                     contentColor = palette.foreground,
