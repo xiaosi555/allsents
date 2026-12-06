@@ -166,15 +166,34 @@ internal fun ReadestLibraryScreen(
 
 @Composable
 private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier) {
-    val cover = if (book.format == "TXT") MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer
-    val ink = if (book.format == "TXT") MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
-    Box(modifier.background(cover, RoundedCornerShape(8.dp)).padding(10.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(Icons.Outlined.MenuBook, null, tint = ink, modifier = Modifier.size(27.dp))
-            Spacer(Modifier.height(8.dp))
-            Text(book.title, color = ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(5.dp))
-            Text(book.format, color = ink.copy(alpha = .65f), fontSize = 8.sp)
+    val cover = if (book.format == "TXT") MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier.background(cover, RoundedCornerShape(7.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f), RoundedCornerShape(7.dp))
+            .padding(9.dp)
+    ) {
+        Row(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.width(3.dp).fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = .8f), RoundedCornerShape(2.dp))
+            )
+            Column(
+                Modifier.fillMaxSize().padding(start = 8.dp, top = 3.dp, bottom = 2.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("READEST  /  ${book.format}", color = ink.copy(alpha = .58f), fontSize = 7.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    book.title,
+                    color = ink,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = .2f)))
+            }
         }
     }
 }
