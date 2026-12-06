@@ -37,13 +37,22 @@ internal fun ReadestLibraryScreen(
     var gridMode by remember { mutableStateOf(true) }
     var sortNewest by remember { mutableStateOf(true) }
     var sortMenu by remember { mutableStateOf(false) }
+    var shelfFilter by remember { mutableStateOf("全部") }
     var selectedUris by remember { mutableStateOf<Set<String>>(emptySet()) }
     val selectionMode = selectedUris.isNotEmpty()
 
-    val filtered = remember(books, query, sortNewest) {
-        books.filter { it.title.contains(query.trim(), ignoreCase = true) }
-            .sortedWith(if (sortNewest) compareByDescending<ReadestBook> { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
-                else compareBy<ReadestBook> { it.title.lowercase() })
+    val filtered = remember(books, query, sortNewest, shelfFilter) {
+        books.filter { book ->
+            val matchesQuery = book.title.contains(query.trim(), ignoreCase = true)
+            val matchesShelf = when (shelfFilter) {
+                "最近阅读" -> book.lastOpenedAt > 0L
+                "Markdown" -> book.format.equals("MD", ignoreCase = true)
+                "TXT" -> book.format.equals("TXT", ignoreCase = true)
+                else -> true
+            }
+            matchesQuery && matchesShelf
+        }.sortedWith(if (sortNewest) compareByDescending<ReadestBook> { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
+            else compareBy<ReadestBook> { it.title.lowercase() })
     }
     val recent = remember(books) { books.filter { it.lastOpenedAt > 0L }.sortedByDescending { it.lastOpenedAt }.take(8) }
     val selectedBooks = remember(books, selectedUris) { books.filter { it.uri in selectedUris } }
@@ -69,13 +78,6 @@ internal fun ReadestLibraryScreen(
                 }) {
                     Text(if (filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }) "取消全选" else "全选")
                 }
-                IconButton(
-                    onClick = {
-                        selectedBooks.forEach(onRemove)
-                        selectedUris = emptySet()
-                    },
-                    enabled = selectedBooks.isNotEmpty()
-                ) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "移除所选") }
             }
         } else {
             Row(
@@ -129,8 +131,21 @@ internal fun ReadestLibraryScreen(
                     focusedBorderColor = MaterialTheme.colorScheme.primary
                 )
             )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 5.dp, bottom = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("全部", "最近阅读", "Markdown", "TXT").forEach { filter ->
+                    FilterChip(
+                        selected = shelfFilter == filter,
+                        onClick = { shelfFilter = filter },
+                        label = { Text(filter, fontSize = 11.sp) },
+                        modifier = Modifier.height(34.dp)
+                    )
+                }
+            }
         }
-        if (recent.isNotEmpty() && query.isBlank()) {
+        if (recent.isNotEmpty() && query.isBlank() && shelfFilter == "全部") {
             Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
                 Text("最近阅读", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -158,10 +173,10 @@ internal fun ReadestLibraryScreen(
             ) {
                 Icon(Icons.Outlined.MenuBook, null, modifier = Modifier.size(58.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(16.dp))
-                Text(if (query.isBlank()) "书库还是空的" else "没有找到相关书籍", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (query.isBlank()) "导入本地文档，开始建立你的阅读空间。" else "试试其他书名或关键词。",
+                Text(if (books.isEmpty()) "书库还是空的" else "没有找到相关书籍", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (books.isEmpty()) "导入本地文档，开始建立你的阅读空间。" else "调整分类或搜索关键词，再试一次。",
                     Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                if (query.isBlank()) {
+                if (books.isEmpty()) {
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = onImport) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("导入书籍") }
                 }
