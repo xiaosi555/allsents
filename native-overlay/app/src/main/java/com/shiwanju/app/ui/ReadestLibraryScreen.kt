@@ -55,10 +55,17 @@ internal fun ReadestLibraryScreen(
                 else -> true
             }
             matchesQuery && matchesShelf
-        }.sortedWith(
-            if (sortNewest) compareByDescending<ReadestBook> { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
-            else compareBy<ReadestBook> { it.title.lowercase() }
-        )
+        }.let { matching ->
+            when (sortMode) {
+                "最近添加" -> matching.sortedByDescending { it.addedAt }
+                "书名 A–Z" -> matching.sortedBy { it.title.trim().lowercase() }
+                else -> matching.sortedWith(
+                    compareByDescending<ReadestBook> {
+                        it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt
+                    }
+                )
+            }
+        }
     }
     val recent = remember(books) {
         books.filter { it.lastOpenedAt > 0L }.sortedByDescending { it.lastOpenedAt }.take(10)
@@ -110,7 +117,7 @@ internal fun ReadestLibraryScreen(
                             onClick = { headerMenu = false; if (filtered.isNotEmpty()) selectedUris = setOf(filtered.first().uri) }
                         )
                         DropdownMenuItem(
-                            text = { Text(if (sortNewest) "当前：最近阅读优先" else "当前：按书名排序") },
+                            text = { Text("当前：$sortMode") },
                             leadingIcon = { Icon(Icons.Outlined.Sort, null) },
                             onClick = { headerMenu = false; sortMenu = true }
                         )
@@ -338,8 +345,9 @@ internal fun ReadestLibraryScreen(
             title = { Text("排序方式") },
             text = {
                 Column {
-                    ReadestSortOption("最近阅读 / 添加时间", sortNewest) { sortNewest = true; sortMenu = false }
-                    ReadestSortOption("书名 A–Z", !sortNewest) { sortNewest = false; sortMenu = false }
+                    ReadestSortOption("最近阅读", sortMode == "最近阅读") { sortMode = "最近阅读"; sortMenu = false }
+                    ReadestSortOption("最近添加", sortMode == "最近添加") { sortMode = "最近添加"; sortMenu = false }
+                    ReadestSortOption("书名 A–Z", sortMode == "书名 A–Z") { sortMode = "书名 A–Z"; sortMenu = false }
                 }
             },
             confirmButton = { TextButton(onClick = { sortMenu = false }) { Text("完成") } }
