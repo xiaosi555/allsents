@@ -121,20 +121,20 @@ internal object ReadestLocalStore {
         return when (stored) {
             "fine" -> "paper"
             "grain" -> "sand"
-            "none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete" -> stored
+            "none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete", "parchment", "scrapbook", "leaves", "moon", "night-sky" -> stored
             else -> "none"
         }
     }
 
     fun savePaperTexture(context: Context, uri: String, value: String) {
         val safeValue = value.takeIf {
-            it in setOf("none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete")
+            it in setOf("none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete", "parchment", "scrapbook", "leaves", "moon", "night-sky")
         } ?: "none"
         reader(context).edit().putString("paperTexture:$uri", safeValue).apply()
     }
 
     fun paperTextureOpacity(context: Context, uri: String): Float =
-        reader(context).getFloat("paperTextureOpacity:$uri", 0.45f).coerceIn(0f, 1f)
+        reader(context).getFloat("paperTextureOpacity:$uri", 0.62f).coerceIn(0f, 1f)
 
     fun savePaperTextureOpacity(context: Context, uri: String, value: Float) {
         reader(context).edit().putFloat("paperTextureOpacity:$uri", value.coerceIn(0f, 1f)).apply()
