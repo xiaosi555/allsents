@@ -2,6 +2,47 @@
 
 > 本清单与 `READest-Android-Reader-Implementation-Manual.md` 配套使用。它是 UI 完成度和业务功能完成度的独立台账，避免把“看得到入口”误判为“功能已经完成”。每次提交后必须更新本表。
 
+## 强制视觉对照验收（不可跳过）
+
+**Readest 参考项目：** [xiaosi555/readest](https://github.com/xiaosi555/readest)
+
+UI 验收不是“有相似入口”或“功能名称相同”，而是 Android 手机端的页面结构、控件层级、空间关系、交互状态和视觉风格必须与参考版本一致。允许 Kotlin/Compose 独立实现，不要求复制 React/Tauri 技术栈；不允许以技术栈不同为理由改变用户看到的界面。
+
+### 官方 Android 手机端对照图
+
+| 对照对象 | 官方截图 | 必须核对 |
+|---|---|---|
+| 书库 | [Android screenshot 1](https://github.com/xiaosi555/readest/blob/main/fastlane/metadata-play/android/en-US/images/phoneScreenshots/1.png) | 搜索区、顶栏操作、书籍封面网格、分类/书架层次、留白与滚动 |
+| 书库布局变化 | [Android screenshot 2](https://github.com/xiaosi555/readest/blob/main/fastlane/metadata-play/android/en-US/images/phoneScreenshots/2.png) | 书架内容、封面比例、分组和布局密度 |
+| 阅读正文与选区工具 | [Android screenshot 3](https://github.com/xiaosi555/readest/blob/main/fastlane/metadata-play/android/en-US/images/phoneScreenshots/3.png) | 正文宽度、字体、行距、选区颜色、浮动工具条锚定位置和颜色选择条 |
+| 朗读控制 | [Android screenshot 4](https://github.com/xiaosi555/readest/blob/main/fastlane/metadata-play/android/en-US/images/phoneScreenshots/4.png) | 正文与播放器的层级关系、播放面板尺寸、语速控制、播放操作和悬浮入口 |
+| 翻译浮层 | [Android screenshot 5](https://github.com/xiaosi555/readest/blob/main/fastlane/metadata-play/android/en-US/images/phoneScreenshots/5.png) | 选区与翻译卡片的定位、卡片层级、原文/译文排版 |
+
+### UI 通过门槛
+
+1. **书库**：不能只做一个普通标题栏加网格。必须对照 Readest 的搜索、书架/分组、最近阅读、封面、视图操作、选择模式和导入入口布局。
+2. **阅读正文**：必须以沉浸式正文为主体；正文排版、顶栏/底栏显示时机、阅读区域边距和阅读状态布局必须对照参考图和 Android 端实际行为。
+3. **选择与标注**：选中文本后，操作工具条必须出现在选区附近；颜色选择与操作按钮的相对位置、浮层形态必须对照截图，不能以系统默认文本选择菜单替代。
+4. **底部导航与面板**：目录、颜色、进度、字体、朗读的入口与展开面板必须按 Readest 移动端结构实现；面板应覆盖/推移的行为、锚点、圆角、间距和安全区均需核对。
+5. **侧栏**：目录、标注、书签必须有 Readest 式侧栏头部、内容区、底部标签导航和移动端关闭/拖动行为；不能只用普通 Dialog 或全屏列表代替。
+6. **朗读与翻译**：播放器、Mini Player、速度/音色/章节/歌词或跟读视图，以及翻译浮层都必须有完整视觉状态；不能用一张简单设置卡片代表播放器。
+7. **状态覆盖**：默认、工具栏展开、工具栏隐藏、目录打开、标注打开、书签打开、进度面板、字体面板、颜色面板、朗读播放、朗读暂停、文本选中、翻译打开、空态、加载态和错误态均需逐一截图验收。
+8. **逐项比对**：每个关键状态至少记录参考图、当前实现截图、差异、修复提交和复验结果。只写“看起来差不多”不算通过。
+
+### 当前差异审计（2026-12-06）
+
+| 区域 | 当前实现事实 | 结论 |
+|---|---|---|
+| 正文 | `ReadestReaderScreen.kt` 逐行拆分 Markdown 文本，使用 Compose Text/SelectionContainer；不是 Readest 原生文档渲染与排版层 | 不通过 |
+| 顶部栏 | `ReadestReaderChrome.kt` 是固定 56dp 返回/书名/书签/搜索/更多横栏 | 不通过 |
+| 选区工具 | 当前没有与 Readest Android 截图对应的选区锚定工具条和颜色条 | 不通过 |
+| 底部栏 | 当前为简化五入口；面板内容与层级尚未达到参考移动端实现 | 不通过 |
+| 侧栏 | 当前为简化目录/标注/书签页，缺少参考侧栏完整结构和状态 | 不通过 |
+| 朗读 | 当前基础系统 TTS 面板，缺少完整播放器与 Mini Player 的对应结构 | 不通过 |
+| 书库 | 当前为普通标题栏、搜索、视图切换、导入和基础网格/列表；缺少完整书架/分组、最近阅读与选择操作布局 | 不通过 |
+
+**当前 UI 总状态：未通过验收。** 只有上述各区域全部完成视觉对照，并在 Android 手机上验证关键状态后，才能把 UI 状态改为“UI 验收通过”。在此之前不得开始以“UI 已完成”为前提的大规模功能接入。
+
 ## 状态定义
 
 | 状态 | 含义 |
