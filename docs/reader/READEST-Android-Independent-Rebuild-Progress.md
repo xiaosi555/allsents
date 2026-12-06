@@ -234,3 +234,10 @@
 - `ReadestReaderSettingsPanels.kt`：字体与排版面板新增 16/18/20/22sp 字号快捷档、1.4/1.7/2.0 行距快捷档、16/24/32dp 页边距快捷档；每个快捷档均调用现有状态回调，和滑杆双向同步，不是静态装饰。
 - 继续保留原有连续滑杆、默认排版与舒适阅读预设；未增加未接入的字体家族或屏幕亮度假控件。
 - 本轮 Kotlin Compile 与 Debug APK 必须以本次提交 SHA 对应的 Actions 结果为准。
+
+
+### 2026-12-06 排版快捷档编译修复
+
+- 上一轮提交 `7094a5a` 的 Kotlin Compile 与 Debug APK 均失败，错误位于 `ReadestReaderSettingsPanels.kt` 的字号快捷档：当前项目 Material3 `FilterChip` 重载不支持传入的 `contentPadding`，导致 label lambda 也被错误解析。
+- 本次将字号快捷档改为 Compose `Surface + clickable`，明确绘制选中背景、描边和居中文字，保留 16/18/20/22sp 与字号状态回调的联动。
+- 本次修复后重新运行 Kotlin Compile 和 Debug APK；在对应 SHA 的 Actions 全部成功前，不标记构建通过。

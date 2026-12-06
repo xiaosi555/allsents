@@ -41,13 +41,22 @@ internal fun ReadestFontSettingsPanel(
         ReadestSettingSlider("字号", fontSize, 13f..30f, onFontSizeChange, "${fontSize.toInt()} sp")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(16f, 18f, 20f, 22f).forEach { preset ->
-                FilterChip(
-                    selected = kotlin.math.abs(fontSize - preset) < .5f,
-                    onClick = { onFontSizeChange(preset) },
-                    label = { Text("${preset.toInt()}") },
-                    modifier = Modifier.weight(1f).height(34.dp),
-                    contentPadding = PaddingValues(horizontal = 2.dp)
-                )
+                val selected = kotlin.math.abs(fontSize - preset) < .5f
+                Surface(
+                    modifier = Modifier.weight(1f).height(34.dp).clickable { onFontSizeChange(preset) },
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f),
+                    contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    shape = RoundedCornerShape(10.dp),
+                    border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f))
+                        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(preset.toInt().toString(), fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
