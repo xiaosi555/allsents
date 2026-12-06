@@ -36,6 +36,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
     val lines = remember(bookContent) { bookContent.lines() }
+    val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
+    val wordCount = remember(bookContent) { bookContent.trim().split(Regex("\\s+")).count { it.isNotBlank() } }
+    val estimatedMinutes = (wordCount / 220).coerceAtLeast(1)
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(true) }
@@ -167,37 +170,22 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 SelectionContainer {
                 Column(
                     Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
-                        .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 30.dp)
+                        .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 34.dp)
                 ) {
-                    Text(bookTitle, color = fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 37.sp)
-                    Spacer(Modifier.height(26.dp))
-                    lines.forEachIndexed { index, raw ->
-                        val value = raw.trimEnd()
-                        val trimmed = value.trimStart()
-                        val level = trimmed.takeWhile { it == '#' }.length
-                        when {
-                            value.isBlank() -> Spacer(Modifier.height(9.dp))
-                            trimmed == "---" || trimmed == "***" ->
-                                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = fg.copy(alpha = .25f))
-                            level in 1..6 && trimmed.length > level -> Text(
-                                trimmed.drop(level).trim(),
-                                Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 7.dp)
-                                    .onGloballyPositioned { headingOffsets[index] = it.positionInParent().y.roundToInt() },
-                                color = fg, fontSize = (fontSize + (4 - level).coerceAtLeast(0) * 1.5f).sp,
-                                fontWeight = FontWeight.Bold, lineHeight = (fontSize * lineSpacing).sp
-                            )
-                            trimmed.startsWith(">") -> Text(trimmed.drop(1).trim(),
-                                Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 8.dp)
-                                    .background(fg.copy(alpha = .06f), RoundedCornerShape(8.dp)).padding(12.dp),
-                                color = fg.copy(alpha = .75f), fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp)
-                            trimmed.startsWith("- ") || trimmed.startsWith("* ") -> Text("•  " + trimmed.drop(2),
-                                Modifier.fillMaxWidth().padding(bottom = 7.dp), color = fg, fontSize = fontSize.sp,
-                                lineHeight = (fontSize * lineSpacing).sp)
-                            else -> Text(value, Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                color = fg, fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp)
-                        }
+                    Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(bookUri.substringBefore('?').substringAfterLast('.', "文档").uppercase(), color = fg.copy(alpha = .58f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("·", color = fg.copy(alpha = .35f))
+                        Text("${wordCount} 字词", color = fg.copy(alpha = .58f), fontSize = 10.sp)
+                        Text("·", color = fg.copy(alpha = .35f))
+                        Text("约 ${estimatedMinutes} 分钟", color = fg.copy(alpha = .58f), fontSize = 10.sp)
                     }
-                    Spacer(Modifier.height(40.dp))
+                    Spacer(Modifier.height(26.dp))
+                    HorizontalDivider(color = fg.copy(alpha = .14f))
+                    Spacer(Modifier.height(24.dp))
+                    documentBlocks.forEach { block -> ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) }
+                    Spacer(Modifier.height(52.dp))
                 }
                 }
             }
@@ -320,6 +308,130 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
 
     }
 }
+
+private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE }
+private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList())
+
+private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock> {
+    val result = mutableListOf<ReadestMarkdownBlock>()
+    var index = 0
+    val fence = Char(96).toString().repeat(3)
+    while (index < lines.size) {
+        val value = lines[index].trim()
+        if (value.isBlank()) { index++; continue }
+        if (value.startsWith(fence) || value.startsWith("~~~")) {
+            val marker = value.take(3); val startLine = index; val code = mutableListOf<String>(); index++
+            while (index < lines.size && !lines[index].trim().startsWith(marker)) { code += lines[index]; index++ }
+            if (index < lines.size) index++
+            result += ReadestMarkdownBlock(startLine, ReadestBlockType.CODE, code.joinToString("\n")); continue
+        }
+        if (value == "---" || value == "***" || value == "___") {
+            result += ReadestMarkdownBlock(index, ReadestBlockType.RULE); index++; continue
+        }
+        val headingLevel = value.takeWhile { it == '#' }.length
+        if (headingLevel in 1..6 && value.length > headingLevel) {
+            result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value.drop(headingLevel).trim(), headingLevel); index++; continue
+        }
+        if (value.startsWith("|") && index + 1 < lines.size &&
+            lines[index + 1].trim().matches(Regex("\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?"))) {
+            val startLine = index; val rows = mutableListOf<List<String>>()
+            rows += value.trim('|').split('|').map { it.trim() }; index += 2
+            while (index < lines.size && lines[index].trim().startsWith("|")) {
+                rows += lines[index].trim().trim('|').split('|').map { it.trim() }; index++
+            }
+            result += ReadestMarkdownBlock(startLine, ReadestBlockType.TABLE, rows = rows); continue
+        }
+        when {
+            value.startsWith(">") -> {
+                val startLine = index; val quote = mutableListOf<String>()
+                while (index < lines.size && lines[index].trim().startsWith(">")) { quote += lines[index].trim().removePrefix(">").trim(); index++ }
+                result += ReadestMarkdownBlock(startLine, ReadestBlockType.QUOTE, quote.joinToString("\n"))
+            }
+            Regex("^[-*+] ").containsMatchIn(value) -> {
+                while (index < lines.size && Regex("^\\s*[-*+] ").containsMatchIn(lines[index])) {
+                    result += ReadestMarkdownBlock(index, ReadestBlockType.BULLET, lines[index].trim().drop(2)); index++
+                }
+            }
+            Regex("^\\d+[.)] ").containsMatchIn(value) -> {
+                val match = Regex("^(\\d+)[.)]\\s+(.*)$").find(value)
+                result += ReadestMarkdownBlock(index, ReadestBlockType.NUMBERED, match?.groupValues?.get(2) ?: value, match?.groupValues?.get(1)?.toIntOrNull() ?: 1); index++
+            }
+            else -> {
+                val startLine = index; val paragraph = mutableListOf<String>()
+                while (index < lines.size && lines[index].isNotBlank()) {
+                    val next = lines[index].trim()
+                    if (next.startsWith("#") || next.startsWith(">") || next.startsWith(fence) || next.startsWith("~~~") ||
+                        next.startsWith("|") || next == "---" || Regex("^[-*+] ").containsMatchIn(next) || Regex("^\\d+[.)] ").containsMatchIn(next)) break
+                    paragraph += next; index++
+                }
+                if (paragraph.isEmpty()) { paragraph += value; index++ }
+                result += ReadestMarkdownBlock(startLine, ReadestBlockType.PARAGRAPH, paragraph.joinToString(" "))
+            }
+        }
+    }
+    return result
+}
+
+@Composable
+private fun ReadestDocumentBlock(block: ReadestMarkdownBlock, fontSize: Float, lineSpacing: Float, foreground: Color, headingOffsets: SnapshotStateMap<Int, Int>) {
+    val lineHeight = (fontSize * lineSpacing).sp
+    when (block.type) {
+        ReadestBlockType.HEADING -> {
+            val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
+            Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(top = if (block.level == 1) 26.dp else 19.dp, bottom = 9.dp)
+                .onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() },
+                color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp)
+        }
+        ReadestBlockType.PARAGRAPH -> Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(bottom = 15.dp),
+            color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight)
+        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = 14.dp),
+            color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
+            Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
+                Spacer(Modifier.width(12.dp))
+                Text(readestInlineText(block.text), color = foreground.copy(alpha = .82f), fontSize = fontSize.sp, lineHeight = lineHeight)
+            }
+        }
+        ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> Row(Modifier.fillMaxWidth().padding(start = 5.dp, bottom = 8.dp), verticalAlignment = Alignment.Top) {
+            Text(if (block.type == ReadestBlockType.BULLET) "•" else block.level.toString() + ".", Modifier.width(25.dp),
+                color = foreground.copy(alpha = .72f), fontSize = fontSize.sp)
+            Text(readestInlineText(block.text), Modifier.weight(1f), color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight)
+        }
+        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            color = foreground.copy(alpha = .07f), shape = RoundedCornerShape(10.dp)) {
+            Text(block.text, Modifier.fillMaxWidth().padding(14.dp), color = foreground.copy(alpha = .9f),
+                fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = (fontSize * 1.35f).sp)
+        }
+        ReadestBlockType.RULE -> HorizontalDivider(Modifier.padding(vertical = 18.dp), color = foreground.copy(alpha = .2f))
+        ReadestBlockType.TABLE -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            block.rows.forEachIndexed { rowIndex, row ->
+                Row(Modifier.fillMaxWidth().background(if (rowIndex == 0) foreground.copy(alpha = .08f) else Color.Transparent).padding(horizontal = 8.dp, vertical = 9.dp)) {
+                    row.forEach { cell -> Text(readestInlineText(cell), Modifier.weight(1f).padding(end = 8.dp), color = foreground,
+                        fontSize = (fontSize - 2).coerceAtLeast(11f).sp, fontWeight = if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal) }
+                }
+                HorizontalDivider(color = foreground.copy(alpha = .12f))
+            }
+        }
+    }
+}
+
+private fun readestInlineText(source: String): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        val tick = Char(96)
+        val pattern = Regex("(\\*\\*.+?\\*\\*|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
+        var cursor = 0
+        pattern.findAll(source).forEach { match ->
+            append(source.substring(cursor, match.range.first))
+            val token = match.value
+            when {
+                token.startsWith("**") -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(token.removePrefix("**").removeSuffix("**")); pop() }
+                token.firstOrNull() == tick -> { pushStyle(androidx.compose.ui.text.SpanStyle(background = Color(0x18000000), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)); append(token.trim(tick)); pop() }
+                else -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)); append(token.trim('*')); pop() }
+            }
+            cursor = match.range.last + 1
+        }
+        append(source.substring(cursor))
+    }
 
 @Composable
 private fun ReadestSetting(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onValue: (Float) -> Unit, label: String) {
