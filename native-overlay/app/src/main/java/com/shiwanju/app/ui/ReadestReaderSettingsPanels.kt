@@ -3,8 +3,14 @@ package com.shiwanju.app.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -144,10 +150,12 @@ internal fun ReadestThemeSettingsPanel(
     dark: Boolean,
     paperTexture: String,
     paperTextureOpacity: Float,
+    paperTextureSize: String,
     onThemeChange: (String) -> Unit,
     onBrightnessChange: (Float) -> Unit,
     onPaperTextureChange: (String) -> Unit,
-    onPaperTextureOpacityChange: (Float) -> Unit
+    onPaperTextureOpacityChange: (Float) -> Unit,
+    onPaperTextureSizeChange: (String) -> Unit
 ) {
     val selectedTheme = normalizeReadestTheme(theme)
     Column(Modifier.fillMaxWidth()) {
@@ -226,9 +234,14 @@ internal fun ReadestThemeSettingsPanel(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         val paperOptions = listOf(
             "none" to "关闭",
-            "fine" to "细纸纹",
+            "paper" to "细纸",
             "fiber" to "纤维纸",
-            "grain" to "颗粒纸"
+            "cotton" to "棉浆纸",
+            "rough" to "粗纹纸",
+            "recycled" to "再生纸",
+            "linen" to "布纹",
+            "sand" to "砂纹",
+            "concrete" to "水泥纹"
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -238,7 +251,7 @@ internal fun ReadestThemeSettingsPanel(
             items(paperOptions, key = { it.first }) { option ->
                 val selected = paperTexture == option.first
                 Surface(
-                    modifier = Modifier.width(104.dp).height(78.dp).clickable {
+                    modifier = Modifier.width(104.dp).height(86.dp).clickable {
                         onPaperTextureChange(option.first)
                     },
                     shape = RoundedCornerShape(10.dp),
@@ -251,15 +264,18 @@ internal fun ReadestThemeSettingsPanel(
                 ) {
                     Column(Modifier.fillMaxSize().padding(7.dp),
                         verticalArrangement = Arrangement.SpaceBetween) {
-                        Box(Modifier.fillMaxWidth().weight(1f).background(
-                            Color(0xFFF4F4F4), RoundedCornerShape(5.dp))) {
+                        Box(Modifier.fillMaxWidth().weight(1f)
+                            .background(Color(0xFFF4F4F4), RoundedCornerShape(5.dp))) {
                             if (option.first != "none") {
-                                Canvas(Modifier.fillMaxSize()) {
-                                    drawPaperPattern(option.first, .85f)
-                                }
-                            }
-                            if (option.first == "none") {
-                                Text("无纹理", Modifier.align(Alignment.Center),
+                                ReadestPaperTextureCanvas(
+                                    modifier = Modifier.fillMaxSize(),
+                                    texture = option.first,
+                                    opacity = .92f,
+                                    dark = false,
+                                    sizeMode = "auto"
+                                )
+                            } else {
+                                Text("纯色", Modifier.align(Alignment.Center),
                                     fontSize = 10.sp, color = Color.DarkGray)
                             }
                         }
@@ -273,7 +289,7 @@ internal fun ReadestThemeSettingsPanel(
         if (paperTexture != "none") {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("纹理强度", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("纹理透明度", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.weight(1f))
                 Text("${(paperTextureOpacity.coerceIn(0f, 1f) * 100).toInt()}%",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -283,55 +299,107 @@ internal fun ReadestThemeSettingsPanel(
                 onValueChange = onPaperTextureOpacityChange,
                 valueRange = 0f..1f
             )
+            Text("纹理尺寸", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to "自动", "cover" to "覆盖", "contain" to "细密").forEach { option ->
+                    FilterChip(
+                        selected = paperTextureSize == option.first,
+                        onClick = { onPaperTextureSizeChange(option.first) },
+                        label = { Text(option.second, fontSize = 11.sp) }
+                    )
+                }
+            }
         }
     }
 }
 
 /**
- * Achromatic paper grain. The selected reading theme remains the sole source of
- * background hue; this overlay only contributes neutral light/dark texture.
+ * Real seamless grayscale texture tiles. Theme color supplies all hue;
+ * Multiply/Screen only modulates luminance, never introduces paper tint.
  */
 @Composable
-internal fun ReadestPaperTextureOverlay(texture: String, opacity: Float) {
+internal fun ReadestPaperTextureOverlay(
+    texture: String,
+    opacity: Float,
+    dark: Boolean,
+    sizeMode: String
+) {
     if (texture == "none" || opacity <= 0f) return
-    Canvas(Modifier.fillMaxSize()) { drawPaperPattern(texture, opacity.coerceIn(0f, 1f)) }
+    ReadestPaperTextureCanvas(
+        modifier = Modifier.fillMaxSize(),
+        texture = texture,
+        opacity = opacity,
+        dark = dark,
+        sizeMode = sizeMode
+    )
 }
 
-private fun DrawScope.drawPaperPattern(texture: String, opacity: Float) {
-    if (texture == "none" || size.width <= 0f || size.height <= 0f) return
-    val baseAlpha = when (texture) {
-        "fiber" -> .052f
-        "grain" -> .040f
-        else -> .030f
-    } * opacity
-    val count = when (texture) {
-        "fiber" -> 115
-        "grain" -> 760
-        else -> 430
+@Composable
+private fun ReadestPaperTextureCanvas(
+    modifier: Modifier,
+    texture: String,
+    opacity: Float,
+    dark: Boolean,
+    sizeMode: String
+) {
+    val bitmap = remember(texture, dark, sizeMode) {
+        createReadestTextureBitmap(texture, dark, sizeMode)
     }
-    for (i in 0 until count) {
-        val xSeed = ((i * 73 + 19) % 997) / 997f
-        val ySeed = ((i * 193 + 71) % 991) / 991f
-        val x = xSeed * size.width
-        val y = ySeed * size.height
-        if (texture == "fiber" || (texture == "fine" && i % 11 == 0)) {
-            val length = (if (texture == "fiber") 8f else 3f) + (i % 13) * 1.25f
-            val drift = ((i % 7) - 3) * .16f
-            drawLine(
-                Color.Black.copy(alpha = baseAlpha * (if (i % 5 == 0) .55f else 1f)),
-                Offset(x, y),
-                Offset((x + length).coerceAtMost(size.width), (y + length * drift).coerceIn(0f, size.height)),
-                strokeWidth = if (texture == "fiber") .7f else .45f
-            )
-        } else {
-            val radius = if (texture == "grain") .55f + (i % 4) * .16f else .45f + (i % 3) * .12f
-            drawCircle(
-                Color.Black.copy(alpha = baseAlpha * (if (i % 6 == 0) 1.15f else .72f)),
-                radius = radius,
-                center = Offset(x, y)
-            )
+    val brush = remember(bitmap) {
+        ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated))
+    }
+    Canvas(modifier) {
+        drawRect(
+            brush = brush,
+            alpha = opacity.coerceIn(0f, 1f),
+            blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply
+        )
+    }
+}
+
+private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode: String): ImageBitmap {
+    val baseSize = 256
+    val pixels = IntArray(baseSize * baseSize)
+    fun noise(x: Int, y: Int, seed: Int): Float {
+        var n = x * 374761393 + y * 668265263 + seed * 1442695041
+        n = (n xor (n ushr 13)) * 1274126177
+        return ((n xor (n ushr 16)) and 0x7fffffff) / 2147483647f
+    }
+    for (y in 0 until baseSize) {
+        for (x in 0 until baseSize) {
+            val coarse = noise(x / 32, y / 32, 17)
+            val medium = noise(x / 8, y / 8, 41)
+            val fine = noise(x, y, 83)
+            val streak = noise(x / 3, y / 2, 127)
+            val cross = ((kotlin.math.sin(x * .23) + kotlin.math.sin(y * .23)) * .25 + .5).toFloat()
+            val variation = when (texture) {
+                "fiber" -> .18f * coarse + .18f * medium + .16f * fine + if (streak > .91f) .48f else 0f
+                "cotton" -> .58f * coarse + .27f * medium + .15f * fine
+                "rough" -> .12f * coarse + .23f * medium + .65f * fine
+                "recycled" -> .12f * coarse + .16f * medium + .22f * fine + if (fine > .992f) .5f else 0f
+                "linen" -> .18f * fine + .82f * cross
+                "sand" -> .08f * coarse + .12f * medium + .80f * fine
+                "concrete" -> .58f * coarse + .29f * medium + .13f * fine
+                else -> .22f * coarse + .25f * medium + .43f * fine +
+                    if (streak > .975f) .10f else 0f
+            }.coerceIn(0f, 1f)
+            val channel = if (dark) {
+                (8f + variation * 112f).toInt().coerceIn(0, 120)
+            } else {
+                (250f - variation * 112f).toInt().coerceIn(138, 255)
+            }
+            pixels[y * baseSize + x] = AndroidColor.argb(255, channel, channel, channel)
         }
     }
+    val bitmap = Bitmap.createBitmap(baseSize, baseSize, Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(pixels, 0, baseSize, 0, 0, baseSize, baseSize)
+    val targetSize = when (sizeMode) {
+        "cover" -> 512
+        "contain" -> 128
+        else -> 256
+    }
+    val scaled = if (targetSize == baseSize) bitmap else Bitmap.createScaledBitmap(bitmap, targetSize, targetSize, true).also { bitmap.recycle() }
+    return scaled.asImageBitmap()
 }
 
 @Composable
