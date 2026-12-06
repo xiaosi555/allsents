@@ -29,8 +29,9 @@ internal fun ReadestFontSettingsPanel(
     Column(Modifier.fillMaxWidth()) {
         ReadestPanelHeading("字体与排版", "调整阅读舒适度")
         Surface(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f), shape = RoundedCornerShape(14.dp)) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .48f), shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Text("Aa  让文字自然流动，专注每一页阅读。", fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
                     fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                 Text("阅读是一种安静的力量。The quick brown fox jumps over the lazy dog.",
@@ -102,14 +103,14 @@ internal fun ReadestThemeSettingsPanel(theme: String, onThemeChange: (String) ->
         Triple("夜间", Color(0xFF17191D), Color(0xFFE7E7E7))
     )
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读主题", "背景与文字颜色")
+        ReadestPanelHeading("阅读主题", "选择适合当前环境的纸张与文字对比度")
         Spacer(Modifier.height(14.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(themes) { item ->
                 val selected = theme == item.first
-                Column(Modifier.width(70.dp).clickable { onThemeChange(item.first) },
+                Column(Modifier.width(76.dp).clickable { onThemeChange(item.first) },
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(Modifier.fillMaxWidth().height(48.dp),
+                    Surface(Modifier.fillMaxWidth().height(54.dp),
                         shape = RoundedCornerShape(10.dp), color = item.second,
                         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
                             else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))) {
@@ -123,7 +124,7 @@ internal fun ReadestThemeSettingsPanel(theme: String, onThemeChange: (String) ->
                 }
             }
         }
-        Text("当前：$theme", Modifier.padding(top = 12.dp), fontSize = 12.sp,
+        Text("当前主题：$theme", Modifier.padding(top = 14.dp), fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -131,11 +132,11 @@ internal fun ReadestThemeSettingsPanel(theme: String, onThemeChange: (String) ->
 @Composable
 internal fun ReadestProgressSettingsPanel(progress: Float, onSeek: (Float) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读进度", "拖动定位到文档中的位置")
+        ReadestPanelHeading("阅读进度", "拖动进度条，或使用下方快捷位置跳转")
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             Text("当前位置", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("${(progress * 100).toInt()}%", fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+            Text("${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary)
         }
         Slider(value = progress.coerceIn(0f, 1f), onValueChange = onSeek, modifier = Modifier.padding(top = 4.dp))
