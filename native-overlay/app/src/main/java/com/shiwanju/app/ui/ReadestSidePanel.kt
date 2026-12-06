@@ -41,13 +41,15 @@ internal fun ReadestSidePanel(
     selectedTab: ReadestSideTab,
     headings: List<Triple<Int, Int, String>>,
     bookmarks: List<ReadestBookmark>,
+    annotations: List<ReadestAnnotation>,
     activeHeadingLine: Int?,
     currentPosition: Int,
     maxPosition: Int,
     onTabChange: (ReadestSideTab) -> Unit,
     onClose: () -> Unit,
     onJump: (Int) -> Unit,
-    onDeleteBookmark: (ReadestBookmark) -> Unit
+    onDeleteBookmark: (ReadestBookmark) -> Unit,
+    onDeleteAnnotation: (ReadestAnnotation) -> Unit
 ) {
     var tocQuery by remember(selectedTab) { mutableStateOf("") }
     var searchVisible by remember(selectedTab) { mutableStateOf(false) }
@@ -273,8 +275,50 @@ internal fun ReadestSidePanel(
                     }
                     ReadestSideTab.ANNOTATIONS -> {
                         Column(Modifier.weight(1f).fillMaxWidth()) {
-                            Text("标注", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                            ReadestSideEmpty("暂无已保存的标注", "这里将集中显示正文高亮、下划线与笔记；标注编辑工具仍在完善中")
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("标注", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(8.dp))
+                                Surface(shape = RoundedCornerShape(20.dp), color = contentColor.copy(alpha = .08f)) {
+                                    Text("${annotations.size}", Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        fontSize = 11.sp, color = contentColor.copy(alpha = .72f))
+                                }
+                            }
+                            if (annotations.isEmpty()) {
+                                ReadestSideEmpty("暂无摘录", "在正文段落上长按，可将该段保存到这里")
+                            } else {
+                                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
+                                    itemsIndexed(annotations, key = { _, item -> item.createdAt }) { _, item ->
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable { onJump(item.position) }
+                                                .padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(5.dp),
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = .12f)
+                                            ) {
+                                                Text(item.kind, Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                                    fontSize = 9.sp, color = MaterialTheme.colorScheme.primary)
+                                            }
+                                            Spacer(Modifier.width(10.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(item.excerpt, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                                                    fontSize = 12.sp, lineHeight = 18.sp)
+                                                Text("点击返回正文位置", Modifier.padding(top = 5.dp), fontSize = 10.sp,
+                                                    color = contentColor.copy(alpha = .58f))
+                                            }
+                                            IconButton(onClick = { onDeleteAnnotation(item) }, modifier = Modifier.size(34.dp)) {
+                                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除摘录",
+                                                    tint = contentColor.copy(alpha = .65f))
+                                            }
+                                        }
+                                        HorizontalDivider(Modifier.padding(start = 20.dp), color = contentColor.copy(alpha = .12f))
+                                    }
+                                }
+                            }
                         }
                     }
                     ReadestSideTab.BOOKMARKS -> {
