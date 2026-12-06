@@ -82,7 +82,6 @@ internal fun ReadestSidePanel(
             shadowElevation = 16.dp
         ) {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 // Readest sidebar header: compact back action and contextual tools.
                 Row(
@@ -279,7 +278,6 @@ internal fun ReadestSidePanel(
                         modifier = Modifier.weight(1f),
                         selected = selectedTab == ReadestSideTab.ANNOTATIONS,
                         contentColor = contentColor,
-                        contentColor = contentColor,
                         label = "标注",
                         icon = Icons.Outlined.NoteAlt,
                         onClick = { onTabChange(ReadestSideTab.ANNOTATIONS) }
@@ -287,7 +285,6 @@ internal fun ReadestSidePanel(
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
                         selected = selectedTab == ReadestSideTab.BOOKMARKS,
-                        contentColor = contentColor,
                         contentColor = contentColor,
                         label = "书签",
                         icon = Icons.Outlined.BookmarkBorder,
