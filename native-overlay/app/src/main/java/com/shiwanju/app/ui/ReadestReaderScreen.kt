@@ -91,7 +91,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val fg = if (dark) Color(0xFFE7E7E7) else Color(0xFF292A2D)
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val topChromeInset by animateDpAsState(
-        targetValue = if (chromeVisible) 52.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
+        targetValue = if (chromeVisible) 44.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
         label = "readest-top-chrome-inset"
     )
     val bottomChromeInset by animateDpAsState(
