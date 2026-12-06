@@ -16,14 +16,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ReadestFooterPanel(\n    backgroundColor: Color,\n    contentColor: Color,\n    content: @Composable ColumnScope.() -> Unit\n) {
+internal fun ReadestFooterPanel(
+    backgroundColor: Color,
+    contentColor: Color,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
+        color = backgroundColor,
+        contentColor = contentColor,
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         tonalElevation = 3.dp,
         shadowElevation = 14.dp
     ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
         Column(
             Modifier.fillMaxWidth()
                 .heightIn(min = 168.dp, max = 390.dp)
@@ -37,5 +43,6 @@ internal fun ReadestFooterPanel(\n    backgroundColor: Color,\n    contentColor:
                 content()
             }
         )
+        }
     }
 }
