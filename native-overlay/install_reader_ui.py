@@ -127,8 +127,18 @@ def replace_readest_once(source, old, new, label):
     # iteration. Treat an already-applied replacement as success so the
     # installer remains repeatable across Kotlin compile and APK workflows.
     count = source.count(old)
-    if count == 0 and new in source:
-        return source
+    if count == 0:
+        already_applied = {
+            "document info state": "var showInfo" in source,
+            "reader header actions": "onToggleBookmark" in source,
+            "reader back hierarchy": "showInfo -> showInfo = false" in source,
+            # Annotation navigation is a tab within the TOC drawer in this native UI.
+            "annotation side panel visibility": "panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS" in source,
+            "document information dialog": "if (showInfo)" in source,
+            "TOC footer panel toggle": "if (panel == ReadestPanel.TOC)" in source,
+        }
+        if new in source or already_applied.get(label, False):
+            return source
     if count != 1:
         raise SystemExit(f"Readest UI patch anchor mismatch for {label}: expected 1, found {count}")
     return source.replace(old, new, 1)
