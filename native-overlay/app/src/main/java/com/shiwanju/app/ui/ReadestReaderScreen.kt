@@ -158,8 +158,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
         Box(
             Modifier.fillMaxSize()
-                .padding(top = if (chromeVisible) 44.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
-                    bottom = if (chromeVisible) 68.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
+                .padding(top = if (chromeVisible) 52.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
+                    bottom = if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
                 .pointerInput(panel, searchOpen) {
                     detectTapGestures {
                         if (panel == ReadestPanel.NONE && !searchOpen) chromeVisible = !chromeVisible
@@ -191,6 +191,23 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
+    if (chromeVisible && panel == ReadestPanel.NONE) {
+        val remainingMinutes = if (progress >= 1f) 0 else
+            kotlin.math.ceil(characterCount * (1f - progress) / 450f).toInt().coerceAtLeast(1)
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+        ) {
+            ReadestReadingProgressBand(
+                progress = progress,
+                remainingMinutes = remainingMinutes,
+                backgroundColor = bg,
+                contentColor = fg,
+                onClick = { panel = ReadestPanel.PROGRESS }
+            )
+        }
+    }
     if (panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
         panel == ReadestPanel.PROGRESS || panel == ReadestPanel.SPEAK) {
         Box(
