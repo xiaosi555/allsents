@@ -215,7 +215,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
         ) {
-        ReadestFooterPanel {
+        ReadestFooterPanel(backgroundColor = bg, contentColor = fg) {
             when (panel) {
                 ReadestPanel.FONT -> ReadestFontSettingsPanel(
                     fontSize = fontSize,
