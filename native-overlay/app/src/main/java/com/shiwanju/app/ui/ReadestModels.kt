@@ -116,6 +116,22 @@ internal object ReadestLocalStore {
         reader(context).edit().putFloat("brightness:$uri", value.coerceIn(0.05f, 1f)).apply()
     }
 
+    fun paperTexture(context: Context, uri: String): String =
+        reader(context).getString("paperTexture:$uri", "none")
+            ?.takeIf { it in setOf("none", "fine", "fiber", "grain") } ?: "none"
+
+    fun savePaperTexture(context: Context, uri: String, value: String) {
+        val safeValue = value.takeIf { it in setOf("none", "fine", "fiber", "grain") } ?: "none"
+        reader(context).edit().putString("paperTexture:$uri", safeValue).apply()
+    }
+
+    fun paperTextureOpacity(context: Context, uri: String): Float =
+        reader(context).getFloat("paperTextureOpacity:$uri", 0.45f).coerceIn(0f, 1f)
+
+    fun savePaperTextureOpacity(context: Context, uri: String, value: Float) {
+        reader(context).edit().putFloat("paperTextureOpacity:$uri", value.coerceIn(0f, 1f)).apply()
+    }
+
     fun loadBookmarks(context: Context, uri: String): List<ReadestBookmark> = runCatching {
         val array = JSONArray(reader(context).getString("bookmarks:$uri", "[]") ?: "[]")
         (0 until array.length()).mapNotNull { index ->
