@@ -149,8 +149,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
         Box(
             Modifier.fillMaxSize()
-                .padding(top = if (chromeVisible) 56.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
-                    bottom = if (chromeVisible) 64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
+                .padding(top = if (chromeVisible) 44.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
+                    bottom = if (chromeVisible) 68.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
                 .pointerInput(panel, searchOpen) {
                     detectTapGestures {
                         if (panel == ReadestPanel.NONE && !searchOpen) chromeVisible = !chromeVisible
