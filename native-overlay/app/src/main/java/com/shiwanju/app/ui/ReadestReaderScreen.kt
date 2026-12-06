@@ -48,6 +48,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var theme by remember(bookUri) { mutableStateOf(ReadestLocalStore.theme(context, bookUri)) }
     var bookmarks by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadBookmarks(context, bookUri)) }
     var restored by remember(bookUri) { mutableStateOf(false) }
+    var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
+    var ttsRate by remember(bookUri) { mutableFloatStateOf(1f) }
+    var ttsVoiceId by remember(bookUri) { mutableStateOf<String?>(null) }
+    var selectedTtsEngine by remember(bookUri) { mutableStateOf<String?>(null) }
+    var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
+    var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
     val headings = remember(lines) {
         lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
@@ -66,6 +72,30 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val fg = if (dark) Color(0xFFE7E7E7) else Color(0xFF292A2D)
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
+    val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
+    val ttsController = remember(bookUri, selectedTtsEngine) {
+        ReaderTtsController(context, selectedTtsEngine,
+            onStatus = { ttsStatus = it },
+            onProgress = { done, total -> ttsProgress = done to total })
+    }
+    DisposableEffect(ttsController) { onDispose { ttsController.release() } }
+    LaunchedEffect(ttsStatus, ttsController) {
+        if (ttsStatus.startsWith("已连接")) {
+            ttsVoices = ttsController.voices()
+            ttsVoiceId?.let(ttsController::setVoice)
+            ttsController.setRate(ttsRate)
+        }
+    }
+    LaunchedEffect(ttsVoiceId, ttsController) { ttsController.setVoice(ttsVoiceId) }
+    LaunchedEffect(ttsRate, ttsController) {
+        ttsController.setRate(ttsRate)
+        context.getSharedPreferences("readest_reader_v1", android.content.Context.MODE_PRIVATE)
+            .edit().putFloat("ttsRate:$bookUri", ttsRate).apply()
+    }
+    LaunchedEffect(selectedTtsEngine) {
+        context.getSharedPreferences("readest_reader_v1", android.content.Context.MODE_PRIVATE)
+            .edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
+    }
 
     LaunchedEffect(bookUri, scroll.maxValue) {
         if (!restored && (scroll.maxValue > 0 || ReadestLocalStore.progress(context, bookUri) == 0)) {
@@ -156,7 +186,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }
         }
     if (panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
-        panel == ReadestPanel.PROGRESS || panel == ReadestPanel.MORE) {
+        panel == ReadestPanel.PROGRESS || panel == ReadestPanel.SPEAK) {
         ReadestFooterPanel {
             when (panel) {
                 ReadestPanel.FONT -> ReadestFontSettingsPanel(
@@ -171,7 +201,22 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
                     scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
                 }
-                ReadestPanel.MORE -> ReadestMoreSettingsPanel(format = "Markdown / TXT")
+                ReadestPanel.SPEAK -> ReadestSpeakSettingsPanel(
+                    status = ttsStatus,
+                    progress = ttsProgress,
+                    rate = ttsRate,
+                    voices = ttsVoices,
+                    selectedVoiceId = ttsVoiceId,
+                    engines = installedTtsEngines,
+                    selectedEngine = selectedTtsEngine,
+                    onRateChange = { ttsRate = it },
+                    onVoiceChange = { ttsVoiceId = it },
+                    onEngineChange = { selectedTtsEngine = it },
+                    onPlay = { ttsController.speak(bookContent) },
+                    onPause = { ttsController.pause() },
+                    onResume = { ttsController.resume() },
+                    onStop = { ttsController.stop() }
+                )
                 else -> Unit
             }
         }
@@ -184,7 +229,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
             onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
             onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
-            onMore = { panel = if (panel == ReadestPanel.MORE) ReadestPanel.NONE else ReadestPanel.MORE }
+            onSpeak = { panel = if (panel == ReadestPanel.SPEAK) ReadestPanel.NONE else ReadestPanel.SPEAK }
         )
     }
 
