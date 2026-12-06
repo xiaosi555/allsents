@@ -121,8 +121,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
 
-    Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(bg)) {
         if (chromeVisible) {
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()) {
+                Column {
         ReadestHeaderBar(
             title = bookTitle,
             contentColor = fg,
@@ -142,9 +144,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
         )
         HorizontalDivider(color = fg.copy(alpha = .1f))
+                }
+            }
         }
         Box(
-            Modifier.weight(1f).fillMaxWidth()
+            Modifier.fillMaxSize()
+                .padding(top = if (chromeVisible) 56.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
+                    bottom = if (chromeVisible) 64.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
                 .pointerInput(panel, searchOpen) {
                     detectTapGestures {
                         if (panel == ReadestPanel.NONE && !searchOpen) chromeVisible = !chromeVisible
@@ -187,6 +193,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     if (panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
         panel == ReadestPanel.PROGRESS || panel == ReadestPanel.SPEAK) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         ReadestFooterPanel {
             when (panel) {
                 ReadestPanel.FONT -> ReadestFontSettingsPanel(
@@ -220,18 +227,19 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 else -> Unit
             }
         }
+        }
     }
 
-
-        if (chromeVisible) ReadestMobileFooterBar(
+        if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
+            ReadestMobileFooterBar(
             selectedPanel = panel,
             onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
             onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
             onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
             onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
             onSpeak = { panel = if (panel == ReadestPanel.SPEAK) ReadestPanel.NONE else ReadestPanel.SPEAK }
-        )
-    }
+            )
+        }
 
     if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
         ReadestSidePanel(
