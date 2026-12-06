@@ -27,78 +27,69 @@ internal fun ReadestFontSettingsPanel(
     onFontSizeChange: (Float) -> Unit, onLineSpacingChange: (Float) -> Unit, onMarginChange: (Float) -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("字体与排版", "调整阅读舒适度")
-        Surface(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .48f), shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Text("Aa  让文字自然流动，专注每一页阅读。", fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
-                    fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                Text("阅读是一种安静的力量。The quick brown fox jumps over the lazy dog.",
-                    Modifier.padding(top = 5.dp), fontSize = (fontSize - 3).coerceAtLeast(11f).sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ReadestPanelHeading("字体", "字号、行距与页面留白")
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("A−", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Slider(value = fontSize.coerceIn(13f, 30f), onValueChange = onFontSizeChange,
+                valueRange = 13f..30f, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+            Text("A+", fontSize = 21.sp, color = MaterialTheme.colorScheme.onSurface)
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.padding(start = 10.dp)) {
+                Text(fontSize.toInt().toString(), Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
-        ReadestSettingSlider("字号", fontSize, 13f..30f, onFontSizeChange, "${fontSize.toInt()} sp")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf(14f, 16f, 18f, 20f, 22f, 24f).forEach { preset ->
-                val selected = kotlin.math.abs(fontSize - preset) < .5f
-                Surface(
-                    modifier = Modifier.weight(1f).height(34.dp).clickable { onFontSizeChange(preset) },
-                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f),
-                    contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    shape = RoundedCornerShape(10.dp),
-                    border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f))
-                        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(preset.toInt().toString(), fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .42f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("行距", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(1.4f, 1.6f, 1.8f, 2.0f).forEach { preset ->
+                    val selected = kotlin.math.abs(lineSpacing - preset) < .06f
+                    Surface(modifier = Modifier.clickable { onLineSpacingChange(preset) },
+                        shape = RoundedCornerShape(9.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .13f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f),
+                        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f)) else null) {
+                        Text(String.format("%.1f", preset), Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                            fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f)) {
-                ReadestSettingSlider("行距", lineSpacing, 1.2f..2.4f, onLineSpacingChange, String.format("%.1f", lineSpacing))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(1.4f, 1.7f, 2.0f).forEach { preset ->
-                        TextButton(onClick = { onLineSpacingChange(preset) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
-                            Text(String.format("%.1f", preset), fontSize = 10.sp,
-                                fontWeight = if (kotlin.math.abs(lineSpacing - preset) < .05f) FontWeight.Bold else FontWeight.Normal)
-                        }
-                    }
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                ReadestSettingSlider("页边距", margin, 12f..48f, onMarginChange, "${margin.toInt()} dp")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(16f, 24f, 32f).forEach { preset ->
-                        TextButton(onClick = { onMarginChange(preset) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
-                            Text(preset.toInt().toString(), fontSize = 10.sp,
-                                fontWeight = if (kotlin.math.abs(margin - preset) < .5f) FontWeight.Bold else FontWeight.Normal)
-                        }
-                    }
-                }
-            }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("页边距", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Slider(value = margin.coerceIn(12f, 48f), onValueChange = onMarginChange,
+                valueRange = 12f..48f, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+            Text("${margin.toInt()}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onFontSizeChange(16f); onLineSpacingChange(1.65f); onMarginChange(24f) },
-                modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("默认排版") }
-            OutlinedButton(onClick = { onFontSizeChange(20f); onLineSpacingChange(1.9f); onMarginChange(30f) },
-                modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("舒适阅读") }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("紧凑" to Triple(15f, 1.45f, 16f), "标准" to Triple(17f, 1.65f, 24f),
+                "宽松" to Triple(20f, 1.9f, 32f)).forEach { preset ->
+                val selected = kotlin.math.abs(fontSize - preset.second.first) < .6f &&
+                    kotlin.math.abs(lineSpacing - preset.second.second) < .08f &&
+                    kotlin.math.abs(margin - preset.second.third) < 1f
+                Surface(modifier = Modifier.weight(1f).clickable {
+                    onFontSizeChange(preset.second.first)
+                    onLineSpacingChange(preset.second.second)
+                    onMarginChange(preset.second.third)
+                }, shape = RoundedCornerShape(10.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .12f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f)) {
+                    Box(Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                        Text(preset.first, fontSize = 11.sp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
 internal fun ReadestThemeSettingsPanel(
-    theme: String,
-    brightness: Float,
-    onThemeChange: (String) -> Unit,
-    onBrightnessChange: (Float) -> Unit
+    theme: String, brightness: Float, onThemeChange: (String) -> Unit, onBrightnessChange: (Float) -> Unit
 ) {
     val themes = listOf(
         Triple("浅色", Color(0xFFFAF9F6), Color(0xFF292A2D)),
@@ -108,69 +99,66 @@ internal fun ReadestThemeSettingsPanel(
         Triple("夜间", Color(0xFF17191D), Color(0xFFE7E7E7))
     )
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读主题", "调节屏幕亮度，并选择阅读纸张")
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("☼", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Slider(
-                value = brightness.coerceIn(0.05f, 1f),
-                onValueChange = onBrightnessChange,
-                valueRange = 0.05f..1f,
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
-            )
-            Text("${(brightness * 100).toInt()}%", fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ReadestPanelHeading("颜色", "屏幕亮度与阅读背景")
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.BrightnessLow, contentDescription = "较暗", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Slider(value = brightness.coerceIn(0.05f, 1f), onValueChange = onBrightnessChange,
+                valueRange = 0.05f..1f, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+            Icon(Icons.Outlined.BrightnessHigh, contentDescription = "较亮", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${(brightness * 100).toInt()}%", Modifier.padding(start = 8.dp),
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("颜色", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyRow(Modifier.padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             items(themes) { item ->
                 val selected = theme == item.first
-                Column(Modifier.width(76.dp).clickable { onThemeChange(item.first) },
+                Column(Modifier.width(66.dp).clickable { onThemeChange(item.first) },
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(Modifier.fillMaxWidth().height(54.dp),
-                        shape = RoundedCornerShape(10.dp), color = item.second,
+                    Surface(Modifier.fillMaxWidth().height(38.dp), shape = RoundedCornerShape(9.dp),
+                        color = item.second,
                         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))) {
+                            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Aa", color = item.third, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Aa", color = item.third, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         }
                     }
-                    Text(item.first, Modifier.padding(top = 6.dp), fontSize = 11.sp,
+                    Text(item.first, Modifier.padding(top = 5.dp), fontSize = 10.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        Text("当前主题：$theme", Modifier.padding(top = 14.dp), fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 internal fun ReadestProgressSettingsPanel(progress: Float, onSeek: (Float) -> Unit) {
+    val fraction = progress.coerceIn(0f, 1f)
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读进度", "拖动进度条，或使用下方快捷位置跳转")
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("当前位置", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary)
+        ReadestPanelHeading("阅读进度", "拖动滑块定位到文档中的位置")
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Text("${(fraction * 100).toInt()}%", Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
+                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            }
         }
-        Slider(value = progress.coerceIn(0f, 1f), onValueChange = onSeek, modifier = Modifier.padding(top = 4.dp))
+        Slider(value = fraction, onValueChange = onSeek, modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("开头", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("结尾", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("开头", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("结尾", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(0f, .25f, .5f, .75f, 1f).forEach { target ->
-                TextButton(
-                    onClick = { onSeek(target) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
-                ) {
-                    Text((target * 100).toInt().toString() + "%", fontSize = 10.sp,
-                        fontWeight = if (kotlin.math.abs(progress - target) < .04f) FontWeight.Bold else FontWeight.Normal)
+                val selected = kotlin.math.abs(fraction - target) < .025f
+                Surface(modifier = Modifier.weight(1f).clickable { onSeek(target) },
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f)) {
+                    Box(Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text("${(target * 100).toInt()}%", fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
