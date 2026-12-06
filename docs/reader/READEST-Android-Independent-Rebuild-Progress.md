@@ -197,3 +197,11 @@
 - `ReadestReaderScreen.kt`：将阅读主题颜色传入底部设置面板与侧栏，避免阅读页切换为护眼/羊皮纸/夜间后，弹层仍保持应用默认主题造成视觉断层。
 - 目录层级、折叠、当前章节高亮、搜索与书签定位逻辑保持原样；本轮只调整视觉容器和颜色继承，不伪称标注列表已接通。
 - 本轮提交后需重新检查 Kotlin 编译与 Debug APK；真机截图和系统栏联动仍待验收。
+
+
+### 2026-12-06 阅读面板主题色完整联动修正
+
+- `ReadestFooterPanel.kt`：除容器背景和文字外，将 Material 3 的主色、背景色、表面色、次级表面色、描边色和次级容器色同步到当前阅读主题，避免滑杆、按钮、主题选中边框和预览卡片继续使用应用全局配色。
+- `ReadestSidePanel.kt`：侧栏采用相同的局部 Material 3 色彩方案，目录当前章节、高亮条、书签图标、搜索框和底部标签选中态随阅读主题变化；清理重复 alpha 叠加。
+- 对照 Readest 上游 `MobileFooterBar`、`ColorPanel`、`FontLayoutPanel`、`NavigationPanel` 与 `SideBar` 的分层关系，本次修正的是 Android Compose 容器内部主题继承，不宣称完成上游全部交互。
+- 本次代码提交后的 Kotlin 编译与 APK 构建待 GitHub Actions 验证；浅色、护眼、羊皮纸、深灰、夜间真机截图仍待验收。
