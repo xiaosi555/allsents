@@ -82,7 +82,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
     val headings = remember(lines, bookUri) {
         val isPlainText = bookUri.substringBefore('?').substringAfterLast('.', "").equals("txt", ignoreCase = true)
-        val chapterPattern = Regex("""^(第[0-9一二三四五六七八九十百千零〇两]+[章节回卷部篇].*|序章|前言|后记|附录.*|chapter\\s+\\d+.*|part\\s+\\d+.*)$""", RegexOption.IGNORE_CASE)
+        val chapterPattern = Regex("""^(第[0-9一二三四五六七八九十百千零〇两]+[章节回卷部篇].*|序章|前言|后记|附录.*|chapter[ ]+[0-9]+.*|part[ ]+[0-9]+.*)$""", RegexOption.IGNORE_CASE)
         lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
