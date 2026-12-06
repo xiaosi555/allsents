@@ -3,6 +3,7 @@ package com.shiwanju.app.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -32,7 +33,6 @@ internal fun ReadestLibraryScreen(
     onOpen: (ReadestBook) -> Unit,
     onRemove: (ReadestBook) -> Unit
 ) {
-    var searchVisible by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var gridMode by remember { mutableStateOf(true) }
     var sortNewest by remember { mutableStateOf(true) }
@@ -62,25 +62,29 @@ internal fun ReadestLibraryScreen(
                     selectedUris = emptySet()
                 }, enabled = selectedBooks.isNotEmpty()) { Icon(Icons.Outlined.DeleteOutline, "移除所选") }
             } else {
-                Text("Readest", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) query = "" }) {
-                    Icon(if (searchVisible) Icons.Outlined.Close else Icons.Outlined.Search, contentDescription = "搜索书库")
-                }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    placeholder = { Text("搜索书籍", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(19.dp)) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Outlined.Close, "清除搜索", modifier = Modifier.size(18.dp))
+                        }
+                    },
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f),
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    )
+                )
                 IconButton(onClick = { gridMode = !gridMode }) {
                     Icon(if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = "切换书库视图")
                 }
                 IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, contentDescription = "导入书籍") }
             }
-        }
-        if (searchVisible) {
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                placeholder = { Text("搜索书名") },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "清除") } },
-                shape = RoundedCornerShape(14.dp)
-            )
         }
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -117,7 +121,7 @@ internal fun ReadestLibraryScreen(
                                 .combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })
                                 .padding(5.dp)
                         ) {
-                            ReadestBookCover(book, Modifier.fillMaxWidth().height(118.dp))
+                            ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(28f / 41f), selected = book.uri in selectedUris)
                             Text(book.title, Modifier.padding(top = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -155,7 +159,7 @@ internal fun ReadestLibraryScreen(
                             .combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })
                             .padding(8.dp)
                     ) {
-                        ReadestBookCover(book, Modifier.fillMaxWidth().height(154.dp))
+                        ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(28f / 41f), selected = book.uri in selectedUris)
                         Text(book.title, Modifier.padding(top = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(book.format, Modifier.padding(top = 3.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -171,7 +175,7 @@ internal fun ReadestLibraryScreen(
                         Modifier.fillMaxWidth().background(if (book.uri in selectedUris) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                             .combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri }).padding(12.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ReadestBookCover(book, Modifier.width(54.dp).height(72.dp))
+                        ReadestBookCover(book, Modifier.width(54.dp).height(79.dp), selected = book.uri in selectedUris)
                         Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
                             Text(book.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -208,13 +212,18 @@ internal fun ReadestLibraryScreen(
 }
 
 @Composable
-private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier) {
+private fun ReadestBookCover(
+    book: ReadestBook,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
+) {
     val cover = if (book.format == "TXT") MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer
     val ink = MaterialTheme.colorScheme.onSurface
     Box(
-        modifier.background(cover, RoundedCornerShape(7.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f), RoundedCornerShape(7.dp))
-            .padding(9.dp)
+        modifier
+            .background(cover, RoundedCornerShape(4.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f), RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(4.dp))
     ) {
         Row(Modifier.fillMaxSize()) {
             Box(
@@ -236,6 +245,19 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = .2f)))
+            }
+        }
+        if (selected) {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = .22f)),
+                contentAlignment = Alignment.BottomEnd
+            ) {
+                Icon(
+                    Icons.Outlined.CheckCircle,
+                    contentDescription = "已选择",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(6.dp).size(22.dp)
+                )
             }
         }
     }
