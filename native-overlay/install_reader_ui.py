@@ -238,7 +238,9 @@ screen = replace_readest_once(
     '    Box(Modifier.fillMaxSize().background(bg)) {\n        Column(Modifier.fillMaxSize().statusBarsPadding()) {',
     "reader root overlay container"
 )
-# The content Column already closes before the side panel in the source layout.\n# Keep the side panel as a sibling overlay inside the root Box.\nscreen = replace_readest_once(
+# The content Column already closes before the side panel in the source layout.
+# Keep the side panel as a sibling overlay inside the root Box.
+screen = replace_readest_once(
     screen,
     '    if (searchOpen) {',
     '    }\n\n    if (searchOpen) {',
