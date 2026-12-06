@@ -226,11 +226,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(30.dp))
                     documentBlocks.forEach { block ->
-                        ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) { excerpt ->
+                        ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) { excerpt, line ->
                             val cleanExcerpt = excerpt.trim()
                             if (cleanExcerpt.isNotEmpty()) {
                                 annotations = (annotations.filterNot { it.excerpt == cleanExcerpt } +
-                                    ReadestAnnotation(cleanExcerpt, scroll.value, System.currentTimeMillis()))
+                                    ReadestAnnotation(cleanExcerpt, (scroll.value + (headingOffsets[line] ?: 0)).coerceAtLeast(0), System.currentTimeMillis()))
                                     .sortedByDescending { it.createdAt }
                                 ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
                                 sideTab = ReadestSideTab.ANNOTATIONS
@@ -479,12 +479,13 @@ private fun ReadestDocumentBlock(
     lineSpacing: Float,
     foreground: Color,
     headingOffsets: SnapshotStateMap<Int, Int>,
-    onLongPress: (String) -> Unit
+    onLongPress: (String, Int) -> Unit
 ) {
     val lineHeight = (fontSize * lineSpacing).sp
     Box(Modifier.fillMaxWidth().combinedClickable(
         onClick = {},
-        onLongClick = { onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }) }
+        onLongClick = { onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }, block.line) }
+    ).onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() }
     )) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
