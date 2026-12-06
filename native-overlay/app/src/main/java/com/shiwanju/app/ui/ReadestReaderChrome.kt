@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 internal fun ReadestHeaderBar(
     title: String,
     contentColor: Color,
+    backgroundColor: Color,
     isBookmarked: Boolean,
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
@@ -51,7 +52,7 @@ internal fun ReadestHeaderBar(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.surface)
+        Modifier.fillMaxWidth().height(52.dp).background(backgroundColor)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -104,6 +105,8 @@ internal fun ReadestHeaderBar(
 @Composable
 internal fun ReadestMobileFooterBar(
     selectedPanel: ReadestPanel,
+    backgroundColor: Color,
+    contentColor: Color,
     onToc: () -> Unit,
     onColor: () -> Unit,
     onProgress: () -> Unit,
@@ -111,27 +114,30 @@ internal fun ReadestMobileFooterBar(
     onSpeak: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+        Modifier.fillMaxWidth().background(backgroundColor)
     ) {
-        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        androidx.compose.material3.HorizontalDivider(color = contentColor.copy(alpha = 0.14f))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp).height(54.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-        ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, onToc)
-        ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, onColor)
-        ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, onProgress)
-        ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, onFont)
-            ReadestFooterItem(Icons.Outlined.Headphones, "朗读", selectedPanel == ReadestPanel.SPEAK, onSpeak)
+        ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, contentColor, onToc)
+        ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, contentColor, onColor)
+        ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, contentColor, onProgress)
+        ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, contentColor, onFont)
+            ReadestFooterItem(Icons.Outlined.Headphones, "朗读", selectedPanel == ReadestPanel.SPEAK, contentColor, onSpeak)
         }
     }
 }
 
 @Composable
-private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, contentColor: Color, onClick: () -> Unit) {
+    val tint = if (selected) MaterialTheme.colorScheme.primary else contentColor.copy(alpha = .72f)
     Column(
-        Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
+        Modifier.weight(1f).fillMaxHeight()
+            .background(if (selected) contentColor.copy(alpha = .09f) else Color.Transparent,
+                androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
