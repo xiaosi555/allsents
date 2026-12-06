@@ -139,6 +139,7 @@ internal fun readestThemePalette(theme: String, dark: Boolean): ReadestThemePale
 internal fun ReadestThemeSettingsPanel(
     theme: String,
     brightness: Float,
+    dark: Boolean,
     onThemeChange: (String) -> Unit,
     onBrightnessChange: (Float) -> Unit
 ) {
@@ -176,7 +177,7 @@ internal fun ReadestThemeSettingsPanel(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(readestThemeOptions, key = { it.id }) { item ->
-                val palette = item.light
+                val palette = if (dark) item.dark else item.light
                 val selected = selectedTheme == item.id
                 Surface(
                     modifier = Modifier.fillMaxWidth().height(80.dp).clickable { onThemeChange(item.id) },
