@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -195,9 +196,22 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         Box(
             Modifier.fillMaxSize()
                 .padding(top = topChromeInset, bottom = bottomChromeInset)
-                .pointerInput(panel, searchOpen) {
-                    detectTapGestures {
-                        if (panel == ReadestPanel.NONE && !searchOpen) chromeVisible = !chromeVisible
+                .pointerInput(panel, searchOpen, scroll.viewportSize, scroll.maxValue) {
+                    detectTapGestures { tap ->
+                        if (panel == ReadestPanel.NONE && !searchOpen) {
+                            val edge = size.width * 0.24f
+                            when {
+                                tap.x <= edge -> scope.launch {
+                                    scroll.animateScrollTo((scroll.value - (scroll.viewportSize * 0.88f).toInt()).coerceAtLeast(0))
+                                    chromeVisible = true
+                                }
+                                tap.x >= size.width - edge -> scope.launch {
+                                    scroll.animateScrollTo((scroll.value + (scroll.viewportSize * 0.88f).toInt()).coerceAtMost(scroll.maxValue))
+                                    chromeVisible = true
+                                }
+                                else -> chromeVisible = !chromeVisible
+                            }
+                        }
                     }
                 }
         ) {
