@@ -235,25 +235,25 @@ screen = READ_EST_SCREEN.read_text(encoding="utf-8")
 screen = replace_readest_once(
     screen,
     '    Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {',
-    '    Box(Modifier.fillMaxSize().background(bg)) {\\n        Column(Modifier.fillMaxSize().statusBarsPadding()) {',
+    '    Box(Modifier.fillMaxSize().background(bg)) {\n        Column(Modifier.fillMaxSize().statusBarsPadding()) {',
     "reader root overlay container"
 )
 screen = replace_readest_once(
     screen,
     '    if (panel == ReadestPanel.TOC || panel == ReadestPanel.ANNOTATIONS || panel == ReadestPanel.BOOKMARKS) {',
-    '        }\\n\\n    if (panel == ReadestPanel.TOC || panel == ReadestPanel.ANNOTATIONS || panel == ReadestPanel.BOOKMARKS) {',
+    '        }\n\n    if (panel == ReadestPanel.TOC || panel == ReadestPanel.ANNOTATIONS || panel == ReadestPanel.BOOKMARKS) {',
     "close reader content column before navigation overlay"
 )
 screen = replace_readest_once(
     screen,
     '    if (searchOpen) {',
-    '    }\\n\\n    if (searchOpen) {',
+    '    }\n\n    if (searchOpen) {',
     "close reader root overlay before dialogs"
 )
 screen = replace_readest_once(
     screen,
     '            onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },',
-    '            onToc = {\\n                if (panel == ReadestPanel.TOC) panel = ReadestPanel.NONE\\n                else { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }\\n            },',
+    '            onToc = {\n                if (panel == ReadestPanel.TOC) panel = ReadestPanel.NONE\n                else { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }\n            },',
     "TOC footer panel toggle"
 )
 READ_EST_SCREEN.write_text(screen, encoding="utf-8")
