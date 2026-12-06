@@ -5,12 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.NoteAlt
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
@@ -40,13 +37,10 @@ import androidx.compose.ui.unit.sp
 internal fun ReadestHeaderBar(
     title: String,
     contentColor: Color,
-    isBookmarked: Boolean,
     onBack: () -> Unit,
-    onToggleBookmark: () -> Unit,
+    onAddBookmark: () -> Unit,
     onSearch: () -> Unit,
-    onOpenToc: () -> Unit,
-    onOpenAnnotations: () -> Unit,
-    onShowInfo: () -> Unit
+    onOpenToc: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().height(44.dp).background(MaterialTheme.colorScheme.surface)) {
@@ -55,9 +49,8 @@ internal fun ReadestHeaderBar(
                 Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
-                Icon(if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                    contentDescription = "书签", tint = if (isBookmarked) MaterialTheme.colorScheme.primary else contentColor)
+            IconButton(onClick = onAddBookmark, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Outlined.BookmarkBorder, contentDescription = "添加当前位置书签", tint = contentColor)
             }
             IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
@@ -67,12 +60,11 @@ internal fun ReadestHeaderBar(
                     Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("目录") }, leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
-                        onClick = { menuExpanded = false; onOpenToc() })
-                    DropdownMenuItem(text = { Text("标注") }, leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
-                        onClick = { menuExpanded = false; onOpenAnnotations() })
-                    DropdownMenuItem(text = { Text("文档信息") }, leadingIcon = { Icon(Icons.Outlined.Info, null) },
-                        onClick = { menuExpanded = false; onShowInfo() })
+                    DropdownMenuItem(
+                        text = { Text("目录") },
+                        leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
+                        onClick = { menuExpanded = false; onOpenToc() }
+                    )
                 }
             }
         }
