@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +58,7 @@ internal fun ReadestMobileFooterBar(
     onColor: () -> Unit,
     onProgress: () -> Unit,
     onFont: () -> Unit,
-    onMore: () -> Unit
+    onSpeak: () -> Unit
 ) {
     Row(
         Modifier.fillMaxWidth().height(58.dp)
@@ -69,7 +70,7 @@ internal fun ReadestMobileFooterBar(
         ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, onColor)
         ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, onProgress)
         ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, onFont)
-        ReadestFooterItem(Icons.Outlined.MoreVert, "更多", selectedPanel == ReadestPanel.MORE, onMore)
+        ReadestFooterItem(Icons.Outlined.PlayArrow, "朗读", selectedPanel == ReadestPanel.SPEAK, onSpeak)
     }
 }
 
