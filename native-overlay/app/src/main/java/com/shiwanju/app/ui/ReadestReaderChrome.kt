@@ -5,19 +5,28 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.NoteAlt
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,23 +40,63 @@ import androidx.compose.ui.unit.sp
 internal fun ReadestHeaderBar(
     title: String,
     contentColor: Color,
+    isBookmarked: Boolean,
     onBack: () -> Unit,
-    onAddBookmark: () -> Unit,
+    onToggleBookmark: () -> Unit,
     onSearch: () -> Unit,
-    onOpenToc: () -> Unit
+    onOpenToc: () -> Unit,
+    onOpenAnnotations: () -> Unit,
+    onShowInfo: () -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 6.dp),
+        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = contentColor) }
+        IconButton(onClick = onBack) {
+            Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
+        }
         Text(
-            title, Modifier.weight(1f), color = contentColor, fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+            title,
+            Modifier.weight(1f),
+            color = contentColor,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        IconButton(onClick = onAddBookmark) { Icon(Icons.Outlined.BookmarkAdd, "添加书签", tint = contentColor) }
-        IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, "搜索", tint = contentColor) }
-        IconButton(onClick = onOpenToc) { Icon(Icons.Outlined.FormatListBulleted, "目录", tint = contentColor) }
+        IconButton(onClick = onToggleBookmark) {
+            Icon(
+                if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                contentDescription = if (isBookmarked) "移除当前位置书签" else "添加当前位置书签",
+                tint = if (isBookmarked) MaterialTheme.colorScheme.primary else contentColor
+            )
+        }
+        IconButton(onClick = onSearch) {
+            Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
+        }
+        Box {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text("目录") },
+                    leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
+                    onClick = { menuExpanded = false; onOpenToc() }
+                )
+                DropdownMenuItem(
+                    text = { Text("标注") },
+                    leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
+                    onClick = { menuExpanded = false; onOpenAnnotations() }
+                )
+                DropdownMenuItem(
+                    text = { Text("文档信息") },
+                    leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                    onClick = { menuExpanded = false; onShowInfo() }
+                )
+            }
+        }
     }
 }
 
