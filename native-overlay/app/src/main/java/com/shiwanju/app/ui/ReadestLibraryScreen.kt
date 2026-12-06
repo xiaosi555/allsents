@@ -46,16 +46,21 @@ internal fun ReadestLibraryScreen(
                 else compareBy<ReadestBook> { it.title.lowercase() })
     }
     val recent = remember(books) { books.filter { it.lastOpenedAt > 0L }.sortedByDescending { it.lastOpenedAt }.take(8) }
+    val selectedBooks = remember(books, selectedUris) { books.filter { it.uri in selectedUris } }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selectionMode) {
                 IconButton(onClick = { selectedUris = emptySet() }) { Icon(Icons.Outlined.Close, "退出多选") }
                 Text("已选择 ${selectedUris.size} 本", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = {
+                    selectedUris = if (filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }) emptySet()
+                    else filtered.map { it.uri }.toSet()
+                }) { Text(if (filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }) "取消全选" else "全选") }
                 IconButton(onClick = {
-                    books.filter { it.uri in selectedUris }.forEach(onRemove)
+                    selectedBooks.forEach(onRemove)
                     selectedUris = emptySet()
-                }) { Icon(Icons.Outlined.DeleteOutline, "移除所选") }
+                }, enabled = selectedBooks.isNotEmpty()) { Icon(Icons.Outlined.DeleteOutline, "移除所选") }
             } else {
                 Text("Readest", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) query = "" }) {
@@ -105,7 +110,13 @@ internal fun ReadestLibraryScreen(
                 Text("最近阅读", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(recent, key = { "recent:${it.uri}" }) { book ->
-                        Column(Modifier.width(94.dp).combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })) {
+                        Column(
+                            Modifier.width(94.dp)
+                                .background(if (book.uri in selectedUris) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp))
+                                .then(if (book.uri in selectedUris) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
+                                .combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })
+                                .padding(5.dp)
+                        ) {
                             ReadestBookCover(book, Modifier.fillMaxWidth().height(118.dp))
                             Text(book.title, Modifier.padding(top = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -137,7 +148,13 @@ internal fun ReadestLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 gridItems(filtered, key = { it.uri }) { book ->
-                    Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri }).padding(3.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(if (book.uri in selectedUris) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp))
+                            .then(if (book.uri in selectedUris) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier)
+                            .combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })
+                            .padding(8.dp)
+                    ) {
                         ReadestBookCover(book, Modifier.fillMaxWidth().height(154.dp))
                         Text(book.title, Modifier.padding(top = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(book.format, Modifier.padding(top = 3.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -161,6 +178,29 @@ internal fun ReadestLibraryScreen(
                         }
                         IconButton(onClick = { onRemove(book) }) { Icon(Icons.Outlined.DeleteOutline, "从书库移除") }
                     }
+                }
+            }
+        }
+        if (selectionMode) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${selectedUris.size} 本已选择", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                TextButton(enabled = selectedBooks.size == 1, onClick = { selectedBooks.firstOrNull()?.let(onOpen) }) {
+                    Icon(Icons.Outlined.OpenInNew, null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("打开")
+                }
+                TextButton(enabled = selectedBooks.isNotEmpty(), onClick = {
+                    selectedBooks.forEach(onRemove)
+                    selectedUris = emptySet()
+                }) {
+                    Icon(Icons.Outlined.DeleteOutline, null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("移除")
                 }
             }
         }
