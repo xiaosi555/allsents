@@ -31,16 +31,16 @@ internal fun ReadestFontSettingsPanel(
         Surface(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f), shape = RoundedCornerShape(14.dp)) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                Text("Aa  文字预览", fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
+                Text("Aa  让文字自然流动，专注每一页阅读。", fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
                     fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                Text("The quick brown fox jumps over the lazy dog.",
+                Text("阅读是一种安静的力量。The quick brown fox jumps over the lazy dog.",
                     Modifier.padding(top = 5.dp), fontSize = (fontSize - 3).coerceAtLeast(11f).sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         ReadestSettingSlider("字号", fontSize, 13f..30f, onFontSizeChange, "${fontSize.toInt()} sp")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf(16f, 18f, 20f, 22f).forEach { preset ->
+            listOf(14f, 16f, 18f, 20f, 22f, 24f).forEach { preset ->
                 val selected = kotlin.math.abs(fontSize - preset) < .5f
                 Surface(
                     modifier = Modifier.weight(1f).height(34.dp).clickable { onFontSizeChange(preset) },
