@@ -229,7 +229,7 @@ internal fun ReadestThemeSettingsPanel(
         Spacer(Modifier.height(18.dp))
         Text("纸张背景", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface)
-        Text("只叠加无色纸张纹理，不改变上方主题颜色",
+        Text("灰度纹理叠加；底色仍由主题颜色决定",
             Modifier.padding(top = 3.dp, bottom = 10.dp), fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         val paperOptions = listOf(
@@ -241,7 +241,12 @@ internal fun ReadestThemeSettingsPanel(
             "recycled" to "再生纸",
             "linen" to "布纹",
             "sand" to "砂纹",
-            "concrete" to "水泥纹"
+            "concrete" to "水泥纹",
+            "parchment" to "旧纸纹",
+            "scrapbook" to "拼贴纸",
+            "leaves" to "叶脉纹",
+            "moon" to "月面纹",
+            "night-sky" to "星空纹"
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -380,6 +385,22 @@ private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode:
                 "linen" -> .18f * fine + .82f * cross
                 "sand" -> .08f * coarse + .12f * medium + .80f * fine
                 "concrete" -> .58f * coarse + .29f * medium + .13f * fine
+                "parchment" -> .42f * coarse + .28f * medium + .18f * fine +
+                    if (streak > .94f) .12f else 0f
+                "scrapbook" -> .24f * coarse + .24f * medium + .20f * fine +
+                    if (noise(x / 5, y / 5, 211) > .965f) .32f else 0f
+                "leaves" -> {
+                    val vein = kotlin.math.abs(kotlin.math.sin(x * .035 + kotlin.math.sin(y * .018) * 2.4)).toFloat()
+                    .18f * coarse + .16f * fine + .66f * (1f - vein)
+                }
+                "moon" -> {
+                    val cx = (x % 64) - 32
+                    val cy = (y % 64) - 32
+                    val radius = kotlin.math.sqrt((cx * cx + cy * cy).toFloat())
+                    .18f * fine + .25f * medium + if (radius in 21f..25f) .52f else .16f * coarse
+                }
+                "night-sky" -> .18f * coarse + .12f * medium + .10f * fine +
+                    if (noise(x, y, 307) > .994f) .62f else 0f
                 else -> .22f * coarse + .25f * medium + .43f * fine +
                     if (streak > .975f) .10f else 0f
             }.coerceIn(0f, 1f)
