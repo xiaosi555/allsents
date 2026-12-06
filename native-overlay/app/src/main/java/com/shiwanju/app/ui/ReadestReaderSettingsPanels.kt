@@ -3,6 +3,10 @@ package com.shiwanju.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +79,46 @@ internal fun ReadestMoreSettingsPanel(format: String) {
     }
 }
 
+@Composable
+internal fun ReadestSpeakSettingsPanel(
+    status: String, progress: Pair<Int, Int>, rate: Float,
+    voices: List<ReaderTtsVoice>, selectedVoiceId: String?,
+    engines: List<ReaderTtsEngineInfo>, selectedEngine: String?,
+    onRateChange: (Float) -> Unit, onVoiceChange: (String?) -> Unit, onEngineChange: (String?) -> Unit,
+    onPlay: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit
+) {
+    var engineMenu by remember { mutableStateOf(false) }
+    var voiceMenu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
+        Text("朗读", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text("当前使用 Android 系统 TTS 兼容引擎；声屿离线 TTS 尚未直连。", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("引擎", fontWeight = FontWeight.Medium)
+        Box {
+            TextButton(onClick = { engineMenu = true }) { Text(engines.firstOrNull { it.packageName == selectedEngine }?.label ?: "系统默认引擎") }
+            DropdownMenu(expanded = engineMenu, onDismissRequest = { engineMenu = false }) {
+                DropdownMenuItem(text = { Text("系统默认引擎") }, onClick = { onEngineChange(null); engineMenu = false })
+                engines.forEach { engine -> DropdownMenuItem(text = { Text(engine.label) }, onClick = { onEngineChange(engine.packageName); engineMenu = false }) }
+            }
+        }
+        Text("音色", fontWeight = FontWeight.Medium)
+        Box {
+            TextButton(onClick = { voiceMenu = true }) { Text(voices.firstOrNull { it.id == selectedVoiceId }?.let { it.label + " · " + it.locale } ?: "默认音色") }
+            DropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false }) {
+                DropdownMenuItem(text = { Text("默认音色") }, onClick = { onVoiceChange(null); voiceMenu = false })
+                voices.forEach { voice -> DropdownMenuItem(text = { Text(voice.label + " · " + voice.locale + if (voice.offline) " · 离线" else "") }, onClick = { onVoiceChange(voice.id); voiceMenu = false }) }
+            }
+        }
+        ReadestSettingSlider("语速", rate, 0.5f..2.5f, onRateChange, String.format("%.1f×", rate))
+        Text(status, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (progress.second > 0) Text("已完成 " + progress.first + "/" + progress.second + " 段", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onPlay, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text("从头朗读") }
+            OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Pause, null); Spacer(Modifier.width(4.dp)); Text("暂停") }
+            OutlinedButton(onClick = onResume, modifier = Modifier.weight(1f)) { Text("继续") }
+            IconButton(onClick = onStop) { Icon(Icons.Outlined.Stop, contentDescription = "停止朗读") }
+        }
+    }
+}
 @Composable
 private fun ReadestSettingSlider(
     title: String,
