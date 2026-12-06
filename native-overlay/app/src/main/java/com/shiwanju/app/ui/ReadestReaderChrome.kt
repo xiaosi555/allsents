@@ -111,7 +111,7 @@ internal fun ReadestMobileFooterBar(
 ) {
     Row(
         Modifier.fillMaxWidth().height(58.dp)
-            .background(MaterialTheme.colorScheme.surface).navigationBarsPadding(),
+            .background(MaterialTheme.colorScheme.surface),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
