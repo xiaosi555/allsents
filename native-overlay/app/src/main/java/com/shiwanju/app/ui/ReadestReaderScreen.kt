@@ -488,7 +488,7 @@ private fun ReadestDocumentBlock(
             })
         }
         .onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() }
-    )) {
+    ) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
             val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
