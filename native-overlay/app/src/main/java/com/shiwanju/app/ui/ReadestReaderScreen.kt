@@ -198,17 +198,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 42.dp)
                 ) {
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(bookUri.substringBefore('?').substringAfterLast('.', "文档").uppercase(), color = fg.copy(alpha = .58f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Text("·", color = fg.copy(alpha = .35f))
-                        Text("${characterCount} 字符", color = fg.copy(alpha = .58f), fontSize = 10.sp)
-                        Text("·", color = fg.copy(alpha = .35f))
-                        Text("约 ${estimatedMinutes} 分钟", color = fg.copy(alpha = .58f), fontSize = 10.sp)
-                    }
-                    Spacer(Modifier.height(26.dp))
-                    HorizontalDivider(color = fg.copy(alpha = .14f))
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(30.dp))
                     documentBlocks.forEach { block -> ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) }
                     Spacer(Modifier.height(52.dp))
                 }

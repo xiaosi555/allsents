@@ -51,12 +51,22 @@ internal fun ReadestHeaderBar(
             Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            Text(title, Modifier.fillMaxWidth().clickable(onClick = onShowInfo).padding(horizontal = 8.dp),
+            Text(title, Modifier.fillMaxWidth().clickable(onClick = onShowInfo).padding(horizontal = 5.dp),
                 color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
+        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
+            Icon(if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                contentDescription = if (isBookmarked) "移除书签" else "添加书签", tint = contentColor)
+        }
+        IconButton(onClick = onOpenAnnotations, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Outlined.NoteAlt, contentDescription = "标注", tint = contentColor)
+        }
+        IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
+        }
         Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(42.dp)) {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {

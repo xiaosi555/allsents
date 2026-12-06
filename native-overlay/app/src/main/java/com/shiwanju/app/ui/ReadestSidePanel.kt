@@ -264,7 +264,8 @@ internal fun ReadestSidePanel(
                     }
                     ReadestSideTab.BOOKMARKS -> {
                         Column(Modifier.weight(1f).fillMaxWidth()) {
-                            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {\n                                Text("书签", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)\n                                Spacer(Modifier.width(8.dp))\n                                Text("${bookmarks.size}", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))\n                            }
+                            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("书签", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)\n                                Spacer(Modifier.width(8.dp))\n                                Text("${bookmarks.size}", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))\n                            }
                             if (bookmarks.isEmpty()) {
                                 ReadestSideEmpty("还没有书签", "在阅读页顶部点击书签图标，保存当前位置")
                             } else {
