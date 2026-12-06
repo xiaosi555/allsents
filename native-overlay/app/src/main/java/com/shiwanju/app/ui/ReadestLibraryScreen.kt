@@ -49,65 +49,86 @@ internal fun ReadestLibraryScreen(
     val selectedBooks = remember(books, selectedUris) { books.filter { it.uri in selectedUris } }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selectionMode) {
-                IconButton(onClick = { selectedUris = emptySet() }) { Icon(Icons.Outlined.Close, "退出多选") }
-                Text("已选择 ${selectedUris.size} 本", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        if (selectionMode) {
+            Row(
+                Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { selectedUris = emptySet() }) {
+                    Icon(Icons.Outlined.Close, contentDescription = "退出多选")
+                }
+                Text(
+                    "已选择 ${selectedUris.size} 本",
+                    Modifier.weight(1f),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 TextButton(onClick = {
                     selectedUris = if (filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }) emptySet()
                     else filtered.map { it.uri }.toSet()
-                }) { Text(if (filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }) "取消全选" else "全选") }
-                IconButton(onClick = {
-                    selectedBooks.forEach(onRemove)
-                    selectedUris = emptySet()
-                }, enabled = selectedBooks.isNotEmpty()) { Icon(Icons.Outlined.DeleteOutline, "移除所选") }
-            } else {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    placeholder = { Text("搜索书籍", fontSize = 13.sp) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(19.dp)) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Outlined.Close, "清除搜索", modifier = Modifier.size(18.dp))
-                        }
+                }) {
+                    Text(if (filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }) "取消全选" else "全选")
+                }
+                IconButton(
+                    onClick = {
+                        selectedBooks.forEach(onRemove)
+                        selectedUris = emptySet()
                     },
-                    shape = RoundedCornerShape(24.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f),
-                        focusedBorderColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+                    enabled = selectedBooks.isNotEmpty()
+                ) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "移除所选") }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().height(58.dp).padding(start = 20.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("书库", fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${books.size} 本书籍", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 IconButton(onClick = { gridMode = !gridMode }) {
-                    Icon(if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = "切换书库视图")
+                    Icon(
+                        if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView,
+                        contentDescription = "切换书库视图"
+                    )
                 }
-                IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, contentDescription = "导入书籍") }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("书库", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("${books.size} 本书籍", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Box {
-                TextButton(onClick = { sortMenu = true }) {
-                    Icon(Icons.Outlined.Sort, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (sortNewest) "最近添加" else "书名")
-                    Icon(Icons.Outlined.ArrowDropDown, null)
+                Box {
+                    IconButton(onClick = { sortMenu = true }) {
+                        Icon(Icons.Outlined.Sort, contentDescription = "排序")
+                    }
+                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("最近阅读 / 添加") },
+                            onClick = { sortNewest = true; sortMenu = false }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("按书名排序") },
+                            onClick = { sortNewest = false; sortMenu = false }
+                        )
+                    }
                 }
-                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                    DropdownMenuItem(text = { Text("最近阅读 / 添加") }, onClick = { sortNewest = true; sortMenu = false })
-                    DropdownMenuItem(text = { Text("按书名排序") }, onClick = { sortNewest = false; sortMenu = false })
+                IconButton(onClick = onImport) {
+                    Icon(Icons.Outlined.Add, contentDescription = "导入书籍")
                 }
             }
-            FilledTonalButton(onClick = onImport) {
-                Icon(Icons.Outlined.FileOpen, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(5.dp))
-                Text("导入")
-            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp).height(48.dp),
+                placeholder = { Text("搜索书籍", fontSize = 13.sp) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(19.dp)) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Outlined.Close, "清除搜索", modifier = Modifier.size(18.dp))
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                )
+            )
         }
         if (recent.isNotEmpty() && query.isBlank()) {
             Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
