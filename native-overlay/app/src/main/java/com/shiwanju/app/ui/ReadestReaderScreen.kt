@@ -37,8 +37,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val scroll = rememberScrollState()
     val lines = remember(bookContent) { bookContent.lines() }
     val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
-    val wordCount = remember(bookContent) { bookContent.trim().split(Regex("\\s+")).count { it.isNotBlank() } }
-    val estimatedMinutes = (wordCount / 220).coerceAtLeast(1)
+    val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
+    val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(true) }
@@ -117,8 +117,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(bookUri, margin) { ReadestLocalStore.savePageMargin(context, bookUri, margin) }
     LaunchedEffect(bookUri, theme) { ReadestLocalStore.saveTheme(context, bookUri, theme) }
 
-    BackHandler(enabled = searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {
+    BackHandler(enabled = showInfo || searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {
         when {
+            showInfo -> showInfo = false
             searchOpen -> searchOpen = false
             panel != ReadestPanel.NONE -> panel = ReadestPanel.NONE
             else -> chromeVisible = true
@@ -177,7 +178,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(bookUri.substringBefore('?').substringAfterLast('.', "文档").uppercase(), color = fg.copy(alpha = .58f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Text("·", color = fg.copy(alpha = .35f))
-                        Text("${wordCount} 字词", color = fg.copy(alpha = .58f), fontSize = 10.sp)
+                        Text("${characterCount} 字符", color = fg.copy(alpha = .58f), fontSize = 10.sp)
                         Text("·", color = fg.copy(alpha = .35f))
                         Text("约 ${estimatedMinutes} 分钟", color = fg.copy(alpha = .58f), fontSize = 10.sp)
                     }
