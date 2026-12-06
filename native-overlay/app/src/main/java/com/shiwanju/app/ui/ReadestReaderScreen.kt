@@ -90,11 +90,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val fg = themePalette.foreground
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val topChromeInset by animateDpAsState(
-        targetValue = if (chromeVisible) 52.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
+        targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 0.dp,
         label = "readest-top-chrome-inset"
     )
     val bottomChromeInset by animateDpAsState(
-        targetValue = if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp,
+        targetValue = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) else 0.dp,
         label = "readest-bottom-chrome-inset"
     )
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
@@ -183,11 +183,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity, dark, paperTextureSize)
         AnimatedVisibility(
             visible = chromeVisible,
-            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
         ) {
-            Box(Modifier.fillMaxWidth().statusBarsPadding()) {
+            Box(Modifier.fillMaxWidth()) {
                 Column {
         ReadestHeaderBar(
             title = bookTitle,
@@ -348,11 +348,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
 
         AnimatedVisibility(
             visible = chromeVisible,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Box(Modifier.fillMaxWidth()) {
             ReadestMobileFooterBar(
             selectedPanel = panel,
             backgroundColor = bg,
