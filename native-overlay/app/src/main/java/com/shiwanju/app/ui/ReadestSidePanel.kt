@@ -3,6 +3,7 @@ package com.shiwanju.app.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +84,20 @@ internal fun ReadestSidePanel(
             modifier = Modifier.align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .fillMaxWidth(0.88f)
-                .widthIn(max = 420.dp),
+                .widthIn(max = 420.dp)
+                .pointerInput(onClose) {
+                    var dragDistance = 0f
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (dragDistance > 72.dp.toPx()) onClose()
+                            dragDistance = 0f
+                        },
+                        onHorizontalDrag = { change, amount ->
+                            dragDistance += amount
+                            change.consume()
+                        }
+                    )
+                },
             shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
             color = backgroundColor,
             contentColor = contentColor,
