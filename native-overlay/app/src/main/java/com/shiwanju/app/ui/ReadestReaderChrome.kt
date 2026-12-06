@@ -15,7 +15,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -110,8 +110,9 @@ internal fun ReadestMobileFooterBar(
     onSpeak: () -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth().height(58.dp)
-            .background(MaterialTheme.colorScheme.surface),
+        Modifier.fillMaxWidth().height(66.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -119,7 +120,7 @@ internal fun ReadestMobileFooterBar(
         ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, onColor)
         ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, onProgress)
         ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, onFont)
-        ReadestFooterItem(Icons.Outlined.PlayArrow, "朗读", selectedPanel == ReadestPanel.SPEAK, onSpeak)
+        ReadestFooterItem(Icons.Outlined.Headphones, "朗读", selectedPanel == ReadestPanel.SPEAK, onSpeak)
     }
 }
 
@@ -127,11 +128,17 @@ internal fun ReadestMobileFooterBar(
 private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
+        Modifier.weight(1f).fillMaxHeight()
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .78f)
+                else Color.Transparent,
+                RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
-        Text(label, fontSize = 10.sp, color = tint)
+        Text(label, fontSize = 10.sp, color = tint, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
