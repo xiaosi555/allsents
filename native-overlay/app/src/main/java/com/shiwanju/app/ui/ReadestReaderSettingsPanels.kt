@@ -22,6 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.NavigateBefore
+import androidx.compose.material.icons.outlined.NavigateNext
+import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -427,9 +432,6 @@ private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode:
 internal fun ReadestProgressSettingsPanel(
     progress: Float,
     currentChapter: String,
-    chapters: List<Pair<String, Int>>,
-    screenPage: Int,
-    totalScreens: Int,
     canPreviousPage: Boolean,
     canNextPage: Boolean,
     canPreviousChapter: Boolean,
@@ -437,73 +439,57 @@ internal fun ReadestProgressSettingsPanel(
     canGoBack: Boolean,
     canGoForward: Boolean,
     onSeek: (Float) -> Unit,
-    onJumpToPage: (Int) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onPreviousChapter: () -> Unit,
     onNextChapter: () -> Unit,
-    onSelectChapter: (Int) -> Unit,
     onBackHistory: () -> Unit,
     onForwardHistory: () -> Unit
 ) {
     var previewProgress by remember(progress) { mutableFloatStateOf(progress.coerceIn(0f, 1f)) }
-    var pageInput by remember(screenPage) { mutableStateOf(screenPage.toString()) }
-    var chapterMenu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读进度", "定位到指定页面或章节，并同步正文阅读位置")
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("当前章节", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(currentChapter.ifBlank { "正文" }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 25.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                Text("全书进度", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        ReadestPanelHeading("阅读进度", "拖动进度条，或使用方向按钮调整阅读位置")
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(currentChapter.ifBlank { "正文" }, modifier = Modifier.weight(1f), fontSize = 13.sp,
+                fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text("\${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Slider(value = previewProgress, onValueChange = { previewProgress = it }, onValueChangeFinished = { onSeek(previewProgress) }, modifier = Modifier.padding(top = 5.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("开头", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("结尾", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Slider(value = previewProgress, onValueChange = { previewProgress = it },
+            onValueChangeFinished = { onSeek(previewProgress) }, modifier = Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically) {
+            ReadestProgressIconButton(Icons.Outlined.SkipPrevious, "上一章", canPreviousChapter, onPreviousChapter)
+            ReadestProgressIconButton(Icons.Outlined.NavigateBefore, "上一页", canPreviousPage, onPreviousPage)
+            ReadestProgressIconButton(Icons.Outlined.NavigateNext, "下一页", canNextPage, onNextPage)
+            ReadestProgressIconButton(Icons.Outlined.SkipNext, "下一章", canNextChapter, onNextChapter)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            listOf(0f, .25f, .5f, .75f, 1f).forEach { target ->
-                TextButton(
-                    onClick = { previewProgress = target; onSeek(target) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 1.dp, vertical = 1.dp)
-                ) {
-                    Text("${(target * 100).toInt()}%", fontSize = 10.sp,
-                        fontWeight = if (kotlin.math.abs(progress - target) < .04f) FontWeight.SemiBold else FontWeight.Normal)
-                }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBackHistory, enabled = canGoBack) {
+                Icon(Icons.Outlined.History, contentDescription = "返回上次阅读位置")
+            }
+            IconButton(onClick = onForwardHistory, enabled = canGoForward) {
+                Icon(Icons.Outlined.History, contentDescription = "前进到下次阅读位置", modifier = Modifier.size(22.dp))
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = pageInput, onValueChange = { pageInput = it.filter(Char::isDigit).take(7) }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("屏幕页码") }, supportingText = { Text("第 $screenPage 屏 / 共 $totalScreens 屏") })
-            Button(enabled = pageInput.toIntOrNull()?.let { it in 1..totalScreens.coerceAtLeast(1) } == true, onClick = { pageInput.toIntOrNull()?.let(onJumpToPage) }) { Text("跳转") }
-        }
-        Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-            OutlinedButton(onClick = { chapterMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("章节定位 · ${chapters.size} 个章节", modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text("⌄")
-            }
-            DropdownMenu(expanded = chapterMenu, onDismissRequest = { chapterMenu = false }) {
-                chapters.forEach { item -> DropdownMenuItem(text = { Text(item.first, maxLines = 2) }, onClick = { chapterMenu = false; onSelectChapter(item.second) }) }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            OutlinedButton(onClick = onPreviousChapter, enabled = canPreviousChapter, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("上一章", fontSize = 11.sp) }
-            OutlinedButton(onClick = onNextChapter, enabled = canNextChapter, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("下一章", fontSize = 11.sp) }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            OutlinedButton(onClick = onPreviousPage, enabled = canPreviousPage, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("上一屏", fontSize = 11.sp) }
-            OutlinedButton(onClick = onNextPage, enabled = canNextPage, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("下一屏", fontSize = 11.sp) }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            OutlinedButton(onClick = onBackHistory, enabled = canGoBack, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("返回上次位置", fontSize = 10.sp) }
-            OutlinedButton(onClick = onForwardHistory, enabled = canGoForward, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text("前进到下次位置", fontSize = 10.sp) }
-        }
-        Text("当前格式使用连续滚动定位；页码按屏幕可视区域计算，不代表 EPUB/PDF 原生页码。", Modifier.padding(top = 8.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ReadestProgressIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)
+        .background(if (enabled) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .58f)
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .22f), CircleShape)) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(23.dp),
+            tint = if (enabled) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = .28f))
     }
 }
 
