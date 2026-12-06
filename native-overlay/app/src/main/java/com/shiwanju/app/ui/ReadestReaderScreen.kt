@@ -61,6 +61,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
     var theme by remember(bookUri) { mutableStateOf(ReadestLocalStore.theme(context, bookUri)) }
     var bookmarks by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadBookmarks(context, bookUri)) }
+    var annotations by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadAnnotations(context, bookUri)) }
     var restored by remember(bookUri) { mutableStateOf(false) }
     var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
     var ttsRate by remember(bookUri) { mutableFloatStateOf(1f) }
@@ -224,7 +225,19 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ) {
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(30.dp))
-                    documentBlocks.forEach { block -> ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) }
+                    documentBlocks.forEach { block ->
+                        ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) { excerpt ->
+                            val cleanExcerpt = excerpt.trim()
+                            if (cleanExcerpt.isNotEmpty()) {
+                                annotations = (annotations.filterNot { it.excerpt == cleanExcerpt } +
+                                    ReadestAnnotation(cleanExcerpt, scroll.value, System.currentTimeMillis()))
+                                    .sortedByDescending { it.createdAt }
+                                ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
+                                sideTab = ReadestSideTab.ANNOTATIONS
+                                panel = ReadestPanel.TOC
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(52.dp))
                 }
                 }
@@ -329,6 +342,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             selectedTab = sideTab,
             headings = headings,
             bookmarks = bookmarks,
+            annotations = annotations,
             activeHeadingLine = activeHeadingLine,
             currentPosition = scroll.value,
             maxPosition = scroll.maxValue,
@@ -346,6 +360,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onDeleteBookmark = { item ->
                 bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
                 ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
+            },
+            onDeleteAnnotation = { item ->
+                annotations = annotations.filterNot { it.createdAt == item.createdAt }
+                ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
             }
         )
     }
@@ -455,8 +473,19 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
 }
 
 @Composable
-private fun ReadestDocumentBlock(block: ReadestMarkdownBlock, fontSize: Float, lineSpacing: Float, foreground: Color, headingOffsets: SnapshotStateMap<Int, Int>) {
+private fun ReadestDocumentBlock(
+    block: ReadestMarkdownBlock,
+    fontSize: Float,
+    lineSpacing: Float,
+    foreground: Color,
+    headingOffsets: SnapshotStateMap<Int, Int>,
+    onLongPress: (String) -> Unit
+) {
     val lineHeight = (fontSize * lineSpacing).sp
+    Box(Modifier.fillMaxWidth().combinedClickable(
+        onClick = {},
+        onLongClick = { onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }) }
+    )) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
             val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
@@ -495,6 +524,7 @@ private fun ReadestDocumentBlock(block: ReadestMarkdownBlock, fontSize: Float, l
                 HorizontalDivider(color = foreground.copy(alpha = .12f))
             }
         }
+    }
     }
 }
 
