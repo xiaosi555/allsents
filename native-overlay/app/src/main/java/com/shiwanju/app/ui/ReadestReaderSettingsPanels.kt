@@ -426,7 +426,6 @@ private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode:
 @Composable
 internal fun ReadestProgressSettingsPanel(
     progress: Float,
-    currentPosition: Int,
     currentChapter: String,
     chapters: List<Pair<String, Int>>,
     screenPage: Int,
@@ -465,11 +464,10 @@ internal fun ReadestProgressSettingsPanel(
         Slider(value = previewProgress, onValueChange = { previewProgress = it }, onValueChangeFinished = { onSeek(previewProgress) }, modifier = Modifier.padding(top = 5.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("开头", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("当前位置 $currentPosition", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("结尾", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = pageInput, onValueChange = { pageInput = it.filter(Char::isDigit).take(7) }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("屏幕页码 / 位置") }, supportingText = { Text("第 $screenPage 屏 / 共 $totalScreens 屏") })
+            OutlinedTextField(value = pageInput, onValueChange = { pageInput = it.filter(Char::isDigit).take(7) }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("屏幕页码") }, supportingText = { Text("第 $screenPage 屏 / 共 $totalScreens 屏") })
             Button(enabled = pageInput.toIntOrNull()?.let { it in 1..totalScreens.coerceAtLeast(1) } == true, onClick = { pageInput.toIntOrNull()?.let(onJumpToPage) }) { Text("跳转") }
         }
         Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
