@@ -466,6 +466,18 @@ internal fun ReadestProgressSettingsPanel(
             Text("开头", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("结尾", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(0f, .25f, .5f, .75f, 1f).forEach { target ->
+                TextButton(
+                    onClick = { previewProgress = target; onSeek(target) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 1.dp, vertical = 1.dp)
+                ) {
+                    Text("${(target * 100).toInt()}%", fontSize = 10.sp,
+                        fontWeight = if (kotlin.math.abs(progress - target) < .04f) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = pageInput, onValueChange = { pageInput = it.filter(Char::isDigit).take(7) }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("屏幕页码") }, supportingText = { Text("第 $screenPage 屏 / 共 $totalScreens 屏") })
             Button(enabled = pageInput.toIntOrNull()?.let { it in 1..totalScreens.coerceAtLeast(1) } == true, onClick = { pageInput.toIntOrNull()?.let(onJumpToPage) }) { Text("跳转") }
