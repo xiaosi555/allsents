@@ -101,10 +101,10 @@ internal fun ReadestThemeSettingsPanel(
     Column(Modifier.fillMaxWidth()) {
         ReadestPanelHeading("颜色", "屏幕亮度与阅读背景")
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.BrightnessLow, contentDescription = "较暗", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Outlined.WbSunny, contentDescription = "较暗", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Slider(value = brightness.coerceIn(0.05f, 1f), onValueChange = onBrightnessChange,
                 valueRange = 0.05f..1f, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-            Icon(Icons.Outlined.BrightnessHigh, contentDescription = "较亮", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Outlined.WbSunny, contentDescription = "较亮", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${(brightness * 100).toInt()}%", Modifier.padding(start = 8.dp),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
