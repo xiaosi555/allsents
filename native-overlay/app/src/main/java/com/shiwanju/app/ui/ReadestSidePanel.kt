@@ -48,6 +48,12 @@ internal fun ReadestSidePanel(
     var tocQuery by remember(selectedTab) { mutableStateOf("") }
     var searchVisible by remember(selectedTab) { mutableStateOf(false) }
     var collapsedLines by remember(headings) { mutableStateOf(emptySet<Int>()) }
+    val collapsibleLines = remember(headings) {
+        headings.indices.filter { index ->
+            headings.drop(index + 1).firstOrNull()?.second?.let { it > headings[index].second } == true
+        }.map { headings[it].first }
+    }
+    val allCollapsed = collapsibleLines.isNotEmpty() && collapsibleLines.all { it in collapsedLines }
     val filteredHeadings = remember(headings, tocQuery, collapsedLines) {
         if (tocQuery.isNotBlank()) {
             headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
@@ -73,8 +79,8 @@ internal fun ReadestSidePanel(
         Surface(
             modifier = Modifier.align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .widthIn(max = 440.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth(0.88f)
+                .widthIn(max = 420.dp),
             shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
             color = backgroundColor,
             contentColor = contentColor,
@@ -135,12 +141,23 @@ internal fun ReadestSidePanel(
                 when (selectedTab) {
                     ReadestSideTab.TOC -> {
                         Column(Modifier.weight(1f).fillMaxWidth()) {
-                            Text(
-                                "目录",
-                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("目录", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                                if (collapsibleLines.isNotEmpty()) {
+                                    TextButton(
+                                        onClick = {
+                                            collapsedLines = if (allCollapsed) emptySet() else collapsibleLines.toSet()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(if (allCollapsed) "全部展开" else "全部折叠", fontSize = 11.sp)
+                                    }
+                                }
+                            }
                             if (searchVisible) {
                                 OutlinedTextField(
                                     value = tocQuery,

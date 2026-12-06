@@ -215,3 +215,14 @@
 - HeaderBar 菜单快捷入口已连接现有字体和主题面板；不改变旧 Reader、主页入口及其他主页区域。
 - 对照 Readest 上游 `HeaderBar`、`NavigationBar`、`MobileFooterBar` 的分层关系完成 Android Compose 侧的移动端工具栏/面板过渡。尚未实现上游完整桌面悬停、侧栏拖动尺寸、真实分页引擎和注释工具链。
 - 本轮提交：`eaf5a27`、`82cfa84`、`fc9b7a8`、`19c5029`；Kotlin 编译和 APK 构建待 Actions 验证。
+
+
+### 2026-12-06 阅读工具栏与导航面板第二轮完善
+
+- ReadestReaderChrome.kt：顶部更多菜单将「标注」与「书签列表」拆为独立动作，书签入口直接切换到侧栏书签标签。
+- ReadestSidePanel.kt：侧栏宽度改为手机屏幕宽度的 88%，最大 420dp；目录增加「全部折叠/全部展开」操作，按父子标题关系批量切换。
+- ReadestFooterPanel.kt：顶部拖动手柄支持向下拖动关闭，超过阈值后执行关闭回调；关闭按钮继续保留。
+- ReadestReaderSettingsPanels.kt：阅读进度面板新增 0%、25%、50%、75%、100% 快速定位点，与连续滑杆共用同一滚动定位回调。
+- ReadestReaderScreen.kt：新增书签列表菜单动作并连接侧栏状态；旧 Reader、主页布局和其他业务页面未修改。
+- 本轮参考上游 HeaderBar、MobileFooterBar、NavigationPanel 的职责拆分，仍为独立 Compose 实现；真实 EPUB/PDF 分页、字符锚点、标注持久化尚未完成。
+- 本轮提交后等待 Kotlin Compile 与 APK Build；真机拖动手势和窄屏侧栏仍需设备验收。

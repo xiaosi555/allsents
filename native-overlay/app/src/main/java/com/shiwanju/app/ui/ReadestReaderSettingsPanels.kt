@@ -107,6 +107,21 @@ internal fun ReadestProgressSettingsPanel(progress: Float, onSeek: (Float) -> Un
             Text("开头", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("结尾", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(0f, .25f, .5f, .75f, 1f).forEach { target ->
+                TextButton(
+                    onClick = { onSeek(target) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+                ) {
+                    Text("\${(target * 100).toInt()}%", fontSize = 10.sp,
+                        fontWeight = if (kotlin.math.abs(progress - target) < .04f) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
     }
 }
 

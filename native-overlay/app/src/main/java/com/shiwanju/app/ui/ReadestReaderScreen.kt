@@ -170,6 +170,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onSearch = { searchOpen = true },
             onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
             onOpenAnnotations = { sideTab = ReadestSideTab.ANNOTATIONS; panel = ReadestPanel.TOC },
+            onOpenBookmarks = { sideTab = ReadestSideTab.BOOKMARKS; panel = ReadestPanel.TOC },
             onOpenFont = { panel = ReadestPanel.FONT },
             onOpenTheme = { panel = ReadestPanel.THEME },
             onShowInfo = { showInfo = true }

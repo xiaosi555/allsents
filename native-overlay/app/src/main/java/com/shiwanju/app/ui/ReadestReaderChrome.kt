@@ -48,6 +48,7 @@ internal fun ReadestHeaderBar(
     onSearch: () -> Unit,
     onOpenToc: () -> Unit,
     onOpenAnnotations: () -> Unit,
+    onOpenBookmarks: () -> Unit,
     onOpenFont: () -> Unit,
     onOpenTheme: () -> Unit,
     onShowInfo: () -> Unit
@@ -90,9 +91,14 @@ internal fun ReadestHeaderBar(
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
-                    text = { Text("标注与书签") },
+                    text = { Text("标注") },
                     leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
                     onClick = { menuExpanded = false; onOpenAnnotations() }
+                )
+                DropdownMenuItem(
+                    text = { Text("书签列表") },
+                    leadingIcon = { Icon(Icons.Outlined.BookmarkBorder, null) },
+                    onClick = { menuExpanded = false; onOpenBookmarks() }
                 )
                 DropdownMenuItem(
                     text = { Text("字体与排版") },
