@@ -1,5 +1,8 @@
 package com.shiwanju.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -42,6 +45,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val activity = remember(context) { context.findReadestActivity() }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
     val lines = remember(bookContent) { bookContent.lines() }
@@ -59,6 +63,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
     var theme by remember(bookUri) { mutableStateOf(ReadestLocalStore.theme(context, bookUri)) }
+    var brightness by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.brightness(context, bookUri)) }
     var bookmarks by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadBookmarks(context, bookUri)) }
     var annotations by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadAnnotations(context, bookUri)) }
     var restored by remember(bookUri) { mutableStateOf(false) }
@@ -134,6 +139,24 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(bookUri, lineSpacing) { ReadestLocalStore.saveLineSpacing(context, bookUri, lineSpacing) }
     LaunchedEffect(bookUri, margin) { ReadestLocalStore.savePageMargin(context, bookUri, margin) }
     LaunchedEffect(bookUri, theme) { ReadestLocalStore.saveTheme(context, bookUri, theme) }
+    LaunchedEffect(bookUri, brightness) { ReadestLocalStore.saveBrightness(context, bookUri, brightness) }
+    val originalWindowBrightness = remember(activity) { activity?.window?.attributes?.screenBrightness ?: -1f }
+    LaunchedEffect(activity, brightness) {
+        activity?.window?.let { window ->
+            val attributes = window.attributes
+            attributes.screenBrightness = brightness.coerceIn(0.05f, 1f)
+            window.attributes = attributes
+        }
+    }
+    DisposableEffect(activity) {
+        onDispose {
+            activity?.window?.let { window ->
+                val attributes = window.attributes
+                attributes.screenBrightness = originalWindowBrightness
+                window.attributes = attributes
+            }
+        }
+    }
 
     // Readest-style immersive reading: hide chrome after inactivity, but keep it visible
     // while a settings panel, search dialog, or document-info dialog is in use.
@@ -282,7 +305,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onLineSpacingChange = { lineSpacing = it },
                     onMarginChange = { margin = it }
                 )
-                ReadestPanel.THEME -> ReadestThemeSettingsPanel(theme, onThemeChange = { theme = it })
+                ReadestPanel.THEME -> ReadestThemeSettingsPanel(theme, brightness, onThemeChange = { theme = it }, onBrightnessChange = { brightness = it })
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
                     scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
                 }
@@ -558,4 +581,14 @@ private fun ReadestSetting(title: String, value: Float, range: ClosedFloatingPoi
         }
         Slider(value = value, onValueChange = onValue, valueRange = range)
     }
+}
+
+
+private fun Context.findReadestActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
