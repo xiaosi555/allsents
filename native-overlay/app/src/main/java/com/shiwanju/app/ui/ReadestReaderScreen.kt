@@ -195,7 +195,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
-    }
     LaunchedEffect(bookUri, restored) {
         if (restored) {
             snapshotFlow { scroll.value to scroll.maxValue }
