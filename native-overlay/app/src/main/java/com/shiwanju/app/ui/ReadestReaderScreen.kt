@@ -316,7 +316,7 @@ private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockTyp
 private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock> {
     val result = mutableListOf<ReadestMarkdownBlock>()
     var index = 0
-    val fence = Char(96).toString().repeat(3)
+    val fence = 96.toChar().toString().repeat(3)
     while (index < lines.size) {
         val value = lines[index].trim()
         if (value.isBlank()) { index++; continue }
@@ -418,7 +418,7 @@ private fun ReadestDocumentBlock(block: ReadestMarkdownBlock, fontSize: Float, l
 
 private fun readestInlineText(source: String): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
-        val tick = Char(96)
+        val tick = 96.toChar()
         val pattern = Regex("(\\*\\*.+?\\*\\*|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
         var cursor = 0
         pattern.findAll(source).forEach { match ->
