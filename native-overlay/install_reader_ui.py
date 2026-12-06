@@ -123,7 +123,12 @@ READ_EST_SCREEN = UI / "ReadestReaderScreen.kt"
 READ_EST_MODELS = UI / "ReadestModels.kt"
 
 def replace_readest_once(source, old, new, label):
+    # The source modules may already contain a UI milestone from a previous
+    # iteration. Treat an already-applied replacement as success so the
+    # installer remains repeatable across Kotlin compile and APK workflows.
     count = source.count(old)
+    if count == 0 and new in source:
+        return source
     if count != 1:
         raise SystemExit(f"Readest UI patch anchor mismatch for {label}: expected 1, found {count}")
     return source.replace(old, new, 1)
