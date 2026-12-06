@@ -76,7 +76,7 @@ internal fun ReadestLibraryScreen(
                     Icon(Icons.Outlined.Close, contentDescription = "退出多选")
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("已选择 \${selectedUris.size} 本", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("已选择 ${selectedUris.size} 本", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Text("长按书籍可继续选择", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = {
@@ -91,7 +91,7 @@ internal fun ReadestLibraryScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("书库", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.4).sp)
-                    Text("\${books.size} 本藏书", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${books.size} 本藏书", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { searchExpanded = !searchExpanded; if (!searchExpanded) query = "" }) {
                     Icon(if (searchExpanded) Icons.Outlined.SearchOff else Icons.Outlined.Search, contentDescription = "搜索书库")
@@ -169,13 +169,13 @@ internal fun ReadestLibraryScreen(
                 ) {
                     Text("最近阅读", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    Text("\${recent.size} 本", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${recent.size} 本", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
-                    items(recent, key = { "recent:\${it.uri}" }) { book ->
+                    items(recent, key = { "recent:${it.uri}" }) { book ->
                         Column(
                             Modifier.width(88.dp)
                                 .combinedClickable(onClick = { onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })
@@ -272,7 +272,7 @@ internal fun ReadestLibraryScreen(
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("\${selectedUris.size} 本已选择", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("${selectedUris.size} 本已选择", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 TextButton(enabled = selectedBooks.size == 1, onClick = { selectedBooks.firstOrNull()?.let(onOpen) }) {
                     Icon(Icons.Outlined.OpenInNew, null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(4.dp)); Text("打开")
@@ -293,7 +293,7 @@ internal fun ReadestLibraryScreen(
                 title = { Text(book.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("\${book.format} · 本地文档", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text("${book.format} · 本地文档", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         TextButton(onClick = { expanded = false; itemMenuBook = null; onOpen(book) }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.MenuBook, null); Spacer(Modifier.width(8.dp)); Text("打开 / 继续阅读")
                         }
@@ -317,8 +317,8 @@ internal fun ReadestLibraryScreen(
             title = { Text(if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },
             text = {
                 Text(
-                    if (pendingRemoval.size == 1) "“\${pendingRemoval.first().title}”将从 Readest 书库中移除。原始文件不会从设备删除。"
-                    else "将从 Readest 书库中移除 \${pendingRemoval.size} 本书。原始文件不会从设备删除。"
+                    if (pendingRemoval.size == 1) "“${pendingRemoval.first().title}”将从 Readest 书库中移除。原始文件不会从设备删除。"
+                    else "将从 Readest 书库中移除 ${pendingRemoval.size} 本书。原始文件不会从设备删除。"
                 )
             },
             confirmButton = {
@@ -405,7 +405,7 @@ private fun ReadestListBookItem(
         ReadestBookCover(book, Modifier.width(55.dp).height(80.dp), selected)
         Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
             Text(book.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
-            Text("\${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${book.format} · 本地文档", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (book.lastOpenedAt > 0L) "最近阅读" else "尚未阅读",
                 Modifier.padding(top = 7.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
         }
