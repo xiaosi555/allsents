@@ -49,54 +49,54 @@ internal fun ReadestHeaderBar(
     onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().height(44.dp).background(MaterialTheme.colorScheme.surface)) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
-            }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                    contentDescription = if (isBookmarked) "移除当前位置书签" else "添加当前位置书签",
-                    tint = contentColor
-                )
-            }
-            IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
-            }
-            Box {
-                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
-                }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("目录") },
-                        leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
-                        onClick = { menuExpanded = false; onOpenToc() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("标注") },
-                        leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
-                        onClick = { menuExpanded = false; onOpenAnnotations() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("文档信息") },
-                        leadingIcon = { Icon(Icons.Outlined.Info, null) },
-                        onClick = { menuExpanded = false; onShowInfo() }
-                    )
-                }
-            }
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
+            Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
         }
         Text(
             title,
-            Modifier.align(Alignment.Center).fillMaxWidth(0.52f),
+            Modifier.weight(1f).fillMaxHeight().clickable(onClick = onShowInfo)
+                .wrapContentHeight(Alignment.CenterVertically).padding(start = 3.dp, end = 5.dp),
             color = contentColor,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
+            Icon(
+                if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                contentDescription = if (isBookmarked) "移除当前位置书签" else "添加当前位置书签",
+                tint = contentColor
+            )
+        }
+        IconButton(onClick = onOpenToc, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Outlined.FormatListBulleted, contentDescription = "打开目录", tint = contentColor)
+        }
+        IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
+        }
+        Box {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text("标注与书签") },
+                    leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
+                    onClick = { menuExpanded = false; onOpenAnnotations() }
+                )
+                DropdownMenuItem(
+                    text = { Text("文档信息") },
+                    leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                    onClick = { menuExpanded = false; onShowInfo() }
+                )
+            }
+        }
     }
 }
 
