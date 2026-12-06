@@ -39,6 +39,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -71,6 +72,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var bookmarks by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadBookmarks(context, bookUri)) }
     var annotations by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadAnnotations(context, bookUri)) }
     var restored by remember(bookUri) { mutableStateOf(false) }
+    var positionHistory by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadPositionHistory(context, bookUri)) }
+    var historyCursor by remember(bookUri) { mutableIntStateOf(positionHistory.lastIndex) }
     var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
     var ttsRate by remember(bookUri) { mutableFloatStateOf(1f) }
     var ttsVoiceId by remember(bookUri) { mutableStateOf<String?>(null) }
@@ -89,6 +92,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val bg = themePalette.background
     val fg = themePalette.foreground
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
+    val viewport = scroll.viewportSize.coerceAtLeast(1)
+    val totalScreens = kotlin.math.ceil((scroll.maxValue + viewport).toDouble() / viewport).toInt().coerceAtLeast(1)
+    val currentScreen = (scroll.value / viewport + 1).coerceIn(1, totalScreens)
+    val chapterPositions = headings.mapNotNull { (_, _, title) ->
+        val line = headings.firstOrNull { it.third == title }?.first ?: return@mapNotNull null
+        headingOffsets[line]?.let { title to it }
+    }.distinctBy { it.second }.sortedBy { it.second }
+    val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
+    val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
     val topChromeInset by animateDpAsState(
         targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 0.dp,
         label = "readest-top-chrome-inset"
@@ -98,6 +110,20 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         label = "readest-bottom-chrome-inset"
     )
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
+    val jumpToPosition: (Int) -> Unit = { requested ->
+        val currentFraction = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
+        recordPositionHistory(currentFraction)
+        scope.launch { scroll.animateScrollTo(requested.coerceIn(0, scroll.maxValue)) }
+    }
+    val jumpToFraction: (Float) -> Unit = { fraction ->
+        jumpToPosition((fraction.coerceIn(0f, 1f) * scroll.maxValue).roundToInt())
+    }
+    val goToHistory: (Int) -> Unit = { index ->
+        positionHistory.getOrNull(index)?.let { fraction ->
+            historyCursor = index
+            scope.launch { scroll.animateScrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue)) }
+        }
+    }
     val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
     val ttsController = remember(bookUri, selectedTtsEngine) {
         ReaderTtsController(context, selectedTtsEngine,
@@ -124,14 +150,55 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
 
     LaunchedEffect(bookUri, scroll.maxValue) {
-        if (!restored && (scroll.maxValue > 0 || ReadestLocalStore.progress(context, bookUri) == 0)) {
-            scroll.scrollTo(ReadestLocalStore.progress(context, bookUri).coerceIn(0, scroll.maxValue))
+        val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)
+        val legacyPosition = ReadestLocalStore.progress(context, bookUri)
+        if (!restored && (scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {
+            val fraction = savedFraction ?: if (scroll.maxValue > 0) {
+                (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)
+            } else 0f
+            scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))
             restored = true
+            if (positionHistory.isEmpty()) {
+                positionHistory = listOf(fraction)
+                historyCursor = 0
+                ReadestLocalStore.savePositionHistory(context, bookUri, positionHistory)
+            } else {
+                historyCursor = positionHistory.lastIndex
+            }
+        }
+    }
+    fun recordPositionHistory(fraction: Float) {
+        val normalized = fraction.coerceIn(0f, 1f)
+        val last = positionHistory.getOrNull(historyCursor)
+        if (last == null || kotlin.math.abs(last - normalized) >= 0.008f) {
+            val next = (positionHistory.take(historyCursor + 1) + normalized).takeLast(50)
+            positionHistory = next
+            historyCursor = next.lastIndex
+            ReadestLocalStore.savePositionHistory(context, bookUri, next)
         }
     }
     LaunchedEffect(bookUri, restored) {
-        if (restored) snapshotFlow { scroll.value }.distinctUntilChanged().collect {
-            ReadestLocalStore.saveProgress(context, bookUri, it)
+        if (restored) {
+            snapshotFlow { scroll.value to scroll.maxValue }
+                .distinctUntilChanged()
+                .collect { (position, maxPosition) ->
+                    ReadestLocalStore.saveProgress(context, bookUri, position)
+                    ReadestLocalStore.saveProgressFraction(
+                        context, bookUri,
+                        if (maxPosition > 0) position.toFloat() / maxPosition else 0f
+                    )
+                }
+            }
+        }
+    }
+    LaunchedEffect(bookUri, restored) {
+        if (restored) {
+            snapshotFlow { scroll.value to scroll.maxValue }
+                .distinctUntilChanged()
+                .debounce(900)
+                .collect { (position, maxPosition) ->
+                    if (maxPosition > 0) recordPositionHistory(position.toFloat() / maxPosition)
+                }
         }
     }
     LaunchedEffect(bookUri, fontSize) { ReadestLocalStore.saveFontSize(context, bookUri, fontSize) }
@@ -321,9 +388,35 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onPaperTextureOpacityChange = { paperTextureOpacity = it },
                     onPaperTextureSizeChange = { paperTextureSize = it }
                 )
-                ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
-                    scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
-                }
+                ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(
+                    progress = progress,
+                    currentPosition = scroll.value,
+                    currentChapter = currentChapter,
+                    chapters = chapterPositions,
+                    screenPage = currentScreen,
+                    totalScreens = totalScreens,
+                    canPreviousPage = scroll.value > 0,
+                    canNextPage = scroll.value < scroll.maxValue,
+                    canPreviousChapter = currentChapterIndex > 0,
+                    canNextChapter = chapterPositions.isNotEmpty() &&
+                        (currentChapterIndex < chapterPositions.lastIndex),
+                    canGoBack = historyCursor > 0,
+                    canGoForward = historyCursor in 0 until (positionHistory.lastIndex),
+                    onSeek = jumpToFraction,
+                    onJumpToPage = { page ->
+                        jumpToPosition(((page - 1).coerceAtLeast(0) * viewport).coerceIn(0, scroll.maxValue))
+                    },
+                    onPreviousPage = { jumpToPosition((scroll.value - (viewport * .88f).roundToInt()).coerceAtLeast(0)) },
+                    onNextPage = { jumpToPosition((scroll.value + (viewport * .88f).roundToInt()).coerceAtMost(scroll.maxValue)) },
+                    onPreviousChapter = { chapterPositions.getOrNull(currentChapterIndex - 1)?.second?.let(jumpToPosition) },
+                    onNextChapter = {
+                        val nextIndex = if (currentChapterIndex < 0) 0 else currentChapterIndex + 1
+                        chapterPositions.getOrNull(nextIndex)?.second?.let(jumpToPosition)
+                    },
+                    onSelectChapter = jumpToPosition,
+                    onBackHistory = { if (historyCursor > 0) goToHistory(historyCursor - 1) },
+                    onForwardHistory = { if (historyCursor < positionHistory.lastIndex) goToHistory(historyCursor + 1) }
+                )
                 ReadestPanel.SPEAK -> ReadestSpeakSettingsPanel(
                     status = ttsStatus,
                     progress = ttsProgress,
@@ -387,12 +480,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onClose = { panel = ReadestPanel.NONE },
             onJump = { position ->
                 panel = ReadestPanel.NONE
-                scope.launch {
-                    val target = if (sideTab == ReadestSideTab.TOC) {
-                        (headingOffsets[position] ?: (position * 60)).coerceIn(0, scroll.maxValue)
-                    } else position.coerceIn(0, scroll.maxValue)
-                    scroll.animateScrollTo(target)
-                }
+                val target = if (sideTab == ReadestSideTab.TOC) {
+                    (headingOffsets[position] ?: (position * 60)).coerceIn(0, scroll.maxValue)
+                } else position.coerceIn(0, scroll.maxValue)
+                jumpToPosition(target)
             },
             onDeleteBookmark = { item ->
                 bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
@@ -416,7 +507,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     matches.forEach { (index, line) ->
                         TextButton(onClick = {
                             searchOpen = false
-                            scope.launch { scroll.animateScrollTo((headingOffsets[index] ?: index * 60).coerceIn(0, scroll.maxValue)) }
+                            jumpToPosition((headingOffsets[index] ?: index * 60).coerceIn(0, scroll.maxValue))
                         }) { Text(line.take(70), maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }
                     if (searchQuery.isNotBlank() && matches.isEmpty()) Text("没有找到匹配内容")
