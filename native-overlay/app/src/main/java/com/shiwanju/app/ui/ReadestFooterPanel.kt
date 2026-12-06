@@ -34,6 +34,20 @@ internal fun ReadestFooterPanel(
         tonalElevation = 3.dp,
         shadowElevation = 14.dp
     ) {
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme.copy(
+                primary = contentColor,
+                background = backgroundColor,
+                onBackground = contentColor,
+                surface = backgroundColor,
+                surfaceVariant = backgroundColor.copy(alpha = .96f),
+                onSurface = contentColor,
+                onSurfaceVariant = contentColor.copy(alpha = .68f),
+                outlineVariant = contentColor.copy(alpha = .24f),
+                secondaryContainer = contentColor.copy(alpha = .14f),
+                onSecondaryContainer = contentColor
+            )
+        ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
         Column(
             Modifier.fillMaxWidth()
@@ -51,6 +65,7 @@ internal fun ReadestFooterPanel(
                 content()
             }
         )
+        }
         }
     }
 }
