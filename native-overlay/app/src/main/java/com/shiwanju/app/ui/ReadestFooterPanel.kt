@@ -10,10 +10,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ReadestFooterPanel(content: @Composable ColumnScope.() -> Unit) {
+internal fun ReadestFooterPanel(\n    backgroundColor: Color,\n    contentColor: Color,\n    content: @Composable ColumnScope.() -> Unit\n) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
