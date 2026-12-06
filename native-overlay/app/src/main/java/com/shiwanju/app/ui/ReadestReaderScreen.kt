@@ -1,6 +1,12 @@
 package com.shiwanju.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -75,6 +81,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val fg = if (dark) Color(0xFFE7E7E7) else Color(0xFF292A2D)
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
+    val topChromeInset by animateDpAsState(
+        targetValue = if (chromeVisible) 52.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
+        label = "readest-top-chrome-inset"
+    )
+    val bottomChromeInset by animateDpAsState(
+        targetValue = if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp,
+        label = "readest-bottom-chrome-inset"
+    )
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
     val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
     val ttsController = remember(bookUri, selectedTtsEngine) {
@@ -127,8 +141,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
 
     Box(Modifier.fillMaxSize().background(bg)) {
-        if (chromeVisible) {
-            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()) {
+        AnimatedVisibility(
+            visible = chromeVisible,
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+            enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
+        ) {
+            Box(Modifier.fillMaxWidth().statusBarsPadding()) {
                 Column {
         ReadestHeaderBar(
             title = bookTitle,
@@ -159,8 +178,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
         Box(
             Modifier.fillMaxSize()
-                .padding(top = if (chromeVisible) 52.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
-                    bottom = if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)
+                .padding(top = topChromeInset, bottom = bottomChromeInset)
                 .pointerInput(panel, searchOpen) {
                     detectTapGestures {
                         if (panel == ReadestPanel.NONE && !searchOpen) chromeVisible = !chromeVisible
@@ -192,14 +210,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
-    if (chromeVisible && panel == ReadestPanel.NONE) {
-        val remainingMinutes = if (progress >= 1f) 0 else
-            kotlin.math.ceil(characterCount * (1f - progress) / 450f).toInt().coerceAtLeast(1)
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-                .padding(horizontal = 16.dp, vertical = 5.dp)
-        ) {
+    val showProgressBand = chromeVisible && panel == ReadestPanel.NONE
+    val remainingMinutes = if (progress >= 1f) 0 else
+        kotlin.math.ceil(characterCount * (1f - progress) / 450f).toInt().coerceAtLeast(1)
+    AnimatedVisibility(
+        visible = showProgressBand,
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
+    ) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
             ReadestReadingProgressBand(
                 progress = progress,
                 remainingMinutes = remainingMinutes,
@@ -209,13 +230,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             )
         }
     }
-    if (panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
-        panel == ReadestPanel.PROGRESS || panel == ReadestPanel.SPEAK) {
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-        ) {
-        ReadestFooterPanel(backgroundColor = bg, contentColor = fg) {
+    val showFooterPanel = panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
+        panel == ReadestPanel.PROGRESS || panel == ReadestPanel.SPEAK
+    AnimatedVisibility(
+        visible = showFooterPanel,
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+        ReadestFooterPanel(backgroundColor = bg, contentColor = fg, onClose = { panel = ReadestPanel.NONE }) {
             when (panel) {
                 ReadestPanel.FONT -> ReadestFontSettingsPanel(
                     fontSize = fontSize,
@@ -251,7 +276,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
 
-        if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
+        AnimatedVisibility(
+            visible = chromeVisible,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+        ) {
+            Box(Modifier.fillMaxWidth().navigationBarsPadding()) {
             ReadestMobileFooterBar(
             selectedPanel = panel,
             backgroundColor = bg,
@@ -262,9 +293,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onFont = { panel = if (panel == ReadestPanel.FONT) ReadestPanel.NONE else ReadestPanel.FONT },
             onSpeak = { panel = if (panel == ReadestPanel.SPEAK) ReadestPanel.NONE else ReadestPanel.SPEAK }
             )
+            }
         }
 
-    if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
+    AnimatedVisibility(
+        visible = panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS,
+        modifier = Modifier.fillMaxSize(),
+        enter = fadeIn() + androidx.compose.animation.slideInHorizontally(initialOffsetX = { -it / 3 }),
+        exit = fadeOut() + androidx.compose.animation.slideOutHorizontally(targetOffsetX = { -it / 3 })
+    ) {
         ReadestSidePanel(
             title = bookTitle,
             backgroundColor = bg,
