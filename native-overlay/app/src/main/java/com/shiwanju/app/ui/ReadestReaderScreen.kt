@@ -402,8 +402,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     canPreviousChapter = currentChapterIndex > 0,
                     canNextChapter = chapterPositions.isNotEmpty() &&
                         (currentChapterIndex < chapterPositions.lastIndex),
-                    canGoBack = historyCursor > 0,
-                    canGoForward = historyCursor in 0 until positionHistory.lastIndex,
                     onSeek = jumpToFraction,
                     onPreviousPage = { jumpToPosition((scroll.value - (viewport * .88f).roundToInt()).coerceAtLeast(0)) },
                     onNextPage = { jumpToPosition((scroll.value + (viewport * .88f).roundToInt()).coerceAtMost(scroll.maxValue)) },
@@ -412,8 +410,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         val nextIndex = if (currentChapterIndex < 0) 0 else currentChapterIndex + 1
                         chapterPositions.getOrNull(nextIndex)?.second?.let(jumpToPosition)
                     },
-                    onBackHistory = { if (historyCursor > 0) goToHistory(historyCursor - 1) },
-                    onForwardHistory = { if (historyCursor < positionHistory.lastIndex) goToHistory(historyCursor + 1) }
                 )
                 ReadestPanel.SPEAK -> ReadestSpeakSettingsPanel(
                     status = ttsStatus,
