@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.NavigateBefore
 import androidx.compose.material.icons.outlined.NavigateNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -436,15 +435,11 @@ internal fun ReadestProgressSettingsPanel(
     canNextPage: Boolean,
     canPreviousChapter: Boolean,
     canNextChapter: Boolean,
-    canGoBack: Boolean,
-    canGoForward: Boolean,
     onSeek: (Float) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
     onPreviousChapter: () -> Unit,
     onNextChapter: () -> Unit,
-    onBackHistory: () -> Unit,
-    onForwardHistory: () -> Unit
 ) {
     var previewProgress by remember(progress) { mutableFloatStateOf(progress.coerceIn(0f, 1f)) }
     Column(Modifier.fillMaxWidth()) {
@@ -453,8 +448,6 @@ internal fun ReadestProgressSettingsPanel(
             Text(currentChapter.ifBlank { "正文" }, modifier = Modifier.weight(1f), fontSize = 13.sp,
                 fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text("\${(progress.coerceIn(0f, 1f) * 100).toInt()}%", fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(value = previewProgress, onValueChange = { previewProgress = it },
             onValueChangeFinished = { onSeek(previewProgress) }, modifier = Modifier.fillMaxWidth())
@@ -464,15 +457,6 @@ internal fun ReadestProgressSettingsPanel(
             ReadestProgressIconButton(Icons.Outlined.NavigateBefore, "上一页", canPreviousPage, onPreviousPage)
             ReadestProgressIconButton(Icons.Outlined.NavigateNext, "下一页", canNextPage, onNextPage)
             ReadestProgressIconButton(Icons.Outlined.SkipNext, "下一章", canNextChapter, onNextChapter)
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBackHistory, enabled = canGoBack) {
-                Icon(Icons.Outlined.History, contentDescription = "返回上次阅读位置")
-            }
-            IconButton(onClick = onForwardHistory, enabled = canGoForward) {
-                Icon(Icons.Outlined.History, contentDescription = "前进到下次阅读位置", modifier = Modifier.size(22.dp))
-            }
         }
     }
 }
