@@ -2,6 +2,9 @@ package com.shiwanju.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -139,8 +142,12 @@ internal fun ReadestThemeSettingsPanel(
     theme: String,
     brightness: Float,
     dark: Boolean,
+    paperTexture: String,
+    paperTextureOpacity: Float,
     onThemeChange: (String) -> Unit,
-    onBrightnessChange: (Float) -> Unit
+    onBrightnessChange: (Float) -> Unit,
+    onPaperTextureChange: (String) -> Unit,
+    onPaperTextureOpacityChange: (Float) -> Unit
 ) {
     val selectedTheme = normalizeReadestTheme(theme)
     Column(Modifier.fillMaxWidth()) {
@@ -211,6 +218,119 @@ internal fun ReadestThemeSettingsPanel(
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(Modifier.height(18.dp))
+        Text("纸张背景", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface)
+        Text("只叠加无色纸张纹理，不改变上方主题颜色",
+            Modifier.padding(top = 3.dp, bottom = 10.dp), fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val paperOptions = listOf(
+            "none" to "关闭",
+            "fine" to "细纸纹",
+            "fiber" to "纤维纸",
+            "grain" to "颗粒纸"
+        )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(end = 4.dp)
+        ) {
+            items(paperOptions, key = { it.first }) { option ->
+                val selected = paperTexture == option.first
+                Surface(
+                    modifier = Modifier.width(104.dp).height(78.dp).clickable {
+                        onPaperTextureChange(option.first)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
+                    )
+                ) {
+                    Column(Modifier.fillMaxSize().padding(7.dp),
+                        verticalArrangement = Arrangement.SpaceBetween) {
+                        Box(Modifier.fillMaxWidth().weight(1f).background(
+                            Color(0xFFF4F4F4), RoundedCornerShape(5.dp))) {
+                            if (option.first != "none") {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawPaperPattern(option.first, .85f)
+                                }
+                            }
+                            if (option.first == "none") {
+                                Text("无纹理", Modifier.align(Alignment.Center),
+                                    fontSize = 10.sp, color = Color.DarkGray)
+                            }
+                        }
+                        Text(option.second, fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+        }
+        if (paperTexture != "none") {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("纹理强度", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.weight(1f))
+                Text("${(paperTextureOpacity.coerceIn(0f, 1f) * 100).toInt()}%",
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Slider(
+                value = paperTextureOpacity.coerceIn(0f, 1f),
+                onValueChange = onPaperTextureOpacityChange,
+                valueRange = 0f..1f
+            )
+        }
+    }
+}
+
+/**
+ * Achromatic paper grain. The selected reading theme remains the sole source of
+ * background hue; this overlay only contributes neutral light/dark texture.
+ */
+@Composable
+internal fun ReadestPaperTextureOverlay(texture: String, opacity: Float) {
+    if (texture == "none" || opacity <= 0f) return
+    Canvas(Modifier.fillMaxSize()) { drawPaperPattern(texture, opacity.coerceIn(0f, 1f)) }
+}
+
+private fun DrawScope.drawPaperPattern(texture: String, opacity: Float) {
+    if (texture == "none" || size.width <= 0f || size.height <= 0f) return
+    val baseAlpha = when (texture) {
+        "fiber" -> .052f
+        "grain" -> .040f
+        else -> .030f
+    } * opacity
+    val count = when (texture) {
+        "fiber" -> 115
+        "grain" -> 760
+        else -> 430
+    }
+    for (i in 0 until count) {
+        val xSeed = ((i * 73 + 19) % 997) / 997f
+        val ySeed = ((i * 193 + 71) % 991) / 991f
+        val x = xSeed * size.width
+        val y = ySeed * size.height
+        if (texture == "fiber" || (texture == "fine" && i % 11 == 0)) {
+            val length = (if (texture == "fiber") 8f else 3f) + (i % 13) * 1.25f
+            val drift = ((i % 7) - 3) * .16f
+            drawLine(
+                Color.Black.copy(alpha = baseAlpha * (if (i % 5 == 0) .55f else 1f)),
+                Offset(x, y),
+                Offset((x + length).coerceAtMost(size.width), (y + length * drift).coerceIn(0f, size.height)),
+                strokeWidth = if (texture == "fiber") .7f else .45f
+            )
+        } else {
+            val radius = if (texture == "grain") .55f + (i % 4) * .16f else .45f + (i % 3) * .12f
+            drawCircle(
+                Color.Black.copy(alpha = baseAlpha * (if (i % 6 == 0) 1.15f else .72f)),
+                radius = radius,
+                center = Offset(x, y)
+            )
+        }
     }
 }
 
