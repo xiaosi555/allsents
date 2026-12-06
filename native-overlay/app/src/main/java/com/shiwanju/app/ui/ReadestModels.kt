@@ -120,5 +120,5 @@ internal object ReadestLocalStore {
 }
 
 internal enum class ReadestPanel {
-    NONE, TOC, BOOKMARKS, FONT, THEME, PROGRESS, MORE
+    NONE, TOC, BOOKMARKS, FONT, THEME, PROGRESS, SPEAK
 }
