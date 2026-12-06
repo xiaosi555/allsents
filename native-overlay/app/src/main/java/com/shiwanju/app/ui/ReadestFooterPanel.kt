@@ -7,6 +7,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +23,7 @@ import androidx.compose.ui.unit.dp
 internal fun ReadestFooterPanel(
     backgroundColor: Color,
     contentColor: Color,
+    onClose: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
@@ -36,9 +41,12 @@ internal fun ReadestFooterPanel(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 14.dp),
             content = {
-                Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.width(34.dp).height(4.dp)
+                Box(Modifier.fillMaxWidth().height(34.dp).padding(bottom = 7.dp)) {
+                    Box(Modifier.align(Alignment.Center).width(34.dp).height(4.dp)
                         .background(contentColor.copy(alpha = .28f), RoundedCornerShape(4.dp)))
+                    IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterEnd).size(32.dp)) {
+                        Icon(Icons.Outlined.Close, contentDescription = "关闭设置面板", tint = contentColor.copy(alpha = .72f))
+                    }
                 }
                 content()
             }
