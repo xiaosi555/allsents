@@ -285,6 +285,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             },
             confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
     }
+    }
 }
 
 @Composable
