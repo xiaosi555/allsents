@@ -80,11 +80,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var selectedTtsEngine by remember(bookUri) { mutableStateOf<String?>(null) }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
-    val headings = remember(lines) {
+    val headings = remember(lines, bookUri) {
+        val isPlainText = bookUri.substringBefore('?').substringAfterLast('.', "").equals("txt", ignoreCase = true)
+        val chapterPattern = Regex("""^(第[0-9一二三四五六七八九十百千零〇两]+[章节回卷部篇].*|序章|前言|后记|附录.*|chapter\\s+\\d+.*|part\\s+\\d+.*)$""", RegexOption.IGNORE_CASE)
         lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
-            if (level in 1..6 && t.length > level) Triple(i, level, t.drop(level).trim()) else null
+            when {
+                level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
+                isPlainText && chapterPattern.matches(t) -> Triple(i, 1, t)
+                else -> null
+            }
         }
     }
     val dark = isSystemInDarkTheme()
@@ -389,7 +395,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 )
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(
                     progress = progress,
-                    currentPosition = scroll.value,
                     currentChapter = currentChapter,
                     chapters = chapterPositions,
                     screenPage = currentScreen,
