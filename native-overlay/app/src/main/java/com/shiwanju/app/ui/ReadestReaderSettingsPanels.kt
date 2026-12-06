@@ -39,12 +39,39 @@ internal fun ReadestFontSettingsPanel(
             }
         }
         ReadestSettingSlider("字号", fontSize, 13f..30f, onFontSizeChange, "${fontSize.toInt()} sp")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf(16f, 18f, 20f, 22f).forEach { preset ->
+                FilterChip(
+                    selected = kotlin.math.abs(fontSize - preset) < .5f,
+                    onClick = { onFontSizeChange(preset) },
+                    label = { Text("${preset.toInt()}") },
+                    modifier = Modifier.weight(1f).height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp)
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f)) {
                 ReadestSettingSlider("行距", lineSpacing, 1.2f..2.4f, onLineSpacingChange, String.format("%.1f", lineSpacing))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(1.4f, 1.7f, 2.0f).forEach { preset ->
+                        TextButton(onClick = { onLineSpacingChange(preset) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                            Text(String.format("%.1f", preset), fontSize = 10.sp,
+                                fontWeight = if (kotlin.math.abs(lineSpacing - preset) < .05f) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
             }
             Column(Modifier.weight(1f)) {
                 ReadestSettingSlider("页边距", margin, 12f..48f, onMarginChange, "${margin.toInt()} dp")
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(16f, 24f, 32f).forEach { preset ->
+                        TextButton(onClick = { onMarginChange(preset) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                            Text(preset.toInt().toString(), fontSize = 10.sp,
+                                fontWeight = if (kotlin.math.abs(margin - preset) < .5f) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

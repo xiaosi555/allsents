@@ -47,11 +47,17 @@ internal fun ReadestLibraryScreen(
 
     val filtered = remember(books, query, sortMode, shelfFilter) {
         books.filter { book ->
-            val matchesQuery = book.title.contains(query.trim(), ignoreCase = true)
+            val normalizedQuery = query.trim()
+            val matchesQuery = normalizedQuery.isBlank() ||
+                book.title.contains(normalizedQuery, ignoreCase = true) ||
+                book.format.contains(normalizedQuery, ignoreCase = true)
+            val normalizedFormat = book.format.substringAfterLast('/').substringAfterLast('.').uppercase()
             val matchesShelf = when (shelfFilter) {
                 "最近阅读" -> book.lastOpenedAt > 0L
-                "Markdown" -> book.format.equals("MD", ignoreCase = true) || book.format.equals("MARKDOWN", ignoreCase = true)
-                "TXT" -> book.format.equals("TXT", ignoreCase = true)
+                "Markdown" -> normalizedFormat == "MD" || normalizedFormat == "MARKDOWN"
+                "TXT" -> normalizedFormat == "TXT"
+                "EPUB" -> normalizedFormat == "EPUB"
+                "PDF" -> normalizedFormat == "PDF"
                 else -> true
             }
             matchesQuery && matchesShelf
@@ -138,7 +144,7 @@ internal fun ReadestLibraryScreen(
                     onValueChange = { query = it },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).height(50.dp),
-                    placeholder = { Text("搜索书名", fontSize = 13.sp) },
+                    placeholder = { Text("搜索书名或格式", fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(19.dp)) },
                     trailingIcon = {
                         if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
@@ -152,11 +158,12 @@ internal fun ReadestLibraryScreen(
                     )
                 )
             }
-            Row(
-                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 7.dp),
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 7.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("全部", "最近阅读", "Markdown", "TXT").forEach { filter ->
+                items(listOf("全部", "最近阅读", "Markdown", "TXT", "EPUB", "PDF")) { filter ->
                     FilterChip(
                         selected = shelfFilter == filter,
                         onClick = { shelfFilter = filter },

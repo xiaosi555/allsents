@@ -226,3 +226,11 @@
 - ReadestReaderScreen.kt：新增书签列表菜单动作并连接侧栏状态；旧 Reader、主页布局和其他业务页面未修改。
 - 本轮参考上游 HeaderBar、MobileFooterBar、NavigationPanel 的职责拆分，仍为独立 Compose 实现；真实 EPUB/PDF 分页、字符锚点、标注持久化尚未完成。
 - 本轮提交后等待 Kotlin Compile 与 APK Build；真机拖动手势和窄屏侧栏仍需设备验收。
+
+
+### 2026-12-06 书库筛选与阅读排版快捷控制完善
+
+- `ReadestLibraryScreen.kt`：书库格式筛选新增 EPUB、PDF；筛选条改为横向滚动，窄屏不再挤压或压缩分类；搜索支持书名和文件格式关键字，提示语同步调整。
+- `ReadestReaderSettingsPanels.kt`：字体与排版面板新增 16/18/20/22sp 字号快捷档、1.4/1.7/2.0 行距快捷档、16/24/32dp 页边距快捷档；每个快捷档均调用现有状态回调，和滑杆双向同步，不是静态装饰。
+- 继续保留原有连续滑杆、默认排版与舒适阅读预设；未增加未接入的字体家族或屏幕亮度假控件。
+- 本轮 Kotlin Compile 与 Debug APK 必须以本次提交 SHA 对应的 Actions 结果为准。
