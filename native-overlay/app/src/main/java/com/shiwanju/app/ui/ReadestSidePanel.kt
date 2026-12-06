@@ -86,6 +86,15 @@ internal fun ReadestSidePanel(
                     IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回阅读")
                     }
+                    Text(
+                        title,
+                        Modifier.weight(1f).padding(horizontal = 8.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selectedTab == ReadestSideTab.TOC) {
                             IconButton(
@@ -211,7 +220,7 @@ internal fun ReadestSidePanel(
                     ReadestSideTab.ANNOTATIONS -> {
                         Column(Modifier.weight(1f).fillMaxWidth()) {
                             Text("标注", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                            ReadestSideEmpty("还没有标注", "选择正文中的文字后，可在这里查看高亮、下划线和笔记")
+                            ReadestSideEmpty("暂无已保存的标注", "这里将集中显示正文高亮、下划线与笔记；标注编辑工具仍在完善中")
                         }
                     }
                     ReadestSideTab.BOOKMARKS -> {
@@ -292,14 +301,18 @@ private fun ReadestSideTabButton(
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .85f) else Color.Transparent,
         border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f)) else null
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
                 tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(label, Modifier.padding(top = 2.dp), fontSize = 9.sp,
+                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
