@@ -301,7 +301,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onLineSpacingChange = { lineSpacing = it },
                     onMarginChange = { margin = it }
                 )
-                ReadestPanel.THEME -> ReadestThemeSettingsPanel(theme, brightness, onThemeChange = { theme = it }, onBrightnessChange = { brightness = it })
+                ReadestPanel.THEME -> ReadestThemeSettingsPanel(theme, brightness, dark, onThemeChange = { theme = it }, onBrightnessChange = { brightness = it })
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
                     scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
                 }
