@@ -114,3 +114,116 @@ for filename in ("ReadestModels.kt", "ReadestLibraryScreen.kt", "ReadestReaderSc
     if not source.is_file():
         raise SystemExit(f"Readest module missing: {source}")
     (UI / filename).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+# Readest milestone 1: align the reader chrome and wire every visible header action
+# to an existing, real screen action. This runs after the isolated Readest source
+# modules are copied into the Android project; the legacy Reader remains untouched.
+READ_EST_SCREEN = UI / "ReadestReaderScreen.kt"
+READ_EST_MODELS = UI / "ReadestModels.kt"
+
+def replace_readest_once(source, old, new, label):
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"Readest UI patch anchor mismatch for {label}: expected 1, found {count}")
+    return source.replace(old, new, 1)
+
+models = READ_EST_MODELS.read_text(encoding="utf-8")
+models = replace_readest_once(
+    models,
+    "    NONE, TOC, BOOKMARKS, FONT, THEME, PROGRESS, SPEAK",
+    "    NONE, TOC, ANNOTATIONS, BOOKMARKS, FONT, THEME, PROGRESS, SPEAK",
+    "annotation panel state"
+)
+READ_EST_MODELS.write_text(models, encoding="utf-8")
+
+screen = READ_EST_SCREEN.read_text(encoding="utf-8")
+screen = replace_readest_once(
+    screen,
+    '    var searchOpen by remember(bookUri) { mutableStateOf(false) }',
+    '    var searchOpen by remember(bookUri) { mutableStateOf(false) }\\n    var infoDialogOpen by remember(bookUri) { mutableStateOf(false) }',
+    "document info state"
+)
+old_header = """        ReadestHeaderBar(
+            title = bookTitle,
+            contentColor = fg,
+            onBack = onBack,
+            onAddBookmark = {
+                val current = scroll.value
+                val active = headings.filter { (i, _, _) -> (headingOffsets[i] ?: Int.MAX_VALUE) <= current }.lastOrNull()
+                val label = active?.third ?: ("阅读位置 " + (progress * 100).roundToInt() + "%")
+                if (bookmarks.none { kotlin.math.abs(it.position - current) < 36 }) {
+                    bookmarks = (bookmarks + ReadestBookmark(label, current, System.currentTimeMillis())).sortedBy { it.position }
+                    ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
+                }
+                sideTab = ReadestSideTab.BOOKMARKS
+                panel = ReadestPanel.BOOKMARKS
+            },
+            onSearch = { searchOpen = true },
+            onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
+        )"""
+new_header = """        ReadestHeaderBar(
+            title = bookTitle,
+            contentColor = fg,
+            isBookmarked = bookmarks.any { kotlin.math.abs(it.position - scroll.value) < 36 },
+            onBack = onBack,
+            onToggleBookmark = {
+                val current = scroll.value
+                val existing = bookmarks.firstOrNull { kotlin.math.abs(it.position - current) < 36 }
+                bookmarks = if (existing != null) {
+                    bookmarks.filterNot { it.createdAt == existing.createdAt }
+                } else {
+                    val active = headings.filter { (i, _, _) -> (headingOffsets[i] ?: Int.MAX_VALUE) <= current }.lastOrNull()
+                    val label = active?.third ?: ("阅读位置 " + (progress * 100).roundToInt() + "%")
+                    (bookmarks + ReadestBookmark(label, current, System.currentTimeMillis())).sortedBy { it.position }
+                }
+                ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
+            },
+            onSearch = { searchOpen = true },
+            onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
+            onOpenAnnotations = { sideTab = ReadestSideTab.ANNOTATIONS; panel = ReadestPanel.ANNOTATIONS },
+            onShowInfo = { infoDialogOpen = true }
+        )"""
+screen = replace_readest_once(screen, old_header, new_header, "reader header actions")
+screen = replace_readest_once(
+    screen,
+    '    BackHandler(enabled = searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {\\n        when {\\n            searchOpen -> searchOpen = false',
+    '    BackHandler(enabled = infoDialogOpen || searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {\\n        when {\\n            infoDialogOpen -> infoDialogOpen = false\\n            searchOpen -> searchOpen = false',
+    "reader back hierarchy"
+)
+screen = replace_readest_once(
+    screen,
+    '    if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {',
+    '    if (panel == ReadestPanel.TOC || panel == ReadestPanel.ANNOTATIONS || panel == ReadestPanel.BOOKMARKS) {',
+    "annotation side panel visibility"
+)
+constEnd = """            confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
+    }
+}"""
+constInfo = """            confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
+    }
+
+    if (infoDialogOpen) {
+        val formatLabel = bookUri.substringBefore('?').substringAfterLast('.', "文档").uppercase()
+        val characterCount = bookContent.count { !it.isWhitespace() }
+        AlertDialog(
+            onDismissRequest = { infoDialogOpen = false },
+            title = { Text("文档信息") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(bookTitle, fontWeight = FontWeight.SemiBold)
+                    Text("格式：$formatLabel")
+                    Text("正文字符：$characterCount")
+                    Text("章节标题：${headings.size}")
+                    Text("阅读进度：${(progress * 100).roundToInt()}%")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { infoDialogOpen = false }) { Text("完成") }
+            }
+        )
+    }
+}"""
+screen = replace_readest_once(screen, constEnd, constInfo, "document information dialog")
+READ_EST_SCREEN.write_text(screen, encoding="utf-8")
+print("Readest header milestone installed: bookmark toggle, search, TOC, annotation navigation and document info.")
