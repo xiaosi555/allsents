@@ -316,3 +316,13 @@
 - 本轮未修改主页、Readest 主页入口、旧 Reader、文章页、排版页或其他页面。
 - 上一轮最新分支头 `548d1be5196d8cbfac422f04a0f8ed8b1ce17c7f` 的 Kotlin Compile Check（run `47623922764`）和 APK Build（run `47623922729`）均失败；两者均定位到上述 `ReadestReaderScreen.kt` 语法错误。本修复提交后的新一轮 CI 必须通过后，才能确认修复有效。
 - 当前底部导航视觉已按参考截图收敛，但真实字符范围标注、笔记编辑、EPUB/PDF 引擎、完整播放器及真机截图验收仍未完成。
+
+
+### 2026-12-06 阅读亮度与主题面板完善
+
+- `ReadestReaderScreen.kt`：增加按书籍保存的亮度状态，将滑杆实时映射到当前 Android Window 的 `screenBrightness`；离开阅读页时恢复进入前的窗口亮度，避免亮度设置泄漏到其他页面。
+- `ReadestModels.kt`：新增独立的 Readest 亮度读取/保存方法，按书籍 URI 隔离偏好。
+- `ReadestReaderSettingsPanels.kt`：阅读主题面板增加亮度滑杆与百分比反馈，主题色卡继续保留横向选择；亮度滑杆直接控制系统窗口亮度，不是仅改变装饰颜色。
+- 该轮 UI 对照主分支参考截图中的亮度控制与主题色板；亮度恢复行为仍需真机切出/返回、切换书籍和系统自动亮度场景验证。
+- 本轮仍只修改 Readest 专属组件和数据层，没有触碰主页入口、旧 Reader 或其他页面。
+- 本轮代码提交：`b50959adf74f037c8bf5145bc3246423c164a454`、`59099ea91747cf863d3be158a2764cd20a26e98f`、`0b71f3e118891cc744aafd4d5d247714cc5aa8f8`；对应 Actions 尚待完成。
