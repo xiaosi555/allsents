@@ -39,7 +39,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -200,9 +200,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         if (restored) {
             snapshotFlow { scroll.value to scroll.maxValue }
                 .distinctUntilChanged()
-                .debounce(900)
-                .collect { (position, maxPosition) ->
-                    if (maxPosition > 0) recordPositionHistory(position.toFloat() / maxPosition)
+                .collectLatest { (position, maxPosition) ->
+                    delay(900)
+                    if (maxPosition > 0 && scroll.value == position && scroll.maxValue == maxPosition) {
+                        recordPositionHistory(position.toFloat() / maxPosition)
+                    }
                 }
         }
     }
