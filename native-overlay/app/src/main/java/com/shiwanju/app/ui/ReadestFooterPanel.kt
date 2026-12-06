@@ -25,7 +25,6 @@ internal fun ReadestFooterPanel(content: @Composable ColumnScope.() -> Unit) {
             Modifier.fillMaxWidth()
                 .heightIn(min = 168.dp, max = 390.dp)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 14.dp),
             content = {
                 Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
