@@ -310,6 +310,7 @@ internal fun ReadestSidePanel(
         }
     }
 }
+}
 
 @Composable
 private fun ReadestSideTabButton(
