@@ -50,7 +50,7 @@ internal fun ReadestLibraryScreen(
                 IconButton(onClick = { selectedUris = emptySet() }) { Icon(Icons.Outlined.Close, "退出多选") }
                 Text("已选择 ${selectedUris.size} 本", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 IconButton(onClick = {
-                    filtered.filter { it.uri in selectedUris }.forEach(onRemove)
+                    books.filter { it.uri in selectedUris }.forEach(onRemove)
                     selectedUris = emptySet()
                 }) { Icon(Icons.Outlined.DeleteOutline, "移除所选") }
             } else {
