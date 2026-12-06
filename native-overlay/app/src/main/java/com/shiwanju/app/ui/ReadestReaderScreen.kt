@@ -42,6 +42,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
     var searchOpen by remember(bookUri) { mutableStateOf(false) }
     var searchQuery by remember(bookUri) { mutableStateOf("") }
+    var showInfo by remember(bookUri) { mutableStateOf(false) }
     var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
@@ -128,20 +129,24 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReadestHeaderBar(
             title = bookTitle,
             contentColor = fg,
+            isBookmarked = bookmarks.any { kotlin.math.abs(it.position - scroll.value) < 36 },
             onBack = onBack,
-            onAddBookmark = {
+            onToggleBookmark = {
                 val current = scroll.value
-                val active = headings.filter { (i, _, _) -> (headingOffsets[i] ?: Int.MAX_VALUE) <= current }.lastOrNull()
-                val label = active?.third ?: ("阅读位置 " + (progress * 100).roundToInt() + "%")
-                if (bookmarks.none { kotlin.math.abs(it.position - current) < 36 }) {
+                val existing = bookmarks.firstOrNull { kotlin.math.abs(it.position - current) < 36 }
+                if (existing != null) {
+                    bookmarks = bookmarks.filterNot { it.createdAt == existing.createdAt }
+                } else {
+                    val active = headings.filter { (i, _, _) -> (headingOffsets[i] ?: Int.MAX_VALUE) <= current }.lastOrNull()
+                    val label = active?.third ?: ("阅读位置 " + (progress * 100).roundToInt() + "%")
                     bookmarks = (bookmarks + ReadestBookmark(label, current, System.currentTimeMillis())).sortedBy { it.position }
-                    ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
                 }
-                sideTab = ReadestSideTab.BOOKMARKS
-                panel = ReadestPanel.BOOKMARKS
+                ReadestLocalStore.saveBookmarks(context, bookUri, bookmarks)
             },
             onSearch = { searchOpen = true },
-            onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC }
+            onOpenToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
+            onOpenAnnotations = { sideTab = ReadestSideTab.ANNOTATIONS; panel = ReadestPanel.TOC },
+            onShowInfo = { showInfo = true }
         )
         HorizontalDivider(color = fg.copy(alpha = .1f))
                 }
@@ -157,8 +162,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     }
                 }
         ) {
-            SelectionContainer {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 28.dp)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val readingWidth = maxWidth.coerceAtMost(760.dp)
+                SelectionContainer {
+                Column(
+                    Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
+                        .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 30.dp)
+                ) {
                     Text(bookTitle, color = fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 37.sp)
                     Spacer(Modifier.height(26.dp))
                     lines.forEachIndexed { index, raw ->
@@ -188,6 +198,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         }
                     }
                     Spacer(Modifier.height(40.dp))
+                }
                 }
             }
         }
@@ -284,7 +295,26 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             },
             confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
+    } 
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text("文档信息") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(bookTitle, fontWeight = FontWeight.SemiBold)
+                    Text("格式：${bookUri.substringAfterLast('.', "").uppercase().ifBlank { "本地文档" }}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("阅读进度：${(progress * 100).toInt()}%",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("书签：${bookmarks.size} 个",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("完成") } }
+        )
     }
+
     }
 }
 
