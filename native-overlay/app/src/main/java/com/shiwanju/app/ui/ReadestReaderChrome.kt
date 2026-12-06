@@ -59,9 +59,6 @@ internal fun ReadestHeaderBar(
             Icon(if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                 contentDescription = if (isBookmarked) "移除书签" else "添加书签", tint = contentColor)
         }
-        IconButton(onClick = onOpenAnnotations, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Outlined.NoteAlt, contentDescription = "标注", tint = contentColor)
-        }
         IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
             Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
         }
