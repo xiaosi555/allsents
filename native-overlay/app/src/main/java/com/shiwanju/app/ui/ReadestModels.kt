@@ -134,10 +134,10 @@ internal object ReadestLocalStore {
     }
 
     fun paperTextureOpacity(context: Context, uri: String): Float =
-        reader(context).getFloat("paperTextureOpacity:$uri", 0.62f).coerceIn(0f, 1f)
+        reader(context).getFloat("paperTextureOpacity:$uri", 0.22f).coerceIn(0f, 0.45f)
 
     fun savePaperTextureOpacity(context: Context, uri: String, value: Float) {
-        reader(context).edit().putFloat("paperTextureOpacity:$uri", value.coerceIn(0f, 1f)).apply()
+        reader(context).edit().putFloat("paperTextureOpacity:$uri", value.coerceIn(0f, 0.45f)).apply()
     }
 
     fun paperTextureSize(context: Context, uri: String): String =
