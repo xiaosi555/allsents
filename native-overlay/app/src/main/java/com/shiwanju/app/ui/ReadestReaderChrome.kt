@@ -118,14 +118,11 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
-        Text(
-            label,
-            Modifier.padding(top = 2.dp),
-            color = tint,
-            fontSize = 10.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1
+        Icon(
+            icon,
+            contentDescription = label,
+            modifier = Modifier.size(if (selected) 25.dp else 23.dp),
+            tint = tint
         )
     }
 }
