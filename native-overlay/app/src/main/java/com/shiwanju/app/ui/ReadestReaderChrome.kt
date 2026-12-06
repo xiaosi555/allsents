@@ -101,13 +101,13 @@ internal fun ReadestMobileFooterBar(
     ) {
         androidx.compose.material3.HorizontalDivider(color = contentColor.copy(alpha = 0.14f))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).height(58.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).height(54.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
         ) {
-        ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, contentColor, onToc)
-        ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, contentColor, onColor)
-        ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, contentColor, onProgress)
-        ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, contentColor, onFont)
+            ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, contentColor, onToc)
+            ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, contentColor, onColor)
+            ReadestFooterItem(Icons.Outlined.Tune, "进度", selectedPanel == ReadestPanel.PROGRESS, contentColor, onProgress)
+            ReadestFooterItem(Icons.Outlined.TextFields, "字体", selectedPanel == ReadestPanel.FONT, contentColor, onFont)
             ReadestFooterItem(Icons.Outlined.Headphones, "朗读", selectedPanel == ReadestPanel.SPEAK, contentColor, onSpeak)
         }
     }
@@ -118,32 +118,26 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
     val tint = if (selected) MaterialTheme.colorScheme.primary else contentColor.copy(alpha = .72f)
     Column(
         Modifier.weight(1f).fillMaxHeight()
-            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .08f) else Color.Transparent,
-                androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .075f) else Color.Transparent,
+                androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+            )
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.size(29.dp).background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
+            Modifier.size(34.dp).background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent,
                 androidx.compose.foundation.shape.CircleShape
             ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp), tint = tint)
+            Icon(icon, contentDescription = label, modifier = Modifier.size(23.dp), tint = tint)
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            label,
-            fontSize = 10.sp,
-            color = tint,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1
-        )
         Box(
             Modifier.padding(top = 2.dp)
-                .width(if (selected) 16.dp else 0.dp)
+                .width(if (selected) 18.dp else 0.dp)
                 .height(2.dp)
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
