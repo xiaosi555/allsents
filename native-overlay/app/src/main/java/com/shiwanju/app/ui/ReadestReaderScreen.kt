@@ -109,6 +109,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         label = "readest-bottom-chrome-inset"
     )
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
+    fun recordPositionHistory(fraction: Float) {
+        val normalized = fraction.coerceIn(0f, 1f)
+        val last = positionHistory.getOrNull(historyCursor)
+        if (last == null || kotlin.math.abs(last - normalized) >= 0.008f) {
+            val next = (positionHistory.take(historyCursor + 1) + normalized).takeLast(50)
+            positionHistory = next
+            historyCursor = next.lastIndex
+            ReadestLocalStore.savePositionHistory(context, bookUri, next)
+        }
+    }
     val jumpToPosition: (Int) -> Unit = { requested ->
         val currentFraction = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
         recordPositionHistory(currentFraction)
@@ -164,16 +174,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             } else {
                 historyCursor = positionHistory.lastIndex
             }
-        }
-    }
-    fun recordPositionHistory(fraction: Float) {
-        val normalized = fraction.coerceIn(0f, 1f)
-        val last = positionHistory.getOrNull(historyCursor)
-        if (last == null || kotlin.math.abs(last - normalized) >= 0.008f) {
-            val next = (positionHistory.take(historyCursor + 1) + normalized).takeLast(50)
-            positionHistory = next
-            historyCursor = next.lastIndex
-            ReadestLocalStore.savePositionHistory(context, bookUri, next)
         }
     }
     LaunchedEffect(bookUri, restored) {
@@ -621,7 +621,7 @@ private fun ReadestDocumentBlock(
         ReadestBlockType.HEADING -> {
             val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
             Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(top = if (block.level == 1) 26.dp else 19.dp, bottom = 9.dp)
-                .onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() },
+                ,
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp)
         }
         ReadestBlockType.PARAGRAPH -> Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(bottom = 18.dp),
