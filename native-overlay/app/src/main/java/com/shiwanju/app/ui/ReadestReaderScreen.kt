@@ -67,6 +67,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var brightness by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.brightness(context, bookUri)) }
     var paperTexture by remember(bookUri) { mutableStateOf(ReadestLocalStore.paperTexture(context, bookUri)) }
     var paperTextureOpacity by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.paperTextureOpacity(context, bookUri)) }
+    var paperTextureSize by remember(bookUri) { mutableStateOf(ReadestLocalStore.paperTextureSize(context, bookUri)) }
     var bookmarks by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadBookmarks(context, bookUri)) }
     var annotations by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadAnnotations(context, bookUri)) }
     var restored by remember(bookUri) { mutableStateOf(false) }
@@ -140,6 +141,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(bookUri, brightness) { ReadestLocalStore.saveBrightness(context, bookUri, brightness) }
     LaunchedEffect(bookUri, paperTexture) { ReadestLocalStore.savePaperTexture(context, bookUri, paperTexture) }
     LaunchedEffect(bookUri, paperTextureOpacity) { ReadestLocalStore.savePaperTextureOpacity(context, bookUri, paperTextureOpacity) }
+    LaunchedEffect(bookUri, paperTextureSize) { ReadestLocalStore.savePaperTextureSize(context, bookUri, paperTextureSize) }
     val originalWindowBrightness = remember(activity) { activity?.window?.attributes?.screenBrightness ?: -1f }
     LaunchedEffect(activity, brightness) {
         activity?.window?.let { window ->
@@ -178,7 +180,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
 
     Box(Modifier.fillMaxSize().background(bg)) {
-        ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity)
+        ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity, dark, paperTextureSize)
         AnimatedVisibility(
             visible = chromeVisible,
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
@@ -312,10 +314,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     dark = dark,
                     paperTexture = paperTexture,
                     paperTextureOpacity = paperTextureOpacity,
+                    paperTextureSize = paperTextureSize,
                     onThemeChange = { theme = it },
                     onBrightnessChange = { brightness = it },
                     onPaperTextureChange = { paperTexture = it },
-                    onPaperTextureOpacityChange = { paperTextureOpacity = it }
+                    onPaperTextureOpacityChange = { paperTextureOpacity = it },
+                    onPaperTextureSizeChange = { paperTextureSize = it }
                 )
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(progress) { value ->
                     scope.launch { scroll.scrollTo((value * scroll.maxValue).roundToInt()) }
