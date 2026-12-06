@@ -267,6 +267,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
         ReadestSidePanel(
             title = bookTitle,
+            backgroundColor = bg,
+            contentColor = fg,
             selectedTab = sideTab,
             headings = headings,
             bookmarks = bookmarks,
