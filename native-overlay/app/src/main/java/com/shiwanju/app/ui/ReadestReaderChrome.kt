@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.MoreVert
@@ -13,6 +14,8 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.NoteAlt
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,10 +40,13 @@ import androidx.compose.ui.unit.sp
 internal fun ReadestHeaderBar(
     title: String,
     contentColor: Color,
+    isBookmarked: Boolean,
     onBack: () -> Unit,
-    onAddBookmark: () -> Unit,
+    onToggleBookmark: () -> Unit,
     onSearch: () -> Unit,
-    onOpenToc: () -> Unit
+    onOpenToc: () -> Unit,
+    onOpenAnnotations: () -> Unit,
+    onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().height(44.dp).background(MaterialTheme.colorScheme.surface)) {
@@ -49,8 +55,12 @@ internal fun ReadestHeaderBar(
                 Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onAddBookmark, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Outlined.BookmarkBorder, contentDescription = "添加当前位置书签", tint = contentColor)
+            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription = if (isBookmarked) "移除当前位置书签" else "添加当前位置书签",
+                    tint = contentColor
+                )
             }
             IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
@@ -65,11 +75,28 @@ internal fun ReadestHeaderBar(
                         leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
                         onClick = { menuExpanded = false; onOpenToc() }
                     )
+                    DropdownMenuItem(
+                        text = { Text("标注") },
+                        leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
+                        onClick = { menuExpanded = false; onOpenAnnotations() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("文档信息") },
+                        leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                        onClick = { menuExpanded = false; onShowInfo() }
+                    )
                 }
             }
         }
-        Text(title, Modifier.align(Alignment.Center).fillMaxWidth(0.52f), color = contentColor,
-            fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            title,
+            Modifier.align(Alignment.Center).fillMaxWidth(0.52f),
+            color = contentColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -98,11 +125,19 @@ internal fun ReadestMobileFooterBar(
 @Composable
 private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp), tint = tint)
         Spacer(Modifier.height(3.dp))
-        Text(label, fontSize = 10.sp, color = tint,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        Text(
+            label,
+            fontSize = 10.sp,
+            color = tint,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }
