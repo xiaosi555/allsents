@@ -48,6 +48,8 @@ internal fun ReadestHeaderBar(
     onSearch: () -> Unit,
     onOpenToc: () -> Unit,
     onOpenAnnotations: () -> Unit,
+    onOpenFont: () -> Unit,
+    onOpenTheme: () -> Unit,
     onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -91,6 +93,16 @@ internal fun ReadestHeaderBar(
                     text = { Text("标注与书签") },
                     leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
                     onClick = { menuExpanded = false; onOpenAnnotations() }
+                )
+                DropdownMenuItem(
+                    text = { Text("字体与排版") },
+                    leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
+                    onClick = { menuExpanded = false; onOpenFont() }
+                )
+                DropdownMenuItem(
+                    text = { Text("阅读主题") },
+                    leadingIcon = { Icon(Icons.Outlined.Palette, null) },
+                    onClick = { menuExpanded = false; onOpenTheme() }
                 )
                 DropdownMenuItem(
                     text = { Text("文档信息") },
@@ -141,8 +153,16 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp), tint = tint)
-        Spacer(Modifier.height(3.dp))
+        Box(
+            Modifier.size(30.dp).background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
+                androidx.compose.foundation.shape.CircleShape
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             label,
             fontSize = 10.sp,
