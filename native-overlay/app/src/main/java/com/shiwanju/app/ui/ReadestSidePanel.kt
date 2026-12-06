@@ -76,7 +76,7 @@ internal fun ReadestSidePanel(
             tonalElevation = 2.dp,
             shadowElevation = 16.dp
         ) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {\n            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 // Readest sidebar header: compact back action and contextual tools.
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 10.dp),
@@ -93,7 +93,7 @@ internal fun ReadestSidePanel(
                         overflow = TextOverflow.Ellipsis,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = contentColor
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selectedTab == ReadestSideTab.TOC) {
@@ -109,7 +109,7 @@ internal fun ReadestSidePanel(
                         }
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
+                HorizontalDivider(color = contentColor.copy(alpha = .18f).copy(alpha = .55f))
 
                 // Content occupies the full middle area; navigation stays anchored at the bottom.
                 when (selectedTab) {
@@ -147,7 +147,7 @@ internal fun ReadestSidePanel(
                                     if (tocQuery.isBlank()) "${headings.size} 个章节" else "${filteredHeadings.size} 个匹配结果",
                                     Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = contentColor.copy(alpha = .68f)
                                 )
                                 LazyColumn(
                                     Modifier.fillMaxSize(),
@@ -262,21 +262,21 @@ internal fun ReadestSidePanel(
                 ) {
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.TOC,
+                        selected = selectedTab == ReadestSideTab.TOC,\n                        contentColor = contentColor,
                         label = "目录",
                         icon = Icons.Outlined.FormatListBulleted,
                         onClick = { onTabChange(ReadestSideTab.TOC) }
                     )
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.ANNOTATIONS,
+                        selected = selectedTab == ReadestSideTab.ANNOTATIONS,\n                        contentColor = contentColor,
                         label = "标注",
                         icon = Icons.Outlined.NoteAlt,
                         onClick = { onTabChange(ReadestSideTab.ANNOTATIONS) }
                     )
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.BOOKMARKS,
+                        selected = selectedTab == ReadestSideTab.BOOKMARKS,\n                        contentColor = contentColor,
                         label = "书签",
                         icon = Icons.Outlined.BookmarkBorder,
                         onClick = { onTabChange(ReadestSideTab.BOOKMARKS) }
