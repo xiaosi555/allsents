@@ -1,13 +1,10 @@
 package com.shiwanju.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -15,21 +12,14 @@ import androidx.compose.ui.unit.dp
 internal fun ReadestFooterPanel(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-        shadowElevation = 8.dp
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.96f),
+        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp),
+        shadowElevation = 5.dp
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 400.dp)
-                .padding(top = 9.dp, bottom = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                Modifier.width(34.dp).height(4.dp)
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .35f), RoundedCornerShape(4.dp))
-            )
-            Spacer(Modifier.height(10.dp))
-            content()
-        }
+            Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 360.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 12.dp),
+            content = content
+        )
     }
 }
