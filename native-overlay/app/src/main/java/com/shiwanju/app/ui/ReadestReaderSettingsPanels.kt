@@ -117,7 +117,7 @@ internal fun ReadestProgressSettingsPanel(progress: Float, onSeek: (Float) -> Un
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
                 ) {
-                    Text("\${(target * 100).toInt()}%", fontSize = 10.sp,
+                    Text((target * 100).toInt().toString() + "%", fontSize = 10.sp,
                         fontWeight = if (kotlin.math.abs(progress - target) < .04f) FontWeight.Bold else FontWeight.Normal)
                 }
             }
