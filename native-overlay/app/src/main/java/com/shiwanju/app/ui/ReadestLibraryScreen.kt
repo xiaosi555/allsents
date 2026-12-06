@@ -2,6 +2,7 @@ package com.shiwanju.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -33,6 +34,8 @@ internal fun ReadestLibraryScreen(
     var gridMode by remember { mutableStateOf(true) }
     var sortNewest by remember { mutableStateOf(true) }
     var sortMenu by remember { mutableStateOf(false) }
+    var selectedUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val selectionMode = selectedUris.isNotEmpty()
 
     val filtered = remember(books, query, sortNewest) {
         books.filter { it.title.contains(query.trim(), ignoreCase = true) }
@@ -43,14 +46,23 @@ internal fun ReadestLibraryScreen(
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Readest", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) query = "" }) {
-                Icon(if (searchVisible) Icons.Outlined.Close else Icons.Outlined.Search, contentDescription = "搜索书库")
+            if (selectionMode) {
+                IconButton(onClick = { selectedUris = emptySet() }) { Icon(Icons.Outlined.Close, "退出多选") }
+                Text("已选择 ${selectedUris.size} 本", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = {
+                    filtered.filter { it.uri in selectedUris }.forEach(onRemove)
+                    selectedUris = emptySet()
+                }) { Icon(Icons.Outlined.DeleteOutline, "移除所选") }
+            } else {
+                Text("Readest", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) query = "" }) {
+                    Icon(if (searchVisible) Icons.Outlined.Close else Icons.Outlined.Search, contentDescription = "搜索书库")
+                }
+                IconButton(onClick = { gridMode = !gridMode }) {
+                    Icon(if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = "切换书库视图")
+                }
+                IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, contentDescription = "导入书籍") }
             }
-            IconButton(onClick = { gridMode = !gridMode }) {
-                Icon(if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = "切换书库视图")
-            }
-            IconButton(onClick = onImport) { Icon(Icons.Outlined.Add, contentDescription = "导入书籍") }
         }
         if (searchVisible) {
             OutlinedTextField(
@@ -90,7 +102,7 @@ internal fun ReadestLibraryScreen(
                 Text("最近阅读", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(recent, key = { "recent:${it.uri}" }) { book ->
-                        Column(Modifier.width(94.dp).clickable { onOpen(book) }) {
+                        Column(Modifier.width(94.dp).combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })) {
                             ReadestBookCover(book, Modifier.fillMaxWidth().height(118.dp))
                             Text(book.title, Modifier.padding(top = 6.dp), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -122,7 +134,7 @@ internal fun ReadestLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 gridItems(filtered, key = { it.uri }) { book ->
-                    Column(Modifier.fillMaxWidth().clickable { onOpen(book) }) {
+                    Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri }).padding(3.dp)) {
                         ReadestBookCover(book, Modifier.fillMaxWidth().height(154.dp))
                         Text(book.title, Modifier.padding(top = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(book.format, Modifier.padding(top = 3.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -136,8 +148,8 @@ internal fun ReadestLibraryScreen(
             ) {
                 items(filtered, key = { it.uri }) { book ->
                     Row(
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-                            .clickable { onOpen(book) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth().background(if (book.uri in selectedUris) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                            .combinedClickable(onClick = { if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri else onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri }).padding(12.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
                         ReadestBookCover(book, Modifier.width(54.dp).height(72.dp))
                         Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
