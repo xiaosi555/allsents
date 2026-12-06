@@ -22,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -269,7 +271,6 @@ internal fun ReadestSidePanel(
                         modifier = Modifier.weight(1f),
                         selected = selectedTab == ReadestSideTab.TOC,
                         contentColor = contentColor,
-                        contentColor = contentColor,
                         label = "目录",
                         icon = Icons.Outlined.FormatListBulleted,
                         onClick = { onTabChange(ReadestSideTab.TOC) }
@@ -320,12 +321,12 @@ private fun ReadestSideTabButton(
                 imageVector = icon,
                 contentDescription = label,
                 modifier = Modifier.size(20.dp),
-                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (selected) MaterialTheme.colorScheme.primary
+                else contentColor.copy(alpha = .68f)
             )
             Text(label, Modifier.padding(top = 2.dp), fontSize = 9.sp,
-                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant)
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else contentColor.copy(alpha = .68f))
         }
     }
 }
@@ -339,6 +340,6 @@ private fun ReadestSideEmpty(title: String, description: String) {
     ) {
         Text(title, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
-        Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Text(description, color = LocalContentColor.current.copy(alpha = .68f), fontSize = 13.sp)
     }
 }
