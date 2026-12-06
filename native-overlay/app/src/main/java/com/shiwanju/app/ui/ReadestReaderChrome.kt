@@ -45,14 +45,14 @@ internal fun ReadestHeaderBar(
     onOpenTheme: () -> Unit, onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(52.dp).background(backgroundColor).padding(horizontal = 6.dp),
+    Row(Modifier.fillMaxWidth().height(56.dp).background(backgroundColor).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
             Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Text(title, Modifier.fillMaxWidth().clickable(onClick = onShowInfo).padding(horizontal = 5.dp),
-                color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
@@ -101,7 +101,7 @@ internal fun ReadestMobileFooterBar(
     ) {
         androidx.compose.material3.HorizontalDivider(color = contentColor.copy(alpha = 0.14f))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp).height(54.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).height(58.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
         ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, contentColor, onToc)
@@ -118,20 +118,20 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
     val tint = if (selected) MaterialTheme.colorScheme.primary else contentColor.copy(alpha = .72f)
     Column(
         Modifier.weight(1f).fillMaxHeight()
-            .background(if (selected) contentColor.copy(alpha = .09f) else Color.Transparent,
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .08f) else Color.Transparent,
                 androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.size(30.dp).background(
+            Modifier.size(29.dp).background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .13f) else Color.Transparent,
                 androidx.compose.foundation.shape.CircleShape
             ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
+            Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp), tint = tint)
         }
         Spacer(Modifier.height(2.dp))
         Text(
@@ -158,7 +158,7 @@ internal fun ReadestReadingProgressBand(
         Modifier.fillMaxWidth()
             .background(backgroundColor.copy(alpha = .97f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp)
+            .padding(horizontal = 13.dp, vertical = 8.dp)
     ) {
         Row(
             Modifier.fillMaxWidth(),
@@ -179,7 +179,7 @@ internal fun ReadestReadingProgressBand(
         }
         LinearProgressIndicator(
             progress = fraction,
-            modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp),
             color = MaterialTheme.colorScheme.primary,
             trackColor = contentColor.copy(alpha = .12f)
         )
