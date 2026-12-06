@@ -34,7 +34,6 @@ internal fun ReadestLibraryScreen(
     onRemove: (ReadestBook) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var searchExpanded by remember { mutableStateOf(false) }
     var gridMode by remember { mutableStateOf(true) }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
@@ -54,6 +53,7 @@ internal fun ReadestLibraryScreen(
             val normalizedFormat = book.format.substringAfterLast('/').substringAfterLast('.').uppercase()
             val matchesShelf = when (shelfFilter) {
                 "最近阅读" -> book.lastOpenedAt > 0L
+                "未读" -> book.lastOpenedAt <= 0L
                 "Markdown" -> normalizedFormat == "MD" || normalizedFormat == "MARKDOWN"
                 "TXT" -> normalizedFormat == "TXT"
                 "EPUB" -> normalizedFormat == "EPUB"
@@ -106,9 +106,6 @@ internal fun ReadestLibraryScreen(
                     Text("书库", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.4).sp)
                     Text("${books.size} 本藏书", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = { searchExpanded = !searchExpanded; if (!searchExpanded) query = "" }) {
-                    Icon(if (searchExpanded) Icons.Outlined.SearchOff else Icons.Outlined.Search, contentDescription = "搜索书库")
-                }
                 IconButton(onClick = { gridMode = !gridMode }) {
                     Icon(if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = "切换视图")
                 }
@@ -138,12 +135,11 @@ internal fun ReadestLibraryScreen(
                     Icon(Icons.Outlined.Add, contentDescription = "导入书籍", tint = MaterialTheme.colorScheme.primary)
                 }
             }
-            if (searchExpanded) {
-                OutlinedTextField(
+            OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).height(50.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp).height(48.dp),
                     placeholder = { Text("搜索书名或格式", fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(19.dp)) },
                     trailingIcon = {
@@ -157,13 +153,12 @@ internal fun ReadestLibraryScreen(
                         focusedBorderColor = MaterialTheme.colorScheme.primary
                     )
                 )
-            }
             LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 7.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 7.dp),
                 contentPadding = PaddingValues(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(listOf("全部", "最近阅读", "Markdown", "TXT", "EPUB", "PDF")) { filter ->
+                items(listOf("全部", "最近阅读", "未读", "Markdown", "TXT", "EPUB", "PDF")) { filter ->
                     FilterChip(
                         selected = shelfFilter == filter,
                         onClick = { shelfFilter = filter },
@@ -183,7 +178,7 @@ internal fun ReadestLibraryScreen(
                 ) {
                     Text("最近阅读", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    Text("${recent.size} 本", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("继续阅读  ·  ${recent.size} 本", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                 }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 18.dp),
@@ -191,11 +186,11 @@ internal fun ReadestLibraryScreen(
                 ) {
                     items(recent, key = { "recent:${it.uri}" }) { book ->
                         Column(
-                            Modifier.width(88.dp)
+                            Modifier.width(96.dp)
                                 .combinedClickable(onClick = { onOpen(book) }, onLongClick = { selectedUris = selectedUris + book.uri })
                         ) {
                             ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(0.69f))
-                            Text(book.title, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 11.sp,
+                            Text(book.title, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 14.sp)
                         }
                     }
@@ -207,13 +202,13 @@ internal fun ReadestLibraryScreen(
 
         if (filtered.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 5.dp, bottom = 2.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (shelfFilter == "全部") "全部书籍" else shelfFilter,
+                    if (shelfFilter == "全部") "我的书架" else shelfFilter,
                     Modifier.weight(1f),
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text("${filtered.size} 本", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -395,7 +390,7 @@ private fun ReadestGridBookItem(
         }
         Text(book.title, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 12.sp,
             fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
-        Text(book.format, Modifier.padding(top = 3.dp), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(book.format.uppercase(), Modifier.padding(top = 4.dp), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
