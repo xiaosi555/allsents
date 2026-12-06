@@ -94,7 +94,12 @@ internal fun ReadestFontSettingsPanel(
 }
 
 @Composable
-internal fun ReadestThemeSettingsPanel(theme: String, onThemeChange: (String) -> Unit) {
+internal fun ReadestThemeSettingsPanel(
+    theme: String,
+    brightness: Float,
+    onThemeChange: (String) -> Unit,
+    onBrightnessChange: (Float) -> Unit
+) {
     val themes = listOf(
         Triple("浅色", Color(0xFFFAF9F6), Color(0xFF292A2D)),
         Triple("护眼", Color(0xFFE9E7D8), Color(0xFF35372D)),
@@ -103,8 +108,18 @@ internal fun ReadestThemeSettingsPanel(theme: String, onThemeChange: (String) ->
         Triple("夜间", Color(0xFF17191D), Color(0xFFE7E7E7))
     )
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读主题", "选择适合当前环境的纸张与文字对比度")
-        Spacer(Modifier.height(14.dp))
+        ReadestPanelHeading("阅读主题", "调节屏幕亮度，并选择阅读纸张")
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("☼", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Slider(
+                value = brightness.coerceIn(0.05f, 1f),
+                onValueChange = onBrightnessChange,
+                valueRange = 0.05f..1f,
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
+            )
+            Text("${(brightness * 100).toInt()}%", fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(themes) { item ->
                 val selected = theme == item.first
