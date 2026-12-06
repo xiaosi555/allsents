@@ -3,7 +3,6 @@ package com.shiwanju.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
@@ -50,54 +49,35 @@ internal fun ReadestHeaderBar(
     onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
-        }
-        Text(
-            title,
-            Modifier.weight(1f),
-            color = contentColor,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        IconButton(onClick = onToggleBookmark) {
-            Icon(
-                if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                contentDescription = if (isBookmarked) "移除当前位置书签" else "添加当前位置书签",
-                tint = if (isBookmarked) MaterialTheme.colorScheme.primary else contentColor
-            )
-        }
-        IconButton(onClick = onSearch) {
-            Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
-        }
-        Box {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
+    Box(Modifier.fillMaxWidth().height(44.dp).background(MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("目录") },
-                    leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
-                    onClick = { menuExpanded = false; onOpenToc() }
-                )
-                DropdownMenuItem(
-                    text = { Text("标注") },
-                    leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
-                    onClick = { menuExpanded = false; onOpenAnnotations() }
-                )
-                DropdownMenuItem(
-                    text = { Text("文档信息") },
-                    leadingIcon = { Icon(Icons.Outlined.Info, null) },
-                    onClick = { menuExpanded = false; onShowInfo() }
-                )
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
+                Icon(if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription = "书签", tint = if (isBookmarked) MaterialTheme.colorScheme.primary else contentColor)
+            }
+            IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Outlined.Search, contentDescription = "搜索正文", tint = contentColor)
+            }
+            Box {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(text = { Text("目录") }, leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) },
+                        onClick = { menuExpanded = false; onOpenToc() })
+                    DropdownMenuItem(text = { Text("标注") }, leadingIcon = { Icon(Icons.Outlined.NoteAlt, null) },
+                        onClick = { menuExpanded = false; onOpenAnnotations() })
+                    DropdownMenuItem(text = { Text("文档信息") }, leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                        onClick = { menuExpanded = false; onShowInfo() })
+                }
             }
         }
+        Text(title, Modifier.align(Alignment.Center).fillMaxWidth(0.52f), color = contentColor,
+            fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -111,11 +91,9 @@ internal fun ReadestMobileFooterBar(
     onSpeak: () -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth().height(66.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f))
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+            .padding(horizontal = 18.dp, vertical = 8.dp).height(52.dp),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
         ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, onToc)
         ReadestFooterItem(Icons.Outlined.Palette, "颜色", selectedPanel == ReadestPanel.THEME, onColor)
@@ -128,18 +106,11 @@ internal fun ReadestMobileFooterBar(
 @Composable
 private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.weight(1f).fillMaxHeight()
-            .background(
-                if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .78f)
-                else Color.Transparent,
-                RoundedCornerShape(12.dp)
-            )
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(21.dp), tint = tint)
-        Text(label, fontSize = 10.sp, color = tint, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+    Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp), tint = tint)
+        Spacer(Modifier.height(3.dp))
+        Text(label, fontSize = 10.sp, color = tint,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
