@@ -397,20 +397,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ReadestPanel.PROGRESS -> ReadestProgressSettingsPanel(
                     progress = progress,
                     currentChapter = currentChapter,
-                    chapters = chapterPositions,
-                    screenPage = currentScreen,
-                    totalScreens = totalScreens,
                     canPreviousPage = scroll.value > 0,
                     canNextPage = scroll.value < scroll.maxValue,
                     canPreviousChapter = currentChapterIndex > 0,
                     canNextChapter = chapterPositions.isNotEmpty() &&
                         (currentChapterIndex < chapterPositions.lastIndex),
                     canGoBack = historyCursor > 0,
-                    canGoForward = historyCursor in 0 until (positionHistory.lastIndex),
+                    canGoForward = historyCursor in 0 until positionHistory.lastIndex,
                     onSeek = jumpToFraction,
-                    onJumpToPage = { page ->
-                        jumpToPosition(((page - 1).coerceAtLeast(0) * viewport).coerceIn(0, scroll.maxValue))
-                    },
                     onPreviousPage = { jumpToPosition((scroll.value - (viewport * .88f).roundToInt()).coerceAtLeast(0)) },
                     onNextPage = { jumpToPosition((scroll.value + (viewport * .88f).roundToInt()).coerceAtMost(scroll.maxValue)) },
                     onPreviousChapter = { chapterPositions.getOrNull(currentChapterIndex - 1)?.second?.let(jumpToPosition) },
@@ -418,7 +412,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         val nextIndex = if (currentChapterIndex < 0) 0 else currentChapterIndex + 1
                         chapterPositions.getOrNull(nextIndex)?.second?.let(jumpToPosition)
                     },
-                    onSelectChapter = jumpToPosition,
                     onBackHistory = { if (historyCursor > 0) goToHistory(historyCursor - 1) },
                     onForwardHistory = { if (historyCursor < positionHistory.lastIndex) goToHistory(historyCursor + 1) }
                 )
