@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -132,6 +133,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(bookUri, lineSpacing) { ReadestLocalStore.saveLineSpacing(context, bookUri, lineSpacing) }
     LaunchedEffect(bookUri, margin) { ReadestLocalStore.savePageMargin(context, bookUri, margin) }
     LaunchedEffect(bookUri, theme) { ReadestLocalStore.saveTheme(context, bookUri, theme) }
+
+    // Readest-style immersive reading: hide chrome after inactivity, but keep it visible
+    // while a settings panel, search dialog, or document-info dialog is in use.
+    // Scrolling restarts the countdown so active reading is not interrupted.
+    LaunchedEffect(chromeVisible, panel, searchOpen, showInfo, scroll.value) {
+        if (chromeVisible && panel == ReadestPanel.NONE && !searchOpen && !showInfo) {
+            delay(3_500L)
+            chromeVisible = false
+        }
+    }
 
     BackHandler(enabled = showInfo || searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {
         when {
