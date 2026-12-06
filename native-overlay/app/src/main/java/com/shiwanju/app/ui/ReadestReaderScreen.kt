@@ -133,6 +133,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReadestHeaderBar(
             title = bookTitle,
             contentColor = fg,
+            backgroundColor = bg,
             isBookmarked = bookmarks.any { kotlin.math.abs(it.position - scroll.value) < 36 },
             onBack = onBack,
             onToggleBookmark = {
@@ -253,6 +254,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         if (chromeVisible) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
             ReadestMobileFooterBar(
             selectedPanel = panel,
+            backgroundColor = bg,
+            contentColor = fg,
             onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
             onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
             onProgress = { panel = if (panel == ReadestPanel.PROGRESS) ReadestPanel.NONE else ReadestPanel.PROGRESS },
