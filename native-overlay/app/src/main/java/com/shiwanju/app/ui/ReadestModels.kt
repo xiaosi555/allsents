@@ -18,6 +18,13 @@ internal data class ReadestBookmark(
     val createdAt: Long
 )
 
+internal data class ReadestAnnotation(
+    val excerpt: String,
+    val position: Int,
+    val createdAt: Long,
+    val kind: String = "摘录"
+)
+
 internal object ReadestLocalStore {
     private const val LIBRARY_PREFS = "readest_library_v1"
     private const val READER_PREFS = "readest_reader_v1"
@@ -109,6 +116,32 @@ internal object ReadestLocalStore {
             ReadestBookmark(item.optString("title", "阅读位置"), item.optInt("position"), item.optLong("createdAt"))
         }
     }.getOrDefault(emptyList())
+
+    fun loadAnnotations(context: Context, uri: String): List<ReadestAnnotation> = runCatching {
+        val array = JSONArray(reader(context).getString("annotations:$uri", "[]") ?: "[]")
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val excerpt = item.optString("excerpt")
+            if (excerpt.isBlank()) null else ReadestAnnotation(
+                excerpt = excerpt,
+                position = item.optInt("position"),
+                createdAt = item.optLong("createdAt"),
+                kind = item.optString("kind", "摘录")
+            )
+        }.sortedByDescending { it.createdAt }
+    }.getOrDefault(emptyList())
+
+    fun saveAnnotations(context: Context, uri: String, annotations: List<ReadestAnnotation>) {
+        val array = JSONArray()
+        annotations.forEach { item ->
+            array.put(JSONObject()
+                .put("excerpt", item.excerpt)
+                .put("position", item.position)
+                .put("createdAt", item.createdAt)
+                .put("kind", item.kind))
+        }
+        reader(context).edit().putString("annotations:$uri", array.toString()).apply()
+    }
 
     fun saveBookmarks(context: Context, uri: String, bookmarks: List<ReadestBookmark>) {
         val array = JSONArray()
