@@ -205,3 +205,13 @@
 - `ReadestSidePanel.kt`：侧栏采用相同的局部 Material 3 色彩方案，目录当前章节、高亮条、书签图标、搜索框和底部标签选中态随阅读主题变化；清理重复 alpha 叠加。
 - 对照 Readest 上游 `MobileFooterBar`、`ColorPanel`、`FontLayoutPanel`、`NavigationPanel` 与 `SideBar` 的分层关系，本次修正的是 Android Compose 容器内部主题继承，不宣称完成上游全部交互。
 - 本次代码提交后的 Kotlin 编译与 APK 构建待 GitHub Actions 验证；浅色、护眼、羊皮纸、深灰、夜间真机截图仍待验收。
+
+
+### 2026-12-06 阅读页工具栏与面板动效强化
+
+- `ReadestReaderScreen.kt`：顶部 HeaderBar、底部五入口、阅读进度带、设置面板与目录侧栏增加进入/退出过渡；顶部与底部正文预留区域改为动画插值，工具栏收起/展开时正文区域同步平滑变化。
+- `ReadestFooterPanel.kt`：底部设置面板增加明确的关闭按钮，保留顶部拖拽视觉提示；关闭按钮将面板状态复位到 NONE。
+- `ReadestReaderChrome.kt`：底部五入口选中态改为图标圆形强调底色，菜单增加字体与排版、阅读主题快捷入口。
+- HeaderBar 菜单快捷入口已连接现有字体和主题面板；不改变旧 Reader、主页入口及其他主页区域。
+- 对照 Readest 上游 `HeaderBar`、`NavigationBar`、`MobileFooterBar` 的分层关系完成 Android Compose 侧的移动端工具栏/面板过渡。尚未实现上游完整桌面悬停、侧栏拖动尺寸、真实分页引擎和注释工具链。
+- 本轮提交：`eaf5a27`、`82cfa84`、`fc9b7a8`、`19c5029`；Kotlin 编译和 APK 构建待 Actions 验证。
