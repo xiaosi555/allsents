@@ -620,9 +620,11 @@ private fun ReadestDocumentBlock(
     when (block.type) {
         ReadestBlockType.HEADING -> {
             val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
-            Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(top = if (block.level == 1) 26.dp else 19.dp, bottom = 9.dp)
-                ,
-                color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp)
+            Text(
+                readestInlineText(block.text),
+                Modifier.fillMaxWidth().padding(top = if (block.level == 1) 26.dp else 19.dp, bottom = 9.dp),
+                color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp
+            )
         }
         ReadestBlockType.PARAGRAPH -> Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(bottom = 18.dp),
             color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight, textAlign = TextAlign.Justify, letterSpacing = 0.12.sp)
