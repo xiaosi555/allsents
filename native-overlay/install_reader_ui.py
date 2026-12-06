@@ -199,6 +199,7 @@ screen = replace_readest_once(
 )
 constEnd = """            confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
     }
+    }
 }"""
 constInfo = """            confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
     }
@@ -222,6 +223,7 @@ constInfo = """            confirmButton = { TextButton(onClick = { searchOpen =
                 TextButton(onClick = { infoDialogOpen = false }) { Text("完成") }
             }
         )
+    }
     }
 }"""
 screen = replace_readest_once(screen, constEnd, constInfo, "document information dialog")
