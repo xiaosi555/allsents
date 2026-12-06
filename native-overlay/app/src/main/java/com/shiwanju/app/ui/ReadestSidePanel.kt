@@ -32,6 +32,8 @@ internal enum class ReadestSideTab { TOC, ANNOTATIONS, BOOKMARKS }
 @Composable
 internal fun ReadestSidePanel(
     title: String,
+    backgroundColor: Color,
+    contentColor: Color,
     selectedTab: ReadestSideTab,
     headings: List<Triple<Int, Int, String>>,
     bookmarks: List<ReadestBookmark>,
@@ -72,11 +74,14 @@ internal fun ReadestSidePanel(
                 .widthIn(max = 440.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = backgroundColor,
+            contentColor = contentColor,
             tonalElevation = 2.dp,
             shadowElevation = 16.dp
         ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {\n            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 // Readest sidebar header: compact back action and contextual tools.
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 10.dp),
@@ -183,7 +188,7 @@ internal fun ReadestSidePanel(
                                                     Icon(
                                                         if (line in collapsedLines) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore,
                                                         contentDescription = if (line in collapsedLines) "展开章节" else "折叠章节",
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        tint = contentColor.copy(alpha = .68f)
                                                     )
                                                 }
                                             } else {
@@ -209,7 +214,7 @@ internal fun ReadestSidePanel(
                                                     else -> FontWeight.Normal
                                                 },
                                                 color = if (isCurrent) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.onSurface
+                                                else contentColor
                                             )
                                         }
                                     }
@@ -246,7 +251,7 @@ internal fun ReadestSidePanel(
                                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除书签")
                                             }
                                         }
-                                        HorizontalDivider(Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                                        HorizontalDivider(Modifier.padding(start = 52.dp), color = contentColor.copy(alpha = .18f).copy(alpha = .4f))
                                     }
                                 }
                             }
@@ -262,26 +267,33 @@ internal fun ReadestSidePanel(
                 ) {
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.TOC,\n                        contentColor = contentColor,
+                        selected = selectedTab == ReadestSideTab.TOC,
+                        contentColor = contentColor,
+                        contentColor = contentColor,
                         label = "目录",
                         icon = Icons.Outlined.FormatListBulleted,
                         onClick = { onTabChange(ReadestSideTab.TOC) }
                     )
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.ANNOTATIONS,\n                        contentColor = contentColor,
+                        selected = selectedTab == ReadestSideTab.ANNOTATIONS,
+                        contentColor = contentColor,
+                        contentColor = contentColor,
                         label = "标注",
                         icon = Icons.Outlined.NoteAlt,
                         onClick = { onTabChange(ReadestSideTab.ANNOTATIONS) }
                     )
                     ReadestSideTabButton(
                         modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.BOOKMARKS,\n                        contentColor = contentColor,
+                        selected = selectedTab == ReadestSideTab.BOOKMARKS,
+                        contentColor = contentColor,
+                        contentColor = contentColor,
                         label = "书签",
                         icon = Icons.Outlined.BookmarkBorder,
                         onClick = { onTabChange(ReadestSideTab.BOOKMARKS) }
                     )
                 }
+            }
             }
         }
     }
@@ -291,6 +303,7 @@ internal fun ReadestSidePanel(
 private fun ReadestSideTabButton(
     modifier: Modifier,
     selected: Boolean,
+    contentColor: Color,
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
@@ -298,8 +311,8 @@ private fun ReadestSideTabButton(
     Surface(
         modifier = modifier.height(52.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .85f) else Color.Transparent,
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f)) else null
+        color = if (selected) contentColor.copy(alpha = .10f) else Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, contentColor.copy(alpha = .18f)) else null
     ) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
