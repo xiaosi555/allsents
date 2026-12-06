@@ -36,7 +36,7 @@ internal fun ReadestLibraryScreen(
     var query by remember { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
     var gridMode by remember { mutableStateOf(true) }
-    var sortNewest by remember { mutableStateOf(true) }
+    var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
     var headerMenu by remember { mutableStateOf(false) }
     var shelfFilter by remember { mutableStateOf("全部") }
@@ -45,7 +45,7 @@ internal fun ReadestLibraryScreen(
     var itemMenuBook by remember { mutableStateOf<ReadestBook?>(null) }
     val selectionMode = selectedUris.isNotEmpty()
 
-    val filtered = remember(books, query, sortNewest, shelfFilter) {
+    val filtered = remember(books, query, sortMode, shelfFilter) {
         books.filter { book ->
             val matchesQuery = book.title.contains(query.trim(), ignoreCase = true)
             val matchesShelf = when (shelfFilter) {
@@ -191,6 +191,20 @@ internal fun ReadestLibraryScreen(
             }
         }
 
+        if (filtered.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 5.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (shelfFilter == "全部") "全部书籍" else shelfFilter,
+                    Modifier.weight(1f),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text("${filtered.size} 本", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (filtered.isEmpty()) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)
