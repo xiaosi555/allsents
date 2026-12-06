@@ -204,7 +204,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     if (panel == ReadestPanel.FONT || panel == ReadestPanel.THEME ||
         panel == ReadestPanel.PROGRESS || panel == ReadestPanel.SPEAK) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+        ) {
         ReadestFooterPanel {
             when (panel) {
                 ReadestPanel.FONT -> ReadestFontSettingsPanel(
