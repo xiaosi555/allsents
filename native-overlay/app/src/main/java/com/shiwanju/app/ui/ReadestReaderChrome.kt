@@ -98,7 +98,7 @@ internal fun ReadestMobileFooterBar(
     ) {
         androidx.compose.material3.HorizontalDivider(color = contentColor.copy(alpha = 0.14f))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).height(54.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp).height(58.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
         ) {
             ReadestFooterItem(Icons.Outlined.FormatListBulleted, "目录", selectedPanel == ReadestPanel.TOC, contentColor, onToc)
@@ -121,8 +121,16 @@ private fun RowScope.ReadestFooterItem(icon: ImageVector, label: String, selecte
         Icon(
             icon,
             contentDescription = label,
-            modifier = Modifier.size(if (selected) 25.dp else 23.dp),
+            modifier = Modifier.size(if (selected) 23.dp else 22.dp),
             tint = tint
+        )
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
         )
     }
 }
