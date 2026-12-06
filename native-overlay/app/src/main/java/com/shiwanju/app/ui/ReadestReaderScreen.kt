@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
-    var theme by remember(bookUri) { mutableStateOf(ReadestLocalStore.theme(context, bookUri)) }
+    var theme by remember(bookUri) { mutableStateOf(normalizeReadestTheme(ReadestLocalStore.theme(context, bookUri))) }
     var brightness by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.brightness(context, bookUri)) }
     var bookmarks by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadBookmarks(context, bookUri)) }
     var annotations by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadAnnotations(context, bookUri)) }
@@ -80,15 +81,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             if (level in 1..6 && t.length > level) Triple(i, level, t.drop(level).trim()) else null
         }
     }
-    val dark = theme == "深灰" || theme == "夜间"
-    val bg = when (theme) {
-        "护眼" -> Color(0xFFE9E7D8)
-        "羊皮纸" -> Color(0xFFF2E7D0)
-        "深灰" -> Color(0xFF303238)
-        "夜间" -> Color(0xFF17191D)
-        else -> Color(0xFFFAF9F6)
-    }
-    val fg = if (dark) Color(0xFFE7E7E7) else Color(0xFF292A2D)
+    val dark = isSystemInDarkTheme()
+    val themePalette = readestThemePalette(theme, dark)
+    val bg = themePalette.background
+    val fg = themePalette.foreground
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val topChromeInset by animateDpAsState(
         targetValue = if (chromeVisible) 52.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp,
