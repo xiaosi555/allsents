@@ -81,8 +81,22 @@ internal fun ReadestSidePanel(
             tonalElevation = 2.dp,
             shadowElevation = 16.dp
         ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            MaterialTheme(
+                colorScheme = MaterialTheme.colorScheme.copy(
+                    primary = contentColor,
+                    background = backgroundColor,
+                    onBackground = contentColor,
+                    surface = backgroundColor,
+                    surfaceVariant = backgroundColor.copy(alpha = .96f),
+                    onSurface = contentColor,
+                    onSurfaceVariant = contentColor.copy(alpha = .68f),
+                    outlineVariant = contentColor.copy(alpha = .24f),
+                    secondaryContainer = contentColor.copy(alpha = .14f),
+                    onSecondaryContainer = contentColor
+                )
+            ) {
+                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 // Readest sidebar header: compact back action and contextual tools.
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 10.dp),
