@@ -35,7 +35,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -243,12 +247,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
 
-    BackHandler(enabled = showInfo || searchOpen || panel != ReadestPanel.NONE || !chromeVisible) {
+    BackHandler(enabled = showInfo || searchOpen || panel != ReadestPanel.NONE) {
         when {
             showInfo -> showInfo = false
             searchOpen -> searchOpen = false
             panel != ReadestPanel.NONE -> panel = ReadestPanel.NONE
-            else -> chromeVisible = true
         }
     }
 
@@ -295,18 +298,20 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         Box(
             Modifier.fillMaxSize()
                 .padding(top = topChromeInset, bottom = bottomChromeInset)
-                .pointerInput(panel, searchOpen, scroll.viewportSize, scroll.maxValue) {
-                    detectTapGestures { tap ->
-                        if (panel == ReadestPanel.NONE && !searchOpen) {
+                .pointerInput(panel, searchOpen, scroll.viewportSize, scroll.maxValue, chromeVisible) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                        if (up != null && (up.position - down.position).getDistance() < viewConfiguration.touchSlop &&
+                            panel == ReadestPanel.NONE && !searchOpen
+                        ) {
                             val edge = size.width * 0.24f
                             when {
-                                tap.x <= edge -> scope.launch {
+                                down.position.x <= edge -> scope.launch {
                                     scroll.animateScrollTo((scroll.value - (scroll.viewportSize * 0.88f).toInt()).coerceAtLeast(0))
-                                    chromeVisible = true
                                 }
-                                tap.x >= size.width - edge -> scope.launch {
+                                down.position.x >= size.width - edge -> scope.launch {
                                     scroll.animateScrollTo((scroll.value + (scroll.viewportSize * 0.88f).toInt()).coerceAtMost(scroll.maxValue))
-                                    chromeVisible = true
                                 }
                                 else -> chromeVisible = !chromeVisible
                             }
