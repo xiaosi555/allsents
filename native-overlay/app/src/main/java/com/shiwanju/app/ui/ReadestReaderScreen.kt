@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +97,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var timerSheetOpen by remember(bookUri) { mutableStateOf(false) }
     var selectedSpeakLine by remember(bookUri) { mutableIntStateOf(-1) }
     var selectedExcerpt by remember(bookUri) { mutableStateOf("") }
+    var selectionAnchor by remember(bookUri) { mutableStateOf(IntOffset.Zero) }
     var selectionToolbarVisible by remember(bookUri) { mutableStateOf(false) }
     var selectedAnnotationStyle by remember(bookUri) { mutableStateOf("高亮") }
     var selectedAnnotationColor by remember(bookUri) { mutableStateOf("#F7D34A") }
@@ -406,15 +408,29 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(30.dp))
                     documentBlocks.forEach { block ->
-                        ReadestDocumentBlock(block, fontSize, lineSpacing, fg, annotations, headingOffsets) { excerpt, line ->
-                            selectedSpeakLine = line
-                            selectedExcerpt = excerpt.trim()
-                            if (selectedExcerpt.isNotEmpty()) {
+                        ReadestDocumentBlock(
+                            block, fontSize, lineSpacing, fg, annotations, headingOffsets,
+                            onLongPress = { excerpt, line, anchor ->
+                                selectedSpeakLine = line
+                                selectedExcerpt = excerpt.trim()
+                                selectionAnchor = anchor
+                                if (selectedExcerpt.isNotEmpty()) {
+                                    selectionToolbarVisible = true
+                                    chromeVisible = true
+                                    panel = ReadestPanel.NONE
+                                }
+                            },
+                            onAnnotationTap = { annotation, anchor ->
+                                selectedExcerpt = annotation.excerpt
+                                selectedSpeakLine = block.line
+                                selectionAnchor = anchor
+                                selectedAnnotationStyle = annotation.kind
+                                selectedAnnotationColor = annotation.color
                                 selectionToolbarVisible = true
                                 chromeVisible = true
                                 panel = ReadestPanel.NONE
                             }
-                        }
+                        )
                     }
                     Spacer(Modifier.height(52.dp))
                 }
@@ -587,9 +603,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
 
 
     if (selectionToolbarVisible && selectedExcerpt.isNotBlank()) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val toolbarTop = (selectionAnchor.y - with(density) { 152.dp.roundToPx() }).coerceAtLeast(with(density) { 8.dp.roundToPx() })
+        Popup(
+            alignment = Alignment.TopStart,
+            offset = IntOffset(with(density) { 12.dp.roundToPx() }, toolbarTop),
+            properties = androidx.compose.ui.window.PopupProperties(focusable = false)
+        ) {
         ReadestSelectionToolbar(
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp),
+            modifier = Modifier.width(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 24.dp),
             selectedStyle = selectedAnnotationStyle,
             selectedColor = selectedAnnotationColor,
             onCopy = {
@@ -643,6 +665,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 selectionToolbarVisible = false
             }
         )
+        }
     }
 
     if (annotationNoteDialog) {
@@ -937,16 +960,27 @@ private fun ReadestDocumentBlock(
     foreground: Color,
     annotations: List<ReadestAnnotation>,
     headingOffsets: SnapshotStateMap<Int, Int>,
-    onLongPress: (String, Int) -> Unit
+    onLongPress: (String, Int, IntOffset) -> Unit,
+    onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
     val lineHeight = (fontSize * lineSpacing).sp
+    var blockAnchor by remember(block.line) { mutableStateOf(IntOffset.Zero) }
     Box(Modifier.fillMaxWidth()
         .pointerInput(block.text, block.line) {
-            detectTapGestures(onLongPress = {
-                onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }, block.line)
-            })
+            detectTapGestures(
+                onTap = {
+                    val matched = annotations.firstOrNull { it.excerpt.isNotBlank() && block.text.contains(it.excerpt, ignoreCase = true) }
+                    if (matched != null) onAnnotationTap(matched, blockAnchor)
+                },
+                onLongPress = {
+                    onLongPress(block.text.ifBlank { block.rows.joinToString(" · ") { it.joinToString(" / ") } }, block.line, blockAnchor)
+                }
+            )
         }
-        .onGloballyPositioned { headingOffsets[block.line] = it.positionInParent().y.roundToInt() }
+        .onGloballyPositioned {
+            headingOffsets[block.line] = it.positionInParent().y.roundToInt()
+            blockAnchor = IntOffset(it.positionInRoot().x.roundToInt(), it.positionInRoot().y.roundToInt())
+        }
     ) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
