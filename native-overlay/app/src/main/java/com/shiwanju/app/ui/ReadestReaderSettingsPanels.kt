@@ -231,25 +231,23 @@ internal fun ReadestThemeSettingsPanel(
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(end = 4.dp)
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            contentPadding = PaddingValues(horizontal = 2.dp)
         ) {
             items(readestThemeOptions, key = { it.id }) { item ->
                 val palette = if (dark) item.dark else item.light
                 val selected = selectedTheme == item.id
-                Surface(
-                    modifier = Modifier.width(78.dp).height(38.dp).clickable { onThemeChange(item.id) },
-                    shape = RoundedCornerShape(8.dp),
-                    color = palette.background,
-                    contentColor = palette.foreground,
-                    border = null,
-                    shadowElevation = 0.dp
+                Box(
+                    modifier = Modifier.height(30.dp).clickable { onThemeChange(item.id) },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(item.label, fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = palette.foreground, maxLines = 1)
-                    }
+                    Text(
+                        item.label,
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -281,13 +279,12 @@ internal fun ReadestThemeSettingsPanel(
             items(paperOptions, key = { it.first }) { option ->
                 val selected = paperTexture == option.first
                 Column(
-                    modifier = Modifier.width(76.dp).height(76.dp)
-                        .clickable { onPaperTextureChange(option.first) }
-                        .padding(3.dp),
+                    modifier = Modifier.width(70.dp).height(68.dp)
+                        .clickable { onPaperTextureChange(option.first) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         if (option.first != "none") {
                             ReadestPaperTextureCanvas(
                                 modifier = Modifier.fillMaxSize(),
@@ -297,16 +294,17 @@ internal fun ReadestThemeSettingsPanel(
                                 sizeMode = "auto"
                             )
                         } else {
-                            Text("无", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (selected) {
-                            Icon(Icons.Outlined.Check, contentDescription = "已选",
-                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                            Text("无", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Text(option.second, Modifier.padding(top = 5.dp), fontSize = 10.sp,
+                    Text(
+                        option.second,
+                        Modifier.padding(top = 5.dp),
+                        fontSize = 10.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -458,7 +456,7 @@ internal fun ReadestProgressSettingsPanel(
 ) {
     var previewProgress by remember(progress) { mutableFloatStateOf(progress.coerceIn(0f, 1f)) }
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读进度", "拖动进度条，或使用方向按钮调整阅读位置")
+        ReadestPanelHeading("阅读进度", "")
         Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(currentChapter.ifBlank { "正文" }, modifier = Modifier.weight(1f), fontSize = 13.sp,
                 fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
@@ -495,11 +493,9 @@ private fun ReadestProgressIconButton(
 @Composable
 internal fun ReadestMoreSettingsPanel(format: String) {
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("文档信息", "当前文档与阅读能力")
+        ReadestPanelHeading("文档信息", "")
         Spacer(Modifier.height(8.dp))
         ListItem(headlineContent = { Text("文件格式") }, supportingContent = { Text(format) })
-        ListItem(headlineContent = { Text("已提供") }, supportingContent = { Text("目录导航、正文搜索、阅读进度、字体与主题设置、书签") })
-        ListItem(headlineContent = { Text("仍在完善") }, supportingContent = { Text("文本标注、翻译、词典和完整 EPUB/PDF 排版引擎") })
     }
 }
 
