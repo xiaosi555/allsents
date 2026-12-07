@@ -23,6 +23,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     val context = LocalContext.current
     var books by remember { mutableStateOf(ReadestLocalStore.loadBooks(context)) }
     var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }
+    var showOfficialPage by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf("") }
@@ -68,8 +69,13 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = selectedBook == null) { onBack() }
+    BackHandler(enabled = selectedBook == null && !showOfficialPage) { onBack() }
     BackHandler(enabled = selectedBook != null) { selectedBook = null }
+
+    if (showOfficialPage && selectedBook == null) {
+        OfficialAccountPage(onBack = { showOfficialPage = false })
+        return
+    }
 
     val currentBook = selectedBook
     LaunchedEffect(currentBook?.uri) {
@@ -126,7 +132,8 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
             onRemove = { book ->
                 ReadestLocalStore.removeBook(context, book.uri)
                 books = ReadestLocalStore.loadBooks(context)
-            }
+            },
+            onOpenOfficial = { showOfficialPage = true }
         )
         if (importError.isNotBlank()) {
             Text(importError, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
