@@ -138,7 +138,7 @@ internal object ReadestLocalStore {
     }
 
     fun pageMargin(context: Context, uri: String): Float =
-        reader(context).getFloat("margin:$uri", 24f).coerceIn(12f, 48f)
+        reader(context).getFloat("margin:$uri", 18f).coerceIn(12f, 48f)
 
     fun savePageMargin(context: Context, uri: String, value: Float) {
         reader(context).edit().putFloat("margin:$uri", value.coerceIn(12f, 48f)).apply()
