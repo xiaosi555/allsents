@@ -602,12 +602,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }
         }
 
-    AnimatedVisibility(
-        visible = panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS,
-        modifier = Modifier.fillMaxSize(),
-        enter = fadeIn() + androidx.compose.animation.slideInHorizontally(initialOffsetX = { -it / 3 }),
-        exit = fadeOut() + androidx.compose.animation.slideOutHorizontally(targetOffsetX = { -it / 3 })
-    ) {
+    if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
         ReadestSidePanel(
             title = bookTitle,
             backgroundColor = bg,
