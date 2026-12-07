@@ -546,7 +546,8 @@ internal fun ReadestSpeakSettingsPanel(
     voices: List<ReaderTtsVoice>, selectedVoiceId: String?,
     engines: List<ReaderTtsEngineInfo>, selectedEngine: String?,
     onRateChange: (Float) -> Unit, onVoiceChange: (String?) -> Unit, onEngineChange: (String?) -> Unit,
-    onPlay: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit
+    onPlay: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit,
+    timerLabel: String, onOpenTimer: () -> Unit
 ) {
     var engineMenu by remember { mutableStateOf(false) }
     var voiceMenu by remember { mutableStateOf(false) }
@@ -588,6 +589,25 @@ internal fun ReadestSpeakSettingsPanel(
             }
         }
         ReadestSettingSlider("语速", rate, 0.5f..2.5f, onRateChange, String.format("%.1f×", rate))
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(onClick = onOpenTimer),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("定时关闭", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(timerLabel, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Outlined.ChevronRight, contentDescription = "设置定时关闭",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (progress.second > 0) {
             LinearProgressIndicator(progress = (progress.first.toFloat() / progress.second).coerceIn(0f, 1f),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp))
@@ -625,5 +645,85 @@ private fun ReadestSettingSlider(title: String, value: Float, range: ClosedFloat
             Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onValue, valueRange = range)
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReadestSleepTimerSheet(
+    backgroundColor: Color,
+    contentColor: Color,
+    selectedMinutes: Int,
+    chapterEndEnabled: Boolean,
+    onSelectMinutes: (Int) -> Unit,
+    onChapterEnd: () -> Unit,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = backgroundColor,
+        contentColor = contentColor,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        dragHandle = {
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(38.dp).height(4.dp).background(contentColor.copy(alpha = .28f), RoundedCornerShape(4.dp)))
+            }
+        }
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
+            Text("定时关闭", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Text("设置朗读停止的时间", Modifier.padding(top = 5.dp), fontSize = 12.sp,
+                color = contentColor.copy(alpha = .62f))
+            Spacer(Modifier.height(22.dp))
+            Text("按时间关闭", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 15, 20, 30, 60).forEach { minutes ->
+                    val selected = selectedMinutes == minutes && !chapterEndEnabled
+                    Surface(
+                        modifier = Modifier.weight(1f).height(42.dp).clickable { onSelectMinutes(minutes) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                            else contentColor.copy(alpha = .08f),
+                        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, contentColor.copy(alpha = .12f))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("${minutes}分", fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else contentColor)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onChapterEnd),
+                shape = RoundedCornerShape(14.dp),
+                color = if (chapterEndEnabled) MaterialTheme.colorScheme.primary.copy(alpha = .13f)
+                    else contentColor.copy(alpha = .06f),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, if (chapterEndEnabled) MaterialTheme.colorScheme.primary.copy(alpha = .55f)
+                    else contentColor.copy(alpha = .12f)
+                )
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.BookmarkBorder, contentDescription = null,
+                        tint = if (chapterEndEnabled) MaterialTheme.colorScheme.primary else contentColor.copy(alpha = .72f))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("本章结束后关闭", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text("朗读完当前章节后自动停止", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))
+                    }
+                    RadioButton(selected = chapterEndEnabled, onClick = onChapterEnd)
+                }
+            }
+            if (selectedMinutes > 0 || chapterEndEnabled) {
+                TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
+                    Text("取消定时")
+                }
+            }
+        }
     }
 }
