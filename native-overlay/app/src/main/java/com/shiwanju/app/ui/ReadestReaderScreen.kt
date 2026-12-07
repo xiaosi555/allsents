@@ -77,6 +77,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val scroll = rememberScrollState()
     val pageOffset = remember(bookUri) { Animatable(0f) }
     var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
+    var pageTurning by remember(bookUri) { mutableStateOf(false) }
+    LaunchedEffect(pagingMode) {
+        pageTurning = false
+        pageOffset.snapTo(0f)
+    }
     val lines = remember(bookContent) { bookContent.lines() }
     val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
     val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
@@ -238,20 +243,26 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         val current = scroll.value
         val step = (scroll.viewportSize * .88f).roundToInt().coerceAtLeast(1)
         val target = (current + if (forward) step else -step).coerceIn(0, scroll.maxValue)
-        if (target != current) {
+        if (pagingMode == "page" && !pageTurning && target != current) {
+            pageTurning = true
             recordPositionHistory(if (scroll.maxValue > 0) current.toFloat() / scroll.maxValue else 0f)
             scope.launch {
-                if (pageAnimation == "none") {
+                try {
+                    if (pageAnimation == "none") {
+                        pageOffset.snapTo(0f)
+                        scroll.scrollTo(target)
+                    } else {
+                        // Keep each gesture to one viewport and serialize turns so
+                        // rapid swipes cannot calculate from an intermediate position.
+                        val direction = if (forward) -1f else 1f
+                        pageOffset.animateTo(direction * pageWidthPx, animationSpec = androidx.compose.animation.core.tween(150))
+                        scroll.scrollTo(target)
+                        pageOffset.snapTo(-direction * pageWidthPx)
+                        pageOffset.animateTo(0f, animationSpec = androidx.compose.animation.core.tween(180))
+                    }
+                } finally {
                     pageOffset.snapTo(0f)
-                    scroll.scrollTo(target)
-                } else {
-                    // Move the current viewport horizontally, advance the reading
-                    // position, then bring the next viewport in from the other edge.
-                    val direction = if (forward) -1f else 1f
-                    pageOffset.animateTo(direction * pageWidthPx, animationSpec = androidx.compose.animation.core.tween(150))
-                    scroll.scrollTo(target)
-                    pageOffset.snapTo(-direction * pageWidthPx)
-                    pageOffset.animateTo(0f, animationSpec = androidx.compose.animation.core.tween(180))
+                    pageTurning = false
                 }
             }
         }
