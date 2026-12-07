@@ -103,8 +103,6 @@ internal fun ReadestFontSettingsPanel(
         Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
             Text("翻页方式", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface)
-            Text("选择阅读时切换内容的方式", Modifier.padding(top = 3.dp, bottom = 9.dp),
-                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("scroll" to "上下滚动", "page" to "左右翻页").forEach { (value, label) ->
                     val selected = pagingMode == value
@@ -125,10 +123,6 @@ internal fun ReadestFontSettingsPanel(
                     }
                 }
             }
-            Text(if (pagingMode == "page") "左右滑动或点按页面两侧切换，每次移动一屏"
-                else "上下滑动连续阅读，点按正文可显示或隐藏工具栏",
-                Modifier.padding(top = 7.dp), fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("翻页动画", Modifier.padding(top = 13.dp, bottom = 7.dp),
                 fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -676,8 +670,6 @@ internal fun ReadestSleepTimerSheet(
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
             Text("定时关闭", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-            Text("设置朗读停止的时间", Modifier.padding(top = 5.dp), fontSize = 12.sp,
-                color = contentColor.copy(alpha = .62f))
             Spacer(Modifier.height(22.dp))
             Text("按时间关闭", fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(12.dp))
@@ -716,7 +708,6 @@ internal fun ReadestSleepTimerSheet(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("本章结束后关闭", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text("朗读完当前章节后自动停止", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))
                     }
                     RadioButton(selected = chapterEndEnabled, onClick = onChapterEnd)
                 }
