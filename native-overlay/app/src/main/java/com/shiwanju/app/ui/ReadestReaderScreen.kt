@@ -37,7 +37,9 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -822,7 +824,8 @@ private fun ReadestSelectionToolbar(
     val colors = listOf("#F46B70", "#F7D34A", "#42D98B", "#559CF2", "#A889F5")
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = .98f),
+        color = Color(0xFFE3E3E3),
+        contentColor = Color(0xFF171717),
         shape = RoundedCornerShape(18.dp),
         shadowElevation = 12.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
@@ -864,11 +867,10 @@ private fun ReadestSelectionToolbar(
 
 @Composable
 private fun ReadestSelectionAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.width(39.dp).clickable(onClick = onClick).padding(vertical = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurface)
-        Text(label, fontSize = 8.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(Modifier.size(48.dp).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(28.dp),
+            tint = Color(0xFF171717))
     }
 }
 
@@ -877,9 +879,9 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
     Surface(
         modifier = Modifier.size(34.dp).clickable { onClick(style) },
         shape = androidx.compose.foundation.shape.CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-            else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = if (selected) Color(0xFFFFD21F) else Color(0xFFE9E9E9),
+        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF202020))
+            else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCCCCCC))
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
