@@ -181,8 +181,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }.distinctBy { it.second }.sortedBy { it.second }
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
     val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
+    // Keep a real reading-page top margin even while Android system bars are
+    // hidden. Readest reserves page breathing room independently of its chrome.
     val topChromeInset by animateDpAsState(
-        targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 12.dp,
+        targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 18.dp,
         label = "readest-top-chrome-inset"
     )
     val bottomChromeInset by animateDpAsState(
@@ -445,11 +447,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val readingWidth = maxWidth.coerceAtMost(720.dp)
+                val readingWidth = maxWidth.coerceAtMost(680.dp)
                 SelectionContainer {
                 Column(
                     Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
-                        .verticalScroll(scroll, enabled = pagingMode == "scroll").padding(horizontal = margin.dp, vertical = 30.dp)
+                        .verticalScroll(scroll, enabled = pagingMode == "scroll")
+                        .padding(start = margin.dp, end = margin.dp, top = 42.dp, bottom = 30.dp)
                 ) {
                     documentBlocks.forEach { block ->
                         ReadestDocumentBlock(
