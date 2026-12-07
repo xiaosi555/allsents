@@ -34,7 +34,8 @@ internal fun ReadestLibraryScreen(
     books: List<ReadestBook>,
     onImport: () -> Unit,
     onOpen: (ReadestBook) -> Unit,
-    onRemove: (ReadestBook) -> Unit
+    onRemove: (ReadestBook) -> Unit,
+    onOpenOfficial: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -95,14 +96,11 @@ internal fun ReadestLibraryScreen(
             }
             Box(Modifier.width(1.dp).fillMaxHeight(.58f).background(colors.outlineVariant))
             TextButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://weread.qq.com/")))
-                    }
-                },
-                contentPadding = PaddingValues(horizontal = 17.dp, vertical = 0.dp)
+                onClick = onOpenOfficial,
+                contentPadding = PaddingValues(horizontal = 17.dp, vertical = 0.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)
             ) {
-                Text("书城", color = colors.onSurfaceVariant, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("拾万句", fontSize = 15.sp, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -128,14 +126,16 @@ internal fun ReadestLibraryScreen(
             ) {
                 Text("书架", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
-                TextButton(onClick = onImport, contentPadding = PaddingValues(horizontal = 9.dp)) {
+                TextButton(onClick = onImport, contentPadding = PaddingValues(horizontal = 9.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
                     Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("导入", fontSize = 15.sp)
                 }
                 TextButton(onClick = {
                     if (filtered.isNotEmpty()) selectedUris = filtered.map { it.uri }.toSet()
-                }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                }, contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
                     Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("选择", fontSize = 15.sp)
@@ -176,7 +176,13 @@ internal fun ReadestLibraryScreen(
                 )
                 if (books.isEmpty()) {
                     Spacer(Modifier.height(18.dp))
-                    FilledTonalButton(onClick = onImport) {
+                    FilledTonalButton(
+                        onClick = onImport,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.surfaceVariant,
+                            contentColor = colors.onSurface
+                        )
+                    ) {
                         Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("导入本地文档")
                     }
                 }
