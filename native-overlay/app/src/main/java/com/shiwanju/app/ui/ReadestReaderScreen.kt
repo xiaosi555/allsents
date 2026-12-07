@@ -198,6 +198,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }.distinctBy { it.second }.sortedBy { it.second }
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
     val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
+    // The quiet running chapter label follows only level-one headings,
+    // independently from the full multi-level TOC used by navigation.
+    val currentTopChapterTitle = headings.asSequence()
+        .filter { it.second == 1 }
+        .mapNotNull { (line, _, title) ->
+            headingOffsets[line]?.takeIf { it <= scroll.value }?.let { it to title }
+        }
+        .maxByOrNull { it.first }?.second.orEmpty()
     // Match a book-reading viewport: reserve the full system-bar safe areas plus
     // the actual chrome heights even while Android bars/chrome are temporarily hidden.
     // This keeps the text column inside one stable reading rectangle.
@@ -502,6 +510,22 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .clipToBounds()
                 ) {
+                if (currentTopChapterTitle.isNotBlank()) {
+                    Text(
+                        text = currentTopChapterTitle,
+                        modifier = Modifier.align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .padding(start = margin.dp, end = margin.dp, top = 1.dp),
+                        color = fg.copy(alpha = .58f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Light,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
+                        letterSpacing = 0.sp,
+                        lineHeight = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 SelectionContainer {
                 Column(
                     Modifier.widthIn(max = 680.dp).fillMaxWidth().align(Alignment.TopCenter).fillMaxHeight()
