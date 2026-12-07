@@ -101,6 +101,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var pageAnimation by remember(bookUri) { mutableStateOf(ReadestLocalStore.pageAnimation(context, bookUri)) }
     var theme by remember(bookUri) { mutableStateOf(normalizeReadestTheme(ReadestLocalStore.theme(context, bookUri))) }
     var brightness by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.brightness(context, bookUri)) }
+    var brightnessCustomized by remember(bookUri) { mutableStateOf(ReadestLocalStore.hasBrightnessOverride(context, bookUri)) }
     var paperTexture by remember(bookUri) { mutableStateOf(ReadestLocalStore.paperTexture(context, bookUri)) }
     var paperTextureOpacity by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.paperTextureOpacity(context, bookUri)) }
     var paperTextureSize by remember(bookUri) { mutableStateOf(ReadestLocalStore.paperTextureSize(context, bookUri)) }
@@ -364,15 +365,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(bookUri, lineSpacing) { ReadestLocalStore.saveLineSpacing(context, bookUri, lineSpacing) }
     LaunchedEffect(bookUri, margin) { ReadestLocalStore.savePageMargin(context, bookUri, margin) }
     LaunchedEffect(bookUri, theme) { ReadestLocalStore.saveTheme(context, bookUri, theme) }
-    LaunchedEffect(bookUri, brightness) { ReadestLocalStore.saveBrightness(context, bookUri, brightness) }
     LaunchedEffect(bookUri, paperTexture) { ReadestLocalStore.savePaperTexture(context, bookUri, paperTexture) }
     LaunchedEffect(bookUri, paperTextureOpacity) { ReadestLocalStore.savePaperTextureOpacity(context, bookUri, paperTextureOpacity) }
     LaunchedEffect(bookUri, paperTextureSize) { ReadestLocalStore.savePaperTextureSize(context, bookUri, paperTextureSize) }
     val originalWindowBrightness = remember(activity) { activity?.window?.attributes?.screenBrightness ?: -1f }
-    LaunchedEffect(activity, brightness) {
+    LaunchedEffect(activity, brightness, brightnessCustomized) {
         activity?.window?.let { window ->
             val attributes = window.attributes
-            attributes.screenBrightness = brightness.coerceIn(0.05f, 1f)
+            // -1f means follow the phone's current system brightness.
+            attributes.screenBrightness = if (brightnessCustomized) brightness.coerceIn(0.05f, 1f) else -1f
             window.attributes = attributes
         }
     }
@@ -592,7 +593,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     paperTextureOpacity = paperTextureOpacity,
                     paperTextureSize = paperTextureSize,
                     onThemeChange = { theme = it },
-                    onBrightnessChange = { brightness = it },
+                    onBrightnessChange = {
+                        brightness = it
+                        brightnessCustomized = true
+                        ReadestLocalStore.saveBrightness(context, bookUri, it)
+                    },
                     onPaperTextureChange = { paperTexture = it },
                     onPaperTextureOpacityChange = { paperTextureOpacity = it },
                     onPaperTextureSizeChange = { paperTextureSize = it }
