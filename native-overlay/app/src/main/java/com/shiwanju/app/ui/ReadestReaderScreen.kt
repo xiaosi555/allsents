@@ -449,10 +449,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 SelectionContainer {
                 Column(
                     Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
-                        .verticalScroll(scroll, enabled = pagingMode == "scroll").padding(horizontal = margin.dp, vertical = 42.dp)
+                        .verticalScroll(scroll, enabled = pagingMode == "scroll").padding(horizontal = margin.dp, vertical = 30.dp)
                 ) {
-                    Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
-                    Spacer(Modifier.height(30.dp))
                     documentBlocks.forEach { block ->
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, fg, annotations, headingOffsets,
