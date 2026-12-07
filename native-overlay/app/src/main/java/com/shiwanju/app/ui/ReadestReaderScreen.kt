@@ -633,7 +633,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     }
                 }
                 }
-                }
             }
         }
     if (!chromeVisible && panel == ReadestPanel.NONE) {
