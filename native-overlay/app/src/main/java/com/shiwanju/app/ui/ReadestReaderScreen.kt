@@ -136,11 +136,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         val nextLine = headings.firstOrNull { it.first > startLine }?.first ?: lines.size
         return speechTextFromLine(startLine.coerceIn(0, lines.size), nextLine.coerceIn(0, lines.size))
     }
-    fun speakFromLine(startLine: Int, chapterOnly: Boolean = false) {
-        val safeLine = startLine.coerceIn(0, lines.size)
-        val text = if (chapterOnly) chapterSpeechText(safeLine) else speechTextFromLine(safeLine)
-        ttsController.speak(text.ifBlank { bookContent })
-    }
+
     fun recordPositionHistory(fraction: Float) {
         val normalized = fraction.coerceIn(0f, 1f)
         val last = positionHistory.getOrNull(historyCursor)
@@ -181,6 +177,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReaderTtsController(context, selectedTtsEngine,
             onStatus = { ttsStatus = it },
             onProgress = { done, total -> ttsProgress = done to total })
+    }
+    fun speakFromLine(startLine: Int, chapterOnly: Boolean = false) {
+        val safeLine = startLine.coerceIn(0, lines.size)
+        val text = if (chapterOnly) chapterSpeechText(safeLine) else speechTextFromLine(safeLine)
+        ttsController.speak(text.ifBlank { bookContent })
     }
     DisposableEffect(ttsController) { onDispose { ttsController.release() } }
     LaunchedEffect(ttsStatus, ttsController) {
