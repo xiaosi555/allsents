@@ -1003,7 +1003,7 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
 
 
 private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE }
-private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList())
+private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0)
 
 private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock> {
     val result = mutableListOf<ReadestMarkdownBlock>()
@@ -1036,26 +1036,47 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
         }
         when {
             value.startsWith(">") -> {
-                val startLine = index; val quote = mutableListOf<String>()
-                while (index < lines.size && lines[index].trim().startsWith(">")) { quote += lines[index].trim().removePrefix(">").trim(); index++ }
+                val startLine = index
+                val quote = mutableListOf<String>()
+                while (index < lines.size && lines[index].trimStart().startsWith(">")) {
+                    quote += lines[index].trimStart().removePrefix(">").trim()
+                    index++
+                }
                 result += ReadestMarkdownBlock(startLine, ReadestBlockType.QUOTE, quote.joinToString("\n"))
             }
-            Regex("^[-*+] ").containsMatchIn(value) -> {
-                while (index < lines.size && Regex("^\\s*[-*+] ").containsMatchIn(lines[index])) {
-                    result += ReadestMarkdownBlock(index, ReadestBlockType.BULLET, lines[index].trim().drop(2)); index++
-                }
+            Regex("^[-*+]\\s+").containsMatchIn(value) -> {
+                val raw = lines[index]
+                val indent = raw.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 4 else 1 }
+                val content = raw.trim().replace(Regex("^[-*+]\\s+"), "")
+                val task = Regex("^\\[([ xX])\\]\\s*(.*)$").find(content)
+                val display = if (task != null) {
+                    (if (task.groupValues[1].equals("x", true)) "☑ " else "☐ ") + task.groupValues[2]
+                } else content
+                result += ReadestMarkdownBlock(index, ReadestBlockType.BULLET, display, depth = indent / 2)
+                index++
             }
-            Regex("^\\d+[.)] ").containsMatchIn(value) -> {
+            Regex("^\\d+[.)]\\s+").containsMatchIn(value) -> {
+                val raw = lines[index]
+                val indent = raw.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 4 else 1 }
                 val match = Regex("^(\\d+)[.)]\\s+(.*)$").find(value)
-                result += ReadestMarkdownBlock(index, ReadestBlockType.NUMBERED, match?.groupValues?.get(2) ?: value, match?.groupValues?.get(1)?.toIntOrNull() ?: 1); index++
+                result += ReadestMarkdownBlock(
+                    index, ReadestBlockType.NUMBERED,
+                    match?.groupValues?.get(2) ?: value,
+                    match?.groupValues?.get(1)?.toIntOrNull() ?: 1,
+                    depth = indent / 2
+                )
+                index++
             }
             else -> {
-                val startLine = index; val paragraph = mutableListOf<String>()
+                val startLine = index
+                val paragraph = mutableListOf<String>()
                 while (index < lines.size && lines[index].isNotBlank()) {
                     val next = lines[index].trim()
                     if (next.startsWith("#") || next.startsWith(">") || next.startsWith(fence) || next.startsWith("~~~") ||
-                        next.startsWith("|") || next == "---" || Regex("^[-*+] ").containsMatchIn(next) || Regex("^\\d+[.)] ").containsMatchIn(next)) break
-                    paragraph += next; index++
+                        next.startsWith("|") || next == "---" || Regex("^[-*+]\\s+").containsMatchIn(next) ||
+                        Regex("^\\d+[.)]\\s+").containsMatchIn(next)) break
+                    paragraph += next
+                    index++
                 }
                 if (paragraph.isEmpty()) { paragraph += value; index++ }
                 result += ReadestMarkdownBlock(startLine, ReadestBlockType.PARAGRAPH, paragraph.joinToString(" "))
@@ -1111,13 +1132,33 @@ private fun ReadestDocumentBlock(
             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
                 Spacer(Modifier.width(12.dp))
-                Text(readestInlineText(block.text), color = foreground.copy(alpha = .82f), fontSize = fontSize.sp, lineHeight = lineHeight)
+                Text(
+                    readestInlineText(block.text),
+                    Modifier.weight(1f),
+                    color = foreground.copy(alpha = .82f),
+                    fontSize = fontSize.sp,
+                    lineHeight = lineHeight
+                )
             }
         }
-        ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> Row(Modifier.fillMaxWidth().padding(start = 5.dp, bottom = 8.dp), verticalAlignment = Alignment.Top) {
-            Text(if (block.type == ReadestBlockType.BULLET) "•" else block.level.toString() + ".", Modifier.width(25.dp),
-                color = foreground.copy(alpha = .72f), fontSize = fontSize.sp)
-            Text(readestInlineText(block.text), Modifier.weight(1f), color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight)
+        ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> Row(
+            Modifier.fillMaxWidth().padding(start = (5 + block.depth * 18).dp, end = 2.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Text(
+                if (block.type == ReadestBlockType.BULLET) "•" else block.level.toString() + ".",
+                Modifier.width(25.dp),
+                color = foreground.copy(alpha = .72f),
+                fontSize = fontSize.sp,
+                lineHeight = lineHeight
+            )
+            Text(
+                readestInlineText(block.text),
+                Modifier.weight(1f),
+                color = foreground,
+                fontSize = fontSize.sp,
+                lineHeight = lineHeight
+            )
         }
         ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp),
             color = foreground.copy(alpha = .07f), shape = RoundedCornerShape(10.dp)) {
