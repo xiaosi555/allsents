@@ -66,7 +66,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri: String, onBack: () -> Unit) {
     val context = LocalContext.current
