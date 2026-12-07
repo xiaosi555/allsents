@@ -59,6 +59,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val ttsPreferences = remember(context) { context.getSharedPreferences("readest_reader_v1", Context.MODE_PRIVATE) }
+    val installedTtsEngines = remember(context) { ReaderTtsController.installedEngines(context) }
     val activity = remember(context) { context.findReadestActivity() }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
@@ -89,9 +91,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var positionHistory by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadPositionHistory(context, bookUri)) }
     var historyCursor by remember(bookUri) { mutableIntStateOf(positionHistory.lastIndex) }
     var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
-    var ttsRate by remember(bookUri) { mutableFloatStateOf(1f) }
-    var ttsVoiceId by remember(bookUri) { mutableStateOf<String?>(null) }
-    var selectedTtsEngine by remember(bookUri) { mutableStateOf<String?>(null) }
+    var ttsRate by remember(bookUri) { mutableFloatStateOf(ttsPreferences.getFloat("ttsRate:$bookUri", 1f).coerceIn(0.5f, 2.5f)) }
+    var ttsVoiceId by remember(bookUri) { mutableStateOf(ttsPreferences.getString("ttsVoice:$bookUri", null)) }
+    var selectedTtsEngine by remember(bookUri) { mutableStateOf(ttsPreferences.getString("ttsEngine:$bookUri", null)) }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
     var timerRemainingSeconds by remember(bookUri) { mutableIntStateOf(0) }
@@ -194,11 +196,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             scope.launch { scroll.animateScrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue)) }
         }
     }
-    val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
     val ttsController = remember(bookUri, selectedTtsEngine) {
-        ReaderTtsController(context, selectedTtsEngine,
+        ReaderTtsController(
+            context = context,
+            enginePackage = selectedTtsEngine,
             onStatus = { ttsStatus = it },
-            onProgress = { done, total -> ttsProgress = done to total })
+            onProgress = { done, total -> ttsProgress = done to total },
+            onVoices = { available -> ttsVoices = available }
+        )
     }
     fun speakFromLine(startLine: Int, chapterOnly: Boolean = false) {
         val safeLine = startLine.coerceIn(0, lines.size)
@@ -206,22 +211,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ttsController.speak(text.ifBlank { bookContent })
     }
     DisposableEffect(ttsController) { onDispose { ttsController.release() } }
-    LaunchedEffect(ttsStatus, ttsController) {
-        if (ttsStatus.startsWith("已连接")) {
-            ttsVoices = ttsController.voices()
-            ttsVoiceId?.let(ttsController::setVoice)
-            ttsController.setRate(ttsRate)
-        }
+    LaunchedEffect(ttsVoiceId, ttsController) {
+        ttsController.setVoice(ttsVoiceId)
+        ttsPreferences.edit().putString("ttsVoice:$bookUri", ttsVoiceId).apply()
     }
-    LaunchedEffect(ttsVoiceId, ttsController) { ttsController.setVoice(ttsVoiceId) }
     LaunchedEffect(ttsRate, ttsController) {
         ttsController.setRate(ttsRate)
-        context.getSharedPreferences("readest_reader_v1", android.content.Context.MODE_PRIVATE)
-            .edit().putFloat("ttsRate:$bookUri", ttsRate).apply()
+        ttsPreferences.edit().putFloat("ttsRate:$bookUri", ttsRate).apply()
     }
     LaunchedEffect(selectedTtsEngine) {
-        context.getSharedPreferences("readest_reader_v1", android.content.Context.MODE_PRIVATE)
-            .edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
+        ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
     }
 
     LaunchedEffect(timerRemainingSeconds) {
