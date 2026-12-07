@@ -74,7 +74,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
-    var chromeVisible by remember(bookUri) { mutableStateOf(true) }
+    var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
     var searchOpen by remember(bookUri) { mutableStateOf(false) }
     var searchQuery by remember(bookUri) { mutableStateOf("") }
@@ -174,11 +174,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
     val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
     val topChromeInset by animateDpAsState(
-        targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 0.dp,
+        targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 12.dp,
         label = "readest-top-chrome-inset"
     )
     val bottomChromeInset by animateDpAsState(
-        targetValue = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) else 0.dp,
+        targetValue = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) else 34.dp,
         label = "readest-bottom-chrome-inset"
     )
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
@@ -475,6 +475,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
             }
         }
+    if (!chromeVisible && panel == ReadestPanel.NONE) {
+        ReadestPageStatusBar(
+            currentPage = currentScreen,
+            totalPages = totalScreens,
+            backgroundColor = bg,
+            contentColor = fg,
+        )
+    }
     val showProgressBand = chromeVisible && panel == ReadestPanel.NONE
     val remainingMinutes = if (progress >= 1f) 0 else
         kotlin.math.ceil(characterCount * (1f - progress) / 450f).toInt().coerceAtLeast(1)
