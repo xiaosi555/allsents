@@ -9,6 +9,7 @@ import android.content.ClipData
 import android.widget.Toast
 import android.os.Build
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -149,12 +150,19 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 window.isStatusBarContrastEnforced = false
             }
             statusBarController?.isAppearanceLightStatusBars = bg.luminance() > 0.5f
+            statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (chromeVisible) {
+                statusBarController?.show(WindowInsetsCompat.Type.systemBars())
+            } else {
+                statusBarController?.hide(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
     DisposableEffect(statusBarWindow, statusBarController) {
         onDispose {
             statusBarWindow?.let { window ->
                 previousStatusBarColor?.let { window.statusBarColor = it }
+                statusBarController?.show(WindowInsetsCompat.Type.systemBars())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isStatusBarContrastEnforced = true
                 }
