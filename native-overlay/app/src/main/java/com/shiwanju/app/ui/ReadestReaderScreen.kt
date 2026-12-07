@@ -86,6 +86,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     // Measured content coordinates let page turns land on complete block boundaries.
     val blockBounds = remember(bookUri) { mutableStateMapOf<Int, Pair<Int, Int>>() }
+    val paragraphLineBounds = remember(bookUri) { mutableStateMapOf<Int, List<Pair<Int, Int>>>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
@@ -194,32 +195,45 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
     val pageStartOffsets = run {
-        val measuredBlocks = blockBounds.values.distinct().sortedBy { it.first }
-        val leadingInset = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.roundToPx() }
+        val measuredBlocks = blockBounds.entries.mapNotNull { entry ->
+            val block = documentBlocks.firstOrNull { it.line == entry.key } ?: return@mapNotNull null
+            Triple(block, entry.value.first, entry.value.second)
+        }.sortedBy { it.second }
+        val leadingInset = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
         val starts = mutableListOf(0)
         var cursor = 0
         var guard = 0
         while (cursor < scroll.maxValue && guard++ < 10_000) {
             val pageBottom = cursor + viewport
-            // If a block crosses the page edge, begin the next page at that
-            // block's top. The current page masks its partial fragment instead
-            // of displaying a cut paragraph at the bottom. The first content
-            // block near a page start is treated as the leading block, not a
-            // fresh page boundary (important for the initial top padding).
-            val nextBlock = measuredBlocks.firstOrNull { (top, bottom) ->
-                top > cursor + leadingInset && bottom > pageBottom
+            val crossing = measuredBlocks.firstOrNull { (_, top, bottom) ->
+                top > cursor + leadingInset && top < pageBottom && bottom > pageBottom
             }
-            val currentOversizedBlock = measuredBlocks.any { (top, bottom) ->
-                top <= cursor + leadingInset && bottom > pageBottom
+            val next = if (crossing != null) {
+                val (block, top, bottom) = crossing
+                when (block.type) {
+                    // Complex/boxed content is kept as one unit. Its own bounded
+                    // viewport becomes scrollable when it is taller than a page.
+                    ReadestBlockType.TABLE, ReadestBlockType.CODE, ReadestBlockType.QUOTE ->
+                        top
+                    // Ordinary paragraphs break only between measured text lines.
+                    ReadestBlockType.PARAGRAPH -> {
+                        val lineTops = paragraphLineBounds[block.line].orEmpty()
+                            .map { top + it.first }
+                        lineTops.firstOrNull { it >= pageBottom }
+                            ?: (cursor + viewport).coerceAtMost(scroll.maxValue)
+                    }
+                    else -> top
+                }
+            } else {
+                // No block crosses the page edge. Move to the next real block,
+                // rather than repeatedly advancing by a blind viewport amount.
+                measuredBlocks.firstOrNull { (_, top, _) -> top >= pageBottom }?.second
+                    ?: break
             }
-            val next = when {
-                currentOversizedBlock -> (cursor + viewport).coerceAtMost(scroll.maxValue)
-                nextBlock != null -> nextBlock.first.coerceAtMost(scroll.maxValue)
-                else -> break
-            }
-            if (next <= cursor) break
-            starts += next
-            cursor = next
+            val safeNext = next.coerceIn(cursor + 1, scroll.maxValue)
+            if (safeNext <= cursor) break
+            starts += safeNext
+            cursor = safeNext
         }
         starts.distinct()
     }
@@ -462,6 +476,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 Column {
         ReadestHeaderBar(
             title = bookTitle,
+            chapterTitle = currentTopChapterTitle,
             contentColor = fg,
             backgroundColor = chromeBg,
             isBookmarked = bookmarks.any { kotlin.math.abs(it.position - scroll.value) < 36 },
@@ -548,22 +563,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         .padding(vertical = 8.dp)
                         .clipToBounds()
                 ) {
-                    if (currentTopChapterTitle.isNotBlank()) {
-                        Text(
-                            text = currentTopChapterTitle,
-                            modifier = Modifier.align(Alignment.TopStart)
-                                .fillMaxWidth()
-                                .padding(start = margin.dp, end = margin.dp, top = 5.dp),
-                            color = fg.copy(alpha = .58f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Light,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-                            letterSpacing = 0.sp,
-                            lineHeight = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                     SelectionContainer(modifier = Modifier.fillMaxSize()) {
                         Column(
                             Modifier
@@ -594,6 +593,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         ) {
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, fg, annotations, headingOffsets,
+                            maxBlockHeight = with(density) { (viewport - 24.dp.roundToPx()).coerceAtLeast(160).toDp() },
+                            onParagraphLines = { bounds -> paragraphLineBounds[block.line] = bounds },
                             onLongPress = { excerpt, line, anchor ->
                                 selectedSpeakLine = line
                                 selectedExcerpt = excerpt.trim()
@@ -1194,6 +1195,8 @@ private fun ReadestDocumentBlock(
     foreground: Color,
     annotations: List<ReadestAnnotation>,
     headingOffsets: SnapshotStateMap<Int, Int>,
+    maxBlockHeight: androidx.compose.ui.unit.Dp,
+    onParagraphLines: (List<Pair<Int, Int>>) -> Unit,
     onLongPress: (String, Int, IntOffset) -> Unit,
     onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
@@ -1225,9 +1228,18 @@ private fun ReadestDocumentBlock(
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp
             )
         }
-        ReadestBlockType.PARAGRAPH -> Text(readestAnnotatedText(block.text, annotations), Modifier.fillMaxWidth().padding(bottom = 18.dp),
-            color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight, textAlign = TextAlign.Justify, letterSpacing = 0.12.sp)
-        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        ReadestBlockType.PARAGRAPH -> Text(
+            readestAnnotatedText(block.text, annotations),
+            Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            onTextLayout = { layout ->
+                onParagraphLines((0 until layout.lineCount).map { index ->
+                    layout.getLineTop(index).roundToInt() to layout.getLineBottom(index).roundToInt()
+                })
+            },
+            color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight,
+            textAlign = TextAlign.Justify, letterSpacing = 0.12.sp
+        )
+        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().heightIn(max = maxBlockHeight).verticalScroll(rememberScrollState()).padding(bottom = 14.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
@@ -1260,7 +1272,7 @@ private fun ReadestDocumentBlock(
                 lineHeight = lineHeight
             )
         }
-        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().heightIn(max = maxBlockHeight).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             color = foreground.copy(alpha = .07f), shape = RoundedCornerShape(10.dp)) {
             Text(block.text, Modifier.horizontalScroll(rememberScrollState()).padding(14.dp), color = foreground.copy(alpha = .9f),
                 fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = (fontSize * 1.5f).sp,
@@ -1279,7 +1291,7 @@ private fun ReadestDocumentBlock(
                 }
             }
             val tableWidth = columnWidths.fold(0.dp) { total, width -> total + width }
-            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = maxBlockHeight).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
                 block.rows.forEachIndexed { rowIndex, row ->
                     Row(
                         Modifier.width(tableWidth + 16.dp)
