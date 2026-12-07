@@ -1126,13 +1126,38 @@ private fun ReadestDocumentBlock(
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         }
         ReadestBlockType.RULE -> HorizontalDivider(Modifier.padding(vertical = 18.dp), color = foreground.copy(alpha = .2f))
-        ReadestBlockType.TABLE -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-            block.rows.forEachIndexed { rowIndex, row ->
-                Row(Modifier.fillMaxWidth().background(if (rowIndex == 0) foreground.copy(alpha = .08f) else Color.Transparent).padding(horizontal = 8.dp, vertical = 9.dp)) {
-                    row.forEach { cell -> Text(readestAnnotatedText(cell, annotations), Modifier.weight(1f).padding(end = 8.dp), color = foreground,
-                        fontSize = (fontSize - 2).coerceAtLeast(11f).sp, fontWeight = if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal) }
+        ReadestBlockType.TABLE -> {
+            // Keep table columns readable instead of squeezing every cell into
+            // the viewport; wide tables scroll horizontally inside the text area.
+            val columnCount = block.rows.maxOfOrNull { it.size } ?: 0
+            val cellFontSize = (fontSize - 2).coerceAtLeast(11f)
+            val columnWidths = remember(block.rows, cellFontSize) {
+                (0 until columnCount).map { column ->
+                    val longest = block.rows.maxOfOrNull { it.getOrNull(column)?.length ?: 0 } ?: 0
+                    ((longest * cellFontSize * .54f + 28f).coerceIn(116f, 240f)).dp
                 }
-                HorizontalDivider(color = foreground.copy(alpha = .12f))
+            }
+            val tableWidth = columnWidths.fold(0.dp) { total, width -> total + width }
+            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
+                block.rows.forEachIndexed { rowIndex, row ->
+                    Row(
+                        Modifier.width(tableWidth + 16.dp)
+                            .background(if (rowIndex == 0) foreground.copy(alpha = .08f) else Color.Transparent)
+                            .padding(horizontal = 8.dp, vertical = 9.dp)
+                    ) {
+                        for (column in 0 until columnCount) {
+                            Text(
+                                readestAnnotatedText(row.getOrNull(column).orEmpty(), annotations),
+                                Modifier.width(columnWidths[column]).padding(end = 8.dp),
+                                color = foreground,
+                                fontSize = cellFontSize.sp,
+                                fontWeight = if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal,
+                                lineHeight = (cellFontSize * 1.45f).sp
+                            )
+                        }
+                    }
+                    HorizontalDivider(Modifier.width(tableWidth + 16.dp), color = foreground.copy(alpha = .12f))
+                }
             }
         }
     }
