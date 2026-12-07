@@ -22,7 +22,9 @@ internal data class ReadestAnnotation(
     val excerpt: String,
     val position: Int,
     val createdAt: Long,
-    val kind: String = "摘录"
+    val kind: String = "摘录",
+    val color: String = "#F7D34A",
+    val note: String = ""
 )
 
 internal object ReadestLocalStore {
@@ -201,7 +203,9 @@ internal object ReadestLocalStore {
                 excerpt = excerpt,
                 position = item.optInt("position"),
                 createdAt = item.optLong("createdAt"),
-                kind = item.optString("kind", "摘录")
+                kind = item.optString("kind", "摘录"),
+                color = item.optString("color", "#F7D34A"),
+                note = item.optString("note", "")
             )
         }.sortedByDescending { it.createdAt }
     }.getOrDefault(emptyList())
@@ -213,7 +217,9 @@ internal object ReadestLocalStore {
                 .put("excerpt", item.excerpt)
                 .put("position", item.position)
                 .put("createdAt", item.createdAt)
-                .put("kind", item.kind))
+                .put("kind", item.kind)
+                .put("color", item.color)
+                .put("note", item.note))
         }
         reader(context).edit().putString("annotations:$uri", array.toString()).apply()
     }
