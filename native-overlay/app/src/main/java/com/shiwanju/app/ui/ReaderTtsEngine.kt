@@ -30,8 +30,10 @@ internal class ReaderTtsController(
     private var selectedVoice: String? = null
     private var pendingText: String? = null
     private var disposed = false
-    private var ready = false
-    private var speaking = false
+    var ready: Boolean = false
+        private set
+    var speaking: Boolean = false
+        private set
     private var session = 0
     private var initializationFinished = false
 
