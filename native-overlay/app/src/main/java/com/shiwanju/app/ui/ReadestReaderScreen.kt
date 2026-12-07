@@ -146,6 +146,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val themePalette = readestThemePalette(theme, dark)
     val bg = themePalette.background
     val fg = themePalette.foreground
+    val chromeBg = remember(bg, dark) { readestChromeSurfaceColor(bg, dark) }
 
     // Keep the Android status bar visually continuous with the reading page.
     // The icon contrast follows the actual selected page background, not only system theme.
@@ -418,7 +419,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReadestHeaderBar(
             title = bookTitle,
             contentColor = fg,
-            backgroundColor = bg,
+            backgroundColor = chromeBg,
             isBookmarked = bookmarks.any { kotlin.math.abs(it.position - scroll.value) < 36 },
             onBack = onBack,
             onToggleBookmark = {
@@ -441,7 +442,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onOpenTheme = { panel = ReadestPanel.THEME },
             onShowInfo = { showInfo = true }
         )
-        HorizontalDivider(color = fg.copy(alpha = .1f))
+        HorizontalDivider(color = fg.copy(alpha = .025f))
                 }
             }
         }
@@ -656,7 +657,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             Box(Modifier.fillMaxWidth()) {
             ReadestMobileFooterBar(
             selectedPanel = panel,
-            backgroundColor = bg,
+            backgroundColor = chromeBg,
             contentColor = fg,
             onToc = { sideTab = ReadestSideTab.TOC; panel = ReadestPanel.TOC },
             onColor = { panel = if (panel == ReadestPanel.THEME) ReadestPanel.NONE else ReadestPanel.THEME },
