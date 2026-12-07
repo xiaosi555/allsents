@@ -84,6 +84,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
+    // Measured content coordinates let page turns land on complete block boundaries.
+    val blockTopOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
@@ -191,8 +193,25 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
-    val totalScreens = kotlin.math.ceil((scroll.maxValue + viewport).toDouble() / viewport).toInt().coerceAtLeast(1)
-    val currentScreen = (scroll.value / viewport + 1).coerceIn(1, totalScreens)
+    val pageStartOffsets = run {
+        val measuredTops = blockTopOffsets.values.distinct().sorted()
+        val safeGap = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.roundToPx() }
+        val starts = mutableListOf(0)
+        var cursor = 0
+        var guard = 0
+        while (cursor < scroll.maxValue && guard++ < 10_000) {
+            val threshold = (cursor + viewport - safeGap).coerceAtLeast(cursor + 1)
+            val nextBlock = measuredTops.firstOrNull { it >= threshold && it > cursor }
+            val next = (nextBlock ?: scroll.maxValue).coerceIn(0, scroll.maxValue)
+            if (next <= cursor) break
+            starts += next
+            cursor = next
+        }
+        starts.distinct()
+    }
+    val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
+    val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
+        .coerceIn(1, totalScreens)
     val chapterPositions = headings.mapNotNull { (line, _, title) ->
         headingOffsets[line]?.let { title to it }
     }.distinctBy { it.second }.sortedBy { it.second }
@@ -252,8 +271,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val turnPage: (Boolean) -> Unit = { forward ->
         val current = scroll.value
-        val step = (scroll.viewportSize * .88f).roundToInt().coerceAtLeast(1)
-        val target = (current + if (forward) step else -step).coerceIn(0, scroll.maxValue)
+        val currentPageIndex = pageStartOffsets.indexOfLast { it <= current }.coerceAtLeast(0)
+        val targetPageIndex = if (forward) currentPageIndex + 1 else currentPageIndex - 1
+        val target = pageStartOffsets.getOrNull(targetPageIndex) ?: current
         if (pagingMode == "page" && !pageTurning && target != current) {
             pageTurning = true
             recordPositionHistory(if (scroll.maxValue > 0) current.toFloat() / scroll.maxValue else 0f)
@@ -510,7 +530,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 // chrome rendered as independent overlays outside this viewport.
                 Box(
                     Modifier.fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        // Horizontal page margin is owned by the text column only.
+                        .padding(vertical = 8.dp)
                         .clipToBounds()
                 ) {
                     if (currentTopChapterTitle.isNotBlank()) {
@@ -518,7 +539,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                             text = currentTopChapterTitle,
                             modifier = Modifier.align(Alignment.TopStart)
                                 .fillMaxWidth()
-                                .padding(start = margin.dp, end = margin.dp, top = 1.dp),
+                                .padding(start = margin.dp, end = margin.dp, top = 5.dp),
                             color = fg.copy(alpha = .58f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Light,
@@ -545,11 +566,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 .padding(
                                     start = margin.dp,
                                     end = margin.dp,
-                                    top = if (currentTopChapterTitle.isNotBlank()) 30.dp else 30.dp,
-                                    bottom = 48.dp
+                                    // Reserve a consistent chapter-label lane above body text.
+                                    top = 34.dp,
+                                    bottom = 24.dp
                                 )
                         ) {
                     documentBlocks.forEach { block ->
+                        Box(
+                            Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
+                                blockTopOffsets[block.line] = coordinates.positionInParent().y.roundToInt()
+                            }
+                        ) {
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, fg, annotations, headingOffsets,
                             onLongPress = { excerpt, line, anchor ->
@@ -573,8 +600,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 panel = ReadestPanel.NONE
                             }
                         )
+                        }
                     }
-                    Spacer(Modifier.height(52.dp))
+                    Spacer(Modifier.height(24.dp))
                 }
                 }
                 }
@@ -659,8 +687,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     canNextChapter = chapterPositions.isNotEmpty() &&
                         (currentChapterIndex < chapterPositions.lastIndex),
                     onSeek = jumpToFraction,
-                    onPreviousPage = { jumpToPosition((scroll.value - (viewport * .88f).roundToInt()).coerceAtLeast(0)) },
-                    onNextPage = { jumpToPosition((scroll.value + (viewport * .88f).roundToInt()).coerceAtMost(scroll.maxValue)) },
+                    onPreviousPage = {
+                        val index = pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0)
+                        pageStartOffsets.getOrNull(index - 1)?.let(jumpToPosition)
+                    },
+                    onNextPage = {
+                        val index = pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0)
+                        pageStartOffsets.getOrNull(index + 1)?.let(jumpToPosition)
+                    },
                     onPreviousChapter = { chapterPositions.getOrNull(currentChapterIndex - 1)?.second?.let(jumpToPosition) },
                     onNextChapter = {
                         val nextIndex = if (currentChapterIndex < 0) 0 else currentChapterIndex + 1
