@@ -36,6 +36,8 @@ internal class ReaderTtsController(
         private set
     private var session = 0
     private var initializationFinished = false
+    private var fallbackAttempted = false
+    private var engineGeneration = 0
 
     private val initializationTimeout = Runnable {
         if (!disposed && !ready && !initializationFinished) {
@@ -45,11 +47,24 @@ internal class ReaderTtsController(
 
     init {
         publish("正在连接系统朗读服务…")
+        connectEngine(enginePackage)
+    }
+
+    // Always serialize engine callbacks on the main thread. Android may invoke the
+    // initialization callback before the constructor assignment has completed.
+    private fun connectEngine(packageName: String?) {
+        val generation = ++engineGeneration
+        initializationFinished = false
+        mainHandler.removeCallbacks(initializationTimeout)
         mainHandler.postDelayed(initializationTimeout, 15000L)
-        tts = if (enginePackage.isNullOrBlank()) {
-            TextToSpeech(appContext) { status -> onInitialized(status) }
+        tts = if (packageName.isNullOrBlank()) {
+            TextToSpeech(appContext) { status ->
+                mainHandler.post { onInitialized(generation, packageName, status) }
+            }
         } else {
-            TextToSpeech(appContext, { status -> onInitialized(status) }, enginePackage)
+            TextToSpeech(appContext, { status ->
+                mainHandler.post { onInitialized(generation, packageName, status) }
+            }, packageName)
         }
     }
 
@@ -57,16 +72,30 @@ internal class ReaderTtsController(
         if (!disposed) mainHandler.post { if (!disposed) onStatus(message) }
     }
 
-    private fun onInitialized(status: Int) {
-        if (disposed) return
-        initializationFinished = true
-        mainHandler.removeCallbacks(initializationTimeout)
+    private fun onInitialized(generation: Int, packageName: String?, status: Int) {
+        if (disposed || generation != engineGeneration) return
         if (status != TextToSpeech.SUCCESS) {
             ready = false
             onVoices(emptyList())
-            publish("朗读引擎初始化失败，请切换系统默认引擎或安装语音数据")
+            // A user-selected provider can be installed but unavailable/broken.
+            // Retry once with Android's configured default provider before failing.
+            if (!packageName.isNullOrBlank() && !fallbackAttempted) {
+                fallbackAttempted = true
+                tts?.shutdown()
+                tts = null
+                publish("所选朗读引擎连接失败，正在尝试系统默认引擎…")
+                connectEngine(null)
+                return
+            }
+            initializationFinished = true
+            mainHandler.removeCallbacks(initializationTimeout)
+            pendingText = null
+            publish("朗读引擎初始化失败，请在系统设置中启用文字转语音服务并安装语音数据")
             return
         }
+
+        initializationFinished = true
+        mainHandler.removeCallbacks(initializationTimeout)
         val engine = tts ?: return
         ready = true
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -102,16 +131,17 @@ internal class ReaderTtsController(
                 handleUtteranceError(utteranceId, errorCode)
             }
         })
-        onVoices(voices())
+        val availableVoices = voices()
+        onVoices(availableVoices)
         applyVoiceAndRate(null)
         val engineLabel = runCatching {
             appContext.packageManager.getApplicationLabel(
                 appContext.packageManager.getApplicationInfo(engine.defaultEngine ?: "", 0)
             ).toString()
         }.getOrNull() ?: engine.defaultEngine ?: "系统默认引擎"
-        onStatus(if (voices().isEmpty()) "已连接：$engineLabel" else "已连接：$engineLabel · ${voices().size} 个音色")
+        onStatus(if (availableVoices.isEmpty()) "已连接：$engineLabel（未发现可用音色）"
+            else "已连接：$engineLabel · ${availableVoices.size} 个音色")
 
-        // A tap made while Android was still connecting is not lost: start it now.
         val queued = pendingText
         pendingText = null
         if (!queued.isNullOrBlank()) speak(queued)
@@ -163,15 +193,24 @@ internal class ReaderTtsController(
                 ?: available.firstOrNull { it.locale.language.equals("zh", true) }
         } else null
         val voice: Voice? = explicit ?: automatic
-        val languageResult = when {
+
+        var languageResult = when {
             voice != null -> engine.setVoice(voice)
             chineseText -> engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
             else -> TextToSpeech.LANG_AVAILABLE
         }
+        // Some providers expose a voice in their list but reject setVoice at runtime.
+        // Fall back to the voice's locale instead of silently failing the utterance.
+        if (voice != null && languageResult != TextToSpeech.SUCCESS) {
+            languageResult = engine.setLanguage(voice.locale)
+        }
         engine.setSpeechRate(rate)
-        if (chineseText && voice == null &&
-            (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED)) {
-            publish("当前朗读引擎没有可用的中文语音数据，请安装中文语音或切换引擎")
+        if (chineseText && languageResult in setOf(
+                TextToSpeech.LANG_MISSING_DATA,
+                TextToSpeech.LANG_NOT_SUPPORTED,
+                TextToSpeech.ERROR
+            )) {
+            publish("当前朗读引擎缺少中文语音数据，请安装中文语音或切换系统朗读引擎")
             return false
         }
         return true
@@ -182,11 +221,12 @@ internal class ReaderTtsController(
         if (!ready) {
             if (text.isBlank()) {
                 publish("没有可朗读的正文，请确认文件内容已成功加载")
-            } else if (initializationFinished) {
-                publish("朗读引擎不可用，请切换系统默认引擎或安装语音数据")
             } else {
+                // Keep the user's request while a slow provider is connecting. If the
+                // callback arrives after the timeout, playback can still start.
                 pendingText = text
-                publish("朗读引擎连接中，连接完成后将自动开始朗读")
+                publish(if (initializationFinished) "朗读服务响应较慢，仍在等待连接；连接成功后会自动开始"
+                    else "朗读引擎连接中，连接完成后将自动开始朗读")
             }
             return
         }
@@ -239,10 +279,12 @@ internal class ReaderTtsController(
         val engine = tts ?: return
         if (!ready || current !in chunks.indices) return
         val id = "reader_${session}_$current"
-        val result = engine.speak(chunks[current], TextToSpeech.QUEUE_FLUSH, null, id)
+        val result = runCatching {
+            engine.speak(chunks[current], TextToSpeech.QUEUE_FLUSH, null, id)
+        }.getOrElse { TextToSpeech.ERROR }
         if (result == TextToSpeech.ERROR) {
             speaking = false
-            onStatus("系统 TTS 无法开始朗读，请检查引擎语言数据或更换音色")
+            onStatus("系统 TTS 无法开始朗读，请检查引擎语言数据、音色或系统朗读服务")
         }
     }
 
