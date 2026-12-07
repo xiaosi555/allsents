@@ -30,6 +30,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.core.Animatable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -193,10 +194,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }.distinctBy { it.second }.sortedBy { it.second }
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
     val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
-    // The reading viewport must not change when the reader chrome or Android
-    // system bars appear. Keep these page gutters constant; toolbars overlay them.
-    val topChromeInset = 60.dp
-    val bottomChromeInset = 72.dp
+    // Match a book-reading viewport: reserve the full system-bar safe areas plus
+    // the actual chrome heights even while Android bars/chrome are temporarily hidden.
+    // This keeps the text column inside one stable reading rectangle.
+    val statusBarReserve = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+    val navigationBarReserve = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
+    val headerBarHeight = 56.dp
+    val footerBarHeight = 64.dp
+    val topChromeInset = statusBarReserve + headerBarHeight
+    val bottomChromeInset = navigationBarReserve + footerBarHeight
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
     val currentReadLine = documentBlocks.lastOrNull { block -> (headingOffsets[block.line] ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
     fun speechTextFromLine(startLine: Int, endLine: Int = lines.size): String = documentBlocks.asSequence()
@@ -401,7 +407,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity, dark, paperTextureSize)
         AnimatedVisibility(
             visible = chromeVisible,
-            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                .zIndex(3f).background(bg).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
         ) {
@@ -537,7 +544,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     AnimatedVisibility(
         visible = showProgressBand,
         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            .zIndex(2f).padding(bottom = footerBarHeight + navigationBarReserve),
         enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
     ) {
@@ -556,7 +563,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     AnimatedVisibility(
         visible = showFooterPanel,
         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+            .zIndex(2f).padding(bottom = footerBarHeight + navigationBarReserve),
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
     ) {
@@ -640,7 +647,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
 
         AnimatedVisibility(
             visible = chromeVisible,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .zIndex(3f).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
