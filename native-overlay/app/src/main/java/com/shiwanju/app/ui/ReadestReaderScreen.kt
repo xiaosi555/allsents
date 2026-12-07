@@ -510,32 +510,59 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         Box(
             Modifier.fillMaxSize()
                 .padding(top = topChromeInset, bottom = bottomChromeInset)
-                .pointerInput(panel, searchOpen, scroll.viewportSize, scroll.maxValue, chromeVisible, pagingMode) {
+                .pointerInput(panel, searchOpen, pagingMode, scroll.viewportSize, scroll.maxValue) {
+                    // Use one gesture recognizer for both tap zones and horizontal swipes.
+                    // Two competing pointerInput detectors can cancel each other: a tap
+                    // detector waiting for up may consume/cancel the same gesture that the
+                    // horizontal pager is trying to recognize.
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                        if (up != null && (up.position - down.position).getDistance() < viewConfiguration.touchSlop &&
-                            panel == ReadestPanel.NONE && !searchOpen
-                        ) {
-                            val edge = size.width * 0.24f
-                            when {
-                                pagingMode == "page" && down.position.x <= edge -> turnPage(false)
-                                pagingMode == "page" && down.position.x >= size.width - edge -> turnPage(true)
-                                else -> chromeVisible = !chromeVisible
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial
+                        )
+                        var lastPosition = down.position
+                        var totalDelta = Offset.Zero
+                        var moved = false
+                        var horizontalSwipe = false
+                        var released = false
+
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Main)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                released = true
+                                break
+                            }
+
+                            val delta = change.position - lastPosition
+                            totalDelta += delta
+                            lastPosition = change.position
+
+                            if (!moved && totalDelta.getDistance() > viewConfiguration.touchSlop) {
+                                moved = true
+                                horizontalSwipe =
+                                    kotlin.math.abs(totalDelta.x) > kotlin.math.abs(totalDelta.y) * 1.15f
+                            }
+                            if (horizontalSwipe) {
+                                change.consume()
                             }
                         }
-                    }
-                }
-                .pointerInput(panel, searchOpen, pagingMode, pageAnimation, scroll.viewportSize, scroll.maxValue) {
-                    if (pagingMode == "page" && panel == ReadestPanel.NONE && !searchOpen) {
-                        var dragDistance = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragDistance = 0f },
-                            onHorizontalDrag = { _, amount -> dragDistance += amount },
-                            onDragEnd = {
-                                if (kotlin.math.abs(dragDistance) > 48f) turnPage(dragDistance < 0f)
+
+                        if (released && panel == ReadestPanel.NONE && !searchOpen) {
+                            if (horizontalSwipe) {
+                                val threshold = maxOf(48f, size.width * 0.12f)
+                                if (pagingMode == "page" && kotlin.math.abs(totalDelta.x) >= threshold) {
+                                    turnPage(totalDelta.x < 0f)
+                                }
+                            } else if (!moved) {
+                                val edge = size.width * 0.24f
+                                when {
+                                    pagingMode == "page" && down.position.x <= edge -> turnPage(false)
+                                    pagingMode == "page" && down.position.x >= size.width - edge -> turnPage(true)
+                                    else -> chromeVisible = !chromeVisible
+                                }
                             }
-                        )
+                        }
                     }
                 }
         ) {
