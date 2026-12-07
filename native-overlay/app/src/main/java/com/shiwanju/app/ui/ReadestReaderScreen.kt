@@ -580,8 +580,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 .padding(
                                     start = margin.dp,
                                     end = margin.dp,
-                                    // Reserve a consistent chapter-label lane above body text.
-                                    top = 34.dp,
+                                    // Chapter hint is in the toolbar; keep only a small body inset.
+                                    top = 10.dp,
                                     bottom = 24.dp
                                 )
                         ) {
