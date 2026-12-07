@@ -5,6 +5,24 @@ import shutil
 root=Path(__file__).resolve().parents[1]
 base=root/"source/ShiWanJu-Android/app/src/main"
 java=base/"java/com/shiwanju/app"
+
+# Android 11+ package visibility: expose installed system TTS services so
+# Readest can enumerate device speech engines and their available voices.
+manifest=base/"AndroidManifest.xml"
+if manifest.is_file():
+    xml=manifest.read_text(encoding="utf-8")
+    if "android.intent.action.TTS_SERVICE" not in xml:
+        query='''    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+'''
+        if "<application" not in xml:
+            raise SystemExit("AndroidManifest.xml is missing its application element")
+        xml=xml.replace("<application", query+"    <application", 1)
+        manifest.write_text(xml, encoding="utf-8")
+        print("Added Android package visibility query for installed TTS engines.")
 shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt", java/"ui/OfficialAccountPage.kt")
 def patch(rel,pairs):
  p=java/rel;s=p.read_text(encoding="utf-8")
