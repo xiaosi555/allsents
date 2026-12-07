@@ -16,7 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -194,16 +193,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }.distinctBy { it.second }.sortedBy { it.second }
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
     val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
-    // Keep a real reading-page top margin even while Android system bars are
-    // hidden. Readest reserves page breathing room independently of its chrome.
-    val topChromeInset by animateDpAsState(
-        targetValue = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (chromeVisible) 52.dp else 18.dp,
-        label = "readest-top-chrome-inset"
-    )
-    val bottomChromeInset by animateDpAsState(
-        targetValue = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (chromeVisible) (if (panel == ReadestPanel.NONE) 108.dp else 68.dp) else 34.dp,
-        label = "readest-bottom-chrome-inset"
-    )
+    // The reading viewport must not change when the reader chrome or Android
+    // system bars appear. Keep these page gutters constant; toolbars overlay them.
+    val topChromeInset = 60.dp
+    val bottomChromeInset = 72.dp
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
     val currentReadLine = documentBlocks.lastOrNull { block -> (headingOffsets[block.line] ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
     fun speechTextFromLine(startLine: Int, endLine: Int = lines.size): String = documentBlocks.asSequence()
