@@ -219,9 +219,10 @@ internal fun ReadestPageStatusBar(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(clock, color = contentColor.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.Normal)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(Modifier.width(19.dp).height(10.dp), contentAlignment = Alignment.CenterStart) {
-                    Box(Modifier.fillMaxSize().background(contentColor.copy(alpha = .08f), androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
-                        .then(Modifier))
+                Box(Modifier.width(19.dp).height(10.dp)
+                    .background(Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                    .then(Modifier.border(1.dp, contentColor.copy(alpha = .62f), androidx.compose.foundation.shape.RoundedCornerShape(2.dp))), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxSize().padding(1.dp).background(contentColor.copy(alpha = .08f), androidx.compose.foundation.shape.RoundedCornerShape(1.dp)))
                     Box(Modifier.fillMaxHeight().fillMaxWidth(batteryPercent / 100f)
                         .padding(1.dp).background(contentColor.copy(alpha = .72f), androidx.compose.foundation.shape.RoundedCornerShape(1.dp)))
                 }
