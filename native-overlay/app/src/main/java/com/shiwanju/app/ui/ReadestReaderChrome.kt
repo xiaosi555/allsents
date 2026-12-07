@@ -199,11 +199,24 @@ internal fun ReadestPageStatusBar(
     contentColor: Color
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val batteryPercent = remember(context) {
-        val battery = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-        val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
-        if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else 0
+    // Android's sticky battery intent provides the initial value; the receiver
+    // keeps the footer in sync with charging and level changes while reading.
+    val batteryPercent by androidx.compose.runtime.produceState<Int?>(initialValue = null, context) {
+        val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(receiverContext: android.content.Context?, intent: android.content.Intent?) {
+                val level = intent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                val scale = intent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+                value = if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else null
+            }
+        }
+        val initial = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter)
+        }
+        receiver.onReceive(context, initial)
+        androidx.compose.runtime.awaitDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
     var clock by remember { androidx.compose.runtime.mutableStateOf(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -221,20 +234,44 @@ internal fun ReadestPageStatusBar(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(clock, color = contentColor.copy(alpha = .72f), fontSize = 12.sp, fontWeight = FontWeight.Light)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(25.dp).height(12.dp)
-                    .background(Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
-                    .border(1.dp, contentColor.copy(alpha = .72f), androidx.compose.foundation.shape.RoundedCornerShape(2.dp)),
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().padding(1.dp)
-                        .background(contentColor.copy(alpha = .08f), androidx.compose.foundation.shape.RoundedCornerShape(1.dp)))
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(batteryPercent / 100f)
-                        .padding(1.dp).align(Alignment.CenterStart)
-                        .background(contentColor.copy(alpha = .30f), androidx.compose.foundation.shape.RoundedCornerShape(1.dp)))
-                    Text("$batteryPercent", color = contentColor, fontSize = 7.sp, fontWeight = FontWeight.Medium)
+            if (batteryPercent != null) {
+                Box(Modifier.width(25.dp).height(12.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val bodyWidth = 21.dp.toPx()
+                        val bodyHeight = 11.dp.toPx()
+                        val radius = 2.dp.toPx()
+                        drawRoundRect(
+                            color = contentColor.copy(alpha = .30f),
+                            topLeft = androidx.compose.ui.geometry.Offset(.5.dp.toPx(), .5.dp.toPx()),
+                            size = androidx.compose.ui.geometry.Size(bodyWidth * (batteryPercent!! / 100f), bodyHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                        )
+                        drawRoundRect(
+                            color = contentColor.copy(alpha = .75f),
+                            topLeft = androidx.compose.ui.geometry.Offset(.5.dp.toPx(), .5.dp.toPx()),
+                            size = androidx.compose.ui.geometry.Size(bodyWidth, bodyHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                        )
+                        val terminal = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(23.dp.toPx(), 4.dp.toPx())
+                            lineTo(24.dp.toPx(), 4.dp.toPx())
+                            lineTo(24.dp.toPx(), 8.dp.toPx())
+                            lineTo(23.dp.toPx(), 8.dp.toPx())
+                            close()
+                        }
+                        drawPath(terminal, contentColor.copy(alpha = .75f))
+                    }
+                    Text(
+                        "$batteryPercent",
+                        modifier = Modifier.offset(x = (-1.5).dp),
+                        color = contentColor,
+                        fontSize = 7.sp,
+                        lineHeight = 8.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
                 }
-                Box(Modifier.width(2.dp).height(5.dp)
-                    .background(contentColor.copy(alpha = .72f), androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)))
             }
         }
         Text(
