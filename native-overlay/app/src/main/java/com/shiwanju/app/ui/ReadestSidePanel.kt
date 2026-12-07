@@ -298,15 +298,23 @@ internal fun ReadestSidePanel(
                                         ) {
                                             Surface(
                                                 shape = RoundedCornerShape(5.dp),
-                                                color = MaterialTheme.colorScheme.primary.copy(alpha = .12f)
+                                                color = runCatching { Color(android.graphics.Color.parseColor(item.color)).copy(alpha = .18f) }
+                                                    .getOrDefault(MaterialTheme.colorScheme.primary.copy(alpha = .12f))
                                             ) {
                                                 Text(item.kind, Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                                                    fontSize = 9.sp, color = MaterialTheme.colorScheme.primary)
+                                                    fontSize = 9.sp,
+                                                    color = runCatching { Color(android.graphics.Color.parseColor(item.color)) }
+                                                        .getOrDefault(MaterialTheme.colorScheme.primary))
                                             }
                                             Spacer(Modifier.width(10.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(item.excerpt, maxLines = 4, overflow = TextOverflow.Ellipsis,
                                                     fontSize = 12.sp, lineHeight = 18.sp)
+                                                if (item.note.isNotBlank()) {
+                                                    Text(item.note, Modifier.padding(top = 5.dp), maxLines = 3,
+                                                        overflow = TextOverflow.Ellipsis, fontSize = 11.sp,
+                                                        color = contentColor.copy(alpha = .82f))
+                                                }
                                                 Text("点击返回正文位置", Modifier.padding(top = 5.dp), fontSize = 10.sp,
                                                     color = contentColor.copy(alpha = .58f))
                                             }
