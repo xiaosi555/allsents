@@ -1,6 +1,7 @@
 package com.shiwanju.app.ui
 
 import android.content.Context
+import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -164,11 +165,21 @@ internal object ReadestLocalStore {
         reader(context).edit().putString("theme:$uri", value).apply()
     }
 
+    // Default to the phone's current brightness. Do not force a fixed app brightness
+    // unless the reader's brightness slider has actually been adjusted.
+    fun systemBrightness(context: Context): Float = runCatching {
+        (Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f)
+            .coerceIn(0.05f, 1f)
+    }.getOrDefault(0.5f)
+
+    fun hasBrightnessOverride(context: Context, uri: String): Boolean =
+        reader(context).contains("brightnessOverride:$uri")
+
     fun brightness(context: Context, uri: String): Float =
-        reader(context).getFloat("brightness:$uri", 0.55f).coerceIn(0.05f, 1f)
+        reader(context).getFloat("brightnessOverride:$uri", systemBrightness(context)).coerceIn(0.05f, 1f)
 
     fun saveBrightness(context: Context, uri: String, value: Float) {
-        reader(context).edit().putFloat("brightness:$uri", value.coerceIn(0.05f, 1f)).apply()
+        reader(context).edit().putFloat("brightnessOverride:$uri", value.coerceIn(0.05f, 1f)).apply()
     }
 
     fun paperTexture(context: Context, uri: String): String {
@@ -176,28 +187,35 @@ internal object ReadestLocalStore {
         return when (stored) {
             "fine" -> "paper"
             "grain" -> "sand"
-            "none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete", "parchment", "scrapbook", "leaves", "moon", "night-sky" -> stored
+            "none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete", "parchment", "scrapbook", "leaves", "moon", "night-sky", "readest-concrete", "readest-paper", "readest-sand", "readest-parchment", "readest-scrapbook", "readest-leaves", "readest-moon", "readest-night-sky" -> stored
             else -> "none"
         }
     }
 
     fun savePaperTexture(context: Context, uri: String, value: String) {
         val safeValue = value.takeIf {
-            it in setOf("none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete", "parchment", "scrapbook", "leaves", "moon", "night-sky")
+            it in setOf("none", "paper", "fiber", "cotton", "rough", "recycled", "linen", "sand", "concrete", "parchment", "scrapbook", "leaves", "moon", "night-sky", "readest-concrete", "readest-paper", "readest-sand", "readest-parchment", "readest-scrapbook", "readest-leaves", "readest-moon", "readest-night-sky")
         } ?: "none"
         reader(context).edit().putString("paperTexture:$uri", safeValue).apply()
     }
 
-    fun paperTextureOpacity(context: Context, uri: String): Float =
-        reader(context).getFloat("paperTextureOpacity:$uri", 0.22f).coerceIn(0f, 0.45f)
-
-    fun savePaperTextureOpacity(context: Context, uri: String, value: Float) {
-        reader(context).edit().putFloat("paperTextureOpacity:$uri", value.coerceIn(0f, 0.45f)).apply()
+    fun paperTextureOpacity(context: Context, uri: String): Float {
+        val prefs = reader(context)
+        val key = "paperTextureOpacity:$uri"
+        if (!prefs.getBoolean("paperOpacityV2:$uri", false)) {
+            val oldValue = prefs.getFloat(key, 0.45f)
+            prefs.edit().putBoolean("paperOpacityV2:$uri", true)
+                .putFloat(key, if (kotlin.math.abs(oldValue - 0.22f) < 0.001f) 0.45f else oldValue.coerceIn(0f, 1f))
+                .apply()
+        }
+        return prefs.getFloat(key, 0.45f).coerceIn(0f, 1f)
     }
 
-    fun paperTextureSize(context: Context, uri: String): String =
-        reader(context).getString("paperTextureSize:$uri", "auto")
-            ?.takeIf { it in setOf("auto", "cover", "contain") } ?: "auto"
+    fun savePaperTextureOpacity(context: Context, uri: String, value: Float) {
+        reader(context).edit().putFloat("paperTextureOpacity:$uri", value.coerceIn(0f, 1f)).apply()
+    }
+
+    fun paperTextureSize(context: Context, uri: String): String = "cover"
 
     fun savePaperTextureSize(context: Context, uri: String, value: String) {
         val safeValue = value.takeIf { it in setOf("auto", "cover", "contain") } ?: "auto"
