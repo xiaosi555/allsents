@@ -308,15 +308,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     // Readest-style immersive reading: hide chrome after inactivity, but keep it visible
     // while a settings panel, search dialog, or document-info dialog is in use.
     // Scrolling restarts the countdown so active reading is not interrupted.
-    LaunchedEffect(chromeVisible, panel, searchOpen, showInfo, scroll.value) {
-        if (chromeVisible && panel == ReadestPanel.NONE && !searchOpen && !showInfo) {
+    LaunchedEffect(chromeVisible, panel, searchOpen, showInfo, selectionToolbarVisible, scroll.value) {
+        if (chromeVisible && panel == ReadestPanel.NONE && !searchOpen && !showInfo && !selectionToolbarVisible) {
             delay(3_500L)
             chromeVisible = false
         }
     }
 
-    BackHandler(enabled = showInfo || searchOpen || panel != ReadestPanel.NONE) {
+    BackHandler(enabled = selectionToolbarVisible || showInfo || searchOpen || panel != ReadestPanel.NONE) {
         when {
+            selectionToolbarVisible -> selectionToolbarVisible = false
             showInfo -> showInfo = false
             searchOpen -> searchOpen = false
             panel != ReadestPanel.NONE -> panel = ReadestPanel.NONE
