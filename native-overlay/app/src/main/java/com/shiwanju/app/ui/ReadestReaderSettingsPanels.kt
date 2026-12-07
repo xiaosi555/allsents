@@ -549,7 +549,10 @@ internal fun ReadestSpeakSettingsPanel(
     voices: List<ReaderTtsVoice>, selectedVoiceId: String?,
     engines: List<ReaderTtsEngineInfo>, selectedEngine: String?,
     onRateChange: (Float) -> Unit, onVoiceChange: (String?) -> Unit, onEngineChange: (String?) -> Unit,
-    onPlay: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit,
+    onPlayFromBeginning: () -> Unit, onPlayFromChapter: () -> Unit,
+    onPlayFromCurrent: () -> Unit, onPlayFromSelection: () -> Unit,
+    selectionAvailable: Boolean, selectionLabel: String,
+    onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit,
     timerLabel: String, onOpenTimer: () -> Unit
 ) {
     var engineMenu by remember { mutableStateOf(false) }
@@ -617,16 +620,28 @@ internal fun ReadestSpeakSettingsPanel(
             Text("已完成 ${progress.first}/${progress.second} 段", fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text("从头朗读")
+        Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Button(onClick = onPlayFromBeginning, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) {
+                    Icon(Icons.Outlined.FirstPage, null); Spacer(Modifier.width(3.dp)); Text("从头", fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = onPlayFromChapter, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) {
+                    Icon(Icons.Outlined.BookmarkBorder, null); Spacer(Modifier.width(3.dp)); Text("本章", fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = onPlayFromCurrent, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) {
+                    Icon(Icons.Outlined.Headphones, null); Spacer(Modifier.width(3.dp)); Text("当前位置", fontSize = 12.sp)
+                }
             }
-            OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Outlined.Pause, null); Spacer(Modifier.width(4.dp)); Text("暂停")
+            OutlinedButton(onClick = onPlayFromSelection, enabled = selectionAvailable, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                Icon(Icons.Outlined.TextFields, null); Spacer(Modifier.width(6.dp)); Text("从选定位置朗读", fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                Text(selectionLabel, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onResume) { Icon(Icons.Outlined.PlayArrow, contentDescription = "继续朗读") }
-            IconButton(onClick = onStop) { Icon(Icons.Outlined.Stop, contentDescription = "停止朗读") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Pause, null); Spacer(Modifier.width(4.dp)); Text("暂停") }
+                OutlinedButton(onClick = onResume, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text("继续") }
+                IconButton(onClick = onStop) { Icon(Icons.Outlined.Stop, contentDescription = "停止朗读") }
+            }
         }
     }
 }
