@@ -1,6 +1,5 @@
 package com.shiwanju.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -77,11 +76,8 @@ internal fun ReadestSidePanel(
     }
 
     Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.48f))
-                .clickable(onClick = onClose)
-        )
+        // Keep the area outside the drawer transparent: no dark scrim or black block.
+        Box(Modifier.fillMaxSize().clickable(onClick = onClose))
         Surface(
             modifier = Modifier.align(Alignment.CenterStart)
                 .fillMaxHeight()
@@ -372,7 +368,7 @@ internal fun ReadestSidePanel(
                     }
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))
+                HorizontalDivider(color = contentColor.copy(alpha = .09f), thickness = 0.7.dp)
                 Row(
                     Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -422,8 +418,8 @@ private fun ReadestSideTabButton(
     Surface(
         modifier = modifier.height(52.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) contentColor.copy(alpha = .10f) else Color.Transparent,
-        border = if (selected) BorderStroke(1.dp, contentColor.copy(alpha = .18f)) else null
+        color = if (selected) contentColor.copy(alpha = .075f) else Color.Transparent,
+        border = null
     ) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
