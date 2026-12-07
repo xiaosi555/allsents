@@ -188,3 +188,51 @@ internal fun ReadestReadingProgressBand(
         )
     }
 }
+
+@Composable
+internal fun ReadestPageStatusBar(
+    currentPage: Int,
+    totalPages: Int,
+    backgroundColor: Color,
+    contentColor: Color
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val batteryPercent = remember(context) {
+        val battery = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else 0
+    }
+    var clock by remember { androidx.compose.runtime.mutableStateOf(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            clock = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().background(backgroundColor).padding(horizontal = 18.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(clock, color = contentColor.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.Normal)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Box(Modifier.width(19.dp).height(10.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxSize().background(contentColor.copy(alpha = .08f), androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                        .then(Modifier))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(batteryPercent / 100f)
+                        .padding(1.dp).background(contentColor.copy(alpha = .72f), androidx.compose.foundation.shape.RoundedCornerShape(1.dp)))
+                }
+                Box(Modifier.width(2.dp).height(5.dp).background(contentColor.copy(alpha = .72f), androidx.compose.foundation.shape.RoundedCornerShape(1.dp)))
+                Text("$batteryPercent%", color = contentColor.copy(alpha = .78f), fontSize = 11.sp)
+            }
+        }
+        Text(
+            "$currentPage / $totalPages",
+            color = contentColor.copy(alpha = .78f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Normal
+        )
+    }
+}
