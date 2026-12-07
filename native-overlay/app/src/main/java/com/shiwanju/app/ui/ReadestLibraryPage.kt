@@ -25,26 +25,45 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     var loadError by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf("") }
 
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            val imported = mutableListOf<ReadestBook>()
+            val failures = mutableListOf<String>()
+            uris.forEach { uri ->
+                runCatching {
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    val displayName = context.contentResolver.query(
+                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    } ?: (uri.lastPathSegment ?: "未命名文档")
+                    val extension = displayName.substringAfterLast('.', "").lowercase()
+                    require(extension in setOf("md", "markdown", "txt")) {
+                        "$displayName：当前版本可导入 Markdown/TXT；EPUB/PDF 阅读引擎尚未接入。"
+                    }
+                    imported += ReadestBook(
+                        uri.toString(),
+                        displayName.substringBeforeLast('.', displayName),
+                        if (extension == "txt") "TXT" else "MD",
+                        System.currentTimeMillis() + imported.size
+                    )
+                }.onFailure { failures += it.message ?: "文件导入失败" }
             }
-            val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0) else null
-            } ?: (uri.lastPathSegment ?: "未命名文档")
-            val extension = displayName.substringAfterLast('.', "").lowercase()
-            require(extension in setOf("md", "markdown", "txt")) {
-                "当前版本支持 Markdown 和 TXT；EPUB/PDF 阅读引擎尚未接入。"
+            if (imported.isNotEmpty()) {
+                val existing = books.filterNot { old -> imported.any { it.uri == old.uri } }
+                books = (existing + imported).sortedByDescending { it.addedAt }
+                ReadestLocalStore.saveBooks(context, books)
             }
-            val book = ReadestBook(
-                uri.toString(), displayName.substringBeforeLast('.', displayName),
-                if (extension == "txt") "TXT" else "MD", System.currentTimeMillis()
-            )
-            books = (books.filterNot { it.uri == book.uri } + book).sortedByDescending { it.addedAt }
-            ReadestLocalStore.saveBooks(context, books)
-            importError = ""
-        }.onFailure { importError = it.message ?: "导入失败" }
+            importError = when {
+                failures.isEmpty() -> ""
+                imported.isEmpty() -> failures.take(3).joinToString("\n")
+                else -> "已导入 ${imported.size} 个文件；另有 ${failures.size} 个文件未导入。\n" + failures.take(2).joinToString("\n")
+            }
+        }
     }
 
     BackHandler(enabled = selectedBook == null) { onBack() }
