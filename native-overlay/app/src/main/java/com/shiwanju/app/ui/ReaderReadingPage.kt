@@ -124,17 +124,17 @@ fun ReaderReadingPage(
     var ttsVoices by remember(bookKey) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
     val ttsController = remember(bookKey, selectedTtsEnginePackage) {
-        ReaderTtsController(context, selectedTtsEnginePackage,
+        ReaderTtsController(
+            context = context,
+            enginePackage = selectedTtsEnginePackage,
             onStatus = { ttsStatus = it },
-            onProgress = { done, total -> ttsProgress = done to total })
+            onProgress = { done, total -> ttsProgress = done to total },
+            onVoices = { available -> ttsVoices = available }
+        )
     }
     DisposableEffect(ttsController) { onDispose { ttsController.release() } }
-    LaunchedEffect(ttsStatus, ttsController) {
-        if (ttsStatus.startsWith("已连接")) {
-            ttsVoices = ttsController.voices()
-            ttsVoiceId?.let(ttsController::setVoice)
-            ttsController.setRate(ttsRate)
-        }
+    LaunchedEffect(ttsVoiceId, ttsController) {
+        ttsController.setVoice(ttsVoiceId)
     }
     LaunchedEffect(ttsVoiceId, ttsController) {
         ttsController.setVoice(ttsVoiceId)
