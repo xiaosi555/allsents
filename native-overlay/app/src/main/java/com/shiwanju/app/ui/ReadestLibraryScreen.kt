@@ -39,6 +39,10 @@ internal fun ReadestLibraryScreen(
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    // Use neutral graphite surfaces here instead of the warm, brown-tinted
+    // surfaceVariant supplied by some app color schemes.
+    val searchSurface = if (colors.background.luminanceForLibrary() > .5f) Color(0xFFE9EAEC) else Color(0xFF30343A)
+    val importSurface = if (colors.background.luminanceForLibrary() > .5f) Color(0xFFE1E3E6) else Color(0xFF3A3F45)
     var query by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
@@ -71,7 +75,7 @@ internal fun ReadestLibraryScreen(
         Row(
             Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 12.dp)
                 .height(48.dp).clip(RoundedCornerShape(28.dp))
-                .background(colors.surfaceVariant.copy(alpha = if (colors.background.luminanceForLibrary() > .5f) .72f else .55f)),
+                .background(searchSurface),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Outlined.Search, contentDescription = "搜索", tint = colors.onSurfaceVariant,
@@ -179,7 +183,7 @@ internal fun ReadestLibraryScreen(
                     FilledTonalButton(
                         onClick = onImport,
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.surfaceVariant,
+                            containerColor = importSurface,
                             contentColor = colors.onSurface
                         )
                     ) {
