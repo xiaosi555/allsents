@@ -248,7 +248,7 @@ internal fun ReadestPageStatusBar(
     Row(
         // Readest's page footer floats on the page margin; it is not a separate
         // full-width bar with its own painted background.
-        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
