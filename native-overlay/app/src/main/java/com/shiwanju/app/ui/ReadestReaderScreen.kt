@@ -199,7 +199,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             val block = documentBlocks.firstOrNull { it.line == entry.key } ?: return@mapNotNull null
             Triple(block, entry.value.first, entry.value.second)
         }.sortedBy { it.second }
-        val leadingInset = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
+        val leadingInset = 1
         val starts = mutableListOf(0)
         var cursor = 0
         var guard = 0
@@ -220,6 +220,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         val lineTops = paragraphLineBounds[block.line].orEmpty()
                             .map { top + it.first }
                         lineTops.firstOrNull { it >= pageBottom }
+                            ?: lineTops.lastOrNull { it > cursor + leadingInset }
                             ?: (cursor + viewport).coerceAtMost(scroll.maxValue)
                     }
                     else -> top
