@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun ReadestFontSettingsPanel(
     fontSize: Float, lineSpacing: Float, margin: Float,
-    onFontSizeChange: (Float) -> Unit, onLineSpacingChange: (Float) -> Unit, onMarginChange: (Float) -> Unit
+    pagingMode: String, pageAnimation: String,
+    onFontSizeChange: (Float) -> Unit, onLineSpacingChange: (Float) -> Unit, onMarginChange: (Float) -> Unit,
+    onPagingModeChange: (String) -> Unit, onPageAnimationChange: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
         ReadestPanelHeading("字体与排版", "调整阅读舒适度")
@@ -102,6 +104,56 @@ internal fun ReadestFontSettingsPanel(
                 modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("默认排版") }
             OutlinedButton(onClick = { onFontSizeChange(20f); onLineSpacingChange(1.9f); onMarginChange(30f) },
                 modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("舒适阅读") }
+        }
+        Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+            Text("翻页方式", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface)
+            Text("选择阅读时切换内容的方式", Modifier.padding(top = 3.dp, bottom = 9.dp),
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("scroll" to "上下滚动", "page" to "左右翻页").forEach { (value, label) ->
+                    val selected = pagingMode == value
+                    Surface(
+                        modifier = Modifier.weight(1f).height(42.dp).clickable { onPagingModeChange(value) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f),
+                        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .6f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(label, fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            Text(if (pagingMode == "page") "左右滑动或点按页面两侧切换，每次移动一屏"
+                else "上下滑动连续阅读，点按正文可显示或隐藏工具栏",
+                Modifier.padding(top = 7.dp), fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("翻页动画", Modifier.padding(top = 13.dp, bottom = 7.dp),
+                fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("slide" to "平移", "none" to "无动画").forEach { (value, label) ->
+                    val selected = pageAnimation == value
+                    Surface(
+                        modifier = Modifier.weight(1f).height(36.dp).clickable { onPageAnimationChange(value) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f),
+                        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .55f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(label, fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                    }
+                }
+            }
         }
     }
 }
