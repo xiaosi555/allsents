@@ -253,19 +253,17 @@ internal fun ReadestThemeSettingsPanel(
                     )
                     Box(
                         modifier = Modifier.width(46.dp).height(25.dp)
-                            .background(palette.background, RoundedCornerShape(6.dp)),
-                        contentAlignment = Alignment.Center
+                            .background(palette.background, RoundedCornerShape(6.dp))
                     ) {
                         Box(
-                            Modifier.fillMaxSize().padding(2.dp)
-                                .background(palette.accent, RoundedCornerShape(4.dp))
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp)
+                                .background(palette.accent, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
                         )
                         if (selected) {
-                            Surface(
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(7.dp),
-                                shape = CircleShape,
-                                color = palette.foreground
-                            ) {}
+                            Box(
+                                Modifier.align(Alignment.TopEnd).padding(3.dp).size(6.dp)
+                                    .background(palette.foreground, CircleShape)
+                            )
                         }
                     }
                 }
