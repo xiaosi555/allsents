@@ -505,35 +505,49 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 // Establish the reading viewport first. Its outer insets reduce the
                 // actual layout width/height before any text is measured, preventing
                 // glyphs and line boxes from being laid out beyond the visible page.
+                // Match Readest's reader architecture: a bounded page viewport,
+                // with the document itself owning the vertical scroll range and
+                // chrome rendered as independent overlays outside this viewport.
                 Box(
                     Modifier.fillMaxSize()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .clipToBounds()
                 ) {
-                if (currentTopChapterTitle.isNotBlank()) {
-                    Text(
-                        text = currentTopChapterTitle,
-                        modifier = Modifier.align(Alignment.TopStart)
-                            .fillMaxWidth()
-                            .padding(start = margin.dp, end = margin.dp, top = 1.dp),
-                        color = fg.copy(alpha = .58f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Light,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-                        letterSpacing = 0.sp,
-                        lineHeight = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                SelectionContainer {
-                Column(
-                    Modifier.widthIn(max = 680.dp).fillMaxWidth().align(Alignment.TopCenter).fillMaxHeight()
-                        .nestedScroll(pageScrollLock)
-                        .verticalScroll(scroll, enabled = true)
-                        .graphicsLayer { translationX = pageOffset.value }
-                        .padding(start = margin.dp, end = margin.dp, top = 30.dp, bottom = 30.dp)
-                ) {
+                    if (currentTopChapterTitle.isNotBlank()) {
+                        Text(
+                            text = currentTopChapterTitle,
+                            modifier = Modifier.align(Alignment.TopStart)
+                                .fillMaxWidth()
+                                .padding(start = margin.dp, end = margin.dp, top = 1.dp),
+                            color = fg.copy(alpha = .58f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Light,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
+                            letterSpacing = 0.sp,
+                            lineHeight = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    SelectionContainer {
+                        Column(
+                            Modifier
+                                .widthIn(max = 680.dp)
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                                // Keep the viewport height bounded, but let verticalScroll
+                                // measure its child with an unbounded content height.
+                                .fillMaxHeight()
+                                .nestedScroll(pageScrollLock)
+                                .verticalScroll(scroll, enabled = true)
+                                .graphicsLayer { translationX = pageOffset.value }
+                                .padding(
+                                    start = margin.dp,
+                                    end = margin.dp,
+                                    top = if (currentTopChapterTitle.isNotBlank()) 30.dp else 30.dp,
+                                    bottom = 48.dp
+                                )
+                        ) {
                     documentBlocks.forEach { block ->
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, fg, annotations, headingOffsets,
