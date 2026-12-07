@@ -87,6 +87,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var selectedTtsEngine by remember(bookUri) { mutableStateOf<String?>(null) }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
+    var timerRemainingSeconds by remember(bookUri) { mutableIntStateOf(0) }
+    var timerChapterEnd by remember(bookUri) { mutableStateOf(false) }
+    var timerSheetOpen by remember(bookUri) { mutableStateOf(false) }
+
     val headings = remember(lines, bookUri) {
         val isPlainText = bookUri.substringBefore('?').substringAfterLast('.', "").equals("txt", ignoreCase = true)
         val chapterPattern = Regex("""^(第[0-9一二三四五六七八九十百千零〇两]+[章节回卷部篇].*|序章|前言|后记|附录.*|chapter[ ]+[0-9]+.*|part[ ]+[0-9]+.*)$""", RegexOption.IGNORE_CASE)
@@ -180,6 +184,20 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(selectedTtsEngine) {
         context.getSharedPreferences("readest_reader_v1", android.content.Context.MODE_PRIVATE)
             .edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
+    }
+
+    LaunchedEffect(timerRemainingSeconds) {
+        if (timerRemainingSeconds > 0) {
+            delay(1000)
+            timerRemainingSeconds = (timerRemainingSeconds - 1).coerceAtLeast(0)
+            if (timerRemainingSeconds == 0) {
+                ttsController.stop()
+                timerChapterEnd = false
+            }
+        }
+    }
+    LaunchedEffect(ttsStatus, timerChapterEnd) {
+        if (timerChapterEnd && ttsStatus == "朗读完成") timerChapterEnd = false
     }
 
     LaunchedEffect(bookUri, scroll.maxValue) {
@@ -455,10 +473,22 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onRateChange = { ttsRate = it },
                     onVoiceChange = { ttsVoiceId = it },
                     onEngineChange = { selectedTtsEngine = it },
-                    onPlay = { ttsController.speak(bookContent) },
+                    onPlay = {
+                        val startLine = activeHeadingLine ?: 0
+                        val nextLine = headings.firstOrNull { it.first > startLine }?.first ?: lines.size
+                        val safeStart = startLine.coerceIn(0, lines.size)
+                        val chapterText = lines.subList(safeStart, nextLine.coerceIn(safeStart, lines.size)).joinToString("\n")
+                        ttsController.speak(if (timerChapterEnd) chapterText.ifBlank { bookContent } else bookContent)
+                    },
                     onPause = { ttsController.pause() },
                     onResume = { ttsController.resume() },
-                    onStop = { ttsController.stop() }
+                    onStop = { ttsController.stop() },
+                    timerLabel = when {
+                        timerChapterEnd -> "本章结束后关闭"
+                        timerRemainingSeconds > 0 -> "剩余 " + (timerRemainingSeconds / 60) + ":" + (timerRemainingSeconds % 60).toString().padStart(2, '0')
+                        else -> "未设置"
+                    },
+                    onOpenTimer = { timerSheetOpen = true }
                 )
                 else -> Unit
             }
@@ -520,6 +550,38 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 annotations = annotations.filterNot { it.createdAt == item.createdAt }
                 ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
             }
+        )
+    }
+
+    if (timerSheetOpen) {
+        ReadestSleepTimerSheet(
+            backgroundColor = bg,
+            contentColor = fg,
+            selectedMinutes = if (timerRemainingSeconds > 0) (timerRemainingSeconds / 60).coerceAtLeast(1) else 0,
+            chapterEndEnabled = timerChapterEnd,
+            onSelectMinutes = { minutes ->
+                timerChapterEnd = false
+                timerRemainingSeconds = minutes * 60
+                timerSheetOpen = false
+            },
+            onChapterEnd = {
+                timerRemainingSeconds = 0
+                timerChapterEnd = true
+                timerSheetOpen = false
+                val startLine = activeHeadingLine ?: 0
+                val safeStart = startLine.coerceIn(0, lines.size)
+                val nextLine = headings.firstOrNull { it.first > safeStart }?.first ?: lines.size
+                val chapterText = lines.subList(safeStart, nextLine.coerceIn(safeStart, lines.size)).joinToString("\n")
+                if (ttsStatus == "正在朗读" || ttsStatus == "已暂停") {
+                    ttsController.speak(chapterText.ifBlank { bookContent })
+                }
+            },
+            onCancel = {
+                timerRemainingSeconds = 0
+                timerChapterEnd = false
+                timerSheetOpen = false
+            },
+            onDismiss = { timerSheetOpen = false }
         )
     }
 
