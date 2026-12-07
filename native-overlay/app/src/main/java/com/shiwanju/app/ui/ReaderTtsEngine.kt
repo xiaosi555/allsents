@@ -16,7 +16,8 @@ internal class ReaderTtsController(
     context: Context,
     private val enginePackage: String?,
     private val onStatus: (String) -> Unit,
-    private val onProgress: (Int, Int) -> Unit
+    private val onProgress: (Int, Int) -> Unit,
+    private val onVoices: (List<ReaderTtsVoice>) -> Unit
 ) {
     private val appContext = context.applicationContext
     private var tts: TextToSpeech? = null
@@ -32,7 +33,7 @@ internal class ReaderTtsController(
         private set
 
     init {
-        onStatus("正在初始化系统 TTS…")
+        onStatus("正在连接系统朗读服务…")
         tts = if (enginePackage.isNullOrBlank()) {
             TextToSpeech(appContext) { status -> onInitialized(status) }
         } else {
@@ -44,11 +45,13 @@ internal class ReaderTtsController(
         if (disposed) return
         if (status != TextToSpeech.SUCCESS) {
             ready = false
-            onStatus("朗读引擎初始化失败，请检查系统 TTS 设置")
+            onVoices(emptyList())
+            onStatus("朗读引擎初始化失败，请更换系统引擎或检查引擎数据")
             return
         }
+        val engine = tts ?: return
         ready = true
-        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 speaking = true
                 onStatus("正在朗读")
@@ -66,27 +69,39 @@ internal class ReaderTtsController(
             override fun onError(utteranceId: String?) {
                 if (utteranceId?.startsWith("reader_${session}_") == true) {
                     speaking = false
-                    onStatus("朗读失败，请检查所选音色")
+                    onStatus("朗读失败，请检查所选音色或网络连接")
                 }
             }
             override fun onError(utteranceId: String?, errorCode: Int) {
                 if (utteranceId?.startsWith("reader_${session}_") == true) {
                     speaking = false
-                    onStatus("朗读失败（$errorCode）")
+                    onStatus("朗读失败（错误码：$errorCode）")
                 }
             }
         })
-        onStatus("已连接：${tts?.defaultEngine ?: "系统默认引擎"}")
+        val available = voices()
+        onVoices(available)
+        applyVoiceAndRate()
+        val engineLabel = runCatching {
+            appContext.packageManager.getApplicationLabel(
+                appContext.packageManager.getApplicationInfo(engine.defaultEngine ?: "", 0)
+            ).toString()
+        }.getOrNull() ?: engine.defaultEngine ?: "系统默认引擎"
+        onStatus(if (available.isEmpty()) "已连接：$engineLabel（引擎未提供音色列表）" else "已连接：$engineLabel · ${available.size} 个音色")
     }
 
     fun voices(): List<ReaderTtsVoice> = tts?.voices.orEmpty().map { voice ->
-        ReaderTtsVoice(
-            voice.name,
-            voice.name,
-            voice.locale.toLanguageTag(),
-            !voice.isNetworkConnectionRequired
-        )
-    }.sortedWith(compareBy<ReaderTtsVoice>({ if (it.offline) 0 else 1 }, { it.locale }, { it.label }))
+        val localeName = runCatching { voice.locale.getDisplayName(Locale.getDefault()) }.getOrDefault(voice.locale.toLanguageTag())
+        val variant = voice.name.substringAfter('#', "").takeIf { it.isNotBlank() }
+            ?: voice.name.substringAfterLast('-', voice.name).takeIf { it != voice.name }
+        val label = buildString {
+            append(localeName.ifBlank { voice.locale.toLanguageTag() })
+            if (!variant.isNullOrBlank()) append(" · ").append(variant.replace('_', ' '))
+            if (voice.isNetworkConnectionRequired) append(" · 在线") else append(" · 离线")
+        }
+        ReaderTtsVoice(voice.name, label, voice.locale.toLanguageTag(), !voice.isNetworkConnectionRequired)
+    }.distinctBy { it.id }
+        .sortedWith(compareBy<ReaderTtsVoice>({ if (it.offline) 0 else 1 }, { it.locale }, { it.label }))
 
     fun setRate(value: Float) {
         rate = value.coerceIn(0.5f, 2.5f)
@@ -95,9 +110,10 @@ internal class ReaderTtsController(
 
     fun setVoice(id: String?) {
         selectedVoice = id
-        if (id.isNullOrBlank()) return
-        val voice = tts?.voices.orEmpty().firstOrNull { it.name == id } ?: return
-        tts?.setVoice(voice)
+        val engine = tts ?: return
+        val voice = if (id.isNullOrBlank()) engine.defaultVoice
+            else engine.voices.orEmpty().firstOrNull { it.name == id }
+        if (voice != null) engine.setVoice(voice)
     }
 
     fun speak(text: String) {
@@ -110,7 +126,7 @@ internal class ReaderTtsController(
         session += 1
         onProgress(0, chunks.size)
         if (chunks.isEmpty()) {
-            onStatus("没有可朗读的正文")
+            onStatus("没有可朗读的正文，请确认文件内容已成功加载")
             return
         }
         applyVoiceAndRate()
@@ -145,6 +161,7 @@ internal class ReaderTtsController(
     private fun applyVoiceAndRate() {
         val engine = tts ?: return
         val voice = selectedVoice?.let { id -> engine.voices.orEmpty().firstOrNull { it.name == id } }
+            ?: engine.defaultVoice
         if (voice != null) engine.setVoice(voice)
         engine.setSpeechRate(rate)
     }
@@ -156,7 +173,7 @@ internal class ReaderTtsController(
         val result = engine.speak(chunks[current], TextToSpeech.QUEUE_FLUSH, null, id)
         if (result == TextToSpeech.ERROR) {
             speaking = false
-            onStatus("系统 TTS 拒绝开始朗读")
+            onStatus("系统 TTS 拒绝开始朗读，请检查引擎语言数据")
         }
     }
 
@@ -174,10 +191,10 @@ internal class ReaderTtsController(
         fun installedEngines(context: Context): List<ReaderTtsEngineInfo> {
             val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
             val services = if (Build.VERSION.SDK_INT >= 33) {
-                context.packageManager.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+                context.packageManager.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
             } else {
                 @Suppress("DEPRECATION")
-                context.packageManager.queryIntentServices(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                context.packageManager.queryIntentServices(intent, PackageManager.MATCH_ALL)
             }
             return services.mapNotNull { resolve ->
                 val service = resolve.serviceInfo ?: return@mapNotNull null
