@@ -529,15 +529,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    SelectionContainer {
+                    SelectionContainer(modifier = Modifier.fillMaxSize()) {
                         Column(
                             Modifier
                                 .widthIn(max = 680.dp)
                                 .fillMaxWidth()
                                 .align(Alignment.TopCenter)
-                                // Keep the viewport height bounded, but let verticalScroll
-                                // measure its child with an unbounded content height.
-                                .fillMaxHeight()
+                                // The selection layer must occupy the complete reading
+                                // viewport. Otherwise it can measure to the document's
+                                // visible height and clip the scrollable child.
+                                .fillMaxSize()
                                 .nestedScroll(pageScrollLock)
                                 .verticalScroll(scroll, enabled = true)
                                 .graphicsLayer { translationX = pageOffset.value }
