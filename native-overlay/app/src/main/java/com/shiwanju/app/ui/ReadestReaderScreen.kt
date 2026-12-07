@@ -480,7 +480,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 }
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val readingWidth = maxWidth.coerceAtMost(680.dp)
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 pageWidthPx = with(density) { maxWidth.toPx() }
                 val pageScrollLock = remember(pagingMode) {
@@ -494,13 +493,21 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         }
                     }
                 }
+                // Establish the reading viewport first. Its outer insets reduce the
+                // actual layout width/height before any text is measured, preventing
+                // glyphs and line boxes from being laid out beyond the visible page.
+                Box(
+                    Modifier.fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .clipToBounds()
+                ) {
                 SelectionContainer {
                 Column(
-                    Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
+                    Modifier.widthIn(max = 680.dp).fillMaxWidth().align(Alignment.TopCenter).fillMaxHeight()
                         .nestedScroll(pageScrollLock)
                         .verticalScroll(scroll, enabled = true)
                         .graphicsLayer { translationX = pageOffset.value }
-                        .padding(start = margin.dp, end = margin.dp, top = 42.dp, bottom = 30.dp)
+                        .padding(start = margin.dp, end = margin.dp, top = 30.dp, bottom = 30.dp)
                 ) {
                     documentBlocks.forEach { block ->
                         ReadestDocumentBlock(
@@ -528,6 +535,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         )
                     }
                     Spacer(Modifier.height(52.dp))
+                }
                 }
                 }
             }
