@@ -38,6 +38,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+
+/**
+ * A restrained chrome tint: slightly lower value and gently stronger saturation
+ * than the page surface, so toolbars are distinguished by color rather than rules.
+ */
+internal fun readestChromeSurfaceColor(pageColor: Color, dark: Boolean): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(pageColor.toArgb(), hsv)
+    hsv[1] = (hsv[1] * 1.18f + 0.008f).coerceIn(0f, 0.42f)
+    hsv[2] = (hsv[2] * if (dark) 0.86f else 0.965f).coerceIn(0f, 1f)
+    return Color(android.graphics.Color.HSVToColor(
+        (pageColor.alpha * 255f).toInt().coerceIn(0, 255), hsv
+    ))
+}
+
 @Composable
 internal fun ReadestHeaderBar(
     title: String, contentColor: Color, backgroundColor: Color, isBookmarked: Boolean,
@@ -100,7 +115,7 @@ internal fun ReadestMobileFooterBar(
     Column(
         Modifier.fillMaxWidth().background(backgroundColor)
     ) {
-        androidx.compose.material3.HorizontalDivider(color = contentColor.copy(alpha = 0.14f))
+        androidx.compose.material3.HorizontalDivider(color = contentColor.copy(alpha = 0.025f))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).height(54.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
