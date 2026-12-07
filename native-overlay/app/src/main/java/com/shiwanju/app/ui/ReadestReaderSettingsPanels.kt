@@ -48,18 +48,7 @@ internal fun ReadestFontSettingsPanel(
     onPagingModeChange: (String) -> Unit, onPageAnimationChange: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("字体与排版", "调整阅读舒适度")
-        Surface(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .48f), shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Text("Aa  让文字自然流动，专注每一页阅读。", fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
-                    fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                Text("阅读是一种安静的力量。The quick brown fox jumps over the lazy dog.",
-                    Modifier.padding(top = 5.dp), fontSize = (fontSize - 3).coerceAtLeast(11f).sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        ReadestPanelHeading("字体与排版", "")
         ReadestSettingSlider("字号", fontSize, 13f..30f, onFontSizeChange, "${fontSize.toInt()} sp")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(14f, 16f, 18f, 20f, 22f, 24f).forEach { preset ->
@@ -221,7 +210,7 @@ internal fun ReadestThemeSettingsPanel(
 ) {
     val selectedTheme = normalizeReadestTheme(theme)
     Column(Modifier.fillMaxWidth()) {
-        ReadestPanelHeading("阅读主题", "调节屏幕亮度，并选择阅读配色")
+        ReadestPanelHeading("阅读主题", "")
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -255,45 +244,25 @@ internal fun ReadestThemeSettingsPanel(
                 val palette = if (dark) item.dark else item.light
                 val selected = selectedTheme == item.id
                 Surface(
-                    modifier = Modifier.width(104.dp).height(78.dp).clickable { onThemeChange(item.id) },
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.width(78.dp).height(38.dp).clickable { onThemeChange(item.id) },
+                    shape = RoundedCornerShape(8.dp),
                     color = palette.background,
                     contentColor = palette.foreground,
-                    border = BorderStroke(
-                        if (selected) 2.dp else 1.dp,
-                        if (selected) palette.accent
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-                    ),
-                    shadowElevation = if (selected) 3.dp else 1.dp
+                    border = null,
+                    shadowElevation = 0.dp
                 ) {
-                    Column(
-                        Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Aa", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = palette.foreground)
-                        Text(
-                            item.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = palette.foreground,
-                            maxLines = 1
-                        )
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(item.label, fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = palette.foreground, maxLines = 1)
                     }
                 }
             }
         }
-        Text(
-            "已选：${readestThemeOptions.firstOrNull { it.id == selectedTheme }?.label ?: "默认"}",
-            Modifier.padding(top = 10.dp),
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
         Text("纸张背景", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface)
-        Text("灰度纹理叠加；底色仍由主题颜色决定",
-            Modifier.padding(top = 3.dp, bottom = 10.dp), fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
         val paperOptions = listOf(
             "none" to "关闭",
             "paper" to "细纸",
@@ -317,39 +286,33 @@ internal fun ReadestThemeSettingsPanel(
         ) {
             items(paperOptions, key = { it.first }) { option ->
                 val selected = paperTexture == option.first
-                Surface(
-                    modifier = Modifier.width(104.dp).height(86.dp).clickable {
-                        onPaperTextureChange(option.first)
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        if (selected) 2.dp else 1.dp,
-                        if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
-                    )
+                Column(
+                    modifier = Modifier.width(76.dp).height(76.dp)
+                        .clickable { onPaperTextureChange(option.first) }
+                        .padding(3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Column(Modifier.fillMaxSize().padding(7.dp),
-                        verticalArrangement = Arrangement.SpaceBetween) {
-                        Box(Modifier.fillMaxWidth().weight(1f)
-                            .background(Color(0xFFF4F4F4), RoundedCornerShape(5.dp))) {
-                            if (option.first != "none") {
-                                ReadestPaperTextureCanvas(
-                                    modifier = Modifier.fillMaxSize(),
-                                    texture = option.first,
-                                    opacity = .28f,
-                                    dark = false,
-                                    sizeMode = "auto"
-                                )
-                            } else {
-                                Text("纯色", Modifier.align(Alignment.Center),
-                                    fontSize = 10.sp, color = Color.DarkGray)
-                            }
+                    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                        if (option.first != "none") {
+                            ReadestPaperTextureCanvas(
+                                modifier = Modifier.fillMaxSize(),
+                                texture = option.first,
+                                opacity = .32f,
+                                dark = dark,
+                                sizeMode = "auto"
+                            )
+                        } else {
+                            Text("无", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(option.second, fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface)
+                        if (selected) {
+                            Icon(Icons.Outlined.Check, contentDescription = "已选",
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                        }
                     }
+                    Text(option.second, Modifier.padding(top = 5.dp), fontSize = 10.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 }
             }
         }
@@ -672,10 +635,7 @@ internal fun ReadestSpeakSettingsPanel(
 
 @Composable
 private fun ReadestPanelHeading(title: String, subtitle: String) {
-    Column {
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-        Text(subtitle, Modifier.padding(top = 3.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
