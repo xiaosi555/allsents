@@ -92,6 +92,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
+    remember(context, bookUri) { ReadestLocalStore.migratePagingDefaults(context, bookUri) }
     var pagingMode by remember(bookUri) { mutableStateOf(ReadestLocalStore.pagingMode(context, bookUri)) }
     LaunchedEffect(pagingMode) {
         pageTurning = false
