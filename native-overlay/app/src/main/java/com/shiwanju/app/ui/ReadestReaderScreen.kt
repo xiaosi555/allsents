@@ -85,7 +85,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     // Measured content coordinates let page turns land on complete block boundaries.
-    val blockTopOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
+    val blockBounds = remember(bookUri) { mutableStateMapOf<Int, Pair<Int, Int>>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
@@ -194,15 +194,26 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
     val pageStartOffsets = run {
-        val measuredTops = blockTopOffsets.values.distinct().sorted()
-        val safeGap = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.roundToPx() }
+        val measuredBlocks = blockBounds.values.distinct().sortedBy { it.first }
         val starts = mutableListOf(0)
         var cursor = 0
         var guard = 0
         while (cursor < scroll.maxValue && guard++ < 10_000) {
-            val threshold = (cursor + viewport - safeGap).coerceAtLeast(cursor + 1)
-            val nextBlock = measuredTops.firstOrNull { it >= threshold && it > cursor }
-            val next = (nextBlock ?: scroll.maxValue).coerceIn(0, scroll.maxValue)
+            val pageBottom = cursor + viewport
+            // If a block crosses the page edge, begin the next page at that
+            // block's top. The current page masks its partial fragment instead
+            // of displaying a cut paragraph at the bottom.
+            val nextBlock = measuredBlocks.firstOrNull { (top, bottom) ->
+                top > cursor && bottom > pageBottom
+            }
+            val currentOversizedBlock = measuredBlocks.any { (top, bottom) ->
+                top <= cursor && bottom > pageBottom
+            }
+            val next = when {
+                nextBlock != null -> nextBlock.first.coerceAtMost(scroll.maxValue)
+                currentOversizedBlock -> (cursor + viewport).coerceAtMost(scroll.maxValue)
+                else -> break
+            }
             if (next <= cursor) break
             starts += next
             cursor = next
@@ -574,7 +585,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     documentBlocks.forEach { block ->
                         Box(
                             Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
-                                blockTopOffsets[block.line] = coordinates.positionInParent().y.roundToInt()
+                                val top = coordinates.positionInParent().y.roundToInt()
+                                blockBounds[block.line] = top to (top + coordinates.size.height)
                             }
                         ) {
                         ReadestDocumentBlock(
@@ -603,6 +615,19 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         }
                     }
                     Spacer(Modifier.height(24.dp))
+                    }
+                    val nextPageStart = pageStartOffsets.getOrNull(currentScreen)
+                    val maskTopPx = nextPageStart?.minus(scroll.value)
+                    if (pagingMode == "page" && maskTopPx != null && maskTopPx in 1 until viewport) {
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        Box(
+                            Modifier.align(Alignment.TopStart)
+                                .fillMaxWidth()
+                                .offset(y = with(density) { maskTopPx.toDp() })
+                                .height(with(density) { (viewport - maskTopPx).coerceAtLeast(0).toDp() })
+                                .background(bg)
+                        )
+                    }
                 }
                 }
                 }
