@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ReadestLibraryPage(onBack: () -> Unit) {
@@ -75,8 +77,21 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
         loadError = ""
         if (currentBook != null) {
             runCatching {
-                context.contentResolver.openInputStream(Uri.parse(currentBook.uri))
-                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取该文档")
+                withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(Uri.parse(currentBook.uri))
+                        ?.use { it.readBytes() } ?: error("无法打开文件。请重新导入该文件后再试。")
+                    val decoded = when {
+                        bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
+                            String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+                        bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
+                            String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+                        bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() ->
+                            String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+                        else -> String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+                    }.replace("\r\n", "\n").replace('\r', '\n')
+                    require(decoded.isNotBlank()) { "文件内容为空，或文件并非可读取的文本格式。" }
+                    decoded
+                }
             }.onSuccess { body = it }.onFailure { loadError = it.message ?: "文档读取失败" }
         }
     }
