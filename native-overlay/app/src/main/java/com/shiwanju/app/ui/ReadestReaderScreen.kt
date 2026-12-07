@@ -405,7 +405,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(30.dp))
                     documentBlocks.forEach { block ->
-                        ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) { excerpt, line ->
+                        ReadestDocumentBlock(block, fontSize, lineSpacing, fg, annotations, headingOffsets) { excerpt, line ->
                             selectedSpeakLine = line
                             selectedExcerpt = excerpt.trim()
                             if (selectedExcerpt.isNotEmpty()) {
@@ -934,6 +934,7 @@ private fun ReadestDocumentBlock(
     fontSize: Float,
     lineSpacing: Float,
     foreground: Color,
+    annotations: List<ReadestAnnotation>,
     headingOffsets: SnapshotStateMap<Int, Int>,
     onLongPress: (String, Int) -> Unit
 ) {
@@ -955,7 +956,7 @@ private fun ReadestDocumentBlock(
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp
             )
         }
-        ReadestBlockType.PARAGRAPH -> Text(readestInlineText(block.text), Modifier.fillMaxWidth().padding(bottom = 18.dp),
+        ReadestBlockType.PARAGRAPH -> Text(readestAnnotatedText(block.text, annotations), Modifier.fillMaxWidth().padding(bottom = 18.dp),
             color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight, textAlign = TextAlign.Justify, letterSpacing = 0.12.sp)
         ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = 14.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
@@ -980,13 +981,41 @@ private fun ReadestDocumentBlock(
         ReadestBlockType.TABLE -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
             block.rows.forEachIndexed { rowIndex, row ->
                 Row(Modifier.fillMaxWidth().background(if (rowIndex == 0) foreground.copy(alpha = .08f) else Color.Transparent).padding(horizontal = 8.dp, vertical = 9.dp)) {
-                    row.forEach { cell -> Text(readestInlineText(cell), Modifier.weight(1f).padding(end = 8.dp), color = foreground,
+                    row.forEach { cell -> Text(readestAnnotatedText(cell, annotations), Modifier.weight(1f).padding(end = 8.dp), color = foreground,
                         fontSize = (fontSize - 2).coerceAtLeast(11f).sp, fontWeight = if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal) }
                 }
                 HorizontalDivider(color = foreground.copy(alpha = .12f))
             }
         }
     }
+    }
+}
+
+
+private fun readestAnnotatedText(source: String, annotations: List<ReadestAnnotation>): androidx.compose.ui.text.AnnotatedString {
+    val base = readestInlineText(source)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(base)
+        annotations.forEach { annotation ->
+            val start = base.text.indexOf(annotation.excerpt, ignoreCase = true)
+            if (start >= 0 && annotation.excerpt.isNotEmpty()) {
+                val end = (start + annotation.excerpt.length).coerceAtMost(base.length)
+                val markColor = runCatching { Color(android.graphics.Color.parseColor(annotation.color)) }
+                    .getOrDefault(Color(0xFFF7D34A))
+                when (annotation.kind) {
+                    "下划线", "波浪线" -> addStyle(
+                        androidx.compose.ui.text.SpanStyle(
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                            color = markColor
+                        ), start, end
+                    )
+                    else -> addStyle(
+                        androidx.compose.ui.text.SpanStyle(background = markColor.copy(alpha = .38f)),
+                        start, end
+                    )
+                }
+            }
+        }
     }
 }
 
