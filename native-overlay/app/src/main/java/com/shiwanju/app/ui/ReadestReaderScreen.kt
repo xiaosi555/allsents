@@ -195,6 +195,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val viewport = scroll.viewportSize.coerceAtLeast(1)
     val pageStartOffsets = run {
         val measuredBlocks = blockBounds.values.distinct().sortedBy { it.first }
+        val leadingInset = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.roundToPx() }
         val starts = mutableListOf(0)
         var cursor = 0
         var guard = 0
@@ -202,12 +203,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             val pageBottom = cursor + viewport
             // If a block crosses the page edge, begin the next page at that
             // block's top. The current page masks its partial fragment instead
-            // of displaying a cut paragraph at the bottom.
+            // of displaying a cut paragraph at the bottom. The first content
+            // block near a page start is treated as the leading block, not a
+            // fresh page boundary (important for the initial top padding).
             val nextBlock = measuredBlocks.firstOrNull { (top, bottom) ->
-                top > cursor && bottom > pageBottom
+                top > cursor + leadingInset && bottom > pageBottom
             }
             val currentOversizedBlock = measuredBlocks.any { (top, bottom) ->
-                top <= cursor && bottom > pageBottom
+                top <= cursor + leadingInset && bottom > pageBottom
             }
             val next = when {
                 nextBlock != null -> nextBlock.first.coerceAtMost(scroll.maxValue)
