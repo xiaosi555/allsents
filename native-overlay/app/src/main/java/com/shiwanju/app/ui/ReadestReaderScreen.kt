@@ -78,10 +78,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val pageOffset = remember(bookUri) { Animatable(0f) }
     var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
     var pageTurning by remember(bookUri) { mutableStateOf(false) }
-    LaunchedEffect(pagingMode) {
-        pageTurning = false
-        pageOffset.snapTo(0f)
-    }
     val lines = remember(bookContent) { bookContent.lines() }
     val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
     val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
@@ -97,6 +93,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
     var pagingMode by remember(bookUri) { mutableStateOf(ReadestLocalStore.pagingMode(context, bookUri)) }
+    LaunchedEffect(pagingMode) {
+        pageTurning = false
+        pageOffset.snapTo(0f)
+    }
     var pageAnimation by remember(bookUri) { mutableStateOf(ReadestLocalStore.pageAnimation(context, bookUri)) }
     var theme by remember(bookUri) { mutableStateOf(normalizeReadestTheme(ReadestLocalStore.theme(context, bookUri))) }
     var brightness by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.brightness(context, bookUri)) }
