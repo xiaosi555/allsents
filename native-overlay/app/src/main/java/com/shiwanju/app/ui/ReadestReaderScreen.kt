@@ -213,8 +213,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 top <= cursor + leadingInset && bottom > pageBottom
             }
             val next = when {
-                nextBlock != null -> nextBlock.first.coerceAtMost(scroll.maxValue)
                 currentOversizedBlock -> (cursor + viewport).coerceAtMost(scroll.maxValue)
+                nextBlock != null -> nextBlock.first.coerceAtMost(scroll.maxValue)
                 else -> break
             }
             if (next <= cursor) break
