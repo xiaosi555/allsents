@@ -477,6 +477,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     if (!chromeVisible && panel == ReadestPanel.NONE) {
         ReadestPageStatusBar(
+            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
             currentPage = currentScreen,
             totalPages = totalScreens,
             backgroundColor = bg,
