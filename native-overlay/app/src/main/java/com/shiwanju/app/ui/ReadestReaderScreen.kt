@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -68,6 +69,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
+    var pagingMode by remember(bookUri) { mutableStateOf(ReadestLocalStore.pagingMode(context, bookUri)) }
+    var pageAnimation by remember(bookUri) { mutableStateOf(ReadestLocalStore.pageAnimation(context, bookUri)) }
     var theme by remember(bookUri) { mutableStateOf(normalizeReadestTheme(ReadestLocalStore.theme(context, bookUri))) }
     var brightness by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.brightness(context, bookUri)) }
     var paperTexture by remember(bookUri) { mutableStateOf(ReadestLocalStore.paperTexture(context, bookUri)) }
@@ -136,6 +139,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val jumpToFraction: (Float) -> Unit = { fraction ->
         jumpToPosition((fraction.coerceIn(0f, 1f) * scroll.maxValue).roundToInt())
+    }
+    val turnPage: (Boolean) -> Unit = { forward ->
+        val current = scroll.value
+        val step = (scroll.viewportSize * .88f).roundToInt().coerceAtLeast(1)
+        val target = (current + if (forward) step else -step).coerceIn(0, scroll.maxValue)
+        if (target != current) {
+            recordPositionHistory(if (scroll.maxValue > 0) current.toFloat() / scroll.maxValue else 0f)
+            scope.launch {
+                if (pageAnimation == "none") scroll.scrollTo(target) else scroll.animateScrollTo(target)
+            }
+        }
     }
     val goToHistory: (Int) -> Unit = { index ->
         positionHistory.getOrNull(index)?.let { fraction ->
@@ -212,6 +226,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
     LaunchedEffect(bookUri, fontSize) { ReadestLocalStore.saveFontSize(context, bookUri, fontSize) }
+    LaunchedEffect(bookUri, pagingMode) { ReadestLocalStore.savePagingMode(context, bookUri, pagingMode) }
+    LaunchedEffect(bookUri, pageAnimation) { ReadestLocalStore.savePageAnimation(context, bookUri, pageAnimation) }
     LaunchedEffect(bookUri, lineSpacing) { ReadestLocalStore.saveLineSpacing(context, bookUri, lineSpacing) }
     LaunchedEffect(bookUri, margin) { ReadestLocalStore.savePageMargin(context, bookUri, margin) }
     LaunchedEffect(bookUri, theme) { ReadestLocalStore.saveTheme(context, bookUri, theme) }
@@ -298,7 +314,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         Box(
             Modifier.fillMaxSize()
                 .padding(top = topChromeInset, bottom = bottomChromeInset)
-                .pointerInput(panel, searchOpen, scroll.viewportSize, scroll.maxValue, chromeVisible) {
+                .pointerInput(panel, searchOpen, scroll.viewportSize, scroll.maxValue, chromeVisible, pagingMode) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
@@ -307,15 +323,23 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         ) {
                             val edge = size.width * 0.24f
                             when {
-                                down.position.x <= edge -> scope.launch {
-                                    scroll.animateScrollTo((scroll.value - (scroll.viewportSize * 0.88f).toInt()).coerceAtLeast(0))
-                                }
-                                down.position.x >= size.width - edge -> scope.launch {
-                                    scroll.animateScrollTo((scroll.value + (scroll.viewportSize * 0.88f).toInt()).coerceAtMost(scroll.maxValue))
-                                }
+                                pagingMode == "page" && down.position.x <= edge -> turnPage(false)
+                                pagingMode == "page" && down.position.x >= size.width - edge -> turnPage(true)
                                 else -> chromeVisible = !chromeVisible
                             }
                         }
+                    }
+                }
+                .pointerInput(panel, searchOpen, pagingMode, pageAnimation, scroll.viewportSize, scroll.maxValue) {
+                    if (pagingMode == "page" && panel == ReadestPanel.NONE && !searchOpen) {
+                        var dragDistance = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragDistance = 0f },
+                            onHorizontalDrag = { _, amount -> dragDistance += amount },
+                            onDragEnd = {
+                                if (kotlin.math.abs(dragDistance) > 48f) turnPage(dragDistance < 0f)
+                            }
+                        )
                     }
                 }
         ) {
@@ -324,7 +348,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 SelectionContainer {
                 Column(
                     Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
-                        .verticalScroll(scroll).padding(horizontal = margin.dp, vertical = 42.dp)
+                        .verticalScroll(scroll, enabled = pagingMode == "scroll").padding(horizontal = margin.dp, vertical = 42.dp)
                 ) {
                     Text(bookTitle, color = fg, fontSize = 29.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
                     Spacer(Modifier.height(30.dp))
@@ -382,9 +406,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     fontSize = fontSize,
                     lineSpacing = lineSpacing,
                     margin = margin,
+                    pagingMode = pagingMode,
+                    pageAnimation = pageAnimation,
                     onFontSizeChange = { fontSize = it },
                     onLineSpacingChange = { lineSpacing = it },
-                    onMarginChange = { margin = it }
+                    onMarginChange = { margin = it },
+                    onPagingModeChange = { pagingMode = it },
+                    onPageAnimationChange = { pageAnimation = it }
                 )
                 ReadestPanel.THEME -> ReadestThemeSettingsPanel(
                     theme = theme,
