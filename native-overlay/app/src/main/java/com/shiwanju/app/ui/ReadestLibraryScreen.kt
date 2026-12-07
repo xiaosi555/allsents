@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -74,7 +75,7 @@ internal fun ReadestLibraryScreen(
         ) {
             Icon(Icons.Outlined.Search, contentDescription = "搜索", tint = colors.onSurfaceVariant,
                 modifier = Modifier.padding(start = 15.dp).size(21.dp))
-            androidx.compose.material3.BasicTextField(
+            BasicTextField(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
