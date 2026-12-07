@@ -26,6 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -69,6 +75,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val activity = remember(context) { context.findReadestActivity() }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
+    val pageOffset = remember(bookUri) { Animatable(0f) }
+    var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
     val lines = remember(bookContent) { bookContent.lines() }
     val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
     val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
@@ -233,7 +241,18 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         if (target != current) {
             recordPositionHistory(if (scroll.maxValue > 0) current.toFloat() / scroll.maxValue else 0f)
             scope.launch {
-                if (pageAnimation == "none") scroll.scrollTo(target) else scroll.animateScrollTo(target)
+                if (pageAnimation == "none") {
+                    pageOffset.snapTo(0f)
+                    scroll.scrollTo(target)
+                } else {
+                    // Move the current viewport horizontally, advance the reading
+                    // position, then bring the next viewport in from the other edge.
+                    val direction = if (forward) -1f else 1f
+                    pageOffset.animateTo(direction * pageWidthPx, animationSpec = androidx.compose.animation.core.tween(150))
+                    scroll.scrollTo(target)
+                    pageOffset.snapTo(-direction * pageWidthPx)
+                    pageOffset.animateTo(0f, animationSpec = androidx.compose.animation.core.tween(180))
+                }
             }
         }
     }
@@ -448,10 +467,25 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val readingWidth = maxWidth.coerceAtMost(680.dp)
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                pageWidthPx = with(density) { maxWidth.toPx() }
+                val pageScrollLock = remember(pagingMode) {
+                    object : NestedScrollConnection {
+                        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                            // In page mode, stop vertical touch scrolling while keeping
+                            // programmatic scrollTo available for horizontal page turns.
+                            return if (pagingMode == "page" && kotlin.math.abs(available.y) > kotlin.math.abs(available.x)) {
+                                Offset(0f, available.y)
+                            } else Offset.Zero
+                        }
+                    }
+                }
                 SelectionContainer {
                 Column(
                     Modifier.width(readingWidth).align(Alignment.TopCenter).fillMaxHeight()
-                        .verticalScroll(scroll, enabled = pagingMode == "scroll")
+                        .nestedScroll(pageScrollLock)
+                        .verticalScroll(scroll, enabled = true)
+                        .graphicsLayer { translationX = pageOffset.value }
                         .padding(start = margin.dp, end = margin.dp, top = 42.dp, bottom = 30.dp)
                 ) {
                     documentBlocks.forEach { block ->
