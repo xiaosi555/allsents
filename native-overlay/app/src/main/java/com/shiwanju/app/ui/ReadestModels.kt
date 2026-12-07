@@ -37,6 +37,24 @@ internal object ReadestLocalStore {
     private fun reader(context: Context) =
         context.getSharedPreferences(READER_PREFS, Context.MODE_PRIVATE)
 
+    // One-time migration from the previous app defaults (vertical scroll + slide).
+    // Preserve any non-default mode the reader had explicitly selected.
+    fun migratePagingDefaults(context: Context, uri: String) {
+        val prefs = reader(context)
+        val marker = "pagingDefaultsV2:$uri"
+        if (prefs.getBoolean(marker, false)) return
+        val oldMode = prefs.getString("pagingMode:$uri", null)
+        val oldAnimation = prefs.getString("pageAnimation:$uri", null)
+        val edit = prefs.edit()
+        if ((oldMode == null || oldMode == "scroll") &&
+            (oldAnimation == null || oldAnimation == "slide")
+        ) {
+            edit.putString("pagingMode:$uri", "page")
+            edit.putString("pageAnimation:$uri", "none")
+        }
+        edit.putBoolean(marker, true).apply()
+    }
+
     fun loadBooks(context: Context): List<ReadestBook> = runCatching {
         val array = JSONArray(library(context).getString("books", "[]") ?: "[]")
         (0 until array.length()).mapNotNull { index ->
