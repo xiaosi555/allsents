@@ -237,17 +237,37 @@ internal fun ReadestThemeSettingsPanel(
             items(readestThemeOptions, key = { it.id }) { item ->
                 val palette = if (dark) item.dark else item.light
                 val selected = selectedTheme == item.id
-                Box(
-                    modifier = Modifier.height(30.dp).clickable { onThemeChange(item.id) },
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.width(58.dp).height(54.dp)
+                        .clickable { onThemeChange(item.id) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Top
                 ) {
                     Text(
                         item.label,
-                        fontSize = 12.sp,
+                        modifier = Modifier.height(21.dp),
+                        fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
+                    Box(
+                        modifier = Modifier.width(46.dp).height(25.dp)
+                            .background(palette.background, RoundedCornerShape(6.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.fillMaxSize().padding(2.dp)
+                                .background(palette.accent, RoundedCornerShape(4.dp))
+                        )
+                        if (selected) {
+                            Surface(
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(7.dp),
+                                shape = CircleShape,
+                                color = palette.foreground
+                            ) {}
+                        }
+                    }
                 }
             }
         }
