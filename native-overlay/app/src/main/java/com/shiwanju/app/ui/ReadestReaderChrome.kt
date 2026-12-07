@@ -191,6 +191,7 @@ internal fun ReadestReadingProgressBand(
 
 @Composable
 internal fun ReadestPageStatusBar(
+    modifier: Modifier = Modifier,
     currentPage: Int,
     totalPages: Int,
     backgroundColor: Color,
@@ -211,7 +212,7 @@ internal fun ReadestPageStatusBar(
         }
     }
     Row(
-        Modifier.fillMaxWidth().background(backgroundColor).padding(horizontal = 18.dp, vertical = 7.dp),
+        modifier.fillMaxWidth().background(backgroundColor).padding(horizontal = 18.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
