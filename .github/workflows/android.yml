@@ -288,11 +288,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Run last because route enforcement rewrites MainActivity; verify the final source.
-      - name: Apply and verify status bar icon contrast
-        if: steps.source.outputs.present == 'true'
-        run: python3 native-overlay/fix_status_bar.py
-
       - name: Restore default homepage and hierarchical navigation
         if: steps.source.outputs.present == 'true'
         run: python3 apply_home_navigation.py
@@ -308,6 +303,11 @@ jobs:
       - name: Unify icon-only back buttons across pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/normalize_back_buttons.py
+
+      # Apply after all route installers so no later MainActivity rewrite can discard it.
+      - name: Apply and verify adaptive system-bar icon contrast
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/fix_status_bar.py
 
       - name: Verify safe areas across all primary pages
         if: steps.source.outputs.present == 'true'
