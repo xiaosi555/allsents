@@ -3,6 +3,10 @@ package com.shiwanju.app.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.content.ClipData
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -91,6 +95,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var timerChapterEnd by remember(bookUri) { mutableStateOf(false) }
     var timerSheetOpen by remember(bookUri) { mutableStateOf(false) }
     var selectedSpeakLine by remember(bookUri) { mutableIntStateOf(-1) }
+    var selectedExcerpt by remember(bookUri) { mutableStateOf("") }
+    var selectionToolbarVisible by remember(bookUri) { mutableStateOf(false) }
+    var selectedAnnotationStyle by remember(bookUri) { mutableStateOf("高亮") }
+    var selectedAnnotationColor by remember(bookUri) { mutableStateOf("#F7D34A") }
+    var annotationNoteDialog by remember(bookUri) { mutableStateOf(false) }
+    var annotationNote by remember(bookUri) { mutableStateOf("") }
+    var proofreadDialog by remember(bookUri) { mutableStateOf(false) }
+    var proofreadReplacement by remember(bookUri) { mutableStateOf("") }
 
     val headings = remember(lines, bookUri) {
         val isPlainText = bookUri.substringBefore('?').substringAfterLast('.', "").equals("txt", ignoreCase = true)
@@ -132,6 +144,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         .filter { it.line >= startLine && it.line < endLine }
         .mapNotNull { block -> if (block.type == ReadestBlockType.RULE) null else if (block.type == ReadestBlockType.TABLE) block.rows.joinToString("；") { it.joinToString("，") } else block.text }
         .filter { it.isNotBlank() }.joinToString("\n").replace(Regex("[*_~#>]"), "").trim()
+        .let { spoken ->
+            val prefs = context.getSharedPreferences("readest_reader_v1", Context.MODE_PRIVATE)
+            val from = prefs.getString("proofreadSource:$bookUri", null)
+            val to = prefs.getString("proofreadTarget:$bookUri", null)
+            if (!from.isNullOrBlank() && to != null) spoken.replace(from, to) else spoken
+        }
     fun chapterSpeechText(startLine: Int): String {
         val nextLine = headings.firstOrNull { it.first > startLine }?.first ?: lines.size
         return speechTextFromLine(startLine.coerceIn(0, lines.size), nextLine.coerceIn(0, lines.size))
@@ -389,14 +407,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     documentBlocks.forEach { block ->
                         ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) { excerpt, line ->
                             selectedSpeakLine = line
-                            val cleanExcerpt = excerpt.trim()
-                            if (cleanExcerpt.isNotEmpty()) {
-                                annotations = (annotations.filterNot { it.excerpt == cleanExcerpt } +
-                                    ReadestAnnotation(cleanExcerpt, (scroll.value + (headingOffsets[line] ?: 0)).coerceAtLeast(0), System.currentTimeMillis()))
-                                    .sortedByDescending { it.createdAt }
-                                ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
-                                sideTab = ReadestSideTab.ANNOTATIONS
-                                panel = ReadestPanel.TOC
+                            selectedExcerpt = excerpt.trim()
+                            if (selectedExcerpt.isNotEmpty()) {
+                                selectionToolbarVisible = true
+                                chromeVisible = true
+                                panel = ReadestPanel.NONE
                             }
                         }
                     }
@@ -569,6 +584,132 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         )
     }
 
+
+    if (selectionToolbarVisible && selectedExcerpt.isNotBlank()) {
+        ReadestSelectionToolbar(
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = 60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp),
+            selectedStyle = selectedAnnotationStyle,
+            selectedColor = selectedAnnotationColor,
+            onCopy = {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Readest selection", selectedExcerpt))
+                Toast.makeText(context, "已复制选中文字", Toast.LENGTH_SHORT).show()
+                selectionToolbarVisible = false
+            },
+            onDelete = {
+                val before = annotations.size
+                annotations = annotations.filterNot { it.excerpt == selectedExcerpt }
+                ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
+                Toast.makeText(context, if (before == annotations.size) "该选区尚无标注" else "已删除标注", Toast.LENGTH_SHORT).show()
+                selectionToolbarVisible = false
+            },
+            onEdit = {
+                annotationNote = annotations.firstOrNull { it.excerpt == selectedExcerpt }?.note.orEmpty()
+                annotationNoteDialog = true
+            },
+            onSearch = { searchQuery = selectedExcerpt; searchOpen = true; selectionToolbarVisible = false },
+            onDictionary = {
+                val url = "https://en.wiktionary.org/wiki/" + Uri.encode(selectedExcerpt.trim())
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                selectionToolbarVisible = false
+            },
+            onTranslate = {
+                val url = "https://translate.google.com/?sl=auto&tl=zh-CN&text=" + Uri.encode(selectedExcerpt)
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                selectionToolbarVisible = false
+            },
+            onSpeak = {
+                ttsController.speak(selectedExcerpt)
+                selectionToolbarVisible = false
+            },
+            onProofread = { proofreadReplacement = selectedExcerpt; proofreadDialog = true },
+            onStyleChange = { style -> selectedAnnotationStyle = style },
+            onColorChange = { color ->
+                selectedAnnotationColor = color
+                val existing = annotations.firstOrNull { it.excerpt == selectedExcerpt }
+                val item = ReadestAnnotation(
+                    excerpt = selectedExcerpt,
+                    position = (scroll.value + (headingOffsets[selectedSpeakLine] ?: 0)).coerceAtLeast(0),
+                    createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                    kind = selectedAnnotationStyle,
+                    color = color,
+                    note = existing?.note.orEmpty()
+                )
+                annotations = (annotations.filterNot { it.excerpt == selectedExcerpt } + item).sortedByDescending { it.createdAt }
+                ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
+                Toast.makeText(context, "已添加" + selectedAnnotationStyle, Toast.LENGTH_SHORT).show()
+                selectionToolbarVisible = false
+            }
+        )
+    }
+
+    if (annotationNoteDialog) {
+        AlertDialog(
+            onDismissRequest = { annotationNoteDialog = false },
+            title = { Text("添加笔记 / 批注") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(selectedExcerpt, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = annotationNote, onValueChange = { annotationNote = it },
+                        modifier = Modifier.fillMaxWidth(), minLines = 3,
+                        placeholder = { Text("写下这段文字带给你的想法…") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val existing = annotations.firstOrNull { it.excerpt == selectedExcerpt }
+                    val item = ReadestAnnotation(
+                        excerpt = selectedExcerpt,
+                        position = (scroll.value + (headingOffsets[selectedSpeakLine] ?: 0)).coerceAtLeast(0),
+                        createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                        kind = existing?.kind ?: selectedAnnotationStyle,
+                        color = existing?.color ?: selectedAnnotationColor,
+                        note = annotationNote.trim()
+                    )
+                    annotations = (annotations.filterNot { it.excerpt == selectedExcerpt } + item).sortedByDescending { it.createdAt }
+                    ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
+                    annotationNoteDialog = false
+                    selectionToolbarVisible = false
+                    Toast.makeText(context, "笔记已保存", Toast.LENGTH_SHORT).show()
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { annotationNoteDialog = false }) { Text("取消") } }
+        )
+    }
+
+    if (proofreadDialog) {
+        AlertDialog(
+            onDismissRequest = { proofreadDialog = false },
+            title = { Text("校对替换规则") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("将选中文字在朗读时替换为：", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = proofreadReplacement, onValueChange = { proofreadReplacement = it },
+                        modifier = Modifier.fillMaxWidth(), minLines = 2
+                    )
+                    Text("此规则仅影响本书朗读，不修改原始书籍文件。", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.getSharedPreferences("readest_reader_v1", Context.MODE_PRIVATE).edit()
+                        .putString("proofreadSource:$bookUri", selectedExcerpt)
+                        .putString("proofreadTarget:$bookUri", proofreadReplacement).apply()
+                    proofreadDialog = false
+                    selectionToolbarVisible = false
+                    Toast.makeText(context, "朗读校对规则已保存", Toast.LENGTH_SHORT).show()
+                }) { Text("保存规则") }
+            },
+            dismissButton = { TextButton(onClick = { proofreadDialog = false }) { Text("取消") } }
+        )
+    }
+
     if (timerSheetOpen) {
         ReadestSleepTimerSheet(
             backgroundColor = bg,
@@ -636,6 +777,93 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
 
     }
 }
+
+
+@Composable
+private fun ReadestSelectionToolbar(
+    modifier: Modifier = Modifier,
+    selectedStyle: String,
+    selectedColor: String,
+    onCopy: () -> Unit,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit,
+    onSearch: () -> Unit,
+    onDictionary: () -> Unit,
+    onTranslate: () -> Unit,
+    onSpeak: () -> Unit,
+    onProofread: () -> Unit,
+    onStyleChange: (String) -> Unit,
+    onColorChange: (String) -> Unit
+) {
+    val colors = listOf("#F46B70", "#F7D34A", "#42D98B", "#559CF2", "#A889F5")
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = .98f),
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 12.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
+    ) {
+        Column(Modifier.padding(horizontal = 7.dp, vertical = 7.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                ReadestSelectionAction(Icons.Outlined.ContentCopy, "复制", onCopy)
+                ReadestSelectionAction(Icons.Outlined.DeleteOutline, "删除标注", onDelete)
+                ReadestSelectionAction(Icons.Outlined.EditNote, "笔记", onEdit)
+                ReadestSelectionAction(Icons.Outlined.Search, "搜索", onSearch)
+                ReadestSelectionAction(Icons.Outlined.MenuBook, "词典", onDictionary)
+                ReadestSelectionAction(Icons.Outlined.Translate, "翻译", onTranslate)
+                ReadestSelectionAction(Icons.Outlined.Headphones, "朗读", onSpeak)
+                ReadestSelectionAction(Icons.Outlined.Build, "校对", onProofread)
+            }
+            HorizontalDivider(Modifier.padding(vertical = 5.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                ReadestSelectionStyle("A", "高亮", selectedStyle == "高亮", onStyleChange)
+                ReadestSelectionStyle("A", "下划线", selectedStyle == "下划线", onStyleChange)
+                ReadestSelectionStyle("A", "波浪线", selectedStyle == "波浪线", onStyleChange)
+                ReadestSelectionStyle("笔", "笔记", selectedStyle == "笔记", onStyleChange)
+                Spacer(Modifier.width(5.dp))
+                colors.forEach { color ->
+                    Box(
+                        Modifier.size(32.dp).background(Color(android.graphics.Color.parseColor(color)), androidx.compose.foundation.shape.CircleShape)
+                            .clickable { onColorChange(color) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selectedColor.equals(color, true)) Icon(Icons.Outlined.Check, null,
+                            tint = Color.Black, modifier = Modifier.size(19.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadestSelectionAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Column(Modifier.width(39.dp).clickable(onClick = onClick).padding(vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp),
+            tint = MaterialTheme.colorScheme.onSurface)
+        Text(label, fontSize = 8.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ReadestSelectionStyle(label: String, style: String, selected: Boolean, onClick: (String) -> Unit) {
+    Surface(
+        modifier = Modifier.size(34.dp).clickable { onClick(style) },
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
 
 private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE }
 private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList())
