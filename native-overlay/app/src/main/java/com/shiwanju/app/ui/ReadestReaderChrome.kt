@@ -199,24 +199,28 @@ internal fun ReadestPageStatusBar(
     contentColor: Color
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    // Android's sticky battery intent provides the initial value; the receiver
-    // keeps the footer in sync with charging and level changes while reading.
-    val batteryPercent by androidx.compose.runtime.produceState<Int?>(initialValue = null, context) {
+    // Read the sticky battery state once, then listen for level/charging updates.
+    var batteryPercent by remember(context) { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.DisposableEffect(context) {
         val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+        fun update(intent: android.content.Intent?) {
+            val level = intent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+            batteryPercent = if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else null
+        }
+        val initial = context.registerReceiver(null, filter)
+        update(initial)
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(receiverContext: android.content.Context?, intent: android.content.Intent?) {
-                val level = intent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
-                val scale = intent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
-                value = if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else null
+                update(intent)
             }
         }
-        val initial = if (android.os.Build.VERSION.SDK_INT >= 33) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
             context.registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
         } else {
             context.registerReceiver(receiver, filter)
         }
-        receiver.onReceive(context, initial)
-        androidx.compose.runtime.awaitDispose { runCatching { context.unregisterReceiver(receiver) } }
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
     var clock by remember { androidx.compose.runtime.mutableStateOf(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
