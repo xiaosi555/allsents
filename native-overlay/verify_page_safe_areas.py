@@ -22,7 +22,9 @@ for label, (path, markers) in checks.items():
 main = (ROOT / "MainActivity.kt").read_text(encoding="utf-8")
 if "enableEdgeToEdge()" not in main:
     raise SystemExit("MainActivity is not using Android edge-to-edge window handling.")
-if "isAppearanceLightStatusBars" not in main:
-    raise SystemExit("Status-bar icon contrast is not synchronized with the active theme.")
+if "isAppearanceLightStatusBars" not in main or "isAppearanceLightNavigationBars" not in main:
+    raise SystemExit("Status/navigation bar icon contrast is not synchronized with the active surface.")
+if "systemBarSurface.luminance()" not in main:
+    raise SystemExit("System-bar icon contrast is not derived from the actual surface luminance.")
 
 print("Verified top safe-area handling for 文案页、文章页、首页、公众号页、我的/设置页 and retained legacy screens.")
