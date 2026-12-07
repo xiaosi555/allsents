@@ -395,7 +395,7 @@ private fun ReadestPaperTextureCanvas(
     sizeMode: String
 ) {
     val bitmap = remember(texture, dark, sizeMode) {
-        createReadestTextureBitmap(texture.removePrefix("readest-"), dark, sizeMode)
+        createReadestTextureBitmap(texture, dark, sizeMode)
     }
     val brush = remember(bitmap) {
         ShaderBrush(ImageShader(bitmap, TileMode.Repeated, TileMode.Repeated))
@@ -410,6 +410,8 @@ private fun ReadestPaperTextureCanvas(
 }
 
 private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode: String): ImageBitmap {
+    val readestStyle = texture.startsWith("readest-")
+    val textureKind = texture.removePrefix("readest-")
     val baseSize = 256
     val pixels = IntArray(baseSize * baseSize)
     fun noise(x: Int, y: Int, seed: Int): Float {
@@ -424,19 +426,19 @@ private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode:
             val fine = noise(x, y, 83)
             val streak = noise(x / 3, y / 2, 127)
             val cross = ((kotlin.math.sin(x * .23) + kotlin.math.sin(y * .23)) * .25 + .5).toFloat()
-            val variation = when (texture) {
-                "readest-" -> .22f * coarse + .25f * medium + .43f * fine
+            val variation = when (textureKind) {
                 "fiber" -> .18f * coarse + .18f * medium + .16f * fine + if (streak > .91f) .48f else 0f
                 "cotton" -> .58f * coarse + .27f * medium + .15f * fine
                 "rough" -> .12f * coarse + .23f * medium + .65f * fine
                 "recycled" -> .12f * coarse + .16f * medium + .22f * fine + if (fine > .992f) .5f else 0f
                 "linen" -> .18f * fine + .82f * cross
-                "sand" -> .08f * coarse + .12f * medium + .80f * fine
-                "concrete" -> .58f * coarse + .29f * medium + .13f * fine
+                "sand" -> if (readestStyle) .04f * coarse + .08f * medium + .88f * fine else .08f * coarse + .12f * medium + .80f * fine
+                "concrete" -> if (readestStyle) .38f * coarse + .42f * medium + .20f * fine else .58f * coarse + .29f * medium + .13f * fine
+                "paper" -> if (readestStyle) .10f * coarse + .18f * medium + .72f * fine else .22f * coarse + .25f * medium + .43f * fine
                 "parchment" -> .42f * coarse + .28f * medium + .18f * fine +
                     if (streak > .94f) .12f else 0f
                 "scrapbook" -> .24f * coarse + .24f * medium + .20f * fine +
-                    if (noise(x / 5, y / 5, 211) > .965f) .32f else 0f
+                    if (noise(x / 5, y / 5, 211) > (if (readestStyle) .975f else .965f)) (if (readestStyle) .22f else .32f) else 0f
                 "leaves" -> {
                     val vein = kotlin.math.abs(kotlin.math.sin(x * .035 + kotlin.math.sin(y * .018) * 2.4)).toFloat()
                     .18f * coarse + .16f * fine + .66f * (1f - vein)
@@ -448,7 +450,7 @@ private fun createReadestTextureBitmap(texture: String, dark: Boolean, sizeMode:
                     .18f * fine + .25f * medium + if (radius in 21f..25f) .52f else .16f * coarse
                 }
                 "night-sky" -> .18f * coarse + .12f * medium + .10f * fine +
-                    if (noise(x, y, 307) > .994f) .62f else 0f
+                    if (noise(x, y, 307) > (if (readestStyle) .997f else .994f)) (if (readestStyle) .42f else .62f) else 0f
                 else -> .22f * coarse + .25f * medium + .43f * fine +
                     if (streak > .975f) .10f else 0f
             }.coerceIn(0f, 1f)
