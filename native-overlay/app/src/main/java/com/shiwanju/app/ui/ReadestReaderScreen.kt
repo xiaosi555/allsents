@@ -90,6 +90,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var timerRemainingSeconds by remember(bookUri) { mutableIntStateOf(0) }
     var timerChapterEnd by remember(bookUri) { mutableStateOf(false) }
     var timerSheetOpen by remember(bookUri) { mutableStateOf(false) }
+    var selectedSpeakLine by remember(bookUri) { mutableIntStateOf(-1) }
 
     val headings = remember(lines, bookUri) {
         val isPlainText = bookUri.substringBefore('?').substringAfterLast('.', "").equals("txt", ignoreCase = true)
@@ -126,6 +127,20 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         label = "readest-bottom-chrome-inset"
     )
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
+    val currentReadLine = documentBlocks.lastOrNull { block -> (headingOffsets[block.line] ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
+    fun speechTextFromLine(startLine: Int, endLine: Int = lines.size): String = documentBlocks.asSequence()
+        .filter { it.line >= startLine && it.line < endLine }
+        .mapNotNull { block -> if (block.type == ReadestBlockType.RULE) null else if (block.type == ReadestBlockType.TABLE) block.rows.joinToString("；") { it.joinToString("，") } else block.text }
+        .filter { it.isNotBlank() }.joinToString("\n").replace(Regex("[*_~#>]"), "").trim()
+    fun chapterSpeechText(startLine: Int): String {
+        val nextLine = headings.firstOrNull { it.first > startLine }?.first ?: lines.size
+        return speechTextFromLine(startLine.coerceIn(0, lines.size), nextLine.coerceIn(0, lines.size))
+    }
+    fun speakFromLine(startLine: Int, chapterOnly: Boolean = false) {
+        val safeLine = startLine.coerceIn(0, lines.size)
+        val text = if (chapterOnly) chapterSpeechText(safeLine) else speechTextFromLine(safeLine)
+        ttsController.speak(text.ifBlank { bookContent })
+    }
     fun recordPositionHistory(fraction: Float) {
         val normalized = fraction.coerceIn(0f, 1f)
         val last = positionHistory.getOrNull(historyCursor)
@@ -372,6 +387,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     Spacer(Modifier.height(30.dp))
                     documentBlocks.forEach { block ->
                         ReadestDocumentBlock(block, fontSize, lineSpacing, fg, headingOffsets) { excerpt, line ->
+                            selectedSpeakLine = line
                             val cleanExcerpt = excerpt.trim()
                             if (cleanExcerpt.isNotEmpty()) {
                                 annotations = (annotations.filterNot { it.excerpt == cleanExcerpt } +
@@ -473,13 +489,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onRateChange = { ttsRate = it },
                     onVoiceChange = { ttsVoiceId = it },
                     onEngineChange = { selectedTtsEngine = it },
-                    onPlay = {
-                        val startLine = activeHeadingLine ?: 0
-                        val nextLine = headings.firstOrNull { it.first > startLine }?.first ?: lines.size
-                        val safeStart = startLine.coerceIn(0, lines.size)
-                        val chapterText = lines.subList(safeStart, nextLine.coerceIn(safeStart, lines.size)).joinToString("\n")
-                        ttsController.speak(if (timerChapterEnd) chapterText.ifBlank { bookContent } else bookContent)
-                    },
+                    onPlayFromBeginning = { speakFromLine(0) },
+                    onPlayFromChapter = { speakFromLine(activeHeadingLine ?: 0, chapterOnly = true) },
+                    onPlayFromCurrent = { speakFromLine(currentReadLine) },
+                    onPlayFromSelection = { if (selectedSpeakLine >= 0) speakFromLine(selectedSpeakLine) },
+                    selectionAvailable = selectedSpeakLine >= 0,
+                    selectionLabel = if (selectedSpeakLine >= 0) "已选第 ${selectedSpeakLine + 1} 行" else "长按正文段落选择起读位置",
                     onPause = { ttsController.pause() },
                     onResume = { ttsController.resume() },
                     onStop = { ttsController.stop(); timerRemainingSeconds = 0; timerChapterEnd = false },
@@ -568,13 +583,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 timerRemainingSeconds = 0
                 timerChapterEnd = true
                 timerSheetOpen = false
-                val startLine = activeHeadingLine ?: 0
-                val safeStart = startLine.coerceIn(0, lines.size)
-                val nextLine = headings.firstOrNull { it.first > safeStart }?.first ?: lines.size
-                val chapterText = lines.subList(safeStart, nextLine.coerceIn(safeStart, lines.size)).joinToString("\n")
-                if (ttsStatus == "正在朗读" || ttsStatus == "已暂停") {
-                    ttsController.speak(chapterText.ifBlank { bookContent })
-                }
+                val startLine = currentReadLine
+                if (ttsStatus == "正在朗读" || ttsStatus == "已暂停") speakFromLine(startLine, chapterOnly = true)
             },
             onCancel = {
                 timerRemainingSeconds = 0
