@@ -205,8 +205,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         var guard = 0
         while (cursor < scroll.maxValue && guard++ < 10_000) {
             val pageBottom = cursor + viewport
-            val crossing = measuredBlocks.firstOrNull { (_, top, bottom) ->
-                top > cursor + leadingInset && top < pageBottom && bottom > pageBottom
+            val crossing = measuredBlocks.firstOrNull { (block, top, bottom) ->
+                top < pageBottom && bottom > pageBottom &&
+                    (top > cursor + leadingInset || block.type == ReadestBlockType.PARAGRAPH)
             }
             val next = if (crossing != null) {
                 val (block, top, bottom) = crossing
