@@ -213,12 +213,14 @@ internal fun ReadestPageStatusBar(
         }
     }
     Row(
-        modifier.fillMaxWidth().background(backgroundColor).padding(horizontal = 18.dp, vertical = 7.dp),
+        // Readest's page footer floats on the page margin; it is not a separate
+        // full-width bar with its own painted background.
+        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(clock, color = contentColor.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.Normal)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(clock, color = contentColor.copy(alpha = .72f), fontSize = 12.sp, fontWeight = FontWeight.Light)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(25.dp).height(12.dp)
                     .background(Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
@@ -237,9 +239,9 @@ internal fun ReadestPageStatusBar(
         }
         Text(
             "$currentPage / $totalPages",
-            color = contentColor.copy(alpha = .78f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Normal
+            color = contentColor.copy(alpha = .72f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Light
         )
     }
 }
