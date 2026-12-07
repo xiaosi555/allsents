@@ -1046,7 +1046,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
             }
             Regex("^[-*+]\\s+").containsMatchIn(value) -> {
                 val raw = lines[index]
-                val indent = raw.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 4 else 1 }
+                val indent = raw.takeWhile { it == ' ' || it == '\t' }.fold(0) { total: Int, character: Char -> total + if (character == '\t') 4 else 1 }
                 val content = raw.trim().replace(Regex("^[-*+]\\s+"), "")
                 val task = Regex("^\\[([ xX])\\]\\s*(.*)$").find(content)
                 val display = if (task != null) {
@@ -1057,7 +1057,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
             }
             Regex("^\\d+[.)]\\s+").containsMatchIn(value) -> {
                 val raw = lines[index]
-                val indent = raw.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 4 else 1 }
+                val indent = raw.takeWhile { it == ' ' || it == '\t' }.fold(0) { total: Int, character: Char -> total + if (character == '\t') 4 else 1 }
                 val match = Regex("^(\\d+)[.)]\\s+(.*)$").find(value)
                 result += ReadestMarkdownBlock(
                     index, ReadestBlockType.NUMBERED,
