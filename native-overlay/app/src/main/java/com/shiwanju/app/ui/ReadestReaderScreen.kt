@@ -7,6 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import android.content.ClipData
 import android.widget.Toast
+import android.os.Build
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -31,6 +33,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
@@ -127,6 +130,39 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val themePalette = readestThemePalette(theme, dark)
     val bg = themePalette.background
     val fg = themePalette.foreground
+
+    // Keep the Android status bar visually continuous with the reading page.
+    // The icon contrast follows the actual selected page background, not only system theme.
+    val statusBarWindow = activity?.window
+    val previousStatusBarColor = remember(statusBarWindow) { statusBarWindow?.statusBarColor }
+    val statusBarController = remember(statusBarWindow) {
+        statusBarWindow?.let { WindowInsetsControllerCompat(it, it.decorView) }
+    }
+    val previousLightStatusIcons = remember(statusBarController) {
+        statusBarController?.isAppearanceLightStatusBars
+    }
+    SideEffect {
+        statusBarWindow?.let { window ->
+            window.statusBarColor = bg.toArgb()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isStatusBarContrastEnforced = false
+            }
+            statusBarController?.isAppearanceLightStatusBars = bg.luminance() > 0.5f
+        }
+    }
+    DisposableEffect(statusBarWindow, statusBarController) {
+        onDispose {
+            statusBarWindow?.let { window ->
+                previousStatusBarColor?.let { window.statusBarColor = it }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isStatusBarContrastEnforced = true
+                }
+            }
+            previousLightStatusIcons?.let {
+                statusBarController?.isAppearanceLightStatusBars = it
+            }
+        }
+    }
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
     val totalScreens = kotlin.math.ceil((scroll.maxValue + viewport).toDouble() / viewport).toInt().coerceAtLeast(1)
