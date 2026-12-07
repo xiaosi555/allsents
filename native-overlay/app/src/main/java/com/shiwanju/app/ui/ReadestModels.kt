@@ -126,14 +126,14 @@ internal object ReadestLocalStore {
     }
 
     fun pagingMode(context: Context, uri: String): String =
-        reader(context).getString("pagingMode:$uri", "scroll")?.takeIf { it in setOf("scroll", "page") } ?: "scroll"
+        reader(context).getString("pagingMode:$uri", "page")?.takeIf { it in setOf("scroll", "page") } ?: "scroll"
 
     fun savePagingMode(context: Context, uri: String, value: String) {
         reader(context).edit().putString("pagingMode:$uri", if (value == "page") "page" else "scroll").apply()
     }
 
     fun pageAnimation(context: Context, uri: String): String =
-        reader(context).getString("pageAnimation:$uri", "slide")?.takeIf { it in setOf("slide", "none") } ?: "slide"
+        reader(context).getString("pageAnimation:$uri", "none")?.takeIf { it in setOf("slide", "none") } ?: "slide"
 
     fun savePageAnimation(context: Context, uri: String, value: String) {
         reader(context).edit().putString("pageAnimation:$uri", if (value == "none") "none" else "slide").apply()
