@@ -477,10 +477,10 @@ internal object ReadestImportParser {
                 XmlPullParser.START_TAG -> {
                     val tag = p.name.substringAfter(':').lowercase()
                     val classes = p.getAttributeValue(null, "class").orEmpty().split(Regex("\\s+")).filter(String::isNotBlank)
-                    val declarations = linkedMapOf<String, String>()
-                    cssRules[tag]?.let(declarations::putAll)
-                    classes.forEach { cssRules[".$it"]?.let(declarations::putAll); cssRules["$tag.$it"]?.let(declarations::putAll) }
-                    parseEpubCssDeclarations(p.getAttributeValue(null, "style").orEmpty()).let(declarations::putAll)
+                    val elementId = p.getAttributeValue(null, "id").orEmpty()
+                    val declarations = resolveEpubCssDeclarations(
+                        tag, elementId, classes, cssRules, p.getAttributeValue(null, "style").orEmpty()
+                    )
                     val wrappers = buildString {
                         if (declarations["font-weight"]?.let { it.equals("bold", true) || (it.toIntOrNull() ?: 0) >= 600 } == true || tag in setOf("b", "strong")) append("**")
                         if (declarations["font-style"]?.equals("italic", true) == true || tag in setOf("i", "em", "cite")) append("*")
@@ -685,12 +685,82 @@ internal object ReadestImportParser {
         return amount?.takeIf { it in 0f..80f }
     }
 
-    private fun parseEpubCssDeclarations(source: String): Map<String, String> =
-        source.split(';').mapNotNull { declaration ->
+    private fun parseEpubCssDeclarations(source: String): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        source.split(';').forEach { declaration ->
             val key = declaration.substringBefore(':', "").trim().lowercase()
             val value = declaration.substringAfter(':', "").trim().lowercase()
-            if (key.isBlank() || value.isBlank()) null else key to value
+            if (key.isBlank() || value.isBlank()) return@forEach
+            val previous = result[key]
+            // A later normal declaration must not erase an earlier !important value.
+            if (previous?.endsWith("!important") == true && !value.endsWith("!important")) return@forEach
+            result[key] = value
+        }
+        return result
+    }
+
+    private fun epubSelectorSpecificity(selector: String): Int? {
+        val value = selector.trim()
+        if (value.isBlank() || value.any { it in " >+~[]:" }) return null
+        val match = Regex("^([a-zA-Z][a-zA-Z0-9_-]*|\\*)?((?:#[a-zA-Z0-9_-]+|\\.[a-zA-Z0-9_-]+)*)$").matchEntire(value)
+            ?: return null
+        val suffix = match.groupValues[2]
+        val ids = Regex("#[a-zA-Z0-9_-]+").findAll(suffix).count()
+        val classes = Regex("\\.[a-zA-Z0-9_-]+").findAll(suffix).count()
+        val type = if (match.groupValues[1].isNotBlank() && match.groupValues[1] != "*") 1 else 0
+        return ids * 10000 + classes * 100 + type
+    }
+
+    private fun epubSelectorMatches(selector: String, tag: String, id: String, classes: Set<String>): Boolean {
+        if (epubSelectorSpecificity(selector) == null) return false
+        val match = Regex("^([a-zA-Z][a-zA-Z0-9_-]*|\\*)?((?:#[a-zA-Z0-9_-]+|\\.[a-zA-Z0-9_-]+)*)$").matchEntire(selector.trim())
+            ?: return false
+        val requiredTag = match.groupValues[1]
+        if (requiredTag.isNotBlank() && requiredTag != "*" && !requiredTag.equals(tag, true)) return false
+        val suffix = match.groupValues[2]
+        val requiredId = Regex("#([a-zA-Z0-9_-]+)").find(suffix)?.groupValues?.get(1)
+        if (requiredId != null && requiredId != id) return false
+        return Regex("\\.([a-zA-Z0-9_-]+)").findAll(suffix).all { it.groupValues[1] in classes }
+    }
+
+    private fun resolveEpubCssDeclarations(
+        tag: String,
+        id: String,
+        classes: List<String>,
+        cssRules: Map<String, Map<String, String>>,
+        inlineStyle: String
+    ): Map<String, String> {
+        data class Candidate(val value: String, val important: Boolean, val specificity: Int, val order: Int)
+        val classSet = classes.toSet()
+        val candidates = linkedMapOf<String, MutableList<Candidate>>()
+        cssRules.entries.forEachIndexed { order, (selector, declarations) ->
+            if (epubSelectorMatches(selector, tag, id, classSet)) {
+                val specificity = epubSelectorSpecificity(selector) ?: 0
+                declarations.forEach { (property, rawValue) ->
+                    val important = rawValue.endsWith("!important")
+                    val value = rawValue.removeSuffix("!important").trim()
+                    candidates.getOrPut(property) { mutableListOf() }
+                        .add(Candidate(value, important, specificity, order))
+                }
+            }
+        }
+        // Inline declarations have the highest normal specificity; !important
+        // still participates in the same priority ordering as stylesheet rules.
+        val inlineOrder = cssRules.size + 1
+        parseEpubCssDeclarations(inlineStyle).forEach { (property, rawValue) ->
+            val important = rawValue.endsWith("!important")
+            val value = rawValue.removeSuffix("!important").trim()
+            candidates.getOrPut(property) { mutableListOf() }
+                .add(Candidate(value, important, 100000, inlineOrder))
+        }
+        return candidates.mapNotNull { (property, values) ->
+            values.maxWithOrNull(
+                compareBy<Candidate> { it.important }
+                    .thenBy { it.specificity }
+                    .thenBy { it.order }
+            )?.let { property to it.value }
         }.toMap()
+    }
 
     private fun readEpubCssRules(
         chapterPath: String,
@@ -710,18 +780,24 @@ internal object ReadestImportParser {
             }
         }
         val rules = linkedMapOf<String, MutableMap<String, String>>()
+        val supportedProperties = setOf(
+            "font-weight", "font-style", "text-decoration", "text-align", "font-size",
+            "line-height", "margin-top", "margin-bottom", "color", "font-family"
+        )
         cssSources.forEach { css ->
             val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
             Regex("(?s)([^{}]+)\\{([^{}]*)}").findAll(withoutComments).forEach { match ->
-                val declarations = parseEpubCssDeclarations(match.groupValues[2])
-                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align", "font-size", "line-height", "margin-top", "margin-bottom", "color", "font-family") }
+                val declarations = parseEpubCssDeclarations(match.groupValues[2]).filterKeys { it in supportedProperties }
                 if (declarations.isNotEmpty()) {
                     match.groupValues[1].split(',').forEach { rawSelector ->
-                        val selector = rawSelector.trim().substringBefore(':').substringBefore(' ')
-                        if (selector.matches(Regex("^[a-zA-Z][a-zA-Z0-9_-]*$")) ||
-                            selector.matches(Regex("^\\.[a-zA-Z0-9_-]+$")) ||
-                            selector.matches(Regex("^[a-zA-Z][a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]+$"))) {
-                            rules.getOrPut(selector) { linkedMapOf() }.putAll(declarations)
+                        val selector = rawSelector.trim()
+                        if (epubSelectorSpecificity(selector) != null) {
+                            val target = rules.getOrPut(selector) { linkedMapOf() }
+                            declarations.forEach { (property, value) ->
+                                val previous = target[property]
+                                if (previous?.endsWith("!important") == true && !value.endsWith("!important")) return@forEach
+                                target[property] = value
+                            }
                         }
                     }
                 }
