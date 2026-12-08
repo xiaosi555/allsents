@@ -1304,6 +1304,7 @@ private fun ReadestDocumentBlock(
     onLongPress: (String, Int, IntOffset) -> Unit,
     onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val lineHeight = (fontSize * lineSpacing).sp
     // Text-based blocks use the same normalized text coordinate space in
     // measurement and rendering. Code keeps its literal source, including newlines.
