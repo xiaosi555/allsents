@@ -60,13 +60,14 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         else -> ""
                     }
                     val extension = fileExtension.ifBlank { mimeExtension }
-                    require(extension in setOf("md", "markdown", "txt", "html", "htm", "mht", "mhtml", "epub", "docx", "rtf", "fb2", "fbz", "zip")) {
+                    val resolvedExtension = if (extension == "zip") ReadestImportParser.detectZipFormat(context, uri) else extension
+                    require(resolvedExtension in setOf("md", "markdown", "txt", "html", "htm", "mht", "mhtml", "epub", "docx", "rtf", "fb2", "fbz", "pdf", "cbz")) {
                         "$displayName：目前可导入 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2、FBZ 及可识别的 ZIP；PDF、CBZ、MOBI/AZW 需要专用阅读器，暂不接收。"
                     }
                     imported += ReadestBook(
                         uri.toString(),
                         displayName.substringBeforeLast('.', displayName),
-                        extension.uppercase(),
+                        resolvedExtension.uppercase(),
                         System.currentTimeMillis() + imported.size
                     )
                 }.onFailure { failures += it.message ?: "文件导入失败" }
@@ -96,7 +97,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     LaunchedEffect(currentBook?.uri) {
         body = null
         loadError = ""
-        if (currentBook != null) {
+        if (currentBook != null && currentBook.format !in setOf("PDF", "CBZ")) {
             runCatching {
                 withContext(Dispatchers.IO) {
                     ReadestImportParser.read(
@@ -110,6 +111,10 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     }
 
     if (currentBook != null) {
+        if (currentBook.format in setOf("PDF", "CBZ")) {
+            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })
+            return
+        }
         val content = body
         if (content == null) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
