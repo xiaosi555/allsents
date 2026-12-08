@@ -1140,7 +1140,12 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
 
 
 private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE }
-private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0)
+private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0) {
+    // Pagination line offsets are measured against rendered text, not Markdown
+    // source containing formatting markers such as bold and inline code.
+    val displayText: String
+        get() = readestInlineText(text).text
+}
 
 private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock> {
     val result = mutableListOf<ReadestMarkdownBlock>()
@@ -1265,7 +1270,8 @@ private fun ReadestDocumentBlock(
             )
         }
         ReadestBlockType.PARAGRAPH -> Text(
-            readestAnnotatedText(block.text, annotations),
+            // Keep measured line offsets and page-fragment substrings in the same text coordinate space.
+            readestAnnotatedText(block.displayText, annotations),
             Modifier.fillMaxWidth().padding(bottom = 18.dp),
             onTextLayout = { layout ->
                 onParagraphLines((0 until layout.lineCount).map { index ->
