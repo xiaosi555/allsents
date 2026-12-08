@@ -1213,7 +1213,7 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
 
 
 private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE, IMAGE }
-private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null, val textAlign: String? = null) {
+private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null, val textAlign: String? = null, val fontScale: Float = 1f) {
     // Pagination line offsets are measured against rendered text, not Markdown
     // source containing formatting markers such as bold and inline code.
     val displayText: String
@@ -1224,12 +1224,15 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
     val result = mutableListOf<ReadestMarkdownBlock>()
     var index = 0
     var pendingTextAlign: String? = null
+    var pendingFontScale = 1f
     val fence = 96.toChar().toString().repeat(3)
     while (index < lines.size) {
         val value = lines[index].trim()
         if (value.isBlank()) { index++; continue }
         val alignMatch = Regex("^\\[\\[READest_ALIGN:(left|right|center|justify)]]$").matchEntire(value)
         if (alignMatch != null) { pendingTextAlign = alignMatch.groupValues[1]; index++; continue }
+        val fontMatch = Regex("^\\[\\[READest_FONT:([0-9.]+)]]$").matchEntire(value)
+        if (fontMatch != null) { pendingFontScale = fontMatch.groupValues[1].toFloatOrNull()?.coerceIn(.55f, 2.2f) ?: 1f; index++; continue }
         val imageMatch = Regex("^\\[\\[READest_IMAGE:(.+?)\\|(.*?)]]$").matchEntire(value)
         if (imageMatch != null) {
             result += ReadestMarkdownBlock(index, ReadestBlockType.IMAGE, imageMatch.groupValues[2], imagePath = imageMatch.groupValues[1])
@@ -1247,7 +1250,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
         }
         val headingLevel = value.takeWhile { it == '#' }.length
         if (headingLevel in 1..6 && value.length > headingLevel) {
-            result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value.drop(headingLevel).trim(), headingLevel, textAlign = pendingTextAlign); pendingTextAlign = null; index++; continue
+            result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value.drop(headingLevel).trim(), headingLevel, textAlign = pendingTextAlign, fontScale = pendingFontScale); pendingTextAlign = null; pendingFontScale = 1f; index++; continue
         }
         if (value.startsWith("|") && index + 1 < lines.size &&
             lines[index + 1].trim().matches(Regex("\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?"))) {
@@ -1303,8 +1306,9 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
                     index++
                 }
                 if (paragraph.isEmpty()) { paragraph += value; index++ }
-                result += ReadestMarkdownBlock(startLine, ReadestBlockType.PARAGRAPH, paragraph.joinToString(" "), textAlign = pendingTextAlign)
+                result += ReadestMarkdownBlock(startLine, ReadestBlockType.PARAGRAPH, paragraph.joinToString(" "), textAlign = pendingTextAlign, fontScale = pendingFontScale)
                 pendingTextAlign = null
+                pendingFontScale = 1f
             }
         }
     }
@@ -1383,7 +1387,7 @@ private fun ReadestDocumentBlock(
     ) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
-            val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
+            val size = (when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) } * block.fontScale).coerceIn(10f, 52f)
             Text(
                 readestInlineText(fragmentText),
                 Modifier.fillMaxWidth().padding(
@@ -1399,7 +1403,7 @@ private fun ReadestDocumentBlock(
             readestAnnotatedText(fragmentText, annotations),
             Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 18.dp),
             onTextLayout = reportMeasuredLines,
-            color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight,
+            color = foreground, fontSize = (fontSize * block.fontScale).sp, lineHeight = (fontSize * lineSpacing * block.fontScale).sp,
             textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }, letterSpacing = 0.12.sp
         )
         ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 14.dp),
