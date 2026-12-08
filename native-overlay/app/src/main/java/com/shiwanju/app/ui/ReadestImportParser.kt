@@ -793,9 +793,9 @@ internal object ReadestImportParser {
                         val selector = rawSelector.trim()
                         if (epubSelectorSpecificity(selector) != null) {
                             val target = rules.getOrPut(selector) { linkedMapOf() }
-                            declarations.forEach { (property, value) ->
+                            declarations.forEach declarationLoop@{ (property, value) ->
                                 val previous = target[property]
-                                if (previous?.endsWith("!important") == true && !value.endsWith("!important")) return@forEach
+                                if (previous?.endsWith("!important") == true && !value.endsWith("!important")) return@declarationLoop
                                 target[property] = value
                             }
                         }
