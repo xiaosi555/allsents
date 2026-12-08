@@ -574,10 +574,28 @@ internal object ReadestImportParser {
                         "li" -> {
                             blockBreak()
                             val current = lists.lastOrNull()
+                            val marker = declarations["list-style-type"]?.lowercase()
                             if (current?.first == true) {
-                                out.append(current.second).append(". ")
-                                lists[lists.lastIndex] = true to (current.second + 1)
-                            } else out.append("• ")
+                                val number = current.second
+                                val label = when (marker) {
+                                    "upper-alpha" -> alphaListLabel(number).uppercase()
+                                    "lower-alpha" -> alphaListLabel(number)
+                                    "upper-roman" -> romanListLabel(number).uppercase()
+                                    "lower-roman" -> romanListLabel(number)
+                                    "none" -> ""
+                                    else -> "$number."
+                                }
+                                if (label.isNotEmpty()) out.append(label).append(' ')
+                                lists[lists.lastIndex] = true to (number + 1)
+                            } else {
+                                val bullet = when (marker) {
+                                    "circle" -> "◦"
+                                    "square" -> "▪"
+                                    "none" -> ""
+                                    else -> "•"
+                                }
+                                if (bullet.isNotEmpty()) out.append(bullet).append(' ')
+                            }
                         }
                         "td", "th" -> {
                             if (tableColumnCount > 0) out.append(" | ")
@@ -656,6 +674,34 @@ internal object ReadestImportParser {
 
 
 
+
+    private fun alphaListLabel(value: Int): String {
+        var n = value.coerceAtLeast(1)
+        val result = StringBuilder()
+        while (n > 0) {
+            n--
+            result.append(('a'.code + n % 26).toChar())
+            n /= 26
+        }
+        return result.reverse().toString()
+    }
+
+    private fun romanListLabel(value: Int): String {
+        var remaining = value.coerceIn(1, 3999)
+        val numerals = listOf(
+            1000 to "M", 900 to "CM", 500 to "D", 400 to "CD",
+            100 to "C", 90 to "XC", 50 to "L", 40 to "XL",
+            10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I"
+        )
+        return buildString {
+            numerals.forEach { (amount, symbol) ->
+                while (remaining >= amount) {
+                    append(symbol)
+                    remaining -= amount
+                }
+            }
+        }
+    }
 
     private fun epubFontScale(value: String?): Float? {
         if (value.isNullOrBlank()) return null
@@ -875,7 +921,7 @@ internal object ReadestImportParser {
         val rules = mutableListOf<EpubCssRule>()
         val supportedProperties = setOf(
             "font-weight", "font-style", "text-decoration", "text-align", "font-size",
-            "line-height", "margin-top", "margin-bottom", "color", "font-family"
+            "line-height", "margin-top", "margin-bottom", "color", "font-family", "list-style-type"
         )
         cssSources.forEach { css ->
             val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
