@@ -217,7 +217,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> measuredTextBlock(ReadestMeasuredBlockKind.LIST_ITEM)
                 ReadestBlockType.QUOTE -> measuredTextBlock(ReadestMeasuredBlockKind.QUOTE)
                 ReadestBlockType.CODE -> measuredTextBlock(ReadestMeasuredBlockKind.CODE)
-                ReadestBlockType.TABLE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.TABLE, measuredHeightPx = measuredHeight)
+                ReadestBlockType.TABLE -> if (measuredLines.isEmpty()) {
+                    ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.TABLE, measuredHeightPx = measuredHeight)
+                } else measuredTextBlock(ReadestMeasuredBlockKind.TABLE)
                 ReadestBlockType.RULE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.RULE, measuredHeightPx = measuredHeight)
             }
         }
@@ -237,7 +239,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     ReadestMeasuredBlockKind.HEADING,
                     ReadestMeasuredBlockKind.LIST_ITEM,
                     ReadestMeasuredBlockKind.QUOTE,
-                    ReadestMeasuredBlockKind.CODE
+                    ReadestMeasuredBlockKind.CODE,
+                    ReadestMeasuredBlockKind.TABLE
                 )) {
                 paragraphLineBounds[firstFragment.sourceLine]
                     ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
@@ -1432,10 +1435,38 @@ private fun ReadestDocumentBlock(
                 }
             }
             val tableWidth = columnWidths.fold(0.dp) { total, width -> total + width }
-            Column(Modifier.fillMaxWidth().heightIn(max = maxBlockHeight).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
-                block.rows.forEachIndexed { rowIndex, row ->
+            // Measure table rows independently so long tables participate in the
+            // same page-fragment flow as paragraphs instead of becoming nested
+            // vertically-scrollable islands inside a single reading page.
+            val measuredTableRows = remember(block.line) {
+                androidx.compose.runtime.mutableStateMapOf<Int, ReadestMeasuredLine>()
+            }
+            val visibleRowIndices = if (fragment?.kind == ReadestMeasuredBlockKind.TABLE) {
+                (fragment.firstLineIndex until fragment.endLineIndexExclusive).toList()
+            } else block.rows.indices.toList()
+            Column(
+                Modifier.fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 10.dp)
+            ) {
+                visibleRowIndices.forEach { rowIndex ->
+                    val row = block.rows.getOrNull(rowIndex) ?: return@forEach
                     Row(
                         Modifier.width(tableWidth + 16.dp)
+                            .onGloballyPositioned { coordinates ->
+                                if (fragment == null) {
+                                    measuredTableRows[rowIndex] = ReadestMeasuredLine(
+                                        startOffset = rowIndex,
+                                        endOffset = rowIndex + 1,
+                                        heightPx = coordinates.size.height.coerceAtLeast(1),
+                                        topInBlockPx = (
+                                            coordinates.positionInParent().y +
+                                                with(density) { 10.dp.toPx() }
+                                            ).roundToInt()
+                                    )
+                                    onParagraphLines(measuredTableRows.values.sortedBy { it.startOffset })
+                                }
+                            }
                             .background(if (rowIndex == 0) foreground.copy(alpha = .08f) else Color.Transparent)
                             .padding(horizontal = 8.dp, vertical = 9.dp)
                     ) {
