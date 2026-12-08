@@ -726,20 +726,26 @@ internal object ReadestImportParser {
         return Regex("\\.([a-zA-Z0-9_-]+)").findAll(suffix).all { it.groupValues[1] in classes }
     }
 
+    private data class EpubCssRule(
+        val selector: String,
+        val declarations: Map<String, String>
+    )
+
     private fun resolveEpubCssDeclarations(
         tag: String,
         id: String,
         classes: List<String>,
-        cssRules: Map<String, Map<String, String>>,
+        cssRules: List<EpubCssRule>,
         inlineStyle: String
     ): Map<String, String> {
         data class Candidate(val value: String, val important: Boolean, val specificity: Int, val order: Int)
         val classSet = classes.toSet()
         val candidates = linkedMapOf<String, MutableList<Candidate>>()
-        cssRules.entries.forEachIndexed { order, (selector, declarations) ->
+        cssRules.forEachIndexed { order, rule ->
+            val selector = rule.selector
             if (epubSelectorMatches(selector, tag, id, classSet)) {
                 val specificity = epubSelectorSpecificity(selector) ?: 0
-                declarations.forEach { (property, rawValue) ->
+                rule.declarations.forEach { (property, rawValue) ->
                     val important = rawValue.endsWith("!important")
                     val value = rawValue.removeSuffix("!important").trim()
                     candidates.getOrPut(property) { mutableListOf() }
@@ -769,7 +775,7 @@ internal object ReadestImportParser {
         chapterPath: String,
         xhtml: ByteArray,
         files: Map<String, ByteArray>
-    ): Map<String, Map<String, String>> {
+    ): List<EpubCssRule> {
         val html = xhtml.toString(Charsets.UTF_8)
         val cssSources = mutableListOf<String>()
         Regex("(?is)<style[^>]*>(.*?)</style>").findAll(html).forEach { cssSources += it.groupValues[1] }
@@ -782,7 +788,7 @@ internal object ReadestImportParser {
                 files[path]?.let { cssSources += it.toString(Charsets.UTF_8) }
             }
         }
-        val rules = linkedMapOf<String, MutableMap<String, String>>()
+        val rules = mutableListOf<EpubCssRule>()
         val supportedProperties = setOf(
             "font-weight", "font-style", "text-decoration", "text-align", "font-size",
             "line-height", "margin-top", "margin-bottom", "color", "font-family"
@@ -795,12 +801,10 @@ internal object ReadestImportParser {
                     match.groupValues[1].split(',').forEach { rawSelector ->
                         val selector = rawSelector.trim()
                         if (epubSelectorSpecificity(selector) != null) {
-                            val target = rules.getOrPut(selector) { linkedMapOf() }
-                            declarations.forEach declarationLoop@{ (property, value) ->
-                                val previous = target[property]
-                                if (previous?.endsWith("!important") == true && !value.endsWith("!important")) return@declarationLoop
-                                target[property] = value
-                            }
+                            // Keep every selector occurrence in source order. Merging
+                            // repeated selectors into a map loses the position of later
+                            // rules and can produce an incorrect cascade.
+                            rules += EpubCssRule(selector, declarations)
                         }
                     }
                 }
