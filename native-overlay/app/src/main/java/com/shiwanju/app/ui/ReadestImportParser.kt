@@ -457,7 +457,7 @@ internal object ReadestImportParser {
     ): String {
         val p = parser(bytes)
         val out = StringBuilder()
-        val lists = mutableListOf<Pair<Boolean, Int>>()
+        val lists = mutableListOf<EpubListState>()
         var inPre = false
         var inTableCell = false
         var tableRowCount = 0
@@ -492,7 +492,7 @@ internal object ReadestImportParser {
                         if (declarations["font-style"]?.equals("italic", true) == true || tag in setOf("i", "em", "cite")) append("*")
                         if (declarations["text-decoration"]?.contains("underline", true) == true || tag == "u") append("__")
                     }
-                    val blockTags = setOf("p", "div", "section", "article", "blockquote", "figure", "figcaption", "pre", "ul", "ol", "li", "table", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6")
+                    val blockTags = setOf("p", "div", "section", "article", "blockquote", "figure", "figcaption", "pre", "ul", "ol", "li", "dl", "dt", "dd", "table", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6")
                     val inlineColor = declarations["color"]?.takeIf { isSafeEpubCssColor(it) } ?: "-"
                     val inlineFamily = epubGenericFontFamily(declarations["font-family"]) ?: "-"
                     val inlineWeight = declarations["font-weight"]?.let { it.equals("bold", true) || (it.toIntOrNull() ?: 0) >= 600 } == true
@@ -549,7 +549,7 @@ internal object ReadestImportParser {
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
                         "p", "div", "section", "article", "blockquote", "figure",
-                        "figcaption", "pre", "ul", "ol", "li" -> blockBreak()
+                        "figcaption", "pre", "ul", "ol", "li", "dl", "dt", "dd" -> blockBreak()
                         "table" -> {
                             blockBreak()
                             tableRowCount = 0
@@ -569,14 +569,21 @@ internal object ReadestImportParser {
                         "br" -> blockBreak()
                         "hr" -> { blockBreak(); out.append("---"); blockBreak() }
                         "pre" -> inPre = true
-                        "ul" -> lists += false to 1
-                        "ol" -> lists += true to (p.getAttributeValue(null, "start")?.toIntOrNull() ?: 1)
+                        "ul" -> lists += EpubListState(false, 1, p.getAttributeValue(null, "type")?.let {
+                            when (it.lowercase()) { "circle" -> "circle"; "square" -> "square"; else -> "disc" }
+                        })
+                        "ol" -> lists += EpubListState(true, p.getAttributeValue(null, "start")?.toIntOrNull() ?: 1,
+                            p.getAttributeValue(null, "type")?.let {
+                                when (it) { "A" -> "upper-alpha"; "a" -> "lower-alpha"; "I" -> "upper-roman"; "i" -> "lower-roman"; else -> "decimal" }
+                            })
                         "li" -> {
                             blockBreak()
                             val current = lists.lastOrNull()
-                            val marker = declarations["list-style-type"]?.lowercase()
-                            if (current?.first == true) {
-                                val number = current.second
+                            val explicitValue = p.getAttributeValue(null, "value")?.toIntOrNull()
+                            if (current != null && explicitValue != null) current.nextValue = explicitValue
+                            val marker = declarations["list-style-type"]?.lowercase() ?: current?.style
+                            if (current?.ordered == true) {
+                                val number = current.nextValue
                                 val label = when (marker) {
                                     "upper-alpha" -> alphaListLabel(number).uppercase()
                                     "lower-alpha" -> alphaListLabel(number)
@@ -586,7 +593,7 @@ internal object ReadestImportParser {
                                     else -> "$number."
                                 }
                                 if (label.isNotEmpty()) out.append(label).append(' ')
-                                lists[lists.lastIndex] = true to (number + 1)
+                                current.nextValue = number + 1
                             } else {
                                 val bullet = when (marker) {
                                     "circle" -> "◦"
@@ -648,7 +655,7 @@ internal object ReadestImportParser {
                     if (ancestorIndex >= 0) elementStack.removeAt(ancestorIndex)
                     when (tag) {
                         "p", "div", "section", "article", "blockquote", "figure",
-                        "figcaption", "li", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
+                        "figcaption", "li", "dl", "dt", "dd", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
                         "tr" -> {
                             out.append(" |")
                             out.append('\n')
@@ -662,6 +669,8 @@ internal object ReadestImportParser {
                         }
                         "pre" -> { inPre = false; blockBreak() }
                         "ul", "ol" -> { if (lists.isNotEmpty()) lists.removeAt(lists.lastIndex); blockBreak() }
+                        "dt" -> { if (out.isNotEmpty()) out.append("**") }
+                        "dd" -> { if (out.isNotEmpty()) out.append("  ") }
                         "td", "th" -> inTableCell = false
                     }
                 }
@@ -780,7 +789,9 @@ internal object ReadestImportParser {
         return result
     }
 
-    private data class EpubCssElement(
+    private data class EpubListState(val ordered: Boolean, var nextValue: Int, val style: String?)
+
+private data class EpubCssElement(
         val tag: String,
         val id: String,
         val classes: Set<String>
