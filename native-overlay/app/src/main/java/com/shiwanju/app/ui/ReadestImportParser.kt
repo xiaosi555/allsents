@@ -549,7 +549,8 @@ internal object ReadestImportParser {
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
                         "p", "div", "section", "article", "blockquote", "figure",
-                        "figcaption", "pre", "ul", "ol", "li", "dl", "dt", "dd" -> blockBreak()
+                        "figcaption", "pre", "ul", "ol", "li", "dl", "dd" -> blockBreak()
+                        "dt" -> { blockBreak(); out.append("**") }
                         "table" -> {
                             blockBreak()
                             tableRowCount = 0
@@ -669,7 +670,7 @@ internal object ReadestImportParser {
                         }
                         "pre" -> { inPre = false; blockBreak() }
                         "ul", "ol" -> { if (lists.isNotEmpty()) lists.removeAt(lists.lastIndex); blockBreak() }
-                        "dt" -> { if (out.isNotEmpty()) out.append("**") }
+                        "dt" -> out.append("**")
                         "dd" -> { if (out.isNotEmpty()) out.append("  ") }
                         "td", "th" -> inTableCell = false
                     }
