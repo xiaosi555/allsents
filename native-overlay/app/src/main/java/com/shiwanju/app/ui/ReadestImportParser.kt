@@ -463,6 +463,7 @@ internal object ReadestImportParser {
         var tableRowCount = 0
         var tableColumnCount = 0
         var pendingSpace = false
+        var pictureSourceSet: String? = null
         val styleStack = mutableListOf<Pair<String, String>>()
         val elementStack = mutableListOf<EpubCssElement>()
 
@@ -511,6 +512,17 @@ internal object ReadestImportParser {
                         out.append(wrappers).append(inlineMarker)
                         val inlineCloseMarker = if (inlineMarker.isNotEmpty()) "[[READest_SPAN_END]]" else ""
                         styleStack += tag to (inlineCloseMarker + wrappers.reversed())
+                    }
+                    val backgroundSource = epubCssImageUrl(declarations["background-image"])
+                    if (backgroundSource != null && tag in setOf("body", "div", "section", "article", "figure", "aside", "p")) {
+                        val backgroundPath = resolveEpubHref(chapterPath, backgroundSource)
+                        val backgroundBytes = files[backgroundPath]
+                        if (backgroundBytes != null && isSafeEpubImage(backgroundPath, backgroundBytes)) {
+                            val cached = cacheEpubAsset(context, chapterPath, backgroundPath, backgroundBytes)
+                            blockBreak()
+                            out.append("[[READest_IMAGE:").append(cached.absolutePath).append("|]]")
+                            blockBreak()
+                        }
                     }
                     if (tag in setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6")) {
                         val align = declarations["text-align"]?.lowercase()
@@ -610,12 +622,19 @@ internal object ReadestImportParser {
                             tableColumnCount++
                             inTableCell = true
                         }
+                        "source" -> {
+                            val candidate = p.getAttributeValue(null, "srcset")
+                            if (!candidate.isNullOrBlank() && p.getAttributeValue(null, "type")?.startsWith("image/") != false) {
+                                pictureSourceSet = candidate
+                            }
+                        }
                         "img" -> {
                             val source = chooseEpubSrcSet(
-                                p.getAttributeValue(null, "srcset"),
+                                pictureSourceSet ?: p.getAttributeValue(null, "srcset"),
                                 context.resources.displayMetrics.density
                             ) ?: p.getAttributeValue(null, "src")
                                 ?: p.getAttributeValue("http://www.w3.org/1999/xlink", "href")
+                            pictureSourceSet = null
                             val alt = p.getAttributeValue(null, "alt")
                                 ?: p.getAttributeValue(null, "aria-label").orEmpty()
                             if (!source.isNullOrBlank()) {
@@ -933,7 +952,7 @@ private data class EpubCssElement(
         val rules = mutableListOf<EpubCssRule>()
         val supportedProperties = setOf(
             "font-weight", "font-style", "text-decoration", "text-align", "font-size",
-            "line-height", "margin-top", "margin-bottom", "color", "font-family", "list-style-type"
+            "line-height", "margin-top", "margin-bottom", "color", "font-family", "list-style-type", "background-image"
         )
         cssSources.forEach { css ->
             val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
@@ -1109,6 +1128,17 @@ private data class EpubCssElement(
         val target = java.io.File(directory, "$digest.$extension")
         if (!target.exists() || target.length() != bytes.size.toLong()) target.writeBytes(bytes)
         return target
+    }
+
+    private fun epubCssImageUrl(value: String?): String? {
+        val raw = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (raw.equals("none", true)) return null
+        val match = Regex("""(?is)^url\(\s*(['"]?)(.*?)\1\s*\)$""").matchEntire(raw) ?: return null
+        val url = match.groupValues[2].trim()
+        if (url.isBlank() || url.startsWith("#") || url.startsWith("data:", true) ||
+            url.startsWith("http:", true) || url.startsWith("https:", true) ||
+            url.startsWith("file:", true) || url.startsWith("//")) return null
+        return url.substringBefore('#').substringBefore('?').takeIf { it.isNotBlank() }
     }
 
     private fun chooseEpubSrcSet(srcset: String?, density: Float): String? {
