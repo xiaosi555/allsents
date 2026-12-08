@@ -7,6 +7,7 @@ import android.os.Build
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.util.zip.ZipInputStream
 
@@ -24,16 +25,100 @@ internal object ReadestImportParser {
         val text = when (extension.lowercase()) {
             "txt", "md", "markdown" -> decodeText(bytes)
             "html", "htm" -> htmlToText(decodeText(bytes))
+            "mht", "mhtml" -> mhtmlToText(decodeText(bytes))
             "rtf" -> rtfToText(decodeText(bytes))
             "docx" -> docxToText(unzip(bytes))
             "epub" -> epubToText(unzip(bytes))
-            "pdf" -> error("PDF 文件目前尚未接入文本提取与分页引擎，暂不能导入阅读。")
-            "mobi", "azw", "azw3", "fb2", "fbz", "cbz", "zip" ->
-                error("该格式尚未接入对应解析器，暂不能导入阅读。")
+            "fb2" -> fb2ToText(bytes)
+            "fbz" -> fb2ToText(findFb2Entry(unzip(bytes)))
+            "zip" -> zipToText(unzip(bytes))
+            "pdf" -> error("PDF 需要独立的固定版式页面渲染器，当前阅读页尚未接入，暂不能导入阅读。")
+            "mobi", "azw", "azw3" -> error("Kindle MOBI/AZW 解析器尚未接入，暂不能导入阅读。")
+            "cbz" -> error("已识别为漫画压缩包，但图片分页阅读器尚未接入，暂不能导入阅读。")
             else -> error("暂不支持 .$extension 格式。")
         }.replace("\r\n", "\n").replace('\r', '\n').trim()
         require(text.isNotBlank()) { "未能从文件中提取正文，请检查文件是否损坏或是否为受保护文档。" }
         return text
+    }
+
+
+    private fun findFb2Entry(entries: Map<String, ByteArray>): ByteArray {
+        val entry = entries.entries.firstOrNull { it.key.substringAfterLast('/').endsWith(".fb2", true) }
+            ?: error("FBZ 压缩包中没有找到 FB2 正文文件。")
+        return entry.value
+    }
+
+    private fun zipToText(entries: Map<String, ByteArray>): String {
+        val names = entries.keys
+        val fb2 = names.firstOrNull { it.endsWith(".fb2", true) }
+        if (fb2 != null) return fb2ToText(entries.getValue(fb2))
+        if (names.any { it.equals("META-INF/container.xml", true) }) return epubToText(entries)
+        val images = entries.filterKeys {
+            it.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif", "avif")
+        }
+        if (images.isNotEmpty()) error("ZIP 已识别为包含 ${images.size} 张图片的漫画/图片压缩包；图片分页阅读器尚未接入。")
+        error("无法识别 ZIP 内容：未找到 EPUB 目录、FB2 正文或图片文件。")
+    }
+
+    private fun fb2ToText(bytes: ByteArray): String {
+        val p = parser(bytes)
+        val out = StringBuilder()
+        val ignored = setOf("description", "title-info", "document-info", "publish-info", "binary")
+        var skipDepth = 0
+        var event = p.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> {
+                    val tag = p.name.lowercase()
+                    if (tag in ignored) skipDepth++
+                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "empty-line") && out.isNotEmpty()) out.append("\\n")
+                }
+                XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (skipDepth == 0) out.append(p.text.orEmpty())
+                XmlPullParser.END_TAG -> {
+                    val tag = p.name.lowercase()
+                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "section", "stanza")) out.append("\\n\\n")
+                    if (tag in ignored && skipDepth > 0) skipDepth--
+                }
+            }
+            event = p.next()
+        }
+        return out.toString().replace(Regex("[ \\t]+\\n"), "\\n").replace(Regex("\\n{3,}"), "\\n\\n")
+    }
+
+    private fun mhtmlToText(source: String): String {
+        val boundary = Regex("(?im)^--([^\\r\\n]+)").find(source)?.groupValues?.get(1)
+        val parts = if (boundary == null) listOf(source) else source.split("--$boundary")
+        val htmlPart = parts.firstOrNull { Regex("(?im)^Content-Type:\\s*text/html").containsMatchIn(it) }
+            ?: parts.firstOrNull { it.contains("<html", true) || it.contains("<!doctype", true) }
+            ?: error("MHTML 文件中没有找到 HTML 正文部分。")
+        val headersEnd = htmlPart.indexOf("\\r\\n\\r\\n").takeIf { it >= 0 }
+            ?: htmlPart.indexOf("\\n\\n").takeIf { it >= 0 }
+        val headers = if (headersEnd == null) "" else htmlPart.substring(0, headersEnd)
+        var payload = if (headersEnd == null) htmlPart else htmlPart.substring(headersEnd + if (htmlPart.startsWith("\\r\\n", headersEnd)) 4 else 2)
+        val charsetName = Regex("(?i)charset\\s*=\\s*[\\"']?([^;\\"'\\s]+)").find(headers)?.groupValues?.get(1)
+        payload = when {
+            Regex("(?im)^Content-Transfer-Encoding:\\s*base64").containsMatchIn(headers) ->
+                runCatching { String(android.util.Base64.decode(payload.filterNot(Char::isWhitespace), android.util.Base64.DEFAULT), charsetName?.let { java.nio.charset.Charset.forName(it) } ?: Charsets.UTF_8) }.getOrDefault(payload)
+            Regex("(?im)^Content-Transfer-Encoding:\\s*quoted-printable").containsMatchIn(headers) ->
+                decodeQuotedPrintable(payload, charsetName)
+            else -> payload
+        }
+        return htmlToText(payload)
+    }
+
+    private fun decodeQuotedPrintable(value: String, charsetName: String?): String {
+        val normalized = value.replace("=\\r\\n", "").replace("=\\n", "")
+        val bytes = ByteArrayOutputStream()
+        var i = 0
+        while (i < normalized.length) {
+            if (normalized[i] == '=' && i + 2 < normalized.length) {
+                val hex = normalized.substring(i + 1, i + 3).toIntOrNull(16)
+                if (hex != null) { bytes.write(hex); i += 3; continue }
+            }
+            bytes.write(normalized[i].toString().toByteArray(Charsets.ISO_8859_1)); i++
+        }
+        val charset = runCatching { charsetName?.let { java.nio.charset.Charset.forName(it) } }.getOrNull() ?: Charsets.UTF_8
+        return String(bytes.toByteArray(), charset)
     }
 
     private fun decodeText(bytes: ByteArray): String {
