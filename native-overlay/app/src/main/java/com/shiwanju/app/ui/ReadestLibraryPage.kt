@@ -46,7 +46,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                     } ?: (uri.lastPathSegment ?: "未命名文档")
                     val supportedExtensions = setOf(
                         "md", "markdown", "txt", "html", "htm", "xhtml", "mht", "mhtml",
-                        "epub", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "pdf", "cbz", "zip"
+                        "epub", "epub3", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "pdf", "cbz", "zip"
                     )
                     // Providers may expose a missing/generic extension. Prefer a
                     // recognized filename extension, then fall back to MIME type.
@@ -58,7 +58,8 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                     val mimeExtension = when (context.contentResolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase()) {
                         "text/html", "application/xhtml+xml" -> "html"
                         "text/markdown" -> "markdown"
-                        "application/epub+zip" -> "epub"
+                        "application/epub+zip", "application/x-epub+zip" -> "epub"
+                        "application/x-markdown", "text/x-markdown" -> "markdown"
                         "message/rfc822", "application/x-mimearchive" -> "mhtml"
                         "application/rtf", "text/rtf" -> "rtf"
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
@@ -74,13 +75,18 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         else -> ""
                     }
                     val extension = fileExtension.takeIf { it in supportedExtensions } ?: mimeExtension
-                    val resolvedExtension = if (extension == "zip") ReadestImportParser.detectZipFormat(context, uri) else extension
+                    val resolvedExtension = when (extension) {
+                        "zip" -> ReadestImportParser.detectZipFormat(context, uri)
+                        "epub3" -> "epub"
+                        else -> extension
+                    }
                     require(resolvedExtension in supportedExtensions - "zip") {
                         "$displayName：支持 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2/FBZ、MOBI/AZW/AZW3、PDF、CBZ。"
                     }
+                    val cleanDisplayName = displayName.replace(Regex("(?i)\\s*\\(\\d+\\)$"), "")
                     imported += ReadestBook(
                         uri.toString(),
-                        displayName.substringBeforeLast('.', displayName),
+                        cleanDisplayName.substringBeforeLast('.', cleanDisplayName),
                         resolvedExtension.uppercase(),
                         System.currentTimeMillis() + imported.size
                     )
