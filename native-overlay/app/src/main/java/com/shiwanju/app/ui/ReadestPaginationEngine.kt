@@ -154,6 +154,7 @@ internal object ReadestPaginationEngine {
                     val hasNext = end < block.lines.size
                     if (hasPrevious && fragments.isEmpty()) pageStartLine = block.sourceLine
                     if (fragments.isNotEmpty()) used += gap
+                    val oversizedFragment = fragmentHeight > pageHeight
                     fragments += ReadestBlockFragment(
                         sourceLine = block.sourceLine,
                         kind = block.kind,
@@ -163,11 +164,16 @@ internal object ReadestPaginationEngine {
                         endOffset = last.endOffset,
                         heightPx = fragmentHeight,
                         continuesFromPreviousPage = hasPrevious,
-                        continuesOnNextPage = hasNext
+                        continuesOnNextPage = hasNext,
+                        oversizedAtomicBlock = oversizedFragment
                     )
                     used += fragmentHeight
                     lineIndex = end
-                    if (hasNext) {
+                    // A measured line (plus its required block insets) can be
+                    // taller than a whole page. Keep that fragment intact and
+                    // isolate it, rather than allowing following content to be
+                    // packed underneath an already-overflowing fragment.
+                    if (hasNext || oversizedFragment) {
                         flush()
                         pageStartLine = block.sourceLine
                     }
