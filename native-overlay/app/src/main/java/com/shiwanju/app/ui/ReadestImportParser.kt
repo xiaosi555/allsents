@@ -453,7 +453,7 @@ internal object ReadestImportParser {
      */
     private fun epubXhtmlToMarkdown(
         context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>,
-        cssRules: Map<String, Map<String, String>>, fontFaces: Map<String, String>
+        cssRules: List<EpubCssRule>, fontFaces: Map<String, String>
     ): String {
         val p = parser(bytes)
         val out = StringBuilder()
