@@ -316,7 +316,7 @@ internal object ReadestImportParser {
         val navigationTitles = readEpubNavigationTitles(files, packagePath, manifest)
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             files[chapterPath]?.let { raw ->
-                val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files).takeIf(String::isNotBlank)
+                val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files, readEpubCssRules(chapterPath, raw, files)).takeIf(String::isNotBlank)
                     ?: return@let null
                 val title = navigationTitles[chapterPath]
                 if (title.isNullOrBlank() || markdown.lineSequence().firstOrNull()?.trim()?.startsWith("#") == true) {
@@ -450,13 +450,14 @@ internal object ReadestImportParser {
      * reflowable reader. Image alternatives are retained until binary resources
      * are supported by the reader's content renderer.
      */
-    private fun epubXhtmlToMarkdown(context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>): String {
+    private fun epubXhtmlToMarkdown(context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>, cssRules: Map<String, Map<String, String>>): String {
         val p = parser(bytes)
         val out = StringBuilder()
         val lists = mutableListOf<Pair<Boolean, Int>>()
         var inPre = false
         var inTableCell = false
         var pendingSpace = false
+        val styleStack = mutableListOf<Pair<String, String>>()
 
         fun blockBreak() {
             pendingSpace = false
@@ -471,6 +472,23 @@ internal object ReadestImportParser {
             when (event) {
                 XmlPullParser.START_TAG -> {
                     val tag = p.name.substringAfter(':').lowercase()
+                    val classes = p.getAttributeValue(null, "class").orEmpty().split(Regex("\\s+")).filter(String::isNotBlank)
+                    val declarations = linkedMapOf<String, String>()
+                    cssRules[tag]?.let(declarations::putAll)
+                    classes.forEach { cssRules[".$it"]?.let(declarations::putAll); cssRules["$tag.$it"]?.let(declarations::putAll) }
+                    parseEpubCssDeclarations(p.getAttributeValue(null, "style").orEmpty()).let(declarations::putAll)
+                    val wrappers = buildString {
+                        if (declarations["font-weight"]?.let { it.equals("bold", true) || (it.toIntOrNull() ?: 0) >= 600 } == true || tag in setOf("b", "strong")) append("**")
+                        if (declarations["font-style"]?.equals("italic", true) == true || tag in setOf("i", "em", "cite")) append("*")
+                        if (declarations["text-decoration"]?.contains("underline", true) == true || tag == "u") append("__")
+                    }
+                    if (wrappers.isNotEmpty()) { out.append(wrappers); styleStack += tag to wrappers }
+                    if (tag in setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6")) {
+                        val align = declarations["text-align"]?.lowercase()
+                        if (align in setOf("left", "right", "center", "justify")) {
+                            blockBreak(); out.append("[[READest_ALIGN:").append(align).append("]]"); blockBreak()
+                        }
+                    }
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
                         "p", "div", "section", "article", "blockquote", "figure",
@@ -534,6 +552,7 @@ internal object ReadestImportParser {
                 }
                 XmlPullParser.END_TAG -> {
                     val tag = p.name.substringAfter(':').lowercase()
+                    while (styleStack.lastOrNull()?.first == tag) out.append(styleStack.removeAt(styleStack.lastIndex).second.reversed())
                     when (tag) {
                         "p", "div", "section", "article", "blockquote", "figure",
                         "figcaption", "li", "tr", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
@@ -549,6 +568,52 @@ internal object ReadestImportParser {
             .replace(Regex("\\n{3,}"), "\n\n").trim()
     }
 
+
+
+    private fun parseEpubCssDeclarations(source: String): Map<String, String> =
+        source.split(';').mapNotNull { declaration ->
+            val key = declaration.substringBefore(':', "").trim().lowercase()
+            val value = declaration.substringAfter(':', "").trim().lowercase()
+            if (key.isBlank() || value.isBlank()) null else key to value
+        }.toMap()
+
+    private fun readEpubCssRules(
+        chapterPath: String,
+        xhtml: ByteArray,
+        files: Map<String, ByteArray>
+    ): Map<String, Map<String, String>> {
+        val html = xhtml.toString(Charsets.UTF_8)
+        val cssSources = mutableListOf<String>()
+        Regex("(?is)<style[^>]*>(.*?)</style>").findAll(html).forEach { cssSources += it.groupValues[1] }
+        Regex("(?is)<link\\b([^>]+)>").findAll(html).forEach { match ->
+            val attributes = match.groupValues[1]
+            val rel = Regex("(?i)rel\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1).orEmpty()
+            val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1)
+            if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
+                val path = resolveEpubHref(chapterPath, href)
+                files[path]?.let { cssSources += it.toString(Charsets.UTF_8) }
+            }
+        }
+        val rules = linkedMapOf<String, MutableMap<String, String>>()
+        cssSources.forEach { css ->
+            val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
+            Regex("(?s)([^{}]+)\\{([^{}]*)}").findAll(withoutComments).forEach { match ->
+                val declarations = parseEpubCssDeclarations(match.groupValues[2])
+                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align") }
+                if (declarations.isNotEmpty()) {
+                    match.groupValues[1].split(',').forEach { rawSelector ->
+                        val selector = rawSelector.trim().substringBefore(':').substringBefore(' ')
+                        if (selector.matches(Regex("^[a-zA-Z][a-zA-Z0-9_-]*$")) ||
+                            selector.matches(Regex("^\\.[a-zA-Z0-9_-]+$")) ||
+                            selector.matches(Regex("^[a-zA-Z][a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]+$"))) {
+                            rules.getOrPut(selector) { linkedMapOf() }.putAll(declarations)
+                        }
+                    }
+                }
+            }
+        }
+        return rules
+    }
 
     private fun isSafeEpubImage(path: String, bytes: ByteArray): Boolean {
         val extension = path.substringAfterLast('.', "").lowercase()
