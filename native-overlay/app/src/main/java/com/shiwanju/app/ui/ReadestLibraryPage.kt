@@ -57,6 +57,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         "application/vnd.comicbook+zip", "application/x-cbz" -> "cbz"
                         "application/pdf" -> "pdf"
                         "application/x-mobipocket-ebook" -> "mobi"
+                        "application/vnd.amazon.ebook" -> "azw"
                         "application/vnd.amazon.mobi8-ebook", "application/x-mobi8-ebook" -> "azw3"
                         else -> ""
                     }
