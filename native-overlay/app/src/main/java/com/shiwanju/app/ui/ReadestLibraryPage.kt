@@ -44,14 +44,23 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                     )?.use { cursor ->
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     } ?: (uri.lastPathSegment ?: "未命名文档")
-                    val extension = displayName.substringAfterLast('.', "").lowercase()
-                    require(extension in setOf("md", "markdown", "txt")) {
-                        "$displayName：当前版本可导入 Markdown/TXT；EPUB/PDF 阅读引擎尚未接入。"
+                    val fileExtension = displayName.substringAfterLast('.', "").lowercase()
+                    val mimeExtension = when (context.contentResolver.getType(uri)?.lowercase()) {
+                        "text/html", "application/xhtml+xml" -> "html"
+                        "application/epub+zip" -> "epub"
+                        "application/rtf", "text/rtf" -> "rtf"
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
+                        "text/plain" -> "txt"
+                        else -> ""
+                    }
+                    val extension = fileExtension.ifBlank { mimeExtension }
+                    require(extension in setOf("md", "markdown", "txt", "html", "htm", "epub", "docx", "rtf")) {
+                        "$displayName：目前支持 TXT、Markdown、HTML、EPUB、DOCX、RTF；PDF 与其他格式的解析器尚未接入。"
                     }
                     imported += ReadestBook(
                         uri.toString(),
                         displayName.substringBeforeLast('.', displayName),
-                        if (extension == "txt") "TXT" else "MD",
+                        extension.uppercase(),
                         System.currentTimeMillis() + imported.size
                     )
                 }.onFailure { failures += it.message ?: "文件导入失败" }
@@ -84,19 +93,11 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
         if (currentBook != null) {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val bytes = context.contentResolver.openInputStream(Uri.parse(currentBook.uri))
-                        ?.use { it.readBytes() } ?: error("无法打开文件。请重新导入该文件后再试。")
-                    val decoded = when {
-                        bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
-                            String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
-                        bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
-                            String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
-                        bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() ->
-                            String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
-                        else -> String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
-                    }.replace("\r\n", "\n").replace('\r', '\n')
-                    require(decoded.isNotBlank()) { "文件内容为空，或文件并非可读取的文本格式。" }
-                    decoded
+                    ReadestImportParser.read(
+                        context,
+                        Uri.parse(currentBook.uri),
+                        currentBook.format.lowercase()
+                    )
                 }
             }.onSuccess { body = it }.onFailure { loadError = it.message ?: "文档读取失败" }
         }
