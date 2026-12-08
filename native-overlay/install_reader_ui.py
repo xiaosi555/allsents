@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
 UI = ROOT / "ui"
@@ -259,6 +260,24 @@ screen = replace_readest_once(
 READ_EST_SCREEN.write_text(screen, encoding="utf-8")
 print("Readest overlay composition preserved; TOC footer uses a consistent toggle.")
 
+
+# AndroidSVG is used only to rasterize EPUB-packaged SVG resources into cached PNGs.
+# Keep the dependency declaration idempotent because this installer runs in both
+# Kotlin-check and APK workflows against a freshly extracted source archive.
+GRADLE_APP = Path("source/ShiWanJu-Android/app/build.gradle.kts")
+if not GRADLE_APP.is_file():
+    raise SystemExit(f"Android app Gradle file missing: {GRADLE_APP}")
+gradle_text = GRADLE_APP.read_text(encoding="utf-8")
+svg_dependency = 'implementation("com.caverock:androidsvg-aar:1.4")'
+if svg_dependency not in gradle_text:
+    dependency_block = re.search(r"(?m)^dependencies\\s*\\{", gradle_text)
+    if dependency_block is None:
+        raise SystemExit("Cannot find app dependencies block for AndroidSVG")
+    gradle_text = gradle_text[:dependency_block.end()] + "\\n    " + svg_dependency + gradle_text[dependency_block.end():]
+    GRADLE_APP.write_text(gradle_text, encoding="utf-8")
+if svg_dependency not in GRADLE_APP.read_text(encoding="utf-8"):
+    raise SystemExit("AndroidSVG dependency installation verification failed")
+print("AndroidSVG dependency installed for safe EPUB SVG rasterization.")
 
 # Bundle the MIT-licensed MOBI/KF8 parser into the Android source tree.
 # Keep its original package namespace so the parser remains isolated from app UI.
