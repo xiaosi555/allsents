@@ -1,5 +1,6 @@
 package com.shiwanju.app.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -22,9 +23,21 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
-import java.io.ByteArrayInputStream
+import kotlin.coroutines.coroutineContext
+
+private const val CBZ_MAX_EXPANDED_BYTES = 96L * 1024L * 1024L
+private const val CBZ_MAX_PAGES = 1000
+private val CBZ_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "avif")
+
+private data class FixedPageResult(
+    val bitmap: Bitmap,
+    val pageCount: Int,
+    val cbzEntries: List<String>? = null
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +53,7 @@ internal fun ReadestFixedLayoutScreen(
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
     var loadError by remember(uri) { mutableStateOf("") }
     var drag by remember { mutableFloatStateOf(0f) }
+    var cbzEntries by remember(uri) { mutableStateOf<List<String>?>(null) }
 
     LaunchedEffect(uri, format, page) {
         bitmap = null
@@ -52,9 +66,9 @@ internal fun ReadestFixedLayoutScreen(
                     descriptor.use { fd ->
                         PdfRenderer(fd).use { renderer ->
                             require(renderer.pageCount > 0) { "PDF 没有页面。" }
-                            pageCount = renderer.pageCount
-                            val target = page.coerceIn(0, renderer.pageCount - 1)
-                            renderer.openPage(target).use { pdfPage ->
+                            val count = renderer.pageCount
+                            val target = page.coerceIn(0, count - 1)
+                            val rendered = renderer.openPage(target).use { pdfPage ->
                                 val scale = (1800f / pdfPage.width).coerceAtMost(2.5f)
                                 val width = (pdfPage.width * scale).toInt().coerceAtLeast(1)
                                 val height = (pdfPage.height * scale).toInt().coerceAtLeast(1)
@@ -62,42 +76,20 @@ internal fun ReadestFixedLayoutScreen(
                                 pdfPage.render(image, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 image
                             }
+                            FixedPageResult(rendered, count)
                         }
                     }
                 } else {
-                    val bytes = context.contentResolver.openInputStream(Uri.parse(uri))?.use {
-                        val out = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        var total = 0
-                        while (true) {
-                            val n = it.read(buffer)
-                            if (n < 0) break
-                            total += n
-                            require(total <= 96 * 1024 * 1024) { "CBZ 解压数据超过 96 MB，已停止打开以保护设备内存。" }
-                            out.write(buffer, 0, n)
-                        }
-                        out.toByteArray()
-                    } ?: error("无法读取 CBZ 文件。")
-                    val imageEntries = mutableListOf<Pair<String, ByteArray>>()
-                    ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-                        while (true) {
-                            val entry = zip.nextEntry ?: break
-                            if (!entry.isDirectory && entry.name.substringAfterLast('.').lowercase() in
-                                setOf("jpg", "jpeg", "png", "webp", "gif", "avif")) {
-                                require(imageEntries.size < 1000) { "漫画图片页数过多，暂不支持超过 1000 页的压缩包。" }
-                                imageEntries += entry.name to zip.readBytes()
-                            }
-                            zip.closeEntry()
-                        }
-                    }
-                    val sorted = imageEntries.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
-                    require(sorted.isNotEmpty()) { "CBZ 中没有可显示的图片。" }
-                    pageCount = sorted.size
-                    val data = sorted[page.coerceIn(0, sorted.lastIndex)].second
-                    BitmapFactory.decodeByteArray(data, 0, data.size) ?: error("第 ${page + 1} 页图片无法解码。")
+                    loadCbzPage(context, Uri.parse(uri), page, cbzEntries)
                 }
             }
-        }.onSuccess { bitmap = it }.onFailure { loadError = it.message ?: "页面加载失败。" }
+        }.onSuccess {
+            pageCount = it.pageCount
+            if (it.cbzEntries != null) cbzEntries = it.cbzEntries
+            bitmap = it.bitmap
+        }.onFailure {
+            loadError = it.message ?: "页面加载失败。"
+        }
     }
 
     Scaffold(
@@ -121,7 +113,10 @@ internal fun ReadestFixedLayoutScreen(
                     Icon(Icons.Outlined.ChevronLeft, contentDescription = "上一页")
                 }
                 Text(if (pageCount > 0) "${page + 1} / $pageCount" else "正在读取页面")
-                IconButton(onClick = { page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0)) }, enabled = pageCount > 0 && page < pageCount - 1) {
+                IconButton(
+                    onClick = { page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0)) },
+                    enabled = pageCount > 0 && page < pageCount - 1
+                ) {
                     Icon(Icons.Outlined.ChevronRight, contentDescription = "下一页")
                 }
             }
@@ -142,8 +137,11 @@ internal fun ReadestFixedLayoutScreen(
             contentAlignment = Alignment.Center
         ) {
             when {
-                loadError.isNotBlank() -> Text(loadError, color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(24.dp))
+                loadError.isNotBlank() -> Text(
+                    loadError,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(24.dp)
+                )
                 bitmap != null -> Image(
                     bitmap = bitmap!!.asImageBitmap(),
                     contentDescription = "第 ${page + 1} 页",
@@ -154,4 +152,137 @@ internal fun ReadestFixedLayoutScreen(
             }
         }
     }
+}
+
+/**
+ * CBZ is scanned once for its page index, then only the requested image is
+ * decompressed on each turn. Compressed archive bytes and all expanded images
+ * are never retained together.
+ */
+private suspend fun loadCbzPage(
+    context: Context,
+    uri: Uri,
+    requestedPage: Int,
+    cachedEntries: List<String>?
+): FixedPageResult {
+    val names = cachedEntries ?: scanCbzEntries(context, uri)
+    require(names.isNotEmpty()) { "CBZ 中没有可显示的图片。" }
+    val index = requestedPage.coerceIn(0, names.lastIndex)
+    val targetName = names[index]
+    val imageBytes = context.contentResolver.openInputStream(uri)?.use { input ->
+        ZipInputStream(input).use { zip ->
+            var found: ByteArray? = null
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                coroutineContext.ensureActive()
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory && entry.name == targetName) {
+                    val output = ByteArrayOutputStream()
+                    var total = 0L
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val read = zip.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        require(total <= CBZ_MAX_EXPANDED_BYTES) {
+                            "漫画单页图片超过 96 MB，已停止解码以保护设备内存。"
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                    found = output.toByteArray()
+                    break
+                }
+                zip.closeEntry()
+            }
+            found
+        }
+    } ?: error("无法读取 CBZ 文件。")
+    val bytes = imageBytes ?: error("压缩包中找不到当前漫画页：$targetName")
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    val sample = calculateSampleSize(bounds.outWidth, bounds.outHeight, 4096)
+    val bitmap = BitmapFactory.decodeByteArray(
+        bytes, 0, bytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample }
+    ) ?: error("第 ${index + 1} 页图片无法解码。")
+    return FixedPageResult(bitmap, names.size, names)
+}
+
+/** First pass stores only image paths, while bounding total expanded ZIP data. */
+private suspend fun scanCbzEntries(context: Context, uri: Uri): List<String> {
+    val names = mutableListOf<String>()
+    val buffer = ByteArray(16 * 1024)
+    var expandedBytes = 0L
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        ZipInputStream(input).use { zip ->
+            while (true) {
+                coroutineContext.ensureActive()
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory &&
+                    entry.name.substringAfterLast('.', "").lowercase() in CBZ_IMAGE_EXTENSIONS
+                ) {
+                    require(names.size < CBZ_MAX_PAGES) {
+                        "漫画图片页数过多，暂不支持超过 $CBZ_MAX_PAGES 页的压缩包。"
+                    }
+                    names += entry.name
+                }
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val read = zip.read(buffer)
+                    if (read < 0) break
+                    expandedBytes += read
+                    require(expandedBytes <= CBZ_MAX_EXPANDED_BYTES) {
+                        "CBZ 解压数据超过 96 MB，已停止打开以保护设备内存。"
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
+    } ?: error("无法读取 CBZ 文件。")
+    return names.sortedWith(::compareNaturalFileNames)
+}
+
+private fun calculateSampleSize(width: Int, height: Int, maxDimension: Int): Int {
+    if (width <= 0 || height <= 0) return 1
+    var sample = 1
+    while (width / sample > maxDimension || height / sample > maxDimension) {
+        sample *= 2
+    }
+    return sample
+}
+
+/** Numeric-aware ordering keeps 2.jpg before 10.jpg. */
+private fun compareNaturalFileNames(left: String, right: String): Int {
+    var i = 0
+    var j = 0
+    while (i < left.length && j < right.length) {
+        val leftDigit = left[i].isDigit()
+        val rightDigit = right[j].isDigit()
+        if (leftDigit && rightDigit) {
+            var leftEnd = i
+            var rightEnd = j
+            while (leftEnd < left.length && left[leftEnd].isDigit()) leftEnd++
+            while (rightEnd < right.length && right[rightEnd].isDigit()) rightEnd++
+            var leftSignificant = i
+            var rightSignificant = j
+            while (leftSignificant < leftEnd - 1 && left[leftSignificant] == '0') leftSignificant++
+            while (rightSignificant < rightEnd - 1 && right[rightSignificant] == '0') rightSignificant++
+            val leftLength = leftEnd - leftSignificant
+            val rightLength = rightEnd - rightSignificant
+            if (leftLength != rightLength) return leftLength.compareTo(rightLength)
+            val numberCompare = left.substring(leftSignificant, leftEnd)
+                .compareTo(right.substring(rightSignificant, rightEnd))
+            if (numberCompare != 0) return numberCompare
+            val fullLengthCompare = (leftEnd - i).compareTo(rightEnd - j)
+            if (fullLengthCompare != 0) return fullLengthCompare
+            i = leftEnd
+            j = rightEnd
+        } else {
+            val charCompare = left[i].lowercaseChar().compareTo(right[j].lowercaseChar())
+            if (charCompare != 0) return charCompare
+            i++
+            j++
+        }
+    }
+    return (left.length - i).compareTo(right.length - j)
 }
