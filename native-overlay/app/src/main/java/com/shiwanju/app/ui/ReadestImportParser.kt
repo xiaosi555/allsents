@@ -270,44 +270,170 @@ internal object ReadestImportParser {
     }
 
     private fun epubToText(entries: Map<String, ByteArray>): String {
-        val container = entries["META-INF/container.xml"] ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
+        val files = entries.entries.associate { normalizeEpubPath(it.key) to it.value }
+        val container = files.entries.firstOrNull { it.key.equals("META-INF/container.xml", true) }?.value
+            ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
         val cp = parser(container)
         var opfPath: String? = null
         var event = cp.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG && cp.name == "rootfile") {
+            if (event == XmlPullParser.START_TAG && cp.name.substringAfter(':') == "rootfile") {
                 opfPath = cp.getAttributeValue(null, "full-path")
                 if (!opfPath.isNullOrBlank()) break
             }
             event = cp.next()
         }
-        val packagePath = opfPath ?: error("EPUB 未找到书籍目录文件。")
-        val opf = entries[packagePath] ?: error("EPUB 书籍目录文件缺失。")
-        val base = packagePath.substringBeforeLast('/', "")
-        val manifest = linkedMapOf<String, String>()
+        val packagePath = normalizeEpubPath(opfPath ?: error("EPUB 未找到书籍目录文件。"))
+        val opf = files[packagePath] ?: error("EPUB 书籍目录文件缺失：$packagePath")
+        val manifest = linkedMapOf<String, Pair<String, String>>()
         val spine = mutableListOf<String>()
         val pp = parser(opf)
         event = pp.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG) when (pp.name) {
+            if (event == XmlPullParser.START_TAG) when (pp.name.substringAfter(':')) {
                 "item" -> {
                     val id = pp.getAttributeValue(null, "id")
                     val href = pp.getAttributeValue(null, "href")
-                    val media = pp.getAttributeValue(null, "media-type") ?: ""
-                    if (!id.isNullOrBlank() && !href.isNullOrBlank() &&
-                        (media.contains("html") || href.endsWith(".xhtml", true) || href.endsWith(".html", true))) {
-                        val resolved = URI("file:///$base/").resolve(href).path.trimStart('/')
-                        manifest[id] = resolved
+                    val media = pp.getAttributeValue(null, "media-type").orEmpty()
+                    if (!id.isNullOrBlank() && !href.isNullOrBlank()) {
+                        manifest[id] = resolveEpubHref(packagePath, href) to media
                     }
                 }
                 "itemref" -> pp.getAttributeValue(null, "idref")?.let { spine += it }
             }
             event = pp.next()
         }
-        val chapterPaths = spine.mapNotNull { manifest[it] }.distinct()
+        val chapterPaths = spine.mapNotNull { manifest[it] }
+            .filter { (path, media) ->
+                media.contains("html", true) || path.endsWith(".xhtml", true) ||
+                    path.endsWith(".html", true) || path.endsWith(".htm", true)
+            }.map { it.first }.distinct()
         require(chapterPaths.isNotEmpty()) { "EPUB 没有可读取的章节正文。" }
-        return chapterPaths.mapNotNull { path ->
-            entries[path]?.let { htmlToText(decodeText(it)) }
-        }.filter { it.isNotBlank() }.joinToString("\n\n")
+        val chapters = chapterPaths.mapNotNull { path ->
+            files[path]?.let { epubXhtmlToMarkdown(it).takeIf(String::isNotBlank) }
+        }
+        require(chapters.isNotEmpty()) { "EPUB 目录存在，但未能读取任何章节正文。" }
+        return chapters.joinToString("\n\n---\n\n")
+    }
+
+    private fun normalizeEpubPath(path: String): String =
+        path.replace('\\', '/').trimStart('/').split('/').fold(mutableListOf<String>()) { parts, item ->
+            when (item) {
+                "", "." -> Unit
+                ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
+                else -> parts += item
+            }
+            parts
+        }.joinToString("/")
+
+    private fun resolveEpubHref(opfPath: String, href: String): String {
+        val base = opfPath.substringBeforeLast('/', "")
+        val resolved = runCatching {
+            URI("https://epub.invalid/$base/").resolve(URI(href)).normalize().path
+        }.getOrNull() ?: href.substringBefore('#').substringBefore('?')
+        return normalizeEpubPath(resolved)
+    }
+
+    /**
+     * Keep XHTML semantic blocks in the Markdown representation used by the
+     * reflowable reader. Image alternatives are retained until binary resources
+     * are supported by the reader's content renderer.
+     */
+    private fun epubXhtmlToMarkdown(bytes: ByteArray): String {
+        val p = parser(bytes)
+        val out = StringBuilder()
+        val lists = mutableListOf<Pair<Boolean, Int>>()
+        var inPre = false
+        var inTableCell = false
+        var pendingSpace = false
+
+        fun blockBreak() {
+            pendingSpace = false
+            while (out.isNotEmpty() && out.last() == ' ') out.setLength(out.length - 1)
+            if (out.isNotEmpty() && !out.endsWith("\n\n")) {
+                if (out.endsWith("\n")) out.append('\n') else out.append("\n\n")
+            }
+        }
+
+        var event = p.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> {
+                    val tag = p.name.substringAfter(':').lowercase()
+                    when (tag) {
+                        "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
+                        "p", "div", "section", "article", "blockquote", "figure",
+                        "figcaption", "pre", "ul", "ol", "li", "table", "tr" -> blockBreak()
+                        "h1", "h2", "h3", "h4", "h5", "h6" -> {
+                            blockBreak()
+                            out.append("#".repeat(tag.drop(1).toIntOrNull() ?: 1)).append(' ')
+                        }
+                        "br" -> blockBreak()
+                        "hr" -> { blockBreak(); out.append("---"); blockBreak() }
+                        "pre" -> inPre = true
+                        "ul" -> lists += false to 1
+                        "ol" -> lists += true to (p.getAttributeValue(null, "start")?.toIntOrNull() ?: 1)
+                        "li" -> {
+                            blockBreak()
+                            val current = lists.lastOrNull()
+                            if (current?.first == true) {
+                                out.append(current.second).append(". ")
+                                lists[lists.lastIndex] = true to (current.second + 1)
+                            } else out.append("• ")
+                        }
+                        "td", "th" -> {
+                            if (inTableCell) out.append(" | ")
+                            inTableCell = true
+                        }
+                        "img" -> {
+                            val alt = p.getAttributeValue(null, "alt")
+                                ?: p.getAttributeValue(null, "aria-label")
+                            if (!alt.isNullOrBlank()) {
+                                blockBreak()
+                                out.append("[图片：").append(alt.trim()).append(']')
+                                blockBreak()
+                            }
+                        }
+                    }
+                }
+                XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
+                    val raw = p.text.orEmpty().replace('\u00A0', ' ')
+                    if (inPre) out.append(raw)
+                    else {
+                        val value = raw.replace(Regex("\\s+"), " ")
+                        if (value.isNotBlank()) {
+                            if (pendingSpace && out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
+                            out.append(value)
+                            pendingSpace = true
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> {
+                    val tag = p.name.substringAfter(':').lowercase()
+                    when (tag) {
+                        "p", "div", "section", "article", "blockquote", "figure",
+                        "figcaption", "li", "tr", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
+                        "pre" -> { inPre = false; blockBreak() }
+                        "ul", "ol" -> { if (lists.isNotEmpty()) lists.removeAt(lists.lastIndex); blockBreak() }
+                        "td", "th" -> inTableCell = false
+                    }
+                }
+            }
+            event = p.next()
+        }
+        return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
+            .replace(Regex("\\n{3,}"), "\n\n").trim()
+    }
+
+    private fun XmlPullParser.skipSubtree() {
+        if (eventType != XmlPullParser.START_TAG) return
+        var depth = 1
+        while (depth > 0) {
+            when (next()) {
+                XmlPullParser.START_TAG -> depth++
+                XmlPullParser.END_TAG -> depth--
+                XmlPullParser.END_DOCUMENT -> return
+            }
+        }
     }
 }
