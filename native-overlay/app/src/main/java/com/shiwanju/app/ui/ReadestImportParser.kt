@@ -566,7 +566,10 @@ internal object ReadestImportParser {
                             inTableCell = true
                         }
                         "img" -> {
-                            val source = p.getAttributeValue(null, "src")
+                            val source = chooseEpubSrcSet(
+                                p.getAttributeValue(null, "srcset"),
+                                context.resources.displayMetrics.density
+                            ) ?: p.getAttributeValue(null, "src")
                                 ?: p.getAttributeValue("http://www.w3.org/1999/xlink", "href")
                             val alt = p.getAttributeValue(null, "alt")
                                 ?: p.getAttributeValue(null, "aria-label").orEmpty()
@@ -866,6 +869,38 @@ internal object ReadestImportParser {
         val target = java.io.File(directory, "$digest.$extension")
         if (!target.exists() || target.length() != bytes.size.toLong()) target.writeBytes(bytes)
         return target
+    }
+
+    private fun chooseEpubSrcSet(srcset: String?, density: Float): String? {
+        if (srcset.isNullOrBlank()) return null
+        data class Candidate(val url: String, val value: Float, val width: Boolean)
+        val candidates = srcset.split(',').mapNotNull { item ->
+            val parts = item.trim().split(Regex("\\s+"), limit = 2)
+            val url = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            if (url.startsWith("data:", true) || url.startsWith("http:", true) ||
+                url.startsWith("https:", true) || url.startsWith("file:", true)) return@mapNotNull null
+            val descriptor = parts.getOrNull(1)?.trim().orEmpty()
+            when {
+                descriptor.endsWith("x", true) -> descriptor.dropLast(1).toFloatOrNull()
+                    ?.takeIf { it > 0f }?.let { Candidate(url, it, false) }
+                descriptor.endsWith("w", true) -> descriptor.dropLast(1).toFloatOrNull()
+                    ?.takeIf { it > 0f }?.let { Candidate(url, it, true) }
+                descriptor.isBlank() -> Candidate(url, 1f, false)
+                else -> null
+            }
+        }
+        if (candidates.isEmpty()) return null
+        val densityCandidates = candidates.filterNot { it.width }
+        if (densityCandidates.isNotEmpty()) {
+            return densityCandidates.filter { it.value >= density }
+                .minByOrNull { it.value }?.url
+                ?: densityCandidates.maxByOrNull { it.value }?.url
+        }
+        val widthCandidates = candidates.filter { it.width }
+        val targetWidth = 420f * density
+        return widthCandidates.filter { it.value >= targetWidth }
+            .minByOrNull { it.value }?.url
+            ?: widthCandidates.maxByOrNull { it.value }?.url
     }
 
     private fun isSafeEpubImage(path: String, bytes: ByteArray): Boolean {
