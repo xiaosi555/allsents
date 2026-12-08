@@ -29,6 +29,19 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+internal fun mobiCharset(encoding: Int): Charset = when (encoding) {
+    65001 -> Charsets.UTF_8
+    1252 -> Charset.forName("windows-1252")
+    936 -> Charset.forName("GBK")
+    950 -> Charset.forName("Big5")
+    932 -> Charset.forName("Shift_JIS")
+    949 -> Charset.forName("EUC-KR")
+    874 -> Charset.forName("windows-874")
+    1250, 1251, 1253, 1254, 1255, 1256, 1257, 1258 ->
+        Charset.forName("windows-$encoding")
+    else -> throw IllegalArgumentException("暂不支持 MOBI 字符编码：$encoding")
+}
+
 @Suppress("SpellCheckingInspection")
 abstract class MobiBook(
     private val pdbFile: PDBFile,
@@ -41,11 +54,7 @@ abstract class MobiBook(
     private val exth = headers.exth
     private val trailingFlags = mobi.trailingFlags
 
-    val charset: Charset = when (val charset = mobi.encoding) {
-        65001 -> Charsets.UTF_8
-        1252 -> Charset.forName("windows-1252")
-        else -> error("unknown charset $charset")
-    }
+    val charset: Charset = mobiCharset(mobi.encoding)
 
     private val decompressor: Decompressor = when (val compression = palmdoc.compression) {
         1 -> PlainDecompressor()
