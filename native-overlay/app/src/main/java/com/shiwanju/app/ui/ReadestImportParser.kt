@@ -49,9 +49,16 @@ internal object ReadestImportParser {
     }
 
     fun read(context: Context, uri: Uri, extension: String): String {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("无法打开文件，请重新选择。")
-        val text = when (extension.lowercase()) {
+        val normalizedExtension = extension.lowercase()
+        // MOBI/AZW is streamed through ParcelFileDescriptor; do not duplicate the
+        // complete book in memory before the record parser reads it.
+        val bytes = if (normalizedExtension in setOf("mobi", "azw", "azw3")) {
+            ByteArray(0)
+        } else {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: error("无法打开文件，请重新选择。")
+        }
+        val text = when (normalizedExtension) {
             "txt", "md", "markdown" -> decodeText(bytes)
             "html", "htm" -> htmlToText(decodeText(bytes))
             "mht", "mhtml" -> mhtmlToText(decodeText(bytes))
