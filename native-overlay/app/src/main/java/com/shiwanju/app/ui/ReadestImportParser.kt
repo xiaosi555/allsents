@@ -19,6 +19,35 @@ import java.util.zip.ZipInputStream
 internal object ReadestImportParser {
     private const val MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 
+    fun detectZipFormat(context: Context, uri: Uri): String {
+        val input = context.contentResolver.openInputStream(uri) ?: error("无法打开 ZIP 文件。")
+        val names = mutableListOf<String>()
+        var expanded = 0
+        ZipInputStream(input).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory) {
+                    names += entry.name.replace('\\', '/')
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = zip.read(buffer)
+                        if (count < 0) break
+                        expanded += count
+                        require(expanded <= MAX_ARCHIVE_BYTES) { "ZIP 解压内容超过 64 MB，已停止识别。" }
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
+        require(names.isNotEmpty()) { "ZIP 文件为空或已损坏。" }
+        return when {
+            names.any { it.equals("META-INF/container.xml", true) } -> "epub"
+            names.any { it.endsWith(".fb2", true) } -> "fbz"
+            names.any { it.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif", "avif") } -> "cbz"
+            else -> error("ZIP 中没有识别到 EPUB、FB2 或漫画图片。")
+        }
+    }
+
     fun read(context: Context, uri: Uri, extension: String): String {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("无法打开文件，请重新选择。")
