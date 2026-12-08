@@ -488,6 +488,10 @@ internal object ReadestImportParser {
                         if (align in setOf("left", "right", "center", "justify")) {
                             blockBreak(); out.append("[[READest_ALIGN:").append(align).append("]]"); blockBreak()
                         }
+                        val scale = epubFontScale(declarations["font-size"])
+                        if (scale != null) {
+                            blockBreak(); out.append("[[READest_FONT:").append("%.3f".format(java.util.Locale.US, scale)).append("]]"); blockBreak()
+                        }
                     }
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
@@ -570,6 +574,28 @@ internal object ReadestImportParser {
 
 
 
+
+    private fun epubFontScale(value: String?): Float? {
+        if (value.isNullOrBlank()) return null
+        val raw = value.trim().lowercase()
+        val scale = when {
+            raw.endsWith("px") -> raw.removeSuffix("px").toFloatOrNull()?.div(16f)
+            raw.endsWith("pt") -> raw.removeSuffix("pt").toFloatOrNull()?.div(12f)
+            raw.endsWith("rem") -> raw.removeSuffix("rem").toFloatOrNull()
+            raw.endsWith("em") -> raw.removeSuffix("em").toFloatOrNull()
+            raw.endsWith("%") -> raw.removeSuffix("%").toFloatOrNull()?.div(100f)
+            raw == "xx-small" -> .65f
+            raw == "x-small" -> .75f
+            raw == "small" -> .85f
+            raw == "medium" -> 1f
+            raw == "large" -> 1.15f
+            raw == "x-large" -> 1.3f
+            raw == "xx-large" -> 1.5f
+            else -> raw.toFloatOrNull()
+        }
+        return scale?.takeIf { it in .55f..2.2f }
+    }
+
     private fun parseEpubCssDeclarations(source: String): Map<String, String> =
         source.split(';').mapNotNull { declaration ->
             val key = declaration.substringBefore(':', "").trim().lowercase()
@@ -599,7 +625,7 @@ internal object ReadestImportParser {
             val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
             Regex("(?s)([^{}]+)\\{([^{}]*)}").findAll(withoutComments).forEach { match ->
                 val declarations = parseEpubCssDeclarations(match.groupValues[2])
-                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align") }
+                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align", "font-size") }
                 if (declarations.isNotEmpty()) {
                     match.groupValues[1].split(',').forEach { rawSelector ->
                         val selector = rawSelector.trim().substringBefore(':').substringBefore(' ')
