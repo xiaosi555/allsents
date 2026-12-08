@@ -86,7 +86,7 @@ internal object ReadestPaginationEngine {
             }
         }
 
-        blocks.forEach { block ->
+        blocks.forEachIndexed { blockIndex, block ->
             lastSourceLine = block.sourceLine
             if (block.kind == ReadestMeasuredBlockKind.PARAGRAPH && block.lines.isNotEmpty()) {
                 var lineIndex = 0
@@ -157,7 +157,7 @@ internal object ReadestPaginationEngine {
                     // on its own page and let the renderer choose an explicit
                     // continuation presentation in the next implementation step.
                     flush()
-                    pageStartLine = blocks.getOrNull(blocks.indexOf(block) + 1)?.sourceLine ?: block.sourceLine
+                    pageStartLine = blocks.getOrNull(blockIndex + 1)?.sourceLine ?: block.sourceLine
                 }
             }
         }
