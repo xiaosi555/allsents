@@ -625,12 +625,15 @@ internal object ReadestImportParser {
                         "source" -> {
                             val candidate = p.getAttributeValue(null, "srcset")
                             if (!candidate.isNullOrBlank() && p.getAttributeValue(null, "type")?.startsWith("image/") != false) {
-                                pictureSourceSet = candidate
+                                pictureSourceSet = pictureSourceSet ?: candidate
                             }
                         }
                         "img" -> {
                             val source = chooseEpubSrcSet(
-                                pictureSourceSet ?: p.getAttributeValue(null, "srcset"),
+                                pictureSourceSet,
+                                context.resources.displayMetrics.density
+                            ) ?: chooseEpubSrcSet(
+                                p.getAttributeValue(null, "srcset"),
                                 context.resources.displayMetrics.density
                             ) ?: p.getAttributeValue(null, "src")
                                 ?: p.getAttributeValue("http://www.w3.org/1999/xlink", "href")
