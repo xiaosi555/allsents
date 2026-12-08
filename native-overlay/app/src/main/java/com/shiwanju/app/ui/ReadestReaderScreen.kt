@@ -235,9 +235,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         )
     }
     val pageStartOffsets = run {
-        val starts = pageLayout.mapNotNull { page ->
-            val firstFragment = page.fragments.firstOrNull() ?: return@mapNotNull null
-            val blockTop = blockBounds[firstFragment.sourceLine]?.first ?: return@mapNotNull null
+        val starts = pageLayout.mapIndexedNotNull { pageIndex, page ->
+            if (pageIndex == 0) return@mapIndexedNotNull null
+            val firstFragment = page.fragments.firstOrNull() ?: return@mapIndexedNotNull null
+            val blockTop = blockBounds[firstFragment.sourceLine]?.first ?: return@mapIndexedNotNull null
             val lineTop = if (firstFragment.kind == ReadestMeasuredBlockKind.PARAGRAPH) {
                 paragraphLineBounds[firstFragment.sourceLine]
                     ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
@@ -725,18 +726,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                             }
                         }
                     }
-                    val nextPageStart = pageStartOffsets.getOrNull(currentScreen)
-                    val maskTopPx = nextPageStart?.minus(scroll.value)
-                    if (pagingMode == "page" && maskTopPx != null && maskTopPx in 1 until viewport) {
-                        val density = androidx.compose.ui.platform.LocalDensity.current
-                        Box(
-                            Modifier.align(Alignment.TopStart)
-                                .fillMaxWidth()
-                                .offset(y = with(density) { maskTopPx.toDp() })
-                                .height(with(density) { (viewport - maskTopPx).coerceAtLeast(0).toDp() })
-                                .background(bg)
-                        )
-                    }
+                    // Page mode renders only the active page's measured fragments;
+                    // the old next-page mask is intentionally removed.
                 }
                 }
             }
