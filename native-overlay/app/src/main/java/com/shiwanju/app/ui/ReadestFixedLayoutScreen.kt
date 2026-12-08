@@ -38,12 +38,12 @@ internal fun ReadestFixedLayoutScreen(
     var page by remember(uri) { mutableIntStateOf(0) }
     var pageCount by remember(uri) { mutableIntStateOf(0) }
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
-    var error by remember(uri) { mutableStateOf("") }
+    var loadError by remember(uri) { mutableStateOf("") }
     var drag by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(uri, format, page) {
         bitmap = null
-        error = ""
+        loadError = ""
         runCatching {
             withContext(Dispatchers.IO) {
                 if (format.equals("PDF", true)) {
@@ -97,7 +97,7 @@ internal fun ReadestFixedLayoutScreen(
                     BitmapFactory.decodeByteArray(data, 0, data.size) ?: error("第 ${page + 1} 页图片无法解码。")
                 }
             }
-        }.onSuccess { bitmap = it }.onFailure { error = it.message ?: "页面加载失败。" }
+        }.onSuccess { bitmap = it }.onFailure { loadError = it.message ?: "页面加载失败。" }
     }
 
     Scaffold(
@@ -142,7 +142,7 @@ internal fun ReadestFixedLayoutScreen(
             contentAlignment = Alignment.Center
         ) {
             when {
-                error.isNotBlank() -> Text(error, color = MaterialTheme.colorScheme.error,
+                loadError.isNotBlank() -> Text(loadError, color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(24.dp))
                 bitmap != null -> Image(
                     bitmap = bitmap!!.asImageBitmap(),
