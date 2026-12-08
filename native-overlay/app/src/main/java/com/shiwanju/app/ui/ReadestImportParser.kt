@@ -486,7 +486,25 @@ internal object ReadestImportParser {
                         if (declarations["font-style"]?.equals("italic", true) == true || tag in setOf("i", "em", "cite")) append("*")
                         if (declarations["text-decoration"]?.contains("underline", true) == true || tag == "u") append("__")
                     }
-                    if (wrappers.isNotEmpty()) { out.append(wrappers); styleStack += tag to wrappers }
+                    val blockTags = setOf("p", "div", "section", "article", "blockquote", "figure", "figcaption", "pre", "ul", "ol", "li", "table", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6")
+                    val inlineColor = declarations["color"]?.takeIf { isSafeEpubCssColor(it) } ?: "-"
+                    val inlineFamily = epubGenericFontFamily(declarations["font-family"]) ?: "-"
+                    val inlineWeight = declarations["font-weight"]?.let { it.equals("bold", true) || (it.toIntOrNull() ?: 0) >= 600 } == true
+                    val inlineItalic = declarations["font-style"]?.equals("italic", true) == true
+                    val inlineDecoration = declarations["text-decoration"]?.let {
+                        when { it.contains("underline", true) -> "underline"; it.contains("line-through", true) -> "line-through"; else -> "-" }
+                    } ?: "-"
+                    val hasInlineStyle = tag !in blockTags &&
+                        (inlineColor != "-" || inlineFamily != "-" || inlineWeight || inlineItalic || inlineDecoration != "-")
+                    val inlineMarker = if (hasInlineStyle) {
+                        val weightValue = if (inlineWeight) "bold" else "-"
+                        val italicValue = if (inlineItalic) "italic" else "-"
+                        "[[READest_SPAN_START:$inlineColor|$inlineFamily|$weightValue|$italicValue|$inlineDecoration]]"
+                    } else ""
+                    if (wrappers.isNotEmpty() || inlineMarker.isNotEmpty()) {
+                        out.append(wrappers).append(inlineMarker)
+                        styleStack += tag to ("[[READest_SPAN_END]]" + wrappers.reversed())
+                    }
                     if (tag in setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6")) {
                         val align = declarations["text-align"]?.lowercase()
                         if (align in setOf("left", "right", "center", "justify")) {

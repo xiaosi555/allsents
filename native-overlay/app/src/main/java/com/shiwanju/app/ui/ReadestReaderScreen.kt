@@ -1633,12 +1633,37 @@ private fun readestAnnotatedText(source: String, annotations: List<ReadestAnnota
 private fun readestInlineText(source: String): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
         val tick = 96.toChar()
-        val pattern = Regex("(\\*\\*.+?\\*\\*|__.+?__|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
+        val pattern = Regex("(\\[\\[READest_SPAN_START:[^\\]]+]]|\\[\\[READest_SPAN_END]]|\\*\\*.+?\\*\\*|__.+?__|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
         var cursor = 0
         pattern.findAll(source).forEach { match ->
             append(source.substring(cursor, match.range.first))
             val token = match.value
             when {
+                token.startsWith("[[READest_SPAN_START:") -> {
+                    val values = token.removePrefix("[[READest_SPAN_START:").removeSuffix("]]").split("|")
+                    val color = values.getOrNull(0)?.takeIf { it != "-" }?.let {
+                        runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
+                    }
+                    val family = when (values.getOrNull(1)) {
+                        "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
+                        "sans-serif" -> androidx.compose.ui.text.font.FontFamily.SansSerif
+                        "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace
+                        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
+                        else -> null
+                    }
+                    val weight = if (values.getOrNull(2) == "bold") FontWeight.Bold else null
+                    val style = if (values.getOrNull(3) == "italic") androidx.compose.ui.text.font.FontStyle.Italic else null
+                    val decoration = when (values.getOrNull(4)) {
+                        "underline" -> androidx.compose.ui.text.style.TextDecoration.Underline
+                        "line-through" -> androidx.compose.ui.text.style.TextDecoration.LineThrough
+                        else -> null
+                    }
+                    pushStyle(androidx.compose.ui.text.SpanStyle(
+                        color = color, fontFamily = family, fontWeight = weight,
+                        fontStyle = style, textDecoration = decoration
+                    ))
+                }
+                token == "[[READest_SPAN_END]]" -> pop()
                 token.startsWith("**") -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(token.removePrefix("**").removeSuffix("**")); pop() }
                 token.startsWith("__") -> { pushStyle(androidx.compose.ui.text.SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)); append(token.removePrefix("__").removeSuffix("__")); pop() }
                 token.firstOrNull() == tick -> { pushStyle(androidx.compose.ui.text.SpanStyle(background = Color(0x18000000), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)); append(token.trim(tick)); pop() }
