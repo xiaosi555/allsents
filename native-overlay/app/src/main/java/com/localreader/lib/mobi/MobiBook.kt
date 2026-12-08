@@ -71,8 +71,6 @@ abstract class MobiBook(
 
     var toc: List<TOC>? = null
 
-    fun close() = pdbFile.close()
-
     private var textRecordOffsets = arrayListOf<Int>()
 
     init {
