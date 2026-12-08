@@ -3,9 +3,8 @@ package com.shiwanju.app.ui
 /**
  * A measured unit in the reflowable reader.
  *
- * Paragraphs provide their real rendered line boxes. Non-paragraph blocks are
- * kept atomic in this first pagination layer; oversized atomic blocks are
- * explicitly marked as overflow instead of being silently clipped.
+ * Text blocks provide their real rendered line boxes. Complex non-text blocks
+ * (such as tables and rules) remain atomic until they expose row/cell geometry.
  */
 internal data class ReadestMeasuredLine(
     val startOffset: Int,
@@ -89,7 +88,7 @@ internal object ReadestPaginationEngine {
 
         blocks.forEachIndexed { blockIndex, block ->
             lastSourceLine = block.sourceLine
-            if (block.kind == ReadestMeasuredBlockKind.PARAGRAPH && block.lines.isNotEmpty()) {
+            if (block.lines.isNotEmpty()) {
                 var lineIndex = 0
                 while (lineIndex < block.lines.size) {
                     val available = (pageHeight - used).coerceAtLeast(0)
