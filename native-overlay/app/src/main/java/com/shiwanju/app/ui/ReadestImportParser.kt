@@ -460,6 +460,8 @@ internal object ReadestImportParser {
         val lists = mutableListOf<Pair<Boolean, Int>>()
         var inPre = false
         var inTableCell = false
+        var tableRowCount = 0
+        var tableColumnCount = 0
         var pendingSpace = false
         val styleStack = mutableListOf<Pair<String, String>>()
         val elementStack = mutableListOf<EpubCssElement>()
@@ -547,7 +549,13 @@ internal object ReadestImportParser {
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
                         "p", "div", "section", "article", "blockquote", "figure",
-                        "figcaption", "pre", "ul", "ol", "li", "table", "tr" -> blockBreak()
+                        "figcaption", "pre", "ul", "ol", "li", "table" -> blockBreak()
+                        "tr" -> {
+                            blockBreak()
+                            out.append("| ")
+                            tableColumnCount = 0
+                            inTableCell = false
+                        }
                         "h1", "h2", "h3", "h4", "h5", "h6" -> {
                             blockBreak()
                             out.append("#".repeat(tag.drop(1).toIntOrNull() ?: 1)).append(' ')
@@ -566,7 +574,8 @@ internal object ReadestImportParser {
                             } else out.append("• ")
                         }
                         "td", "th" -> {
-                            if (inTableCell) out.append(" | ")
+                            if (tableColumnCount > 0) out.append(" | ")
+                            tableColumnCount++
                             inTableCell = true
                         }
                         "img" -> {
@@ -615,7 +624,18 @@ internal object ReadestImportParser {
                     if (ancestorIndex >= 0) elementStack.removeAt(ancestorIndex)
                     when (tag) {
                         "p", "div", "section", "article", "blockquote", "figure",
-                        "figcaption", "li", "tr", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
+                        "figcaption", "li", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
+                        "tr" -> {
+                            out.append(" |")
+                            out.append('\n')
+                            if (tableRowCount == 0 && tableColumnCount > 0) {
+                                out.append("| ")
+                                repeat(tableColumnCount) { if (it > 0) out.append(" | "); out.append("---") }
+                                out.append(" |\n")
+                            }
+                            tableRowCount++
+                            inTableCell = false
+                        }
                         "pre" -> { inPre = false; blockBreak() }
                         "ul", "ol" -> { if (lists.isNotEmpty()) lists.removeAt(lists.lastIndex); blockBreak() }
                         "td", "th" -> inTableCell = false
