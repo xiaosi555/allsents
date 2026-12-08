@@ -95,12 +95,22 @@ internal object ReadestPaginationEngine {
                     val gap = if (fragments.isEmpty()) 0 else paragraphGapPx.coerceAtLeast(0)
                     val roomForLines = (available - gap).coerceAtLeast(0)
                     var end = lineIndex
-                    var fragmentHeight = 0
+                    // Preserve measured top/bottom padding around text blocks.
+                    // Only the first fragment receives the leading inset and only
+                    // the final fragment receives the trailing inset.
+                    var fragmentHeight = if (lineIndex == 0) {
+                        block.lines.first().topInBlockPx.coerceAtLeast(0)
+                    } else 0
                     while (end < block.lines.size) {
-                        val lineHeight = block.lines[end].heightPx.coerceAtLeast(1)
-                        if (end > lineIndex && fragmentHeight + lineHeight > roomForLines) break
-                        if (end == lineIndex && lineHeight > roomForLines && fragments.isNotEmpty()) break
-                        fragmentHeight += lineHeight
+                        val line = block.lines[end]
+                        val lineHeight = line.heightPx.coerceAtLeast(1)
+                        val trailingInset = if (end == block.lines.lastIndex) {
+                            (block.measuredHeightPx - line.topInBlockPx - lineHeight).coerceAtLeast(0)
+                        } else 0
+                        val candidateHeight = fragmentHeight + lineHeight + trailingInset
+                        if (end > lineIndex && candidateHeight > roomForLines) break
+                        if (end == lineIndex && candidateHeight > roomForLines && fragments.isNotEmpty()) break
+                        fragmentHeight += lineHeight + trailingInset
                         end++
                         if (fragmentHeight >= roomForLines && end < block.lines.size) break
                     }
