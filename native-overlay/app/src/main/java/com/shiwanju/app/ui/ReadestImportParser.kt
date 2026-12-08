@@ -124,7 +124,7 @@ internal object ReadestImportParser {
             ?: htmlPart.indexOf("\n\n").takeIf { it >= 0 }
         val headers = if (headersEnd == null) "" else htmlPart.substring(0, headersEnd)
         var payload = if (headersEnd == null) htmlPart else htmlPart.substring(headersEnd + if (htmlPart.startsWith("\r\n", headersEnd)) 4 else 2)
-        val charsetName = Regex("(?i)charset\\s*=\s*[\"']?([^;\"'\\s]+)").find(headers)?.groupValues?.get(1)
+        val charsetName = Regex("(?i)charset\\s*=\\s*[\"']?([^;\"'\\s]+)").find(headers)?.groupValues?.get(1)
         payload = when {
             Regex("(?im)^Content-Transfer-Encoding:\\s*base64").containsMatchIn(headers) ->
                 runCatching { String(android.util.Base64.decode(payload.filterNot(Char::isWhitespace), android.util.Base64.DEFAULT), charsetName?.let { java.nio.charset.Charset.forName(it) } ?: Charsets.UTF_8) }.getOrDefault(payload)
