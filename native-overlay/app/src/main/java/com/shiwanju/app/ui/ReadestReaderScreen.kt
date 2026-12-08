@@ -17,6 +17,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -220,6 +226,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ReadestBlockType.TABLE -> if (measuredLines.isEmpty()) {
                     ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.TABLE, measuredHeightPx = measuredHeight)
                 } else measuredTextBlock(ReadestMeasuredBlockKind.TABLE)
+                ReadestBlockType.IMAGE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.OTHER, measuredHeightPx = measuredHeight)
                 ReadestBlockType.RULE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.RULE, measuredHeightPx = measuredHeight)
             }
         }
@@ -1205,8 +1212,8 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
 }
 
 
-private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE }
-private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0) {
+private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE, IMAGE }
+private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null) {
     // Pagination line offsets are measured against rendered text, not Markdown
     // source containing formatting markers such as bold and inline code.
     val displayText: String
@@ -1220,6 +1227,12 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
     while (index < lines.size) {
         val value = lines[index].trim()
         if (value.isBlank()) { index++; continue }
+        val imageMatch = Regex("^\\[\\[READest_IMAGE:(.+?)\\|(.*?)]]$").matchEntire(value)
+        if (imageMatch != null) {
+            result += ReadestMarkdownBlock(index, ReadestBlockType.IMAGE, imageMatch.groupValues[2], imagePath = imageMatch.groupValues[1])
+            index++
+            continue
+        }
         if (value.startsWith(fence) || value.startsWith("~~~")) {
             val marker = value.take(3); val startLine = index; val code = mutableListOf<String>(); index++
             while (index < lines.size && !lines[index].trim().startsWith(marker)) { code += lines[index]; index++ }
@@ -1428,6 +1441,32 @@ private fun ReadestDocumentBlock(
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         }
         ReadestBlockType.RULE -> HorizontalDivider(Modifier.padding(vertical = 18.dp), color = foreground.copy(alpha = .2f))
+        ReadestBlockType.IMAGE -> {
+            val imagePath = block.imagePath
+            val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, key1 = imagePath) {
+                value = withContext(Dispatchers.IO) {
+                    if (imagePath.isNullOrBlank()) null else runCatching {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(imagePath, bounds)
+                        val maxDimension = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+                        val sample = (maxDimension / 1800).coerceAtLeast(1)
+                        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        BitmapFactory.decodeFile(imagePath, options)?.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap!!,
+                    contentDescription = block.text.ifBlank { "EPUB 图片" },
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(vertical = 10.dp),
+                    contentScale = ContentScale.Fit
+                )
+            } else if (block.text.isNotBlank()) {
+                Text(block.text, Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    color = foreground.copy(alpha = .65f), fontSize = (fontSize - 2).sp)
+            }
+        }
         ReadestBlockType.TABLE -> {
             // Keep table columns readable instead of squeezing every cell into
             // the viewport; wide tables scroll horizontally inside the text area.
