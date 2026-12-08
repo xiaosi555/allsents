@@ -309,11 +309,122 @@ internal object ReadestImportParser {
                     path.endsWith(".html", true) || path.endsWith(".htm", true)
             }.map { it.first }.distinct()
         require(chapterPaths.isNotEmpty()) { "EPUB 没有可读取的章节正文。" }
-        val chapters = chapterPaths.mapNotNull { path ->
-            files[path]?.let { epubXhtmlToMarkdown(it).takeIf(String::isNotBlank) }
+
+        // EPUB 3 Navigation Document and EPUB 2 NCX are both valid sources
+        // for chapter labels. Feed those labels into the reader's existing
+        // heading/TOC model without changing the library's document contract.
+        val navigationTitles = readEpubNavigationTitles(files, packagePath, manifest)
+        val chapters = chapterPaths.mapNotNull { chapterPath ->
+            files[chapterPath]?.let { raw ->
+                val markdown = epubXhtmlToMarkdown(raw).takeIf(String::isNotBlank)
+                    ?: return@let null
+                val title = navigationTitles[chapterPath]
+                if (title.isNullOrBlank() || markdown.lineSequence().firstOrNull()?.trim()?.startsWith("#") == true) {
+                    markdown
+                } else "# $title\n\n$markdown"
+            }
         }
         require(chapters.isNotEmpty()) { "EPUB 目录存在，但未能读取任何章节正文。" }
         return chapters.joinToString("\n\n---\n\n")
+    }
+
+    private fun readEpubNavigationTitles(
+        files: Map<String, ByteArray>,
+        packagePath: String,
+        manifest: Map<String, Pair<String, String>>
+    ): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        val navItems = manifest.values.filter { (_, media) ->
+            // The EPUB 3 nav document is identified by its media type and/or
+            // the "nav" property; the latter is checked from the OPF below.
+            media.contains("html", true)
+        }
+        val opfPath = packagePath
+        val opfBytes = files[opfPath] ?: return result
+        val opfParser = parser(opfBytes)
+        var event = opfParser.eventType
+        val navPaths = mutableListOf<String>()
+        val ncxPaths = mutableListOf<String>()
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG && opfParser.name.substringAfter(':') == "item") {
+                val href = opfParser.getAttributeValue(null, "href")
+                val media = opfParser.getAttributeValue(null, "media-type").orEmpty()
+                val properties = opfParser.getAttributeValue(null, "properties").orEmpty()
+                if (!href.isNullOrBlank()) {
+                    val resolved = resolveEpubHref(packagePath, href)
+                    if (properties.split(Regex("\\s+")).contains("nav")) navPaths += resolved
+                    if (media.equals("application/x-dtbncx+xml", true)) ncxPaths += resolved
+                }
+            }
+            event = opfParser.next()
+        }
+
+        navPaths.forEach { navPath ->
+            val bytes = files[navPath] ?: return@forEach
+            val p = parser(bytes)
+            var insideNav = false
+            var currentHref: String? = null
+            var currentLabel = StringBuilder()
+            var navEvent = p.eventType
+            while (navEvent != XmlPullParser.END_DOCUMENT) {
+                when (navEvent) {
+                    XmlPullParser.START_TAG -> when (p.name.substringAfter(':').lowercase()) {
+                        "nav" -> {
+                            val type = p.getAttributeValue("http://www.idpf.org/2007/ops", "type")
+                                ?: p.getAttributeValue(null, "epub:type").orEmpty()
+                            if (type.split(Regex("\\s+")).contains("toc")) insideNav = true
+                        }
+                        "a" -> if (insideNav) {
+                            currentHref = p.getAttributeValue(null, "href")
+                            currentLabel = StringBuilder()
+                        }
+                    }
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (insideNav && currentHref != null) {
+                        currentLabel.append(p.text.orEmpty())
+                    }
+                    XmlPullParser.END_TAG -> when (p.name.substringAfter(':').lowercase()) {
+                        "a" -> {
+                            val href = currentHref
+                            val label = currentLabel.toString().replace(Regex("\\s+"), " ").trim()
+                            if (insideNav && !href.isNullOrBlank() && label.isNotBlank()) {
+                                val target = resolveEpubHref(navPath, href)
+                                result.putIfAbsent(target, label)
+                            }
+                            currentHref = null
+                        }
+                        "nav" -> insideNav = false
+                    }
+                }
+                navEvent = p.next()
+            }
+        }
+
+        ncxPaths.forEach { ncxPath ->
+            val bytes = files[ncxPath] ?: return@forEach
+            val p = parser(bytes)
+            var label = StringBuilder()
+            var source: String? = null
+            var ncxEvent = p.eventType
+            while (ncxEvent != XmlPullParser.END_DOCUMENT) {
+                when (ncxEvent) {
+                    XmlPullParser.START_TAG -> when (p.name.substringAfter(':').lowercase()) {
+                        "navpoint" -> { label = StringBuilder(); source = null }
+                        "text" -> label = StringBuilder()
+                        "content" -> source = p.getAttributeValue(null, "src")
+                    }
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> label.append(p.text.orEmpty())
+                    XmlPullParser.END_TAG -> if (p.name.substringAfter(':').equals("navpoint", true)) {
+                        val src = source
+                        val title = label.toString().replace(Regex("\\s+"), " ").trim()
+                        if (!src.isNullOrBlank() && title.isNotBlank()) {
+                            result.putIfAbsent(resolveEpubHref(ncxPath, src), title)
+                        }
+                    }
+                }
+                ncxEvent = p.next()
+            }
+        }
+        return result
     }
 
     private fun normalizeEpubPath(path: String): String =
