@@ -551,7 +551,7 @@ internal object ReadestImportParser {
                         "p", "div", "section", "article", "blockquote", "figure",
                         "figcaption", "pre", "ul", "ol", "li", "table" -> blockBreak()
                         "tr" -> {
-                            blockBreak()
+                            if (tableRowCount == 0) blockBreak()
                             out.append("| ")
                             tableColumnCount = 0
                             inTableCell = false
