@@ -1237,11 +1237,22 @@ private fun ReadestDocumentBlock(
     annotations: List<ReadestAnnotation>,
     headingOffsets: SnapshotStateMap<Int, Int>,
     maxBlockHeight: androidx.compose.ui.unit.Dp,
+    fragment: ReadestBlockFragment? = null,
     onParagraphLines: (List<ReadestMeasuredLine>) -> Unit,
     onLongPress: (String, Int, IntOffset) -> Unit,
     onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
     val lineHeight = (fontSize * lineSpacing).sp
+    // A page renderer can pass a measured fragment to render only this exact
+    // half-open character range. The measurement pass leaves fragment null.
+    val paragraphFragment = fragment?.takeIf {
+        it.sourceLine == block.line && it.kind == ReadestMeasuredBlockKind.PARAGRAPH
+    }
+    val paragraphDisplayText = paragraphFragment?.let { range ->
+        val start = range.startOffset.coerceIn(0, block.displayText.length)
+        val end = range.endOffset.coerceIn(start, block.displayText.length)
+        block.displayText.substring(start, end)
+    } ?: block.displayText
     var blockAnchor by remember(block.line) { mutableStateOf(IntOffset.Zero) }
     Box(Modifier.fillMaxWidth()
         .pointerInput(block.text, block.line) {
@@ -1270,18 +1281,21 @@ private fun ReadestDocumentBlock(
             )
         }
         ReadestBlockType.PARAGRAPH -> Text(
-            // Keep measured line offsets and page-fragment substrings in the same text coordinate space.
-            readestAnnotatedText(block.displayText, annotations),
-            Modifier.fillMaxWidth().padding(bottom = 18.dp),
+            // Fragment offsets are measured against displayText, so slicing here
+            // preserves exact character boundaries across adjacent pages.
+            readestAnnotatedText(paragraphDisplayText, annotations),
+            Modifier.fillMaxWidth().padding(bottom = if (paragraphFragment?.continuesOnNextPage == true) 0.dp else 18.dp),
             onTextLayout = { layout ->
-                onParagraphLines((0 until layout.lineCount).map { index ->
-                    ReadestMeasuredLine(
-                        startOffset = layout.getLineStart(index),
-                        endOffset = layout.getLineEnd(index),
-                        heightPx = (layout.getLineBottom(index) - layout.getLineTop(index)).roundToInt().coerceAtLeast(1),
-                        topInBlockPx = layout.getLineTop(index).roundToInt()
-                    )
-                })
+                if (paragraphFragment == null) {
+                    onParagraphLines((0 until layout.lineCount).map { index ->
+                        ReadestMeasuredLine(
+                            startOffset = layout.getLineStart(index),
+                            endOffset = layout.getLineEnd(index),
+                            heightPx = (layout.getLineBottom(index) - layout.getLineTop(index)).roundToInt().coerceAtLeast(1),
+                            topInBlockPx = layout.getLineTop(index).roundToInt()
+                        )
+                    })
+                }
             },
             color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight,
             textAlign = TextAlign.Justify, letterSpacing = 0.12.sp
