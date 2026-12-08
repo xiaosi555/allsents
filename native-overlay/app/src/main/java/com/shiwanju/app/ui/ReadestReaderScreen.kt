@@ -229,28 +229,31 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             paragraphGapPx = with(density) { 18.dp.roundToPx() }
         )
     }
-    val pageStartOffsets = pageLayout.mapIndexed { pageIndex, page ->
-        if (pageIndex == 0) {
-            0
-        } else {
-            val firstFragment = page.fragments.firstOrNull()
-            val blockTop = firstFragment?.let { blockBounds[it.sourceLine]?.first }
-            val lineTop = if (firstFragment != null && firstFragment.kind in setOf(
-                    ReadestMeasuredBlockKind.PARAGRAPH,
-                    ReadestMeasuredBlockKind.HEADING,
-                    ReadestMeasuredBlockKind.LIST_ITEM,
-                    ReadestMeasuredBlockKind.QUOTE,
-                    ReadestMeasuredBlockKind.CODE,
-                    ReadestMeasuredBlockKind.TABLE
-                )) {
-                paragraphLineBounds[firstFragment.sourceLine]
-                    ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
-            } else 0
-            val measuredStart = ((blockTop ?: 0) + lineTop).coerceAtLeast(0)
-            // Keep exactly one scroll anchor per generated page, in pagination
-            // order. Sorting/deduplicating anchors can silently drop pages when
-            // two fragments temporarily report the same measured coordinate.
-            maxOf(measuredStart, pageStartOffsets.getOrNull(pageIndex - 1)?.plus(1) ?: 1)
+    val pageStartOffsets = buildList {
+        pageLayout.forEachIndexed { pageIndex, page ->
+            val pageStart = if (pageIndex == 0) {
+                0
+            } else {
+                val firstFragment = page.fragments.firstOrNull()
+                val blockTop = firstFragment?.let { blockBounds[it.sourceLine]?.first }
+                val lineTop = if (firstFragment != null && firstFragment.kind in setOf(
+                        ReadestMeasuredBlockKind.PARAGRAPH,
+                        ReadestMeasuredBlockKind.HEADING,
+                        ReadestMeasuredBlockKind.LIST_ITEM,
+                        ReadestMeasuredBlockKind.QUOTE,
+                        ReadestMeasuredBlockKind.CODE,
+                        ReadestMeasuredBlockKind.TABLE
+                    )) {
+                    paragraphLineBounds[firstFragment.sourceLine]
+                        ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
+                } else 0
+                val measuredStart = ((blockTop ?: 0) + lineTop).coerceAtLeast(0)
+                // Keep one monotonically increasing anchor per generated page.
+                // Use the last emitted value rather than referring to this list
+                // while it is still being initialized.
+                maxOf(measuredStart, (lastOrNull() ?: 0) + 1)
+            }
+            add(pageStart)
         }
     }
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
