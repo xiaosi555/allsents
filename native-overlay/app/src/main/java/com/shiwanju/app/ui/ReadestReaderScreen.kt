@@ -1447,7 +1447,10 @@ private fun ReadestDocumentBlock(
             Column(
                 Modifier.fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 10.dp)
+                    .padding(
+                        top = if (fragment?.continuesFromPreviousPage == true) 0.dp else 10.dp,
+                        bottom = if (fragment?.continuesOnNextPage == true) 0.dp else 10.dp
+                    )
             ) {
                 visibleRowIndices.forEach { rowIndex ->
                     val row = block.rows.getOrNull(rowIndex) ?: return@forEach
