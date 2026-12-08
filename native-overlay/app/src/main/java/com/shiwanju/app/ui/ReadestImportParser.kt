@@ -67,7 +67,7 @@ internal object ReadestImportParser {
             "epub" -> epubToText(context, unzip(bytes))
             "fb2" -> fb2ToText(bytes)
             "fbz" -> fb2ToText(findFb2Entry(unzip(bytes)))
-            "zip" -> zipToText(unzip(bytes))
+            "zip" -> zipToText(context, unzip(bytes))
             "pdf" -> error("PDF 需要独立的固定版式页面渲染器，当前阅读页尚未接入，暂不能导入阅读。")
             "mobi", "azw", "azw3" -> htmlToText(ReadestMobiAdapter.read(context, uri))
             "cbz" -> error("已识别为漫画压缩包，但图片分页阅读器尚未接入，暂不能导入阅读。")
@@ -84,11 +84,11 @@ internal object ReadestImportParser {
         return entry.value
     }
 
-    private fun zipToText(entries: Map<String, ByteArray>): String {
+    private fun zipToText(context: Context, entries: Map<String, ByteArray>): String {
         val names = entries.keys
         val fb2 = names.firstOrNull { it.endsWith(".fb2", true) }
         if (fb2 != null) return fb2ToText(entries.getValue(fb2))
-        if (names.any { it.equals("META-INF/container.xml", true) }) return epubToText(entries)
+        if (names.any { it.equals("META-INF/container.xml", true) }) return epubToText(context, entries)
         val images = entries.filterKeys {
             it.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif", "avif")
         }
