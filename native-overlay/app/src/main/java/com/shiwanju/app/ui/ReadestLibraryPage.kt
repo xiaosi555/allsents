@@ -51,11 +51,17 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         "application/rtf", "text/rtf" -> "rtf"
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
                         "text/plain" -> "txt"
+                        "application/x-fictionbook+xml", "text/xml", "application/xml" -> "fb2"
+                        "application/x-zip-compressed-fb2" -> "fbz"
+                        "application/vnd.comicbook+zip", "application/x-cbz" -> "cbz"
+                        "application/pdf" -> "pdf"
+                        "application/x-mobipocket-ebook" -> "mobi"
+                        "application/vnd.amazon.mobi8-ebook", "application/x-mobi8-ebook" -> "azw3"
                         else -> ""
                     }
                     val extension = fileExtension.ifBlank { mimeExtension }
-                    require(extension in setOf("md", "markdown", "txt", "html", "htm", "epub", "docx", "rtf")) {
-                        "$displayName：目前支持 TXT、Markdown、HTML、EPUB、DOCX、RTF；PDF 与其他格式的解析器尚未接入。"
+                    require(extension in setOf("md", "markdown", "txt", "html", "htm", "mht", "mhtml", "epub", "docx", "rtf", "fb2", "fbz", "zip")) {
+                        "$displayName：目前可导入 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2、FBZ 及可识别的 ZIP；PDF、CBZ、MOBI/AZW 需要专用阅读器，暂不接收。"
                     }
                     imported += ReadestBook(
                         uri.toString(),
