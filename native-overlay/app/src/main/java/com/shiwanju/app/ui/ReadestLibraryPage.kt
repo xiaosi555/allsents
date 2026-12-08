@@ -62,8 +62,8 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                     }
                     val extension = fileExtension.ifBlank { mimeExtension }
                     val resolvedExtension = if (extension == "zip") ReadestImportParser.detectZipFormat(context, uri) else extension
-                    require(resolvedExtension in setOf("md", "markdown", "txt", "html", "htm", "mht", "mhtml", "epub", "docx", "rtf", "fb2", "fbz", "pdf", "cbz")) {
-                        "$displayName：当前可导入 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2/FBZ、PDF、CBZ；MOBI/AZW 解析器尚未接入。"
+                    require(resolvedExtension in setOf("md", "markdown", "txt", "html", "htm", "mht", "mhtml", "epub", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "pdf", "cbz")) {
+                        "$displayName：支持 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2/FBZ、MOBI/AZW/AZW3、PDF、CBZ。"
                     }
                     imported += ReadestBook(
                         uri.toString(),
