@@ -202,28 +202,21 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         val measuredBlocks = documentBlocks.mapNotNull { block ->
             val bounds = blockBounds[block.line] ?: return@mapNotNull null
             val measuredHeight = (bounds.second - bounds.first).coerceAtLeast(1)
+            val measuredLines = paragraphLineBounds[block.line].orEmpty()
+            fun measuredTextBlock(kind: ReadestMeasuredBlockKind) = ReadestMeasuredBlock(
+                sourceLine = block.line,
+                kind = kind,
+                lines = measuredLines,
+                measuredHeightPx = measuredHeight
+            )
             when (block.type) {
-                ReadestBlockType.PARAGRAPH -> {
-                    val measuredLines = paragraphLineBounds[block.line].orEmpty()
-                    if (measuredLines.isEmpty()) {
-                        ReadestMeasuredBlock(
-                            sourceLine = block.line,
-                            kind = ReadestMeasuredBlockKind.OTHER,
-                            measuredHeightPx = measuredHeight
-                        )
-                    } else {
-                        ReadestMeasuredBlock(
-                            sourceLine = block.line,
-                            kind = ReadestMeasuredBlockKind.PARAGRAPH,
-                            lines = measuredLines,
-                            measuredHeightPx = measuredHeight
-                        )
-                    }
-                }
-                ReadestBlockType.HEADING -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.HEADING, measuredHeightPx = measuredHeight)
-                ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.LIST_ITEM, measuredHeightPx = measuredHeight)
-                ReadestBlockType.QUOTE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.QUOTE, measuredHeightPx = measuredHeight)
-                ReadestBlockType.CODE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.CODE, measuredHeightPx = measuredHeight)
+                ReadestBlockType.PARAGRAPH -> if (measuredLines.isEmpty()) {
+                    ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.OTHER, measuredHeightPx = measuredHeight)
+                } else measuredTextBlock(ReadestMeasuredBlockKind.PARAGRAPH)
+                ReadestBlockType.HEADING -> measuredTextBlock(ReadestMeasuredBlockKind.HEADING)
+                ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> measuredTextBlock(ReadestMeasuredBlockKind.LIST_ITEM)
+                ReadestBlockType.QUOTE -> measuredTextBlock(ReadestMeasuredBlockKind.QUOTE)
+                ReadestBlockType.CODE -> measuredTextBlock(ReadestMeasuredBlockKind.CODE)
                 ReadestBlockType.TABLE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.TABLE, measuredHeightPx = measuredHeight)
                 ReadestBlockType.RULE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.RULE, measuredHeightPx = measuredHeight)
             }
@@ -239,7 +232,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             if (pageIndex == 0) return@mapIndexedNotNull null
             val firstFragment = page.fragments.firstOrNull() ?: return@mapIndexedNotNull null
             val blockTop = blockBounds[firstFragment.sourceLine]?.first ?: return@mapIndexedNotNull null
-            val lineTop = if (firstFragment.kind == ReadestMeasuredBlockKind.PARAGRAPH) {
+            val lineTop = if (firstFragment.kind in setOf(
+                    ReadestMeasuredBlockKind.PARAGRAPH,
+                    ReadestMeasuredBlockKind.HEADING,
+                    ReadestMeasuredBlockKind.LIST_ITEM,
+                    ReadestMeasuredBlockKind.QUOTE,
+                    ReadestMeasuredBlockKind.CODE
+                )) {
                 paragraphLineBounds[firstFragment.sourceLine]
                     ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
             } else 0
