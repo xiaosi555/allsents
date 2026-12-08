@@ -244,7 +244,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             } else 0
             (blockTop + lineTop).coerceAtLeast(0)
         }
-        (listOf(0) + starts).distinct().sorted()
+        // The first measured fragment belongs to page one, whose scroll anchor
+        // is already zero. Keeping its measured top as another anchor creates
+        // a phantom page before the first real page.
+        (listOf(0) + starts.drop(1)).distinct().sorted()
     }
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
@@ -611,7 +614,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 .fillMaxSize()
                                 .nestedScroll(pageScrollLock)
                                 .verticalScroll(scroll, enabled = true)
-                                .graphicsLayer { translationX = pageOffset.value }
+                                .graphicsLayer {
+                                    translationX = pageOffset.value
+                                    // In page mode this full-document layer remains laid out
+                                    // to measure every block, but the user sees only the
+                                    // fixed-viewport fragment renderer below.
+                                    alpha = if (pagingMode == "page") 0f else 1f
+                                }
                                 .padding(
                                     start = margin.dp,
                                     end = margin.dp,
@@ -655,6 +664,66 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         }
                     }
                     Spacer(Modifier.height(24.dp))
+                    }
+                    if (pagingMode == "page") {
+                        // Render only the fragments assigned to the active page.
+                        // The invisible full-document layer above is measurement-only;
+                        // it supplies real line boxes for every page before navigation.
+                        SelectionContainer(modifier = Modifier.fillMaxSize()) {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .widthIn(max = 680.dp)
+                                    .padding(
+                                        start = margin.dp,
+                                        end = margin.dp,
+                                        top = 10.dp,
+                                        bottom = 24.dp
+                                    )
+                            ) {
+                                val visibleFragments = pageLayout.getOrNull(currentScreen - 1)?.fragments.orEmpty()
+                                visibleFragments.forEach { fragment ->
+                                    val block = documentBlocks.firstOrNull { it.line == fragment.sourceLine }
+                                    if (block != null) {
+                                        Box(Modifier.fillMaxWidth()) {
+                                            ReadestDocumentBlock(
+                                                block = block,
+                                                fontSize = fontSize,
+                                                lineSpacing = lineSpacing,
+                                                foreground = fg,
+                                                annotations = annotations,
+                                                headingOffsets = headingOffsets,
+                                                maxBlockHeight = with(density) {
+                                                    (viewport - 24.dp.roundToPx()).coerceAtLeast(160).toDp()
+                                                },
+                                                fragment = fragment,
+                                                onParagraphLines = {},
+                                                onLongPress = { excerpt, line, anchor ->
+                                                    selectedSpeakLine = line
+                                                    selectedExcerpt = excerpt.trim()
+                                                    selectionAnchor = anchor
+                                                    if (selectedExcerpt.isNotEmpty()) {
+                                                        selectionToolbarVisible = true
+                                                        chromeVisible = true
+                                                        panel = ReadestPanel.NONE
+                                                    }
+                                                },
+                                                onAnnotationTap = { annotation, anchor ->
+                                                    selectedExcerpt = annotation.excerpt
+                                                    selectedSpeakLine = block.line
+                                                    selectionAnchor = anchor
+                                                    selectedAnnotationStyle = annotation.kind
+                                                    selectedAnnotationColor = annotation.color
+                                                    selectionToolbarVisible = true
+                                                    chromeVisible = true
+                                                    panel = ReadestPanel.NONE
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     val nextPageStart = pageStartOffsets.getOrNull(currentScreen)
                     val maskTopPx = nextPageStart?.minus(scroll.value)
@@ -1267,7 +1336,12 @@ private fun ReadestDocumentBlock(
             )
         }
         .onGloballyPositioned {
-            headingOffsets[block.line] = it.positionInParent().y.roundToInt()
+            // Only the measurement layer has document-wide coordinates. A
+            // visible page fragment is positioned locally within its page and
+            // must not overwrite TOC/chapter anchors.
+            if (fragment == null) {
+                headingOffsets[block.line] = it.positionInParent().y.roundToInt()
+            }
             blockAnchor = IntOffset(it.positionInRoot().x.roundToInt(), it.positionInRoot().y.roundToInt())
         }
     ) {
