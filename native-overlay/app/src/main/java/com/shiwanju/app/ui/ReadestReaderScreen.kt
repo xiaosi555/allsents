@@ -1303,16 +1303,37 @@ private fun ReadestDocumentBlock(
     onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
     val lineHeight = (fontSize * lineSpacing).sp
-    // A page renderer can pass a measured fragment to render only this exact
-    // half-open character range. The measurement pass leaves fragment null.
-    val paragraphFragment = fragment?.takeIf {
-        it.sourceLine == block.line && it.kind == ReadestMeasuredBlockKind.PARAGRAPH
+    // Text-based blocks use the same normalized text coordinate space in
+    // measurement and rendering. Code keeps its literal source, including newlines.
+    val measuredKind = when (block.type) {
+        ReadestBlockType.PARAGRAPH -> ReadestMeasuredBlockKind.PARAGRAPH
+        ReadestBlockType.HEADING -> ReadestMeasuredBlockKind.HEADING
+        ReadestBlockType.QUOTE -> ReadestMeasuredBlockKind.QUOTE
+        ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> ReadestMeasuredBlockKind.LIST_ITEM
+        ReadestBlockType.CODE -> ReadestMeasuredBlockKind.CODE
+        else -> null
     }
-    val paragraphDisplayText = paragraphFragment?.let { range ->
-        val start = range.startOffset.coerceIn(0, block.displayText.length)
-        val end = range.endOffset.coerceIn(start, block.displayText.length)
-        block.displayText.substring(start, end)
-    } ?: block.displayText
+    val sourceDisplayText = if (block.type == ReadestBlockType.CODE) block.text else block.displayText
+    val textFragment = fragment?.takeIf {
+        it.sourceLine == block.line && it.kind == measuredKind && measuredKind != null
+    }
+    val fragmentText = textFragment?.let { range ->
+        val start = range.startOffset.coerceIn(0, sourceDisplayText.length)
+        val end = range.endOffset.coerceIn(start, sourceDisplayText.length)
+        sourceDisplayText.substring(start, end)
+    } ?: sourceDisplayText
+    val reportMeasuredLines: (androidx.compose.ui.text.TextLayoutResult) -> Unit = { layout ->
+        if (fragment == null) {
+            onParagraphLines((0 until layout.lineCount).map { index ->
+                ReadestMeasuredLine(
+                    startOffset = layout.getLineStart(index),
+                    endOffset = layout.getLineEnd(index),
+                    heightPx = (layout.getLineBottom(index) - layout.getLineTop(index)).roundToInt().coerceAtLeast(1),
+                    topInBlockPx = layout.getLineTop(index).roundToInt()
+                )
+            })
+        }
+    }
     var blockAnchor by remember(block.line) { mutableStateOf(IntOffset.Zero) }
     Box(Modifier.fillMaxWidth()
         .pointerInput(block.text, block.line) {
@@ -1340,39 +1361,31 @@ private fun ReadestDocumentBlock(
         ReadestBlockType.HEADING -> {
             val size = when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }
             Text(
-                readestInlineText(block.text),
-                Modifier.fillMaxWidth().padding(top = if (block.level == 1) 26.dp else 19.dp, bottom = 9.dp),
+                readestInlineText(fragmentText),
+                Modifier.fillMaxWidth().padding(
+                    top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else if (block.level == 1) 26.dp else 19.dp,
+                    bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 9.dp
+                ),
+                onTextLayout = reportMeasuredLines,
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp
             )
         }
         ReadestBlockType.PARAGRAPH -> Text(
-            // Fragment offsets are measured against displayText, so slicing here
-            // preserves exact character boundaries across adjacent pages.
-            readestAnnotatedText(paragraphDisplayText, annotations),
-            Modifier.fillMaxWidth().padding(bottom = if (paragraphFragment?.continuesOnNextPage == true) 0.dp else 18.dp),
-            onTextLayout = { layout ->
-                if (paragraphFragment == null) {
-                    onParagraphLines((0 until layout.lineCount).map { index ->
-                        ReadestMeasuredLine(
-                            startOffset = layout.getLineStart(index),
-                            endOffset = layout.getLineEnd(index),
-                            heightPx = (layout.getLineBottom(index) - layout.getLineTop(index)).roundToInt().coerceAtLeast(1),
-                            topInBlockPx = layout.getLineTop(index).roundToInt()
-                        )
-                    })
-                }
-            },
+            readestAnnotatedText(fragmentText, annotations),
+            Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 18.dp),
+            onTextLayout = reportMeasuredLines,
             color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight,
             textAlign = TextAlign.Justify, letterSpacing = 0.12.sp
         )
-        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().heightIn(max = maxBlockHeight).verticalScroll(rememberScrollState()).padding(bottom = 14.dp),
+        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 14.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    readestInlineText(block.text),
+                    readestInlineText(fragmentText),
                     Modifier.weight(1f),
+                    onTextLayout = reportMeasuredLines,
                     color = foreground.copy(alpha = .82f),
                     fontSize = fontSize.sp,
                     lineHeight = lineHeight
@@ -1384,23 +1397,26 @@ private fun ReadestDocumentBlock(
             verticalAlignment = Alignment.Top
         ) {
             Text(
-                if (block.type == ReadestBlockType.BULLET) "•" else block.level.toString() + ".",
+                if (textFragment?.continuesFromPreviousPage == true) "" else if (block.type == ReadestBlockType.BULLET) "•" else block.level.toString() + ".",
                 Modifier.width(25.dp),
                 color = foreground.copy(alpha = .72f),
                 fontSize = fontSize.sp,
                 lineHeight = lineHeight
             )
             Text(
-                readestInlineText(block.text),
+                readestInlineText(fragmentText),
                 Modifier.weight(1f),
+                onTextLayout = reportMeasuredLines,
                 color = foreground,
                 fontSize = fontSize.sp,
                 lineHeight = lineHeight
             )
         }
-        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().heightIn(max = maxBlockHeight).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp),
             color = foreground.copy(alpha = .07f), shape = RoundedCornerShape(10.dp)) {
-            Text(block.text, Modifier.horizontalScroll(rememberScrollState()).padding(14.dp), color = foreground.copy(alpha = .9f),
+            Text(fragmentText, Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),
+                onTextLayout = reportMeasuredLines,
+                color = foreground.copy(alpha = .9f),
                 fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = (fontSize * 1.5f).sp,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         }
