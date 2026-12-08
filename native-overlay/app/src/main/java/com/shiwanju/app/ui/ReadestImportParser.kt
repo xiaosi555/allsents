@@ -71,35 +71,35 @@ internal object ReadestImportParser {
                 XmlPullParser.START_TAG -> {
                     val tag = p.name.lowercase()
                     if (tag in ignored) skipDepth++
-                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "empty-line") && out.isNotEmpty()) out.append("\\n")
+                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "empty-line") && out.isNotEmpty()) out.append("\n")
                 }
                 XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (skipDepth == 0) out.append(p.text.orEmpty())
                 XmlPullParser.END_TAG -> {
                     val tag = p.name.lowercase()
-                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "section", "stanza")) out.append("\\n\\n")
+                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "section", "stanza")) out.append("\n\n")
                     if (tag in ignored && skipDepth > 0) skipDepth--
                 }
             }
             event = p.next()
         }
-        return out.toString().replace(Regex("[ \\t]+\\n"), "\\n").replace(Regex("\\n{3,}"), "\\n\\n")
+        return out.toString().replace(Regex("[ \t]+\n"), "\n").replace(Regex("\n{3,}"), "\n\n")
     }
 
     private fun mhtmlToText(source: String): String {
-        val boundary = Regex("(?im)^--([^\\r\\n]+)").find(source)?.groupValues?.get(1)
+        val boundary = Regex("(?im)^--([^\r\n]+)").find(source)?.groupValues?.get(1)
         val parts = if (boundary == null) listOf(source) else source.split("--$boundary")
-        val htmlPart = parts.firstOrNull { Regex("(?im)^Content-Type:\\s*text/html").containsMatchIn(it) }
+        val htmlPart = parts.firstOrNull { Regex("(?im)^Content-Type:\s*text/html").containsMatchIn(it) }
             ?: parts.firstOrNull { it.contains("<html", true) || it.contains("<!doctype", true) }
             ?: error("MHTML 文件中没有找到 HTML 正文部分。")
-        val headersEnd = htmlPart.indexOf("\\r\\n\\r\\n").takeIf { it >= 0 }
-            ?: htmlPart.indexOf("\\n\\n").takeIf { it >= 0 }
+        val headersEnd = htmlPart.indexOf("\r\n\r\n").takeIf { it >= 0 }
+            ?: htmlPart.indexOf("\n\n").takeIf { it >= 0 }
         val headers = if (headersEnd == null) "" else htmlPart.substring(0, headersEnd)
-        var payload = if (headersEnd == null) htmlPart else htmlPart.substring(headersEnd + if (htmlPart.startsWith("\\r\\n", headersEnd)) 4 else 2)
-        val charsetName = Regex("(?i)charset\\s*=\\s*[\\"']?([^;\\"'\\s]+)").find(headers)?.groupValues?.get(1)
+        var payload = if (headersEnd == null) htmlPart else htmlPart.substring(headersEnd + if (htmlPart.startsWith("\r\n", headersEnd)) 4 else 2)
+        val charsetName = Regex("(?i)charset\s*=\s*[\"']?([^;\"'\s]+)").find(headers)?.groupValues?.get(1)
         payload = when {
-            Regex("(?im)^Content-Transfer-Encoding:\\s*base64").containsMatchIn(headers) ->
+            Regex("(?im)^Content-Transfer-Encoding:\s*base64").containsMatchIn(headers) ->
                 runCatching { String(android.util.Base64.decode(payload.filterNot(Char::isWhitespace), android.util.Base64.DEFAULT), charsetName?.let { java.nio.charset.Charset.forName(it) } ?: Charsets.UTF_8) }.getOrDefault(payload)
-            Regex("(?im)^Content-Transfer-Encoding:\\s*quoted-printable").containsMatchIn(headers) ->
+            Regex("(?im)^Content-Transfer-Encoding:\s*quoted-printable").containsMatchIn(headers) ->
                 decodeQuotedPrintable(payload, charsetName)
             else -> payload
         }
@@ -107,7 +107,7 @@ internal object ReadestImportParser {
     }
 
     private fun decodeQuotedPrintable(value: String, charsetName: String?): String {
-        val normalized = value.replace("=\\r\\n", "").replace("=\\n", "")
+        val normalized = value.replace("=\r\n", "").replace("=\n", "")
         val bytes = ByteArrayOutputStream()
         var i = 0
         while (i < normalized.length) {
