@@ -316,7 +316,7 @@ internal object ReadestImportParser {
         val navigationTitles = readEpubNavigationTitles(files, packagePath, manifest)
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             files[chapterPath]?.let { raw ->
-                val fontFaces = readEpubFontFaces(context, chapterPath, raw, files)
+                val fontFaces = readEpubFontFaces(context, chapterPath, raw, files, packagePath)
                 val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files, readEpubCssRules(chapterPath, raw, files), fontFaces).takeIf(String::isNotBlank)
                     ?: return@let null
                 val title = navigationTitles[chapterPath]
@@ -825,7 +825,8 @@ internal object ReadestImportParser {
      * Typeface loader cannot consume those bytes directly.
      */
     private fun readEpubFontFaces(
-        context: Context, chapterPath: String, xhtml: ByteArray, files: Map<String, ByteArray>
+        context: Context, chapterPath: String, xhtml: ByteArray, files: Map<String, ByteArray>,
+        packagePath: String
     ): Map<String, String> {
         val cssSources = mutableListOf<Pair<String, String>>()
         val html = xhtml.toString(Charsets.UTF_8)
@@ -856,11 +857,104 @@ internal object ReadestImportParser {
                 if (bytes.size !in 1..(8 * 1024 * 1024)) return@faceLoop
                 totalBytes += bytes.size
                 if (totalBytes > 24L * 1024L * 1024L) return@faceLoop
-                val encryptionXml = files.entries.firstOrNull { it.key.equals("META-INF/encryption.xml", true) }?.value
-                    ?.toString(Charsets.UTF_8).orEmpty()
-                if (encryptionXml.contains(assetPath.substringAfterLast('/'), true)) return@faceLoop
-                result[family.lowercase()] = cacheEpubFontAsset(context, assetPath, bytes).absolutePath
+                val fontBytes = deobfuscateEpubFont(assetPath, bytes, packagePath, files)
+                    ?: return@faceLoop
+                result[family.lowercase()] = cacheEpubFontAsset(context, assetPath, fontBytes).absolutePath
             }
+        }
+        return result
+    }
+
+    /**
+     * Decode the two standard EPUB font-obfuscation schemes. Unknown encryption
+     * algorithms are rejected rather than writing encrypted bytes as a font.
+     */
+    private fun deobfuscateEpubFont(
+        assetPath: String,
+        source: ByteArray,
+        packagePath: String,
+        files: Map<String, ByteArray>
+    ): ByteArray? {
+        val encryptionBytes = files.entries.firstOrNull {
+            it.key.equals("META-INF/encryption.xml", true)
+        }?.value ?: return source
+
+        val opfBytes = files[packagePath] ?: return null
+        val opfParser = parser(opfBytes)
+        var uniqueIdRef: String? = null
+        var identifier: String? = null
+        var captureIdentifier = false
+        var event = opfParser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> {
+                    if (opfParser.name.substringAfter(':') == "package") {
+                        uniqueIdRef = opfParser.getAttributeValue(null, "unique-identifier")
+                    } else if (opfParser.name.substringAfter(':') == "identifier" &&
+                        opfParser.getAttributeValue(null, "id") == uniqueIdRef
+                    ) {
+                        captureIdentifier = true
+                    }
+                }
+                XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (captureIdentifier) {
+                    identifier = (identifier.orEmpty() + opfParser.text.orEmpty())
+                }
+                XmlPullParser.END_TAG -> if (opfParser.name.substringAfter(':') == "identifier") {
+                    captureIdentifier = false
+                }
+            }
+            event = opfParser.next()
+        }
+        val rawIdentifier = identifier?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+
+        val encryptionParser = parser(encryptionBytes)
+        var algorithm: String? = null
+        var encryptedPath: String? = null
+        event = encryptionParser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> when (encryptionParser.name.substringAfter(':')) {
+                    "EncryptionMethod" -> algorithm = encryptionParser.getAttributeValue(null, "Algorithm")
+                    "CipherReference" -> {
+                        val href = encryptionParser.getAttributeValue(null, "URI")
+                        if (!href.isNullOrBlank()) {
+                            encryptedPath = normalizeEpubPath(resolveEpubHref("META-INF/encryption.xml", href))
+                        }
+                    }
+                }
+                XmlPullParser.END_TAG -> if (encryptionParser.name.substringAfter(':') == "EncryptedData") {
+                    if (encryptedPath == assetPath) break
+                    algorithm = null
+                    encryptedPath = null
+                }
+            }
+            event = encryptionParser.next()
+        }
+        if (encryptedPath != assetPath) return source
+
+        val key = when (algorithm) {
+            "http://www.idpf.org/2008/embedding" -> {
+                val normalized = rawIdentifier.filterNot(Char::isWhitespace)
+                java.security.MessageDigest.getInstance("SHA-1")
+                    .digest(normalized.toByteArray(Charsets.UTF_8))
+            }
+            "http://ns.adobe.com/pdf/enc#RC" -> {
+                val uuid = rawIdentifier.substringAfterLast(':')
+                    .replace("urn:uuid:", "", true)
+                    .replace("-", "")
+                    .replace("{", "").replace("}", "")
+                if (uuid.length != 32 || !uuid.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) return null
+                ByteArray(16) { index -> uuid.substring(index * 2, index * 2 + 2).toInt(16).toByte() }
+            }
+            else -> return null
+        }
+        val result = source.copyOf()
+        val prefixLength = when (algorithm) {
+            "http://www.idpf.org/2008/embedding" -> minOf(1040, result.size)
+            else -> minOf(1024, result.size)
+        }
+        for (index in 0 until prefixLength) {
+            result[index] = (result[index].toInt() xor key[index % key.size].toInt()).toByte()
         }
         return result
     }
