@@ -60,7 +60,7 @@ internal object ReadestImportParser {
         }
         val text = when (normalizedExtension) {
             "txt", "md", "markdown" -> decodeText(bytes)
-            "html", "htm" -> htmlToText(decodeText(bytes))
+            "html", "htm", "xhtml" -> htmlToText(decodeText(bytes))
             "mht", "mhtml" -> mhtmlToText(decodeText(bytes))
             "rtf" -> rtfToText(decodeText(bytes))
             "docx" -> docxToText(unzip(bytes))
