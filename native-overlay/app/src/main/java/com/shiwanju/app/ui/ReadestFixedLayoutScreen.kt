@@ -8,6 +8,8 @@ import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -18,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +31,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
 import kotlin.coroutines.coroutineContext
+import kotlin.math.roundToInt
 
 private const val CBZ_MAX_EXPANDED_BYTES = 96L * 1024L * 1024L
 private const val CBZ_MAX_PAGES = 1000
@@ -53,7 +57,28 @@ internal fun ReadestFixedLayoutScreen(
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
     var loadError by remember(uri) { mutableStateOf("") }
     var drag by remember { mutableFloatStateOf(0f) }
+    var seekPage by remember { mutableFloatStateOf(0f) }
+    var zoom by remember(uri) { mutableFloatStateOf(1f) }
+    var offsetX by remember(uri) { mutableFloatStateOf(0f) }
+    var offsetY by remember(uri) { mutableFloatStateOf(0f) }
+    val zoomState = rememberTransformableState { zoomChange, panChange, _ ->
+        zoom = (zoom * zoomChange).coerceIn(1f, 5f)
+        if (zoom <= 1f) {
+            offsetX = 0f
+            offsetY = 0f
+        } else {
+            offsetX += panChange.x
+            offsetY += panChange.y
+        }
+    }
     var cbzEntries by remember(uri) { mutableStateOf<List<String>?>(null) }
+
+    LaunchedEffect(page) { seekPage = page.toFloat() }
+    LaunchedEffect(page) {
+        zoom = 1f
+        offsetX = 0f
+        offsetY = 0f
+    }
 
     LaunchedEffect(uri, format, page) {
         bitmap = null
@@ -104,35 +129,54 @@ internal fun ReadestFixedLayoutScreen(
             )
         },
         bottomBar = {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) {
-                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "上一页")
-                }
-                Text(if (pageCount > 0) "${page + 1} / $pageCount" else "正在读取页面")
-                IconButton(
-                    onClick = { page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0)) },
-                    enabled = pageCount > 0 && page < pageCount - 1
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Outlined.ChevronRight, contentDescription = "下一页")
+                    IconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) {
+                        Icon(Icons.Outlined.ChevronLeft, contentDescription = "上一页")
+                    }
+                    Text(if (pageCount > 0) "${page + 1} / $pageCount" else "正在读取页面")
+                    IconButton(
+                        onClick = { page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0)) },
+                        enabled = pageCount > 0 && page < pageCount - 1
+                    ) {
+                        Icon(Icons.Outlined.ChevronRight, contentDescription = "下一页")
+                    }
+                }
+                if (pageCount > 1) {
+                    Slider(
+                        value = seekPage.coerceIn(0f, (pageCount - 1).toFloat()),
+                        onValueChange = { seekPage = it },
+                        onValueChangeFinished = { page = seekPage.roundToInt().coerceIn(0, pageCount - 1) },
+                        valueRange = 0f..(pageCount - 1).toFloat()
+                    )
                 }
             }
         }
     ) { padding ->
         Box(
             Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)
-                .pointerInput(page, pageCount) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (drag < -65f) page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0))
-                            if (drag > 65f) page = (page - 1).coerceAtLeast(0)
-                            drag = 0f
-                        },
-                        onHorizontalDrag = { _, amount -> drag += amount }
-                    )
+                .graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = offsetX
+                    translationY = offsetY
+                }
+                .transformable(zoomState)
+                .pointerInput(page, pageCount, zoom) {
+                    if (zoom <= 1.01f) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (drag < -65f) page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0))
+                                if (drag > 65f) page = (page - 1).coerceAtLeast(0)
+                                drag = 0f
+                            },
+                            onHorizontalDrag = { _, amount -> drag += amount }
+                        )
+                    }
                 },
             contentAlignment = Alignment.Center
         ) {
