@@ -130,11 +130,7 @@ class MobiReader {
         val exthFlag = content.readUInt32(128)
         val trailingFlags = content.readUInt32(240)
         val indx = content.readUInt32(244)
-        val charset: Charset = when (encoding) {
-            65001 -> Charsets.UTF_8
-            1252 -> Charset.forName("windows-1252")
-            else -> error("unknown charset $encoding")
-        }
+        val charset = mobiCharset(encoding)
         val title = content.readString(titleOffset, titleLength, charset)
 
         val lang = mobiLangMap[localeLanguage]
