@@ -109,7 +109,7 @@ print("Independent Readest page installed; legacy Reader entry and implementatio
 
 
 # The Readest implementation is intentionally installed as a separate module set.
-for filename in ("ReadestModels.kt", "ReadestLibraryScreen.kt", "ReadestLibraryPage.kt", "ReadestImportParser.kt", "ReadestFixedLayoutScreen.kt", "ReadestReaderScreen.kt", "ReadestPaginationEngine.kt", "ReadestSidePanel.kt", "ReadestReaderChrome.kt", "ReadestFooterPanel.kt", "ReadestReaderSettingsPanels.kt"):
+for filename in ("ReadestModels.kt", "ReadestLibraryScreen.kt", "ReadestLibraryPage.kt", "ReadestImportParser.kt", "ReadestMobiAdapter.kt", "ReadestFixedLayoutScreen.kt", "ReadestReaderScreen.kt", "ReadestPaginationEngine.kt", "ReadestSidePanel.kt", "ReadestReaderChrome.kt", "ReadestFooterPanel.kt", "ReadestReaderSettingsPanels.kt"):
     source = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui") / filename
     if not source.is_file():
         raise SystemExit(f"Readest module missing: {source}")
