@@ -239,7 +239,7 @@ private suspend fun scanCbzEntries(context: Context, uri: Uri): List<String> {
             }
         }
     } ?: error("无法读取 CBZ 文件。")
-    return names.sortedWith(::compareNaturalFileNames)
+    return names.sortedWith(Comparator(::compareNaturalFileNames))
 }
 
 private fun calculateSampleSize(width: Int, height: Int, maxDimension: Int): Int {
