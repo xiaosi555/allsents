@@ -229,12 +229,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             paragraphGapPx = with(density) { 18.dp.roundToPx() }
         )
     }
-    val pageStartOffsets = run {
-        val starts = pageLayout.mapIndexedNotNull { pageIndex, page ->
-            if (pageIndex == 0) return@mapIndexedNotNull null
-            val firstFragment = page.fragments.firstOrNull() ?: return@mapIndexedNotNull null
-            val blockTop = blockBounds[firstFragment.sourceLine]?.first ?: return@mapIndexedNotNull null
-            val lineTop = if (firstFragment.kind in setOf(
+    val pageStartOffsets = pageLayout.mapIndexed { pageIndex, page ->
+        if (pageIndex == 0) {
+            0
+        } else {
+            val firstFragment = page.fragments.firstOrNull()
+            val blockTop = firstFragment?.let { blockBounds[it.sourceLine]?.first }
+            val lineTop = if (firstFragment != null && firstFragment.kind in setOf(
                     ReadestMeasuredBlockKind.PARAGRAPH,
                     ReadestMeasuredBlockKind.HEADING,
                     ReadestMeasuredBlockKind.LIST_ITEM,
@@ -245,12 +246,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 paragraphLineBounds[firstFragment.sourceLine]
                     ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
             } else 0
-            (blockTop + lineTop).coerceAtLeast(0)
+            val measuredStart = ((blockTop ?: 0) + lineTop).coerceAtLeast(0)
+            // Keep exactly one scroll anchor per generated page, in pagination
+            // order. Sorting/deduplicating anchors can silently drop pages when
+            // two fragments temporarily report the same measured coordinate.
+            maxOf(measuredStart, pageStartOffsets.getOrNull(pageIndex - 1)?.plus(1) ?: 1)
         }
-        // The first measured fragment belongs to page one, whose scroll anchor
-        // is already zero. Keeping its measured top as another anchor creates
-        // a phantom page before the first real page.
-        (listOf(0) + starts.drop(1)).distinct().sorted()
     }
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
