@@ -673,6 +673,7 @@ internal object ReadestImportParser {
                     while (styleStack.lastOrNull()?.first == tag) out.append(styleStack.removeAt(styleStack.lastIndex).second.reversed())
                     val ancestorIndex = elementStack.indexOfLast { it.tag == tag }
                     if (ancestorIndex >= 0) elementStack.removeAt(ancestorIndex)
+                    if (tag == "picture") pictureSourceSet = null
                     when (tag) {
                         "p", "div", "section", "article", "blockquote", "figure",
                         "figcaption", "li", "dl", "dt", "dd", "table", "h1", "h2", "h3", "h4", "h5", "h6" -> blockBreak()
@@ -799,7 +800,9 @@ internal object ReadestImportParser {
         val result = linkedMapOf<String, String>()
         source.split(';').forEach { declaration ->
             val key = declaration.substringBefore(':', "").trim().lowercase()
-            val value = declaration.substringAfter(':', "").trim().lowercase()
+            val rawValue = declaration.substringAfter(':', "").trim()
+            // Resource paths in url() are case-sensitive on EPUB ZIP entries.
+            val value = if (key == "background-image") rawValue else rawValue.lowercase()
             if (key.isBlank() || value.isBlank()) return@forEach
             val previous = result[key]
             // A later normal declaration must not erase an earlier !important value.
