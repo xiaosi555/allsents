@@ -492,6 +492,17 @@ internal object ReadestImportParser {
                         if (scale != null) {
                             blockBreak(); out.append("[[READest_FONT:").append("%.3f".format(java.util.Locale.US, scale)).append("]]"); blockBreak()
                         }
+                        val lineScale = epubLineHeightScale(declarations["line-height"])
+                        val marginTop = epubCssSpacingDp(declarations["margin-top"])
+                        val marginBottom = epubCssSpacingDp(declarations["margin-bottom"])
+                        if (lineScale != null || marginTop != null || marginBottom != null) {
+                            blockBreak()
+                            out.append("[[READest_LAYOUT:")
+                                .append("%.3f".format(java.util.Locale.US, lineScale ?: 1f)).append('|')
+                                .append("%.1f".format(java.util.Locale.US, marginTop ?: 0f)).append('|')
+                                .append("%.1f".format(java.util.Locale.US, marginBottom ?: 0f)).append("]]")
+                            blockBreak()
+                        }
                     }
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
@@ -596,6 +607,31 @@ internal object ReadestImportParser {
         return scale?.takeIf { it in .55f..2.2f }
     }
 
+    private fun epubLineHeightScale(value: String?): Float? {
+        val raw = value?.trim()?.lowercase()?.takeIf { it.isNotBlank() && it != "normal" } ?: return null
+        val scale = when {
+            raw.endsWith("%") -> raw.dropLast(1).toFloatOrNull()?.div(100f)
+            raw.endsWith("px") -> raw.dropLast(2).toFloatOrNull()?.div(16f)
+            raw.endsWith("pt") -> raw.dropLast(2).toFloatOrNull()?.times(1.3333f)?.div(16f)
+            raw.endsWith("em") -> raw.dropLast(2).toFloatOrNull()
+            else -> raw.toFloatOrNull()
+        }
+        return scale?.takeIf { it in .85f..3f }
+    }
+
+    private fun epubCssSpacingDp(value: String?): Float? {
+        val raw = value?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
+        val amount = when {
+            raw.endsWith("px") -> raw.dropLast(2).toFloatOrNull()?.times(.75f)
+            raw.endsWith("pt") -> raw.dropLast(2).toFloatOrNull()?.times(1.3333f)
+            raw.endsWith("rem") -> raw.dropLast(3).toFloatOrNull()?.times(16f)
+            raw.endsWith("em") -> raw.dropLast(2).toFloatOrNull()?.times(16f)
+            raw == "0" -> 0f
+            else -> raw.toFloatOrNull()
+        }
+        return amount?.takeIf { it in 0f..80f }
+    }
+
     private fun parseEpubCssDeclarations(source: String): Map<String, String> =
         source.split(';').mapNotNull { declaration ->
             val key = declaration.substringBefore(':', "").trim().lowercase()
@@ -625,7 +661,7 @@ internal object ReadestImportParser {
             val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
             Regex("(?s)([^{}]+)\\{([^{}]*)}").findAll(withoutComments).forEach { match ->
                 val declarations = parseEpubCssDeclarations(match.groupValues[2])
-                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align", "font-size") }
+                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align", "font-size", "line-height", "margin-top", "margin-bottom") }
                 if (declarations.isNotEmpty()) {
                     match.groupValues[1].split(',').forEach { rawSelector ->
                         val selector = rawSelector.trim().substringBefore(':').substringBefore(' ')
