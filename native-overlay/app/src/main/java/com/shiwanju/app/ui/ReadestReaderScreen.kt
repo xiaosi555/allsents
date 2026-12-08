@@ -1659,7 +1659,7 @@ private fun readestInlineText(source: String): androidx.compose.ui.text.Annotate
                         else -> null
                     }
                     pushStyle(androidx.compose.ui.text.SpanStyle(
-                        color = color, fontFamily = family, fontWeight = weight,
+                        color = color ?: Color.Unspecified, fontFamily = family, fontWeight = weight,
                         fontStyle = style, textDecoration = decoration
                     ))
                 }
