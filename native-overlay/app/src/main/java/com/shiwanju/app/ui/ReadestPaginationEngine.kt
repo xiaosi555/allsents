@@ -1,0 +1,167 @@
+package com.shiwanju.app.ui
+
+/**
+ * A measured unit in the reflowable reader.
+ *
+ * Paragraphs provide their real rendered line boxes. Non-paragraph blocks are
+ * kept atomic in this first pagination layer; oversized atomic blocks are
+ * explicitly marked as overflow instead of being silently clipped.
+ */
+internal data class ReadestMeasuredLine(
+    val startOffset: Int,
+    val endOffset: Int,
+    val heightPx: Int
+)
+
+internal data class ReadestMeasuredBlock(
+    val sourceLine: Int,
+    val kind: ReadestMeasuredBlockKind,
+    val lines: List<ReadestMeasuredLine> = emptyList(),
+    val measuredHeightPx: Int = 0
+)
+
+internal enum class ReadestMeasuredBlockKind {
+    PARAGRAPH,
+    HEADING,
+    LIST_ITEM,
+    QUOTE,
+    CODE,
+    TABLE,
+    RULE,
+    OTHER
+}
+
+internal data class ReadestBlockFragment(
+    val sourceLine: Int,
+    val kind: ReadestMeasuredBlockKind,
+    val firstLineIndex: Int = 0,
+    val endLineIndexExclusive: Int = 0,
+    val startOffset: Int = 0,
+    val endOffset: Int = 0,
+    val heightPx: Int = 0,
+    val continuesFromPreviousPage: Boolean = false,
+    val continuesOnNextPage: Boolean = false,
+    val oversizedAtomicBlock: Boolean = false
+)
+
+internal data class ReadestLayoutPage(
+    val fragments: List<ReadestBlockFragment>,
+    val usedHeightPx: Int,
+    val startsAtSourceLine: Int,
+    val endsAtSourceLine: Int
+)
+
+/**
+ * Packs already-measured content into independent page-sized slices.
+ *
+ * The caller must measure with the final content width and typography before
+ * calling this function. Paragraph boundaries are split only at measured line
+ * boundaries; other block types are kept together. All source offsets are
+ * half-open ranges so adjacent fragments cannot overlap.
+ */
+internal object ReadestPaginationEngine {
+    fun paginate(
+        blocks: List<ReadestMeasuredBlock>,
+        pageHeightPx: Int,
+        paragraphGapPx: Int = 0
+    ): List<ReadestLayoutPage> {
+        if (blocks.isEmpty()) return emptyList()
+        val pageHeight = pageHeightPx.coerceAtLeast(1)
+        val pages = mutableListOf<ReadestLayoutPage>()
+        var fragments = mutableListOf<ReadestBlockFragment>()
+        var used = 0
+        var pageStartLine = blocks.first().sourceLine
+        var lastSourceLine = pageStartLine
+
+        fun flush() {
+            if (fragments.isNotEmpty()) {
+                pages += ReadestLayoutPage(
+                    fragments = fragments.toList(),
+                    usedHeightPx = used,
+                    startsAtSourceLine = pageStartLine,
+                    endsAtSourceLine = lastSourceLine
+                )
+                fragments = mutableListOf()
+                used = 0
+            }
+        }
+
+        blocks.forEach { block ->
+            lastSourceLine = block.sourceLine
+            if (block.kind == ReadestMeasuredBlockKind.PARAGRAPH && block.lines.isNotEmpty()) {
+                var lineIndex = 0
+                while (lineIndex < block.lines.size) {
+                    val available = (pageHeight - used).coerceAtLeast(0)
+                    val gap = if (fragments.isEmpty()) 0 else paragraphGapPx.coerceAtLeast(0)
+                    val roomForLines = (available - gap).coerceAtLeast(0)
+                    var end = lineIndex
+                    var fragmentHeight = 0
+                    while (end < block.lines.size) {
+                        val lineHeight = block.lines[end].heightPx.coerceAtLeast(1)
+                        if (end > lineIndex && fragmentHeight + lineHeight > roomForLines) break
+                        if (end == lineIndex && lineHeight > roomForLines && fragments.isNotEmpty()) break
+                        fragmentHeight += lineHeight
+                        end++
+                        if (fragmentHeight >= roomForLines && end < block.lines.size) break
+                    }
+
+                    if (end == lineIndex) {
+                        flush()
+                        pageStartLine = block.sourceLine
+                        continue
+                    }
+
+                    val first = block.lines[lineIndex]
+                    val last = block.lines[end - 1]
+                    val hasPrevious = lineIndex > 0
+                    val hasNext = end < block.lines.size
+                    if (hasPrevious && fragments.isEmpty()) pageStartLine = block.sourceLine
+                    if (fragments.isNotEmpty()) used += gap
+                    fragments += ReadestBlockFragment(
+                        sourceLine = block.sourceLine,
+                        kind = block.kind,
+                        firstLineIndex = lineIndex,
+                        endLineIndexExclusive = end,
+                        startOffset = first.startOffset,
+                        endOffset = last.endOffset,
+                        heightPx = fragmentHeight,
+                        continuesFromPreviousPage = hasPrevious,
+                        continuesOnNextPage = hasNext
+                    )
+                    used += fragmentHeight
+                    lineIndex = end
+                    if (hasNext) {
+                        flush()
+                        pageStartLine = block.sourceLine
+                    }
+                }
+            } else {
+                val blockHeight = block.measuredHeightPx.coerceAtLeast(1)
+                val gap = if (fragments.isEmpty()) 0 else paragraphGapPx.coerceAtLeast(0)
+                if (fragments.isNotEmpty() && used + gap + blockHeight > pageHeight) {
+                    flush()
+                    pageStartLine = block.sourceLine
+                }
+                val oversized = blockHeight > pageHeight
+                val actualGap = if (fragments.isEmpty()) 0 else gap
+                used += actualGap
+                fragments += ReadestBlockFragment(
+                    sourceLine = block.sourceLine,
+                    kind = block.kind,
+                    heightPx = blockHeight,
+                    oversizedAtomicBlock = oversized
+                )
+                used += blockHeight
+                if (oversized) {
+                    // Do not clip or silently split a complex block. Isolate it
+                    // on its own page and let the renderer choose an explicit
+                    // continuation presentation in the next implementation step.
+                    flush()
+                    pageStartLine = blocks.getOrNull(blocks.indexOf(block) + 1)?.sourceLine ?: block.sourceLine
+                }
+            }
+        }
+        flush()
+        return pages
+    }
+}
