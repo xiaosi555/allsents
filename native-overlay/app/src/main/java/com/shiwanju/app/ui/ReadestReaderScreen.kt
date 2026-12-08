@@ -1576,13 +1576,14 @@ private fun readestAnnotatedText(source: String, annotations: List<ReadestAnnota
 private fun readestInlineText(source: String): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
         val tick = 96.toChar()
-        val pattern = Regex("(\\*\\*.+?\\*\\*|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
+        val pattern = Regex("(\\*\\*.+?\\*\\*|__.+?__|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
         var cursor = 0
         pattern.findAll(source).forEach { match ->
             append(source.substring(cursor, match.range.first))
             val token = match.value
             when {
                 token.startsWith("**") -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(token.removePrefix("**").removeSuffix("**")); pop() }
+                token.startsWith("__") -> { pushStyle(androidx.compose.ui.text.SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)); append(token.removePrefix("__").removeSuffix("__")); pop() }
                 token.firstOrNull() == tick -> { pushStyle(androidx.compose.ui.text.SpanStyle(background = Color(0x18000000), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)); append(token.trim(tick)); pop() }
                 else -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)); append(token.trim('*')); pop() }
             }
