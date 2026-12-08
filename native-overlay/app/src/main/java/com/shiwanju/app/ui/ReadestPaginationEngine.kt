@@ -10,7 +10,8 @@ package com.shiwanju.app.ui
 internal data class ReadestMeasuredLine(
     val startOffset: Int,
     val endOffset: Int,
-    val heightPx: Int
+    val heightPx: Int,
+    val topInBlockPx: Int = 0
 )
 
 internal data class ReadestMeasuredBlock(
