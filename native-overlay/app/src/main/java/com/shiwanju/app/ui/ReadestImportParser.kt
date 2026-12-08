@@ -1,6 +1,9 @@
 package com.shiwanju.app.ui
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.caverock.androidsvg.SVG
 import android.net.Uri
 import android.text.Html
 import android.os.Build
@@ -517,11 +520,15 @@ internal object ReadestImportParser {
                     if (backgroundSource != null && tag in setOf("body", "div", "section", "article", "figure", "aside", "p")) {
                         val backgroundPath = resolveEpubHref(chapterPath, backgroundSource)
                         val backgroundBytes = files[backgroundPath]
-                        if (backgroundBytes != null && isSafeEpubImage(backgroundPath, backgroundBytes)) {
-                            val cached = cacheEpubAsset(context, chapterPath, backgroundPath, backgroundBytes)
-                            blockBreak()
-                            out.append("[[READest_IMAGE:").append(cached.absolutePath).append("|]]")
-                            blockBreak()
+                        if (backgroundBytes != null) {
+                            val raster = rasterizeEpubSvgIfNeeded(backgroundPath, backgroundBytes)
+                            val rasterPath = if (backgroundPath.endsWith(".svg", true)) "$backgroundPath.png" else backgroundPath
+                            if (raster != null && isSafeEpubImage(rasterPath, raster)) {
+                                val cached = cacheEpubAsset(context, chapterPath, rasterPath, raster)
+                                blockBreak()
+                                out.append("[[READest_IMAGE:").append(cached.absolutePath).append("|]]")
+                                blockBreak()
+                            }
                         }
                     }
                     if (tag in setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6")) {
@@ -643,8 +650,10 @@ internal object ReadestImportParser {
                             if (!source.isNullOrBlank()) {
                                 val assetPath = resolveEpubHref(chapterPath, source)
                                 val asset = files[assetPath]
-                                if (asset != null && isSafeEpubImage(assetPath, asset)) {
-                                    val cached = cacheEpubAsset(context, chapterPath, assetPath, asset)
+                                val raster = asset?.let { rasterizeEpubSvgIfNeeded(assetPath, it) }
+                                val rasterPath = if (assetPath.endsWith(".svg", true)) "$assetPath.png" else assetPath
+                                if (raster != null && isSafeEpubImage(rasterPath, raster)) {
+                                    val cached = cacheEpubAsset(context, chapterPath, rasterPath, raster)
                                     blockBreak()
                                     out.append("[[READest_IMAGE:").append(cached.absolutePath)
                                         .append("|").append(alt.replace("|", " ").replace("\n", " ").trim())
@@ -1177,6 +1186,35 @@ private data class EpubCssElement(
         return widthCandidates.filter { it.value >= targetWidth }
             .minByOrNull { it.value }?.url
             ?: widthCandidates.maxByOrNull { it.value }?.url
+    }
+
+    /**
+     * Rasterize packaged SVG artwork locally. SVG scripts, foreignObject, external
+     * links and external CSS URLs are rejected before AndroidSVG sees the document.
+     * The reader receives an ordinary cached PNG, so no WebView or remote fetch is used.
+     */
+    private fun rasterizeEpubSvgIfNeeded(path: String, bytes: ByteArray): ByteArray? {
+        if (!path.endsWith(".svg", true)) return bytes
+        if (bytes.size !in 1..(2 * 1024 * 1024)) return null
+        val source = runCatching { bytes.toString(Charsets.UTF_8) }.getOrNull() ?: return null
+        if (Regex("(?is)<!DOCTYPE|<!ENTITY|<\\s*foreignObject\\b").containsMatchIn(source)) return null
+        val sanitized = source
+            .replace(Regex("(?is)<\\s*script\\b[^>]*>.*?<\\s*/\\s*script\\s*>"), "")
+            .replace(Regex("(?is)\\s+on[a-z0-9_-]+\\s*=\\s*(['\"]).*?\\1"), "")
+            .replace(Regex("(?is)\\s+(?:href|xlink:href)\\s*=\\s*(['\"])(?!#|data:image/).*?\\1"), "")
+        if (Regex("(?is)@import|url\\(\\s*(['\"]?)(?:https?:|file:|//|data:).*?\\)").containsMatchIn(sanitized)) return null
+        return runCatching {
+            val picture = SVG.getFromString(sanitized).renderToPicture()
+            val width = picture.width.coerceIn(1, 2048)
+            val height = picture.height.coerceIn(1, 2048)
+            require(width.toLong() * height <= 4_194_304L)
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            Canvas(bitmap).drawPicture(picture)
+            val output = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            bitmap.recycle()
+            output.toByteArray().takeIf { it.size in 1..(12 * 1024 * 1024) }
+        }.getOrNull()
     }
 
     private fun isSafeEpubImage(path: String, bytes: ByteArray): Boolean {
