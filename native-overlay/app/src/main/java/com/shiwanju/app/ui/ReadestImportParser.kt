@@ -549,7 +549,13 @@ internal object ReadestImportParser {
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
                         "p", "div", "section", "article", "blockquote", "figure",
-                        "figcaption", "pre", "ul", "ol", "li", "table" -> blockBreak()
+                        "figcaption", "pre", "ul", "ol", "li" -> blockBreak()
+                        "table" -> {
+                            blockBreak()
+                            tableRowCount = 0
+                            tableColumnCount = 0
+                            inTableCell = false
+                        }
                         "tr" -> {
                             if (tableRowCount == 0) blockBreak()
                             out.append("| ")
