@@ -503,6 +503,14 @@ internal object ReadestImportParser {
                                 .append("%.1f".format(java.util.Locale.US, marginBottom ?: 0f)).append("]]")
                             blockBreak()
                         }
+                        val textColor = declarations["color"]?.takeIf { isSafeEpubCssColor(it) }
+                        if (textColor != null) {
+                            blockBreak(); out.append("[[READest_COLOR:").append(textColor).append("]]"); blockBreak()
+                        }
+                        val fontFamily = epubGenericFontFamily(declarations["font-family"])
+                        if (fontFamily != null) {
+                            blockBreak(); out.append("[[READest_FAMILY:").append(fontFamily).append("]]"); blockBreak()
+                        }
                     }
                     when (tag) {
                         "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
@@ -607,6 +615,23 @@ internal object ReadestImportParser {
         return scale?.takeIf { it in .55f..2.2f }
     }
 
+    private fun isSafeEpubCssColor(value: String): Boolean {
+        val color = value.trim().lowercase()
+        return color.matches(Regex("^#[0-9a-f]{3,8}$")) ||
+            color in setOf("black", "white", "red", "green", "blue", "gray", "grey", "yellow", "orange", "purple", "navy", "teal", "maroon", "silver", "lime", "aqua", "fuchsia", "olive")
+    }
+
+    private fun epubGenericFontFamily(value: String?): String? {
+        val first = value?.substringBefore(',')?.trim()?.trim('"', '\'')?.lowercase() ?: return null
+        return when (first) {
+            "serif", "georgia", "times", "times new roman", "noto serif" -> "serif"
+            "monospace", "monaco", "consolas", "courier", "courier new" -> "monospace"
+            "cursive" -> "cursive"
+            "sans-serif", "arial", "helvetica", "roboto", "noto sans" -> "sans-serif"
+            else -> null
+        }
+    }
+
     private fun epubLineHeightScale(value: String?): Float? {
         val raw = value?.trim()?.lowercase()?.takeIf { it.isNotBlank() && it != "normal" } ?: return null
         val scale = when {
@@ -661,7 +686,7 @@ internal object ReadestImportParser {
             val withoutComments = css.replace(Regex("(?s)/\\*.*?\\*/"), "")
             Regex("(?s)([^{}]+)\\{([^{}]*)}").findAll(withoutComments).forEach { match ->
                 val declarations = parseEpubCssDeclarations(match.groupValues[2])
-                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align", "font-size", "line-height", "margin-top", "margin-bottom") }
+                    .filterKeys { it in setOf("font-weight", "font-style", "text-decoration", "text-align", "font-size", "line-height", "margin-top", "margin-bottom", "color", "font-family") }
                 if (declarations.isNotEmpty()) {
                     match.groupValues[1].split(',').forEach { rawSelector ->
                         val selector = rawSelector.trim().substringBefore(':').substringBefore(' ')
