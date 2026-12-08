@@ -778,14 +778,20 @@ internal object ReadestImportParser {
     ): List<EpubCssRule> {
         val html = xhtml.toString(Charsets.UTF_8)
         val cssSources = mutableListOf<String>()
-        Regex("(?is)<style[^>]*>(.*?)</style>").findAll(html).forEach { cssSources += it.groupValues[1] }
-        Regex("(?is)<link\\b([^>]+)>").findAll(html).forEach { match ->
-            val attributes = match.groupValues[1]
-            val rel = Regex("(?i)rel\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1).orEmpty()
-            val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1)
-            if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
-                val path = resolveEpubHref(chapterPath, href)
-                files[path]?.let { cssSources += it.toString(Charsets.UTF_8) }
+        // Walk style and link elements together so stylesheet order follows
+        // their actual order in the XHTML document.
+        Regex("(?is)<style\\b[^>]*>(.*?)</style>|<link\\b([^>]+)>").findAll(html).forEach { match ->
+            val inlineCss = match.groupValues[1]
+            if (inlineCss.isNotEmpty()) {
+                cssSources += inlineCss
+            } else {
+                val attributes = match.groupValues[2]
+                val rel = Regex("(?i)rel\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1).orEmpty()
+                val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1)
+                if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
+                    val cssPath = resolveEpubHref(chapterPath, href)
+                    files[cssPath]?.let { cssSources += it.toString(Charsets.UTF_8) }
+                }
             }
         }
         val rules = mutableListOf<EpubCssRule>()
