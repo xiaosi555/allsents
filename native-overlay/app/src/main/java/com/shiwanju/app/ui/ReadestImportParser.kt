@@ -503,7 +503,8 @@ internal object ReadestImportParser {
                     } else ""
                     if (wrappers.isNotEmpty() || inlineMarker.isNotEmpty()) {
                         out.append(wrappers).append(inlineMarker)
-                        styleStack += tag to ("[[READest_SPAN_END]]" + wrappers.reversed())
+                        val inlineCloseMarker = if (inlineMarker.isNotEmpty()) "[[READest_SPAN_END]]" else ""
+                        styleStack += tag to (inlineCloseMarker + wrappers.reversed())
                     }
                     if (tag in setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6")) {
                         val align = declarations["text-align"]?.lowercase()
