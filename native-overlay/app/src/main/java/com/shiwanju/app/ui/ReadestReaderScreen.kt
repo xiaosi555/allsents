@@ -1213,7 +1213,7 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
 
 
 private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE, IMAGE }
-private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null, val textAlign: String? = null, val fontScale: Float = 1f, val lineHeightScale: Float = 1f, val marginTopDp: Float = 0f, val marginBottomDp: Float = 0f, val textColor: String? = null, val fontFamilyName: String? = null) {
+private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null, val textAlign: String? = null, val fontScale: Float = 1f, val lineHeightScale: Float = 1f, val marginTopDp: Float = 0f, val marginBottomDp: Float = 0f, val textColor: String? = null, val fontFamilyName: String? = null, val fontFilePath: String? = null) {
     // Pagination line offsets are measured against rendered text, not Markdown
     // source containing formatting markers such as bold and inline code.
     val displayText: String
@@ -1225,12 +1225,25 @@ private fun readestCssColor(value: String?, fallback: Color): Color {
     return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
 }
 
-private fun readestCssFontFamily(value: String?): androidx.compose.ui.text.font.FontFamily? = when (value) {
-    "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
-    "sans-serif" -> androidx.compose.ui.text.font.FontFamily.SansSerif
-    "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace
-    "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
-    else -> null
+private fun readestCssFontFamily(value: String?, fontFilePath: String? = null): androidx.compose.ui.text.font.FontFamily? {
+    if (!fontFilePath.isNullOrBlank()) {
+        val fontFile = java.io.File(fontFilePath)
+        if (fontFile.isFile && fontFile.length() in 1..(8L * 1024L * 1024L)) {
+            val embedded = runCatching {
+                androidx.compose.ui.text.font.FontFamily(
+                    androidx.compose.ui.text.font.Font(fontFile, weight = FontWeight.Normal)
+                )
+            }.getOrNull()
+            if (embedded != null) return embedded
+        }
+    }
+    return when (value) {
+        "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
+        "sans-serif" -> androidx.compose.ui.text.font.FontFamily.SansSerif
+        "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace
+        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
+        else -> null
+    }
 }
 
 private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock> {
@@ -1243,6 +1256,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
     var pendingMarginBottomDp = 0f
     var pendingTextColor: String? = null
     var pendingFontFamilyName: String? = null
+    var pendingFontFilePath: String? = null
     val fence = 96.toChar().toString().repeat(3)
     while (index < lines.size) {
         val value = lines[index].trim()
@@ -1262,7 +1276,9 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
         val colorMatch = Regex("^\\[\\[READest_COLOR:(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)]]$").matchEntire(value)
         if (colorMatch != null) { pendingTextColor = colorMatch.groupValues[1]; index++; continue }
         val familyMatch = Regex("^\\[\\[READest_FAMILY:(serif|sans-serif|monospace|cursive)]]$").matchEntire(value)
-        if (familyMatch != null) { pendingFontFamilyName = familyMatch.groupValues[1]; index++; continue }
+        if (familyMatch != null) { pendingFontFamilyName = familyMatch.groupValues[1]; pendingFontFilePath = null; index++; continue }
+        val fontFileMatch = Regex("^\\[\\[READest_FONT_FILE:([A-Za-z0-9_./-]+)]]$").matchEntire(value)
+        if (fontFileMatch != null) { pendingFontFilePath = fontFileMatch.groupValues[1]; pendingFontFamilyName = null; index++; continue }
         val imageMatch = Regex("^\\[\\[READest_IMAGE:(.+?)\\|(.*?)]]$").matchEntire(value)
         if (imageMatch != null) {
             result += ReadestMarkdownBlock(index, ReadestBlockType.IMAGE, imageMatch.groupValues[2], imagePath = imageMatch.groupValues[1])
@@ -1280,7 +1296,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
         }
         val headingLevel = value.takeWhile { it == '#' }.length
         if (headingLevel in 1..6 && value.length > headingLevel) {
-            result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value.drop(headingLevel).trim(), headingLevel, textAlign = pendingTextAlign, fontScale = pendingFontScale, lineHeightScale = pendingLineHeightScale, marginTopDp = pendingMarginTopDp, marginBottomDp = pendingMarginBottomDp, textColor = pendingTextColor, fontFamilyName = pendingFontFamilyName); pendingTextAlign = null; pendingFontScale = 1f; pendingLineHeightScale = 1f; pendingMarginTopDp = 0f; pendingMarginBottomDp = 0f; pendingTextColor = null; pendingFontFamilyName = null; index++; continue
+            result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value.drop(headingLevel).trim(), headingLevel, textAlign = pendingTextAlign, fontScale = pendingFontScale, lineHeightScale = pendingLineHeightScale, marginTopDp = pendingMarginTopDp, marginBottomDp = pendingMarginBottomDp, textColor = pendingTextColor, fontFamilyName = pendingFontFamilyName, fontFilePath = pendingFontFilePath); pendingTextAlign = null; pendingFontScale = 1f; pendingLineHeightScale = 1f; pendingMarginTopDp = 0f; pendingMarginBottomDp = 0f; pendingTextColor = null; pendingFontFamilyName = null; pendingFontFilePath = null; index++; continue
         }
         if (value.startsWith("|") && index + 1 < lines.size &&
             lines[index + 1].trim().matches(Regex("\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?"))) {
@@ -1336,7 +1352,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
                     index++
                 }
                 if (paragraph.isEmpty()) { paragraph += value; index++ }
-                result += ReadestMarkdownBlock(startLine, ReadestBlockType.PARAGRAPH, paragraph.joinToString(" "), textAlign = pendingTextAlign, fontScale = pendingFontScale, lineHeightScale = pendingLineHeightScale, marginTopDp = pendingMarginTopDp, marginBottomDp = pendingMarginBottomDp, textColor = pendingTextColor, fontFamilyName = pendingFontFamilyName)
+                result += ReadestMarkdownBlock(startLine, ReadestBlockType.PARAGRAPH, paragraph.joinToString(" "), textAlign = pendingTextAlign, fontScale = pendingFontScale, lineHeightScale = pendingLineHeightScale, marginTopDp = pendingMarginTopDp, marginBottomDp = pendingMarginBottomDp, textColor = pendingTextColor, fontFamilyName = pendingFontFamilyName, fontFilePath = pendingFontFilePath)
                 pendingTextAlign = null
                 pendingFontScale = 1f
                 pendingLineHeightScale = 1f
@@ -1344,6 +1360,7 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
                 pendingMarginBottomDp = 0f
                 pendingTextColor = null
                 pendingFontFamilyName = null
+                pendingFontFilePath = null
             }
         }
     }
@@ -1431,7 +1448,7 @@ private fun ReadestDocumentBlock(
                 ),
                 onTextLayout = reportMeasuredLines,
                 color = readestCssColor(block.textColor, foreground), fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f * block.lineHeightScale).sp,
-                fontFamily = readestCssFontFamily(block.fontFamilyName),
+                fontFamily = readestCssFontFamily(block.fontFamilyName, block.fontFilePath),
                 textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }
             )
         }
@@ -1443,7 +1460,7 @@ private fun ReadestDocumentBlock(
             ),
             onTextLayout = reportMeasuredLines,
             color = readestCssColor(block.textColor, foreground), fontSize = (fontSize * block.fontScale).sp, lineHeight = (fontSize * lineSpacing * block.fontScale * block.lineHeightScale).sp,
-            fontFamily = readestCssFontFamily(block.fontFamilyName),
+            fontFamily = readestCssFontFamily(block.fontFamilyName, block.fontFilePath),
             textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }, letterSpacing = 0.12.sp
         )
         ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 14.dp),

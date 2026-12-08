@@ -316,7 +316,8 @@ internal object ReadestImportParser {
         val navigationTitles = readEpubNavigationTitles(files, packagePath, manifest)
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             files[chapterPath]?.let { raw ->
-                val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files, readEpubCssRules(chapterPath, raw, files)).takeIf(String::isNotBlank)
+                val fontFaces = readEpubFontFaces(context, chapterPath, raw, files)
+                val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files, readEpubCssRules(chapterPath, raw, files), fontFaces).takeIf(String::isNotBlank)
                     ?: return@let null
                 val title = navigationTitles[chapterPath]
                 if (title.isNullOrBlank() || markdown.lineSequence().firstOrNull()?.trim()?.startsWith("#") == true) {
@@ -450,7 +451,10 @@ internal object ReadestImportParser {
      * reflowable reader. Image alternatives are retained until binary resources
      * are supported by the reader's content renderer.
      */
-    private fun epubXhtmlToMarkdown(context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>, cssRules: Map<String, Map<String, String>>): String {
+    private fun epubXhtmlToMarkdown(
+        context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>,
+        cssRules: Map<String, Map<String, String>>, fontFaces: Map<String, String>
+    ): String {
         val p = parser(bytes)
         val out = StringBuilder()
         val lists = mutableListOf<Pair<Boolean, Int>>()
@@ -507,9 +511,14 @@ internal object ReadestImportParser {
                         if (textColor != null) {
                             blockBreak(); out.append("[[READest_COLOR:").append(textColor).append("]]"); blockBreak()
                         }
-                        val fontFamily = epubGenericFontFamily(declarations["font-family"])
-                        if (fontFamily != null) {
-                            blockBreak(); out.append("[[READest_FAMILY:").append(fontFamily).append("]]"); blockBreak()
+                        val embeddedFont = epubEmbeddedFontPath(declarations["font-family"], fontFaces)
+                        if (embeddedFont != null) {
+                            blockBreak(); out.append("[[READest_FONT_FILE:").append(embeddedFont).append("]]"); blockBreak()
+                        } else {
+                            val fontFamily = epubGenericFontFamily(declarations["font-family"])
+                            if (fontFamily != null) {
+                                blockBreak(); out.append("[[READest_FAMILY:").append(fontFamily).append("]]"); blockBreak()
+                            }
                         }
                     }
                     when (tag) {
@@ -700,6 +709,68 @@ internal object ReadestImportParser {
             }
         }
         return rules
+    }
+
+    /**
+     * Resolve plain TTF/OTF fonts declared by EPUB CSS @font-face rules.
+     * WOFF/WOFF2 and IDPF/Adobe-obfuscated fonts are skipped because Android's
+     * Typeface loader cannot consume those bytes directly.
+     */
+    private fun readEpubFontFaces(
+        context: Context, chapterPath: String, xhtml: ByteArray, files: Map<String, ByteArray>
+    ): Map<String, String> {
+        val cssSources = mutableListOf<Pair<String, String>>()
+        val html = xhtml.toString(Charsets.UTF_8)
+        Regex("(?is)<style[^>]*>(.*?)</style>").findAll(html).forEach { cssSources += chapterPath to it.groupValues[1] }
+        Regex("(?is)<link\\b([^>]+)>").findAll(html).forEach { match ->
+            val attrs = match.groupValues[1]
+            val rel = Regex("(?i)rel\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attrs)?.groupValues?.get(1).orEmpty()
+            val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attrs)?.groupValues?.get(1)
+            if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
+                val cssPath = resolveEpubHref(chapterPath, href)
+                files[cssPath]?.let { css -> cssSources += cssPath to css.toString(Charsets.UTF_8) }
+            }
+        }
+        val result = linkedMapOf<String, String>()
+        var totalBytes = 0L
+        cssSources.forEach { (cssPath, source) ->
+            val clean = source.replace(Regex("(?s)/\\*.*?\\*/"), "")
+            Regex("(?is)@font-face\\s*\\{([^{}]*)\\}").findAll(clean).forEach faceLoop@{ face ->
+                val body = face.groupValues[1]
+                val family = Regex("(?i)font-family\\s*:\\s*(['\\\"]?)([^;'\\\"]+)\\1")
+                    .find(body)?.groupValues?.get(2)?.trim()?.removeSurrounding("\"")?.removeSurrounding("'") ?: return@faceLoop
+                val url = Regex("(?i)url\\(\\s*['\\\"]?([^)'\"\\s]+)").find(body)?.groupValues?.get(1) ?: return@faceLoop
+                if (url.startsWith("data:", true) || url.startsWith("http:", true) ||
+                    url.startsWith("https:", true) || url.startsWith("file:", true)) return@faceLoop
+                val assetPath = resolveEpubHref(cssPath, url)
+                if (assetPath.substringAfterLast('.', "").lowercase() !in setOf("ttf", "otf", "ttc")) return@faceLoop
+                val bytes = files[assetPath] ?: return@faceLoop
+                if (bytes.size !in 1..(8 * 1024 * 1024)) return@faceLoop
+                totalBytes += bytes.size
+                if (totalBytes > 24L * 1024L * 1024L) return@faceLoop
+                val encryptionXml = files.entries.firstOrNull { it.key.equals("META-INF/encryption.xml", true) }?.value
+                    ?.toString(Charsets.UTF_8).orEmpty()
+                if (encryptionXml.contains(assetPath.substringAfterLast('/'), true)) return@faceLoop
+                result[family.lowercase()] = cacheEpubFontAsset(context, assetPath, bytes).absolutePath
+            }
+        }
+        return result
+    }
+
+    private fun epubEmbeddedFontPath(cssFamily: String?, fontFaces: Map<String, String>): String? {
+        val family = cssFamily?.substringBefore(',')?.trim()?.removeSurrounding("\"")?.removeSurrounding("'")?.lowercase()
+            ?: return null
+        return fontFaces[family]
+    }
+
+    private fun cacheEpubFontAsset(context: Context, assetPath: String, bytes: ByteArray): java.io.File {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            .take(12).joinToString("") { "%02x".format(it) }
+        val extension = assetPath.substringAfterLast('.', "ttf").lowercase()
+        val directory = java.io.File(context.cacheDir, "readest_epub_fonts").apply { mkdirs() }
+        val target = java.io.File(directory, "$digest.$extension")
+        if (!target.exists() || target.length() != bytes.size.toLong()) target.writeBytes(bytes)
+        return target
     }
 
     private fun isSafeEpubImage(path: String, bytes: ByteArray): Boolean {
