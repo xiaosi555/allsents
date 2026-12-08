@@ -86,7 +86,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
     // Measured content coordinates let page turns land on complete block boundaries.
     val blockBounds = remember(bookUri) { mutableStateMapOf<Int, Pair<Int, Int>>() }
-    val paragraphLineBounds = remember(bookUri) { mutableStateMapOf<Int, List<Pair<Int, Int>>>() }
+    val paragraphLineBounds = remember(bookUri) { mutableStateMapOf<Int, List<ReadestMeasuredLine>>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
@@ -194,50 +194,56 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
-    val pageStartOffsets = run {
-        val measuredBlocks = blockBounds.entries.mapNotNull { entry ->
-            val block = documentBlocks.firstOrNull { it.line == entry.key } ?: return@mapNotNull null
-            Triple(block, entry.value.first, entry.value.second)
-        }.sortedBy { it.second }
-        val leadingInset = 1
-        val starts = mutableListOf(0)
-        var cursor = 0
-        var guard = 0
-        while (cursor < scroll.maxValue && guard++ < 10_000) {
-            val pageBottom = cursor + viewport
-            val crossing = measuredBlocks.firstOrNull { (block, top, bottom) ->
-                top < pageBottom && bottom > pageBottom &&
-                    (top > cursor + leadingInset || block.type == ReadestBlockType.PARAGRAPH)
-            }
-            val next = if (crossing != null) {
-                val (block, top, bottom) = crossing
-                when (block.type) {
-                    // Complex/boxed content is kept as one unit. Its own bounded
-                    // viewport becomes scrollable when it is taller than a page.
-                    ReadestBlockType.TABLE, ReadestBlockType.CODE, ReadestBlockType.QUOTE ->
-                        top
-                    // Ordinary paragraphs break only between measured text lines.
-                    ReadestBlockType.PARAGRAPH -> {
-                        val lineTops = paragraphLineBounds[block.line].orEmpty()
-                            .map { top + it.first }
-                        lineTops.firstOrNull { it >= pageBottom }
-                            ?: lineTops.lastOrNull { it > cursor + leadingInset }
-                            ?: (cursor + viewport).coerceAtMost(scroll.maxValue)
+    val pageLayout = remember(
+        bookUri, viewport, margin, fontSize, lineSpacing,
+        blockBounds.toMap(), paragraphLineBounds.toMap()
+    ) {
+        val measuredBlocks = documentBlocks.mapNotNull { block ->
+            val bounds = blockBounds[block.line] ?: return@mapNotNull null
+            val measuredHeight = (bounds.second - bounds.first).coerceAtLeast(1)
+            when (block.type) {
+                ReadestBlockType.PARAGRAPH -> {
+                    val measuredLines = paragraphLineBounds[block.line].orEmpty()
+                    if (measuredLines.isEmpty()) {
+                        ReadestMeasuredBlock(
+                            sourceLine = block.line,
+                            kind = ReadestMeasuredBlockKind.OTHER,
+                            measuredHeightPx = measuredHeight
+                        )
+                    } else {
+                        ReadestMeasuredBlock(
+                            sourceLine = block.line,
+                            kind = ReadestMeasuredBlockKind.PARAGRAPH,
+                            lines = measuredLines,
+                            measuredHeightPx = measuredHeight
+                        )
                     }
-                    else -> top
                 }
-            } else {
-                // No block crosses the page edge. Move to the next real block,
-                // rather than repeatedly advancing by a blind viewport amount.
-                measuredBlocks.firstOrNull { (_, top, _) -> top >= pageBottom }?.second
-                    ?: break
+                ReadestBlockType.HEADING -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.HEADING, measuredHeightPx = measuredHeight)
+                ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.LIST_ITEM, measuredHeightPx = measuredHeight)
+                ReadestBlockType.QUOTE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.QUOTE, measuredHeightPx = measuredHeight)
+                ReadestBlockType.CODE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.CODE, measuredHeightPx = measuredHeight)
+                ReadestBlockType.TABLE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.TABLE, measuredHeightPx = measuredHeight)
+                ReadestBlockType.RULE -> ReadestMeasuredBlock(block.line, ReadestMeasuredBlockKind.RULE, measuredHeightPx = measuredHeight)
             }
-            val safeNext = next.coerceIn(cursor + 1, scroll.maxValue)
-            if (safeNext <= cursor) break
-            starts += safeNext
-            cursor = safeNext
         }
-        starts.distinct()
+        ReadestPaginationEngine.paginate(
+            blocks = measuredBlocks,
+            pageHeightPx = (viewport - with(density) { 34.dp.roundToPx() }).coerceAtLeast(1),
+            paragraphGapPx = with(density) { 18.dp.roundToPx() }
+        )
+    }
+    val pageStartOffsets = run {
+        val starts = pageLayout.mapNotNull { page ->
+            val firstFragment = page.fragments.firstOrNull() ?: return@mapNotNull null
+            val blockTop = blockBounds[firstFragment.sourceLine]?.first ?: return@mapNotNull null
+            val lineTop = if (firstFragment.kind == ReadestMeasuredBlockKind.PARAGRAPH) {
+                paragraphLineBounds[firstFragment.sourceLine]
+                    ?.getOrNull(firstFragment.firstLineIndex)?.topInBlockPx ?: 0
+            } else 0
+            (blockTop + lineTop).coerceAtLeast(0)
+        }
+        (listOf(0) + starts).distinct().sorted()
     }
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
@@ -623,7 +629,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, fg, annotations, headingOffsets,
                             maxBlockHeight = with(density) { (viewport - 24.dp.roundToPx()).coerceAtLeast(160).toDp() },
-                            onParagraphLines = { bounds -> paragraphLineBounds[block.line] = bounds },
+                            onParagraphLines = { measuredLines -> paragraphLineBounds[block.line] = measuredLines },
                             onLongPress = { excerpt, line, anchor ->
                                 selectedSpeakLine = line
                                 selectedExcerpt = excerpt.trim()
@@ -1225,7 +1231,7 @@ private fun ReadestDocumentBlock(
     annotations: List<ReadestAnnotation>,
     headingOffsets: SnapshotStateMap<Int, Int>,
     maxBlockHeight: androidx.compose.ui.unit.Dp,
-    onParagraphLines: (List<Pair<Int, Int>>) -> Unit,
+    onParagraphLines: (List<ReadestMeasuredLine>) -> Unit,
     onLongPress: (String, Int, IntOffset) -> Unit,
     onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
@@ -1262,7 +1268,12 @@ private fun ReadestDocumentBlock(
             Modifier.fillMaxWidth().padding(bottom = 18.dp),
             onTextLayout = { layout ->
                 onParagraphLines((0 until layout.lineCount).map { index ->
-                    layout.getLineTop(index).roundToInt() to layout.getLineBottom(index).roundToInt()
+                    ReadestMeasuredLine(
+                        startOffset = layout.getLineStart(index),
+                        endOffset = layout.getLineEnd(index),
+                        heightPx = (layout.getLineBottom(index) - layout.getLineTop(index)).roundToInt().coerceAtLeast(1),
+                        topInBlockPx = layout.getLineTop(index).roundToInt()
+                    )
                 })
             },
             color = foreground, fontSize = fontSize.sp, lineHeight = lineHeight,
