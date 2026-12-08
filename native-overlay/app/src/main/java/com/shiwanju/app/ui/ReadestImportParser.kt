@@ -64,7 +64,7 @@ internal object ReadestImportParser {
             "mht", "mhtml" -> mhtmlToText(decodeText(bytes))
             "rtf" -> rtfToText(decodeText(bytes))
             "docx" -> docxToText(unzip(bytes))
-            "epub" -> epubToText(unzip(bytes))
+            "epub" -> epubToText(context, unzip(bytes))
             "fb2" -> fb2ToText(bytes)
             "fbz" -> fb2ToText(findFb2Entry(unzip(bytes)))
             "zip" -> zipToText(unzip(bytes))
@@ -269,7 +269,7 @@ internal object ReadestImportParser {
         return out.toString()
     }
 
-    private fun epubToText(entries: Map<String, ByteArray>): String {
+    private fun epubToText(context: Context, entries: Map<String, ByteArray>): String {
         val files = entries.entries.associate { normalizeEpubPath(it.key) to it.value }
         val container = files.entries.firstOrNull { it.key.equals("META-INF/container.xml", true) }?.value
             ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
@@ -316,7 +316,7 @@ internal object ReadestImportParser {
         val navigationTitles = readEpubNavigationTitles(files, packagePath, manifest)
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             files[chapterPath]?.let { raw ->
-                val markdown = epubXhtmlToMarkdown(raw).takeIf(String::isNotBlank)
+                val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files).takeIf(String::isNotBlank)
                     ?: return@let null
                 val title = navigationTitles[chapterPath]
                 if (title.isNullOrBlank() || markdown.lineSequence().firstOrNull()?.trim()?.startsWith("#") == true) {
@@ -450,7 +450,7 @@ internal object ReadestImportParser {
      * reflowable reader. Image alternatives are retained until binary resources
      * are supported by the reader's content renderer.
      */
-    private fun epubXhtmlToMarkdown(bytes: ByteArray): String {
+    private fun epubXhtmlToMarkdown(context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>): String {
         val p = parser(bytes)
         val out = StringBuilder()
         val lists = mutableListOf<Pair<Boolean, Int>>()
@@ -497,12 +497,25 @@ internal object ReadestImportParser {
                             inTableCell = true
                         }
                         "img" -> {
+                            val source = p.getAttributeValue(null, "src")
+                                ?: p.getAttributeValue("http://www.w3.org/1999/xlink", "href")
                             val alt = p.getAttributeValue(null, "alt")
-                                ?: p.getAttributeValue(null, "aria-label")
-                            if (!alt.isNullOrBlank()) {
-                                blockBreak()
-                                out.append("[图片：").append(alt.trim()).append(']')
-                                blockBreak()
+                                ?: p.getAttributeValue(null, "aria-label").orEmpty()
+                            if (!source.isNullOrBlank()) {
+                                val assetPath = resolveEpubHref(chapterPath, source)
+                                val asset = files[assetPath]
+                                if (asset != null && isSafeEpubImage(assetPath, asset)) {
+                                    val cached = cacheEpubAsset(context, chapterPath, assetPath, asset)
+                                    blockBreak()
+                                    out.append("[[READest_IMAGE:").append(cached.absolutePath)
+                                        .append("|").append(alt.replace("|", " ").replace("\n", " ").trim())
+                                        .append("]]")
+                                    blockBreak()
+                                } else if (alt.isNotBlank()) {
+                                    blockBreak()
+                                    out.append("[图片：").append(alt.trim()).append(']')
+                                    blockBreak()
+                                }
                             }
                         }
                     }
@@ -534,6 +547,24 @@ internal object ReadestImportParser {
         }
         return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
             .replace(Regex("\\n{3,}"), "\n\n").trim()
+    }
+
+
+    private fun isSafeEpubImage(path: String, bytes: ByteArray): Boolean {
+        val extension = path.substringAfterLast('.', "").lowercase()
+        if (extension !in setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")) return false
+        return bytes.size in 1..(12 * 1024 * 1024)
+    }
+
+    private fun cacheEpubAsset(context: Context, chapterPath: String, assetPath: String, bytes: ByteArray): java.io.File {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest((chapterPath + "|" + assetPath).toByteArray(Charsets.UTF_8))
+            .take(12).joinToString("") { "%02x".format(it) }
+        val extension = assetPath.substringAfterLast('.', "img").lowercase()
+        val directory = java.io.File(context.cacheDir, "readest_epub_assets").apply { mkdirs() }
+        val target = java.io.File(directory, "$digest.$extension")
+        if (!target.exists() || target.length() != bytes.size.toLong()) target.writeBytes(bytes)
+        return target
     }
 
     private fun XmlPullParser.skipSubtree() {
