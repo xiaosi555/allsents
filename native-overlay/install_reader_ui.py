@@ -258,3 +258,19 @@ screen = replace_readest_once(
 )
 READ_EST_SCREEN.write_text(screen, encoding="utf-8")
 print("Readest overlay composition preserved; TOC footer uses a consistent toggle.")
+
+
+# Bundle the MIT-licensed MOBI/KF8 parser into the Android source tree.
+# Keep its original package namespace so the parser remains isolated from app UI.
+MOBI_SOURCE = Path("native-overlay/app/src/main/java/com/localreader/lib/mobi")
+MOBI_TARGET = Path("source/ShiWanJu-Android/app/src/main/java/com/localreader/lib/mobi")
+if not MOBI_SOURCE.is_dir():
+    raise SystemExit(f"MOBI parser source missing: {MOBI_SOURCE}")
+for source in MOBI_SOURCE.rglob("*"):
+    if source.is_file() and source.suffix in (".kt", ".md", ""):
+        target = MOBI_TARGET / source.relative_to(MOBI_SOURCE)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+if not (MOBI_TARGET / "LICENSE").is_file():
+    raise SystemExit("MOBI parser MIT license was not installed.")
+print("MIT MOBI/KF8 parser and license installed.")
