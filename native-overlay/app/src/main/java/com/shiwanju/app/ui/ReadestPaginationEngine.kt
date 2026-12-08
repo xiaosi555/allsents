@@ -106,6 +106,33 @@ internal object ReadestPaginationEngine {
                     }
 
                     if (end == lineIndex) {
+                        if (fragments.isNotEmpty()) {
+                            // The current page has no room left. Start a fresh page
+                            // and retry the same measured line there.
+                            flush()
+                            pageStartLine = block.sourceLine
+                            continue
+                        }
+
+                        // A single rendered line can be taller than the entire
+                        // viewport (for example, with extreme font/line-height
+                        // settings). It cannot be split further, but it must still
+                        // advance the source cursor or pagination would loop forever.
+                        val oversizedLine = block.lines[lineIndex]
+                        fragments += ReadestBlockFragment(
+                            sourceLine = block.sourceLine,
+                            kind = block.kind,
+                            firstLineIndex = lineIndex,
+                            endLineIndexExclusive = lineIndex + 1,
+                            startOffset = oversizedLine.startOffset,
+                            endOffset = oversizedLine.endOffset,
+                            heightPx = oversizedLine.heightPx.coerceAtLeast(1),
+                            continuesFromPreviousPage = lineIndex > 0,
+                            continuesOnNextPage = lineIndex + 1 < block.lines.size,
+                            oversizedAtomicBlock = true
+                        )
+                        used += oversizedLine.heightPx.coerceAtLeast(1)
+                        lineIndex++
                         flush()
                         pageStartLine = block.sourceLine
                         continue
