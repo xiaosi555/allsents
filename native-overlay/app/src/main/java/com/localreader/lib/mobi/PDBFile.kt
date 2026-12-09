@@ -36,8 +36,10 @@ class PDBFile(private val pfd: ParcelFileDescriptor) {
         require(offsets.isNotEmpty() && offsets[0].toLong() < fileSize) {
             "MOBI 文件记录目录无效或文件已损坏。"
         }
-        require(offsets.zipWithNext().all { (start, end) -> end >= start }) {
-            "MOBI 文件记录偏移顺序异常。"
+        for (index in 1 until offsets.size) {
+            require(offsets[index] >= offsets[index - 1]) {
+                "MOBI 文件记录偏移顺序异常。"
+            }
         }
     }
 
