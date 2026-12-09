@@ -127,7 +127,7 @@ if not FONT_TARGET.is_file() or FONT_TARGET.stat().st_size != 8532824:
     request = Request(FONT_URL, headers={"User-Agent": "allsents-android-build"})
     with urlopen(request, timeout=90) as response:
         font_bytes = response.read()
-    if len(font_bytes) != 8532824 or not font_bytes.startswith(b"\\x00\\x01\\x00\\x00"):
+    if len(font_bytes) != 8532824 or not font_bytes.startswith(b"\x00\x01\x00\x00"):
         raise SystemExit(f"Alibaba PuHuiTi font download validation failed: {len(font_bytes)} bytes")
     FONT_TARGET.write_bytes(font_bytes)
 license_source = Path("native-overlay/app/src/main/assets/fonts/AlibabaPuHuiTi-3.0-LICENSE.txt")
