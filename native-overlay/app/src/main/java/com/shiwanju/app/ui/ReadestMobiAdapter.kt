@@ -74,7 +74,7 @@ internal object ReadestMobiAdapter {
                                 normalizeHeadingText(match.groupValues[2])
                                     .equals(normalizeHeadingText(label), ignoreCase = true)
                             }
-                        if (alreadyPresent) "" else "<h$level>\${escapeHtml(label)}</h$level>"
+                        if (alreadyPresent) "" else "<h$level>${escapeHtml(label)}</h$level>"
                     }.orEmpty()
                     if (isNotEmpty()) append("\n\n")
                     if (heading.isNotBlank()) {
