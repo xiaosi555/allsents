@@ -372,7 +372,7 @@ internal fun ReadestThemeSettingsPanel(
                             ReadestPaperTextureCanvas(
                                 modifier = Modifier.fillMaxSize(),
                                 texture = option.first,
-                                opacity = .45f,
+                                opacity = if (selected) paperTextureOpacity.coerceIn(0f, 1f) else 0.90f,
                                 dark = false,
                                 sizeMode = "cover"
                             )
