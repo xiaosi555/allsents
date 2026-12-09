@@ -255,13 +255,20 @@ abstract class MobiBook(
             val labelIndex = tagMap[3]?.tagValues?.firstOrNull() ?: return@mapIndexedNotNull null
             val label = indexData.cncx.get(labelIndex)?.takeIf { it.isNotBlank() }
                 ?: return@mapIndexedNotNull null
+            val offset = tagMap[1]?.tagValues?.firstOrNull()
+            val position = tagMap[6]?.tagValues
+            // KF6 navigation uses a file offset; KF8 uses a (fid, offset)
+            // pair. Entries without either target are malformed and must not
+            // be allowed to crash the entire book during section mapping.
+            if (offset == null && position.isNullOrEmpty()) return@mapIndexedNotNull null
+            if (!position.isNullOrEmpty() && position.size < 2) return@mapIndexedNotNull null
             NCX(
                 index,
-                tagMap[1]?.tagValues?.firstOrNull(),
+                offset,
                 tagMap[2]?.tagValues?.firstOrNull(),
                 label,
                 tagMap[4]?.tagValues?.firstOrNull(),
-                tagMap[6]?.tagValues,
+                position,
                 tagMap[21]?.tagValues?.firstOrNull(),
                 tagMap[22]?.tagValues?.firstOrNull(),
                 tagMap[23]?.tagValues?.firstOrNull(),
