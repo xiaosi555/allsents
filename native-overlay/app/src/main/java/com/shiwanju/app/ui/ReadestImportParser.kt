@@ -539,7 +539,15 @@ internal object ReadestImportParser {
     }
 
     private fun epubToText(context: Context, entries: Map<String, ByteArray>): String {
-        val files = entries.entries.associate { normalizeEpubPath(it.key) to it.value }
+        val files = linkedMapOf<String, ByteArray>()
+        entries.forEach { (rawPath, bytes) ->
+            val normalizedPath = normalizeEpubPath(rawPath)
+            require(normalizedPath.isNotBlank()) { "EPUB 中存在无效的空资源路径。" }
+            require(!files.containsKey(normalizedPath)) {
+                "EPUB 中存在重复资源路径：$normalizedPath"
+            }
+            files[normalizedPath] = bytes
+        }
         val container = epubFile(files, "META-INF/container.xml")
             ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
         val cp = parser(container)
@@ -562,7 +570,7 @@ internal object ReadestImportParser {
         } ?: rootfiles.firstOrNull()
         val rawPackagePath = selectedRootfile?.first
             ?: error("EPUB 未找到书籍目录文件。")
-        val packagePath = normalizeEpubPath(Uri.decode(rawPackagePath))
+        val packagePath = normalizeEpubPath(decodeEpubUriPath(rawPackagePath))
         require(packagePath.isNotBlank()) { "EPUB 书籍目录路径无效。" }
         val opf = epubFile(files, packagePath) ?: error("EPUB 书籍目录文件缺失：$packagePath")
         val manifest = linkedMapOf<String, Pair<String, String>>()
@@ -785,21 +793,28 @@ internal object ReadestImportParser {
         path.replace('\\', '/').trimStart('/').split('/').fold(mutableListOf<String>()) { parts, item ->
             when (item) {
                 "", "." -> Unit
-                ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
+                ".." -> {
+                    require(parts.isNotEmpty()) { "EPUB 资源路径越过压缩包根目录。" }
+                    parts.removeAt(parts.lastIndex)
+                }
                 else -> parts += item
             }
             parts
         }.joinToString("/")
 
+    // Decode URI escapes within each segment. Decoding the whole path would
+    // turn an escaped %2F into a path separator and silently change its target.
+    private fun decodeEpubUriPath(path: String): String =
+        path.replace('\\', '/').split('/').joinToString("/") { Uri.decode(it) }
+
     private fun resolveEpubHref(opfPath: String, href: String): String {
         // EPUB hrefs are URI references, but real books commonly contain
-        // unescaped spaces and non-ASCII names. java.net.URI(href) rejects
-        // those values; the old fallback then dropped the OPF directory,
-        // making every chapter resource appear missing.
+        // unescaped spaces and non-ASCII names. Resolve relative to the OPF
+        // directory while preserving escaped slashes inside individual names.
         val rawPath = href.trim().substringBefore('#').substringBefore('?')
         if (rawPath.isBlank()) return normalizeEpubPath(opfPath)
         if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(rawPath)) return ""
-        val decodedPath = Uri.decode(rawPath).replace('\\', '/')
+        val decodedPath = decodeEpubUriPath(rawPath)
         val combined = if (decodedPath.startsWith('/')) {
             decodedPath
         } else {
