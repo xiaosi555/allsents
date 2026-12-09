@@ -107,6 +107,43 @@ abstract class MobiBook(
         return decompressor.decompress(content)
     }
 
+    /**
+     * Read a byte range from the concatenated, decompressed text records.
+     * InputStream.skip/read are allowed to make partial progress, and the old
+     * callers assumed both operations completed the entire request. Copying
+     * from record boundaries avoids truncated chapters on large/slow streams.
+     */
+    fun getTextBytes(offset: Int, length: Int): ByteArray {
+        require(offset >= 0 && length >= 0) { "MOBI 正文读取范围无效。" }
+        val totalLength = textRecordOffsets.lastOrNull() ?: 0
+        val endOffset = offset.toLong() + length.toLong()
+        require(endOffset <= totalLength.toLong()) { "MOBI 正文分段超出文件范围。" }
+        if (length == 0) return ByteArray(0)
+
+        val end = endOffset.toInt()
+        val result = ByteArray(length)
+        var copied = 0
+        for (recordIndex in 0 until palmdoc.numTextRecords) {
+            val recordEnd = textRecordOffsets[recordIndex]
+            val recordStart = if (recordIndex == 0) 0 else textRecordOffsets[recordIndex - 1]
+            val copyStart = max(offset, recordStart)
+            val copyEnd = min(end, recordEnd)
+            if (copyStart >= copyEnd) continue
+
+            val record = getTextRecord(recordIndex)
+            val sourceStart = copyStart - recordStart
+            val count = copyEnd - copyStart
+            require(sourceStart >= 0 && sourceStart + count <= record.size) {
+                "MOBI 正文记录长度与索引不一致。"
+            }
+            record.copyInto(result, copied, sourceStart, sourceStart + count)
+            copied += count
+            if (copied == length) break
+        }
+        require(copied == length) { "MOBI 正文记录不完整，无法读取完整章节。" }
+        return result
+    }
+
     fun getTextRecordInputStream(): InputStream {
         return object : InputStream() {
 
