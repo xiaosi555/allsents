@@ -56,7 +56,7 @@ internal object ReadestImportParser {
         val normalizedExtension = extension.lowercase()
         // MOBI/AZW is streamed through ParcelFileDescriptor; do not duplicate the
         // complete book in memory before the record parser reads it.
-        val bytes = if (normalizedExtension in setOf("mobi", "azw", "azw3")) {
+        val bytes = if (normalizedExtension in setOf("mobi", "azw", "azw3", "prc")) {
             ByteArray(0)
         } else {
             context.contentResolver.openInputStream(uri)?.use {
@@ -74,7 +74,7 @@ internal object ReadestImportParser {
             "fbz" -> fb2ToText(findFb2Entry(unzip(bytes)))
             "zip" -> zipToText(context, unzip(bytes))
             "pdf" -> error("PDF 需要独立的固定版式页面渲染器，当前阅读页尚未接入，暂不能导入阅读。")
-            "mobi", "azw", "azw3" -> htmlToText(ReadestMobiAdapter.read(context, uri))
+            "mobi", "azw", "azw3", "prc" -> htmlToText(ReadestMobiAdapter.read(context, uri))
             "cbz" -> error("已识别为漫画压缩包，但图片分页阅读器尚未接入，暂不能导入阅读。")
             else -> error("暂不支持 .$extension 格式。")
         }.replace("\r\n", "\n").replace('\r', '\n').trim()
