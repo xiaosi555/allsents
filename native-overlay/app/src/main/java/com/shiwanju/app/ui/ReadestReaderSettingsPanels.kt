@@ -43,12 +43,44 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun ReadestFontSettingsPanel(
     fontSize: Float, lineSpacing: Float, margin: Float,
-    pagingMode: String, pageAnimation: String,
+    fontFamily: String, pagingMode: String, pageAnimation: String,
     onFontSizeChange: (Float) -> Unit, onLineSpacingChange: (Float) -> Unit, onMarginChange: (Float) -> Unit,
+    onFontFamilyChange: (String) -> Unit,
     onPagingModeChange: (String) -> Unit, onPageAnimationChange: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
         ReadestPanelHeading("字体与排版", "")
+        Text("字体", Modifier.padding(top = 2.dp, bottom = 7.dp),
+            fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf(
+                "system" to "系统默认",
+                "alibaba" to "阿里巴巴普惠体",
+                "serif" to "系统宋体",
+                "mono" to "等宽字体"
+            ).forEach { (value, label) ->
+                val selected = fontFamily == value
+                Surface(
+                    modifier = Modifier.width(116.dp).height(48.dp).clickable { onFontFamilyChange(value) },
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f),
+                    border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .6f)
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .28f))
+                ) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.Center) {
+                        Text(label, fontSize = 11.sp, maxLines = 1,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("拾万句 · 阅读", fontSize = 12.sp, maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+        }
         ReadestSettingSlider("字号", fontSize, 13f..30f, onFontSizeChange, "${fontSize.toInt()} sp")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(14f, 16f, 18f, 20f, 22f, 24f).forEach { preset ->
