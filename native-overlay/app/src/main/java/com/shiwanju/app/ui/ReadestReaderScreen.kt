@@ -893,6 +893,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     lineSpacing = lineSpacing,
                     margin = margin,
                     fontFamily = fontFamilyId,
+                    fontPreviewFamily = readerFontFamily,
                     pagingMode = pagingMode,
                     pageAnimation = pageAnimation,
                     onFontSizeChange = { fontSize = it },
