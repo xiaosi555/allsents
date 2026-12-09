@@ -67,7 +67,13 @@ internal object ReadestMobiAdapter {
                 val canonical = chapterLabels[index].orEmpty()
                     .minByOrNull { it.first }
                 val heading = canonical?.let { (level, label) ->
-                    "<h$level>${escapeHtml(label)}</h$level>"
+                    val alreadyPresent = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\\\1>")
+                        .findAll(section.take(2048))
+                        .any { match ->
+                            normalizeHeadingText(match.groupValues[2])
+                                .equals(normalizeHeadingText(label), ignoreCase = true)
+                        }
+                    if (alreadyPresent) "" else "<h$level>${escapeHtml(label)}</h$level>"
                 }.orEmpty()
                 if (heading.isBlank()) section else "$heading\n$section"
             }.joinToString("\n\n").also {
@@ -77,6 +83,13 @@ internal object ReadestMobiAdapter {
             book.close()
         }
     }
+
+    private fun normalizeHeadingText(value: String): String = value
+        .replace(Regex("(?is)<[^>]+>"), " ")
+        .replace("&nbsp;", " ", ignoreCase = true)
+        .replace("&amp;", "&", ignoreCase = true)
+        .replace(Regex("\\s+"), " ")
+        .trim()
 
     private fun escapeHtml(value: String): String = value
         .replace("&", "&amp;")
