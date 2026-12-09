@@ -1028,7 +1028,7 @@ private data class EpubCssElement(
         if (declaredLength != source.size.toLong() || tableCount !in 1..256 || u16(14) != 0 ||
             declaredSfntSize !in 12L..(24L * 1024L * 1024L)) return null
         val directoryEnd = 44L + tableCount.toLong() * 20L
-        if (directoryEnd > source.size) return null
+        if (directoryEnd > source.size.toLong()) return null
         data class WoffTable(val tag: ByteArray, val checksum: Long, val offset: Int, val compressed: Int, val original: Int)
         val tables = ArrayList<WoffTable>(tableCount)
         var calculatedSize = 12L + tableCount.toLong() * 16L
