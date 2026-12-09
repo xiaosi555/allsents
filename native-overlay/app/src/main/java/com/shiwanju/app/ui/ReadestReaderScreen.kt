@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -581,7 +582,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .zIndex(3f).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
+            // Hide the top chrome immediately; an exit animation retains its whole
+            // content layer over the document and looks like a delayed color patch.
+            exit = ExitTransition.None
         ) {
             // Keep the toolbar surface inside the animated content. A background on
             // AnimatedVisibility's outer modifier survives until its exit transition
