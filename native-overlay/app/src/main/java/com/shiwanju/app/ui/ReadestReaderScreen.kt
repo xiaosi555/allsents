@@ -1324,22 +1324,25 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
         if (value.isBlank()) { index++; continue }
         val alignMatch = Regex("^\\[\\[READest_ALIGN:(left|right|center|justify)]]$").matchEntire(value)
         if (alignMatch != null) { pendingTextAlign = alignMatch.groupValues[1]; index++; continue }
-        val fontMatch = Regex("^\\[\\[READest_FONT:([0-9.]+)]]$").matchEntire(value)
-        if (fontMatch != null) { pendingFontScale = fontMatch.groupValues[1].toFloatOrNull()?.coerceIn(.55f, 2.2f) ?: 1f; index++; continue }
-        val layoutMatch = Regex("^\\[\\[READest_LAYOUT:([0-9.]+)\\|([0-9.]+)\\|([0-9.]+)]]$").matchEntire(value)
-        if (layoutMatch != null) {
-            pendingLineHeightScale = layoutMatch.groupValues[1].toFloatOrNull()?.coerceIn(.85f, 3f) ?: 1f
-            pendingMarginTopDp = layoutMatch.groupValues[2].toFloatOrNull()?.coerceIn(0f, 80f) ?: 0f
-            pendingMarginBottomDp = layoutMatch.groupValues[3].toFloatOrNull()?.coerceIn(0f, 80f) ?: 0f
+        // Reader typography is authoritative for all reflowable formats.
+        // Ignore source-book font-size, line-height and margin metadata,
+        // including markers already stored by older imports.
+        if (Regex("^\\[\\[READest_FONT:[0-9.]+]]$").matches(value) ||
+            Regex("^\\[\\[READest_LAYOUT:[0-9.]+\\|[0-9.]+\\|[0-9.]+]]$").matches(value)
+        ) {
             index++
             continue
         }
         val colorMatch = Regex("^\\[\\[READest_COLOR:(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)]]$").matchEntire(value)
         if (colorMatch != null) { pendingTextColor = colorMatch.groupValues[1]; index++; continue }
-        val familyMatch = Regex("^\\[\\[READest_FAMILY:(serif|sans-serif|monospace|cursive)]]$").matchEntire(value)
-        if (familyMatch != null) { pendingFontFamilyName = familyMatch.groupValues[1]; pendingFontFilePath = null; index++; continue }
-        val fontFileMatch = Regex("^\\[\\[READest_FONT_FILE:([A-Za-z0-9_./-]+)]]$").matchEntire(value)
-        if (fontFileMatch != null) { pendingFontFilePath = fontFileMatch.groupValues[1]; pendingFontFamilyName = null; index++; continue }
+        // The reader-selected font is used for all formats; skip embedded
+        // EPUB font-family markers instead of allowing source books to override it.
+        if (Regex("^\\[\\[READest_FAMILY:(serif|sans-serif|monospace|cursive)]]$").matches(value) ||
+            Regex("^\\[\\[READest_FONT_FILE:[A-Za-z0-9_./-]+]]$").matches(value)
+        ) {
+            index++
+            continue
+        }
         val imageMatch = Regex("^\\[\\[READest_IMAGE:(.+?)\\|(.*?)]]$").matchEntire(value)
         if (imageMatch != null) {
             result += ReadestMarkdownBlock(index, ReadestBlockType.IMAGE, imageMatch.groupValues[2], imagePath = imageMatch.groupValues[1])
@@ -1538,7 +1541,7 @@ private fun ReadestDocumentBlock(
             color = foreground, fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
             textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }, letterSpacing = 0.12.sp
         )
-        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 12.dp),
+        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 10.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
@@ -1549,7 +1552,8 @@ private fun ReadestDocumentBlock(
                     onTextLayout = reportMeasuredLines,
                     color = foreground.copy(alpha = .82f),
                     fontSize = fontSize.sp,
-                    lineHeight = lineHeight
+                    lineHeight = lineHeight,
+                    letterSpacing = 0.12.sp
                 )
             }
         }
@@ -1570,7 +1574,8 @@ private fun ReadestDocumentBlock(
                 onTextLayout = reportMeasuredLines,
                 color = foreground,
                 fontSize = fontSize.sp,
-                lineHeight = lineHeight
+                lineHeight = lineHeight,
+                letterSpacing = 0.12.sp
             )
         }
         ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 10.dp),
@@ -1719,13 +1724,8 @@ private fun readestInlineText(source: String): androidx.compose.ui.text.Annotate
                     val color = values.getOrNull(0)?.takeIf { it != "-" }?.let {
                         runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
                     }
-                    val family = when (values.getOrNull(1)) {
-                        "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
-                        "sans-serif" -> androidx.compose.ui.text.font.FontFamily.SansSerif
-                        "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace
-                        "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
-                        else -> null
-                    }
+                    // Ignore source-book font families; retain only semantic emphasis.
+                    val family: androidx.compose.ui.text.font.FontFamily? = null
                     val weight = if (values.getOrNull(2) == "bold") FontWeight.Bold else null
                     val style = if (values.getOrNull(3) == "italic") androidx.compose.ui.text.font.FontStyle.Italic else null
                     val decoration = when (values.getOrNull(4)) {
