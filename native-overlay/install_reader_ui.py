@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+from urllib.request import Request, urlopen
 
 ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
 UI = ROOT / "ui"
@@ -115,6 +116,25 @@ for filename in ("ReadestModels.kt", "ReadestLibraryScreen.kt", "ReadestLibraryP
     if not source.is_file():
         raise SystemExit(f"Readest module missing: {source}")
     (UI / filename).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+# Bundle one full-coverage commercial Chinese body font. Pin the immutable
+# upstream revision and retain the font's separate license notice in assets.
+FONT_ASSET_DIR = Path("source/ShiWanJu-Android/app/src/main/assets/fonts")
+FONT_ASSET_DIR.mkdir(parents=True, exist_ok=True)
+FONT_TARGET = FONT_ASSET_DIR / "AlibabaPuHuiTi-3-55-Regular.ttf"
+FONT_URL = "https://raw.githubusercontent.com/JOYCEQL/magic-resume/8f9445dfc0c3d230ef305b8c03df51b6e52156ee/public/fonts/AlibabaPuHuiTi-3-55-Regular.ttf"
+if not FONT_TARGET.is_file() or FONT_TARGET.stat().st_size != 8532824:
+    request = Request(FONT_URL, headers={"User-Agent": "allsents-android-build"})
+    with urlopen(request, timeout=90) as response:
+        font_bytes = response.read()
+    if len(font_bytes) != 8532824 or not font_bytes.startswith(b"\\x00\\x01\\x00\\x00"):
+        raise SystemExit(f"Alibaba PuHuiTi font download validation failed: {len(font_bytes)} bytes")
+    FONT_TARGET.write_bytes(font_bytes)
+license_source = Path("native-overlay/app/src/main/assets/fonts/AlibabaPuHuiTi-3.0-LICENSE.txt")
+if not license_source.is_file():
+    raise SystemExit("Alibaba PuHuiTi license notice missing from repository.")
+(FONT_ASSET_DIR / license_source.name).write_text(license_source.read_text(encoding="utf-8"), encoding="utf-8")
+print(f"Alibaba PuHuiTi 3.0 regular font installed: {FONT_TARGET.stat().st_size} bytes.")
 
 
 # Readest milestone 1: align the reader chrome and wire every visible header action
