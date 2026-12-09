@@ -32,11 +32,7 @@ class KF6Book(
     }
 
     fun getSectionText(section: KF6Section): String {
-        val inputStream = getTextRecordInputStream()
-        val byteArray = ByteArray(section.length)
-        inputStream.skip(section.start.toLong())
-        inputStream.read(byteArray)
-        return String(byteArray, charset)
+        return String(getTextBytes(section.start, section.length), charset)
     }
 
     fun getSectionByHref(href: String): KF6Section? {
