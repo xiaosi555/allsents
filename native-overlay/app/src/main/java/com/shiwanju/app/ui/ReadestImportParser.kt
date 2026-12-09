@@ -253,7 +253,8 @@ internal object ReadestImportParser {
                                     val paragraphStart = out.lastIndexOf("\n") + 1
                                     out.insert(paragraphStart, "#".repeat(outlineLevel) + " ")
                                 }
-                                out.append("\n")
+                                // RTF \\par ends a paragraph, not just a visual line.
+                                out.append("\n\n")
                                 outlineLevel = 0
                             }
                             "line" -> out.append("\n")
