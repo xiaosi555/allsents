@@ -543,16 +543,27 @@ internal object ReadestImportParser {
         val container = epubFile(files, "META-INF/container.xml")
             ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
         val cp = parser(container)
-        var opfPath: String? = null
+        val rootfiles = mutableListOf<Pair<String, String>>()
         var event = cp.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG && cp.name.substringAfter(':') == "rootfile") {
-                opfPath = cp.getAttributeValue(null, "full-path")
-                if (!opfPath.isNullOrBlank()) break
+                val fullPath = cp.getAttributeValue(null, "full-path")?.trim().orEmpty()
+                val mediaType = cp.getAttributeValue(null, "media-type")?.trim().orEmpty()
+                if (fullPath.isNotEmpty()) rootfiles += fullPath to mediaType
             }
             event = cp.next()
         }
-        val packagePath = normalizeEpubPath(Uri.decode(opfPath ?: error("EPUB 未找到书籍目录文件。")))
+        // OCF permits more than one rootfile (for example, alternate renditions).
+        // Prefer the standard package-document media type instead of blindly
+        // opening the first entry, while retaining compatibility with older
+        // containers that omit media-type.
+        val selectedRootfile = rootfiles.firstOrNull {
+            it.second.equals("application/oebps-package+xml", ignoreCase = true)
+        } ?: rootfiles.firstOrNull()
+        val rawPackagePath = selectedRootfile?.first
+            ?: error("EPUB 未找到书籍目录文件。")
+        val packagePath = normalizeEpubPath(Uri.decode(rawPackagePath))
+        require(packagePath.isNotBlank()) { "EPUB 书籍目录路径无效。" }
         val opf = epubFile(files, packagePath) ?: error("EPUB 书籍目录文件缺失：$packagePath")
         val manifest = linkedMapOf<String, Pair<String, String>>()
         val spine = mutableListOf<String>()
