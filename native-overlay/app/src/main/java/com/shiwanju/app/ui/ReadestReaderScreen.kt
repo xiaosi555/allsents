@@ -579,11 +579,14 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         AnimatedVisibility(
             visible = chromeVisible,
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .zIndex(3f).background(chromeBg).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
+                .zIndex(3f).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
         ) {
-            Box(Modifier.fillMaxWidth()) {
+            // Keep the toolbar surface inside the animated content. A background on
+            // AnimatedVisibility's outer modifier survives until its exit transition
+            // completes, leaving a stale color patch after the user hides the chrome.
+            Box(Modifier.fillMaxWidth().background(chromeBg)) {
                 Column {
         ReadestHeaderBar(
             title = bookTitle,
@@ -831,7 +834,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                                     selectedAnnotationStyle = annotation.kind
                                                     selectedAnnotationColor = annotation.color
                                                     selectionToolbarVisible = true
-                                                    chromeVisible = true
+                                                    setReaderChromeVisible(true)
                                                     panel = ReadestPanel.NONE
                                                 }
                                             )
