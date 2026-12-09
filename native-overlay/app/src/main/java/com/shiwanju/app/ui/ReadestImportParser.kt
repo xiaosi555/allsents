@@ -493,7 +493,7 @@ internal object ReadestImportParser {
             }
             event = cp.next()
         }
-        val packagePath = normalizeEpubPath(opfPath ?: error("EPUB 未找到书籍目录文件。"))
+        val packagePath = normalizeEpubPath(Uri.decode(opfPath ?: error("EPUB 未找到书籍目录文件。")))
         val opf = files[packagePath] ?: error("EPUB 书籍目录文件缺失：$packagePath")
         val manifest = linkedMapOf<String, Pair<String, String>>()
         val spine = mutableListOf<String>()
