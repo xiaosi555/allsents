@@ -145,7 +145,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         // Semantic headings are emitted by format parsers; this conservative
         // fallback also recognizes chapter-title lines in plain-text exports
         // whose source format has no embedded outline metadata.
-        val chapterPattern = Regex("""^(第[0-9０-９一二三四五六七八九十百千万零〇两]+[章节回卷部篇节].*|序章|楔子|引子|前言|后记|附录.*|chapter[ ]+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten).*|part[ ]+([0-9]+|[ivxlcdm]+).*)$""", RegexOption.IGNORE_CASE)
+        val chapterPattern = Regex(
+            """^(第[0-9０-９零〇○一二两三四五六七八九十百千万亿]+[章节回卷部篇节](?:\\s*[:：、.．-]?\\s*[^。！？!?；;]{0,72})?|序章|楔子|引子|前言|后记|结语|尾声|番外(?:篇)?|附录(?:[0-9０-９一二两三四五六七八九十百千万]+)?(?:\\s*[:：、.．-]?\\s*[^。！？!?；;]{0,72})?|(?:chapter|part|book|volume|section)\\s+(?:[0-9０-９]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\\s*[:：.\\-–—]\\s*[^.!?;]{1,72})?|(?:prologue|epilogue|preface|foreword|afterword|appendix)(?:\\s*[:：.\\-–—]\\s*[^.!?;]{1,72})?)$""",
+            RegexOption.IGNORE_CASE
+        )
         val detected = lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
@@ -153,7 +156,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
                 i + 1 < lines.size && lines[i + 1].trim().matches(Regex("={3,}")) -> Triple(i, 1, t)
                 i + 1 < lines.size && lines[i + 1].trim().matches(Regex("-{3,}")) -> Triple(i, 2, t)
-                chapterPattern.matches(t) -> Triple(i, 1, t)
+                t.length <= 96 && chapterPattern.matches(t) -> Triple(i, 1, t)
                 else -> null
             }
         }
@@ -1505,7 +1508,7 @@ private fun ReadestDocumentBlock(
             }
         }
         ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> Row(
-            Modifier.fillMaxWidth().padding(start = (5 + block.depth * 18).dp, end = 2.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = (5 + block.depth * 18).dp, end = 2.dp, bottom = 10.dp),
             verticalAlignment = Alignment.Top
         ) {
             Text(
@@ -1524,7 +1527,7 @@ private fun ReadestDocumentBlock(
                 lineHeight = lineHeight
             )
         }
-        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        ReadestBlockType.CODE -> Surface(Modifier.fillMaxWidth().padding(vertical = 10.dp),
             color = foreground.copy(alpha = .07f), shape = RoundedCornerShape(10.dp)) {
             Text(fragmentText, Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),
                 onTextLayout = reportMeasuredLines,
@@ -1551,11 +1554,11 @@ private fun ReadestDocumentBlock(
                 Image(
                     bitmap = bitmap!!,
                     contentDescription = block.text.ifBlank { "EPUB 图片" },
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(vertical = 12.dp),
                     contentScale = ContentScale.Fit
                 )
             } else if (block.text.isNotBlank()) {
-                Text(block.text, Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                Text(block.text, Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     color = foreground.copy(alpha = .65f), fontSize = (fontSize - 2).sp)
             }
         }
@@ -1584,8 +1587,8 @@ private fun ReadestDocumentBlock(
                 Modifier.fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(
-                        top = if (fragment?.continuesFromPreviousPage == true) 0.dp else 10.dp,
-                        bottom = if (fragment?.continuesOnNextPage == true) 0.dp else 10.dp
+                        top = if (fragment?.continuesFromPreviousPage == true) 0.dp else 12.dp,
+                        bottom = if (fragment?.continuesOnNextPage == true) 0.dp else 12.dp
                     )
             ) {
                 visibleRowIndices.forEach { rowIndex ->
