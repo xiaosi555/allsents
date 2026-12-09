@@ -1311,8 +1311,9 @@ private data class EpubCssElement(
             val serializer: XmlSerializer = android.util.Xml.newSerializer()
             serializer.setOutput(writer)
             var depth = 0
+            var finished = false
             var event = parser.eventType
-            while (event != XmlPullParser.END_DOCUMENT) {
+            while (event != XmlPullParser.END_DOCUMENT && !finished) {
                 when (event) {
                     XmlPullParser.START_TAG -> {
                         depth++
@@ -1333,7 +1334,7 @@ private data class EpubCssElement(
                     XmlPullParser.END_TAG -> {
                         serializer.endTag(parser.namespace, parser.name)
                         depth--
-                        if (depth == 0) break
+                        if (depth == 0) finished = true
                     }
                     XmlPullParser.TEXT, XmlPullParser.CDSECT -> serializer.text(parser.text.orEmpty())
                 }
