@@ -38,7 +38,7 @@ internal fun ReadestSidePanel(
     backgroundColor: Color,
     contentColor: Color,
     selectedTab: ReadestSideTab,
-    headings: List<Triple<Int, Int, String>>,
+    headings: List<ReadestTocEntry>,
     bookmarks: List<ReadestBookmark>,
     annotations: List<ReadestAnnotation>,
     activeHeadingLine: Int?,
@@ -63,7 +63,7 @@ internal fun ReadestSidePanel(
         if (tocQuery.isNotBlank()) {
             headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
         } else {
-            val visible = mutableListOf<Triple<Int, Int, String>>()
+            val visible = mutableListOf<ReadestTocEntry>()
             val ancestors = mutableListOf<Triple<Int, Int, String>>()
             headings.forEach { item ->
                 while (ancestors.isNotEmpty() && ancestors.last().second >= item.second) ancestors.removeAt(ancestors.lastIndex)
