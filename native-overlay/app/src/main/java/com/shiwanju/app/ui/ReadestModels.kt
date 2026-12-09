@@ -130,6 +130,15 @@ internal object ReadestLocalStore {
         reader(context).edit().putFloat("font:$uri", value.coerceIn(13f, 30f)).apply()
     }
 
+    fun fontFamily(context: Context, uri: String): String =
+        reader(context).getString("fontFamily:$uri", "system")
+            ?.takeIf { it in setOf("system", "alibaba", "serif", "mono") } ?: "system"
+
+    fun saveFontFamily(context: Context, uri: String, value: String) {
+        val safe = value.takeIf { it in setOf("system", "alibaba", "serif", "mono") } ?: "system"
+        reader(context).edit().putString("fontFamily:$uri", safe).apply()
+    }
+
     fun lineSpacing(context: Context, uri: String): Float =
         reader(context).getFloat("lineSpacing:$uri", 1.7f).coerceIn(1.2f, 2.4f)
 
