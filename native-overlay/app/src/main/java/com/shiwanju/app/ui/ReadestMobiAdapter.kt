@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import com.localreader.lib.mobi.KF6Book
 import com.localreader.lib.mobi.KF8Book
+import com.localreader.lib.mobi.MobiBook
 import com.localreader.lib.mobi.MobiReader
+import com.localreader.lib.mobi.entities.TOC
 
 /**
  * Reflow adapter for legacy MOBI and KF8/AZW3 files.
@@ -29,11 +31,51 @@ internal object ReadestMobiAdapter {
                 is KF6Book -> book.sections.map { book.getSectionText(it) }
                 else -> emptyList()
             }
-            sections.filter { it.isNotBlank() }.joinToString("\n\n").also {
+            require(sections.any { it.isNotBlank() }) {
+                "MOBI/AZW 文件中没有可读取的正文内容。"
+            }
+
+            // The bundled MOBI parser already decodes the native NCX tree.
+            // Convert its hrefs to section indices so the reader receives real
+            // chapter headings instead of a single unstructured HTML stream.
+            val chapterLabels = linkedMapOf<Int, MutableList<Pair<Int, String>>>()
+            fun collectToc(items: List<TOC>?, depth: Int) {
+                items.orEmpty().forEach { item ->
+                    val sectionIndex = when (book) {
+                        is KF8Book -> book.getSectionByHref(item.href)?.index
+                        is KF6Book -> book.getSectionByHref(item.href)?.index
+                        else -> null
+                    }
+                    if (sectionIndex != null && sectionIndex in sections.indices) {
+                        val labels = chapterLabels.getOrPut(sectionIndex) { mutableListOf() }
+                        labels += depth.coerceIn(1, 6) to item.label.trim()
+                    }
+                    collectToc(item.subitems, depth + 1)
+                }
+            }
+            collectToc((book as? MobiBook)?.toc, 1)
+
+            sections.mapIndexedNotNull { index, section ->
+                if (section.isBlank()) return@mapIndexedNotNull null
+                val headings = chapterLabels[index].orEmpty()
+                    .filter { it.second.isNotBlank() }
+                    .distinctBy { it.second }
+                    .joinToString("\n") { (level, label) ->
+                        "<h$level>${escapeHtml(label)}</h$level>"
+                    }
+                if (headings.isBlank()) section else "$headings\n$section"
+            }.joinToString("\n\n").also {
                 require(it.isNotBlank()) { "MOBI/AZW 文件中没有可读取的正文内容。" }
             }
         } finally {
             book.close()
         }
     }
+
+    private fun escapeHtml(value: String): String = value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;")
 }
