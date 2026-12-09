@@ -39,13 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun ReadestFontSettingsPanel(
     fontSize: Float, lineSpacing: Float, margin: Float,
-    fontFamily: String, pagingMode: String, pageAnimation: String,
+    fontFamily: String, fontPreviewFamily: FontFamily, pagingMode: String, pageAnimation: String,
     onFontSizeChange: (Float) -> Unit, onLineSpacingChange: (Float) -> Unit, onMarginChange: (Float) -> Unit,
     onFontFamilyChange: (String) -> Unit,
     onPagingModeChange: (String) -> Unit, onPageAnimationChange: (String) -> Unit
@@ -77,7 +78,7 @@ internal fun ReadestFontSettingsPanel(
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                                 else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("拾万句 · 阅读", fontSize = 12.sp, maxLines = 1,
+                        Text("拾万句 · 阅读", fontSize = 12.sp, maxLines = 1, fontFamily = fontPreviewFamily,
                             color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
