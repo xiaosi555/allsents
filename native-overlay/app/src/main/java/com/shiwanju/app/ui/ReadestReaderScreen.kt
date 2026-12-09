@@ -142,14 +142,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var proofreadReplacement by remember(bookUri) { mutableStateOf("") }
 
     val headings = remember(lines, bookUri) {
-        val isPlainText = bookUri.substringBefore('?').substringAfterLast('.', "").equals("txt", ignoreCase = true)
-        val chapterPattern = Regex("""^(第[0-9一二三四五六七八九十百千零〇两]+[章节回卷部篇].*|序章|前言|后记|附录.*|chapter[ ]+[0-9]+.*|part[ ]+[0-9]+.*)$""", RegexOption.IGNORE_CASE)
+        // Semantic headings are emitted by format parsers; this conservative
+        // fallback also recognizes chapter-title lines in plain-text exports
+        // whose source format has no embedded outline metadata.
+        val chapterPattern = Regex("""^(第[0-9０-９一二三四五六七八九十百千万零〇两]+[章节回卷部篇节].*|序章|楔子|引子|前言|后记|附录.*|chapter[ ]+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten).*|part[ ]+([0-9]+|[ivxlcdm]+).*)$""", RegexOption.IGNORE_CASE)
         lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
             when {
                 level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
-                isPlainText && chapterPattern.matches(t) -> Triple(i, 1, t)
+                chapterPattern.matches(t) -> Triple(i, 1, t)
                 else -> null
             }
         }
@@ -233,7 +235,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ReadestPaginationEngine.paginate(
             blocks = measuredBlocks,
             pageHeightPx = (viewport - with(density) { 34.dp.roundToPx() }).coerceAtLeast(1),
-            paragraphGapPx = with(density) { 18.dp.roundToPx() }
+            // Every block owns its semantic padding in ReadestDocumentBlock.
+            // A second generic gap here doubled paragraph spacing and made
+            // imports with many short blocks look uneven.
+            paragraphGapPx = 0
         )
     }
     val pageStartOffsets = buildList {
@@ -1456,14 +1461,14 @@ private fun ReadestDocumentBlock(
             readestAnnotatedText(fragmentText, annotations),
             Modifier.fillMaxWidth().padding(
                 top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else block.marginTopDp.dp,
-                bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 18.dp + block.marginBottomDp.dp
+                bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 12.dp + block.marginBottomDp.dp
             ),
             onTextLayout = reportMeasuredLines,
             color = readestCssColor(block.textColor, foreground), fontSize = (fontSize * block.fontScale).sp, lineHeight = (fontSize * lineSpacing * block.fontScale * block.lineHeightScale).sp,
             fontFamily = readestCssFontFamily(block.fontFamilyName, block.fontFilePath),
             textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }, letterSpacing = 0.12.sp
         )
-        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 14.dp),
+        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 12.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
