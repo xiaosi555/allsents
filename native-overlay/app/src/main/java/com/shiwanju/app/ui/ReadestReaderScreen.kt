@@ -643,7 +643,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 // A fixed SectionInfo-style strip remains visible independently of toolbar state.
                 // Match Readest's default 44px top margin band (SectionInfo).
                 // The title lives in this page margin, not inside the toolbar.
-                val chapterInfoHeight = 44.dp
+                val chapterInfoHeight = headerBarHeight
                 if (!chromeVisible && currentTopChapterTitle.isNotBlank()) {
                     Box(
                         Modifier.fillMaxWidth().height(chapterInfoHeight).align(Alignment.TopCenter),
@@ -664,7 +664,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 Box(
                     Modifier.fillMaxSize()
                         // Reserve the chapter strip in both scroll and paged layouts.
-                        .padding(top = chapterInfoHeight, bottom = 8.dp)
+                        .padding(top = chapterInfoHeight)
                         .clipToBounds()
                 ) {
                     SelectionContainer(modifier = Modifier.fillMaxSize()) {
@@ -689,9 +689,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 .padding(
                                     start = margin.dp,
                                     end = margin.dp,
-                                    // Chapter hint is in the toolbar; keep only a small body inset.
-                                    top = 10.dp,
-                                    bottom = 24.dp
+
                                 )
                         ) {
                     documentBlocks.forEach { block ->
@@ -703,7 +701,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         ) {
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, fg, annotations, headingOffsets,
-                            maxBlockHeight = with(density) { (viewport - 24.dp.roundToPx()).coerceAtLeast(160).toDp() },
+                            maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
                             onParagraphLines = { measuredLines -> paragraphLineBounds[block.line] = measuredLines },
                             onLongPress = { excerpt, line, anchor ->
                                 selectedSpeakLine = line
@@ -728,7 +726,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                         )
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
                     }
                     if (pagingMode == "page") {
                         // Render only the fragments assigned to the active page.
@@ -742,8 +739,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                     .padding(
                                         start = margin.dp,
                                         end = margin.dp,
-                                        top = 10.dp,
-                                        bottom = 24.dp
+
                                     )
                             ) {
                                 val visibleFragments = pageLayout.getOrNull(currentScreen - 1)?.fragments.orEmpty()
@@ -759,7 +755,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                                 annotations = annotations,
                                                 headingOffsets = headingOffsets,
                                                 maxBlockHeight = with(density) {
-                                                    (viewport - 24.dp.roundToPx()).coerceAtLeast(160).toDp()
+                                                    viewport.coerceAtLeast(160).toDp()
                                                 },
                                                 fragment = fragment,
                                                 onParagraphLines = {},
