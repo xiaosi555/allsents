@@ -67,10 +67,17 @@ internal object ReadestMobiAdapter {
                     // Decode one section at a time. Holding every expanded HTML
                     // section in a List and then joining it caused large books
                     // to spike memory before Compose even received the text.
-                    val section = when (book) {
-                        is KF8Book -> book.getSectionText(book.sections[index])
-                        is KF6Book -> book.getSectionText(book.sections[index])
-                        else -> ""
+                    // A malformed fragment in one KF8 section must not blank
+                    // the entire book. Keep valid sections readable and let the
+                    // final empty-body check report files with no usable content.
+                    val section = try {
+                        when (book) {
+                            is KF8Book -> book.getSectionText(book.sections[index])
+                            is KF6Book -> book.getSectionText(book.sections[index])
+                            else -> ""
+                        }
+                    } catch (failure: Exception) {
+                        ""
                     }
                     if (section.isBlank()) continue
                     val canonical = chapterLabels[index].orEmpty()
