@@ -1329,6 +1329,35 @@ private fun ReadestSelectionStyle(label: String, style: String, selected: Boolea
 }
 
 
+private data class ReadestTypographyMetrics(
+    val bodyFontSize: Float,
+    val bodyLineHeight: Float,
+    val paragraphGapDp: Float,
+    val quoteGapDp: Float,
+    val listGapDp: Float,
+    val tableGapDp: Float
+) {
+    fun headingFontSize(level: Int): Float = when (level) {
+        1 -> (bodyFontSize + 11f).coerceAtMost(38f)
+        2 -> (bodyFontSize + 7f).coerceAtMost(34f)
+        3 -> (bodyFontSize + 4f).coerceAtMost(30f)
+        else -> (bodyFontSize + 1f).coerceAtMost(27f)
+    }.coerceIn(10f, 52f)
+
+    fun headingTopGap(level: Int): Float = if (level == 1) 26f else 19f
+
+    companion object {
+        fun from(fontSize: Float, lineSpacing: Float) = ReadestTypographyMetrics(
+            bodyFontSize = fontSize,
+            bodyLineHeight = fontSize * lineSpacing,
+            paragraphGapDp = 10f,
+            quoteGapDp = 10f,
+            listGapDp = 10f,
+            tableGapDp = 12f
+        )
+    }
+}
+
 private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE, IMAGE }
 private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null, val textAlign: String? = null, val fontScale: Float = 1f, val lineHeightScale: Float = 1f, val marginTopDp: Float = 0f, val marginBottomDp: Float = 0f, val textColor: String? = null, val fontFamilyName: String? = null, val fontFilePath: String? = null) {
     // Pagination line offsets are measured against rendered text, not Markdown
@@ -1517,7 +1546,8 @@ private fun ReadestDocumentBlock(
     onAnnotationTap: (ReadestAnnotation, IntOffset) -> Unit
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val lineHeight = (fontSize * lineSpacing).sp
+    val typography = ReadestTypographyMetrics.from(fontSize, lineSpacing)
+    val lineHeight = typography.bodyLineHeight.sp
     // Text-based blocks use the same normalized text coordinate space in
     // measurement and rendering. Code keeps its literal source, including newlines.
     val measuredKind = when (block.type) {
@@ -1574,12 +1604,12 @@ private fun ReadestDocumentBlock(
     ) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
-            val size = (when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }).coerceIn(10f, 52f)
+            val size = typography.headingFontSize(block.level)
             Text(
                 readestInlineText(fragmentText),
                 Modifier.fillMaxWidth().padding(
-                    top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else (if (block.level == 1) 26f else 19f).dp,
-                    bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 9.dp
+                    top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else typography.headingTopGap(block.level).dp,
+                    bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else typography.paragraphGapDp.dp
                 ),
                 onTextLayout = reportMeasuredLines,
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp,
@@ -1592,13 +1622,13 @@ private fun ReadestDocumentBlock(
                 // Reflowable formats share one paragraph rhythm; source CSS margins
                 // and font declarations must not make EPUB/MOBI/AZW3/TXT/MD drift apart.
                 top = 0.dp,
-                bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 10.dp
+                bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else typography.paragraphGapDp.dp
             ),
             onTextLayout = reportMeasuredLines,
             color = foreground, fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
             fontFamily = fontFamily, textAlign = TextAlign.Justify, letterSpacing = 0.12.sp
         )
-        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 10.dp),
+        ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else typography.quoteGapDp.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.width(3.dp).height(28.dp).background(foreground.copy(alpha = .45f), RoundedCornerShape(3.dp)))
@@ -1616,7 +1646,7 @@ private fun ReadestDocumentBlock(
             }
         }
         ReadestBlockType.BULLET, ReadestBlockType.NUMBERED -> Row(
-            Modifier.fillMaxWidth().padding(start = (5 + block.depth * 18).dp, end = 2.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().padding(start = (5 + block.depth * 18).dp, end = 2.dp, bottom = typography.listGapDp.dp),
             verticalAlignment = Alignment.Top
         ) {
             Text(
@@ -1698,8 +1728,8 @@ private fun ReadestDocumentBlock(
                 Modifier.fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(
-                        top = if (fragment?.continuesFromPreviousPage == true) 0.dp else 12.dp,
-                        bottom = if (fragment?.continuesOnNextPage == true) 0.dp else 12.dp
+                        top = if (fragment?.continuesFromPreviousPage == true) 0.dp else typography.tableGapDp.dp,
+                        bottom = if (fragment?.continuesOnNextPage == true) 0.dp else typography.tableGapDp.dp
                     )
             ) {
                 visibleRowIndices.forEach { rowIndex ->
