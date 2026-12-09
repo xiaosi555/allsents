@@ -75,9 +75,15 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         else -> ""
                     }
                     val extension = fileExtension.takeIf { it in supportedExtensions } ?: mimeExtension
-                    val resolvedExtension = when (extension) {
-                        "zip" -> ReadestImportParser.detectZipFormat(context, uri)
-                        "epub3" -> "epub"
+                    val resolvedExtension = when {
+                        extension == "zip" -> ReadestImportParser.detectZipFormat(context, uri)
+                        extension == "epub3" -> "epub"
+                        // Some cloud/document providers return application/octet-stream
+                        // and omit the filename suffix. Recover EPUB/FBZ/CBZ from the
+                        // ZIP container instead of rejecting a valid selected book.
+                        extension.isBlank() -> runCatching {
+                            ReadestImportParser.detectZipFormat(context, uri)
+                        }.getOrDefault("")
                         else -> extension
                     }
                     require(resolvedExtension in supportedExtensions - "zip") {
