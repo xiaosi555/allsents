@@ -146,7 +146,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         // fallback also recognizes chapter-title lines in plain-text exports
         // whose source format has no embedded outline metadata.
         val chapterPattern = Regex(
-            """^(第[0-9０-９零〇○一二两三四五六七八九十百千万亿]+[章节回卷部篇节](?:\s*[:：、.．-]?\s*[^。！？!?；;]{0,72})?|(?:序章|楔子|引子|前言|后记|结语|尾声|番外(?:篇)?|附录)(?:\s*[:：、.．-]?\s*[^。！？!?；;]{1,72})?|(?:chapter|part|book|volume|section)\s+(?:[0-9０-９]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:(?:\s*[:：.\-–—]\s*|\s+)[^.!?;]{1,72})?|(?:prologue|epilogue|preface|foreword|afterword|appendix)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72})?)$""",
+            """^(第[0-9０-９零〇○一二两三四五六七八九十百千万亿]+[章节回卷部篇节](?:\s*[:：、.．-]\s*[^。！？!?；;]{1,72}|\s+[^。！？!?；;]{1,72})?|(?:序章|楔子|引子|前言|后记|结语|尾声|番外(?:篇)?|附录)(?:\s*[:：、.．-]?\s*[^。！？!?；;]{1,72})?|(?:chapter|part|book|volume|section)\s+(?:[0-9０-９]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72}|\s+(?-i:[A-Z])[^.!?;]{0,71})?|(?:prologue|epilogue|preface|foreword|afterword|appendix)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72})?)$""",
             RegexOption.IGNORE_CASE
         )
         val detected = lines.mapIndexedNotNull { i, line ->
