@@ -1503,7 +1503,7 @@ private fun ReadestDocumentBlock(
     ) {
     when (block.type) {
         ReadestBlockType.HEADING -> {
-            val size = (when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) } * block.fontScale).coerceIn(10f, 52f)
+            val size = (when (block.level) { 1 -> (fontSize + 11).coerceAtMost(38f); 2 -> (fontSize + 7).coerceAtMost(34f); 3 -> (fontSize + 4).coerceAtMost(30f); else -> (fontSize + 1).coerceAtMost(27f) }).coerceIn(10f, 52f)
             Text(
                 readestInlineText(fragmentText),
                 Modifier.fillMaxWidth().padding(
@@ -1511,20 +1511,20 @@ private fun ReadestDocumentBlock(
                     bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 9.dp + block.marginBottomDp.dp
                 ),
                 onTextLayout = reportMeasuredLines,
-                color = readestCssColor(block.textColor, foreground), fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f * block.lineHeightScale).sp,
-                fontFamily = readestCssFontFamily(block.fontFamilyName, block.fontFilePath),
+                color = readestCssColor(block.textColor, foreground), fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp,
                 textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }
             )
         }
         ReadestBlockType.PARAGRAPH -> Text(
             readestAnnotatedText(fragmentText, annotations),
             Modifier.fillMaxWidth().padding(
-                top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else block.marginTopDp.dp,
-                bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 12.dp + block.marginBottomDp.dp
+                // Reflowable formats share one paragraph rhythm; source CSS margins
+                // and font declarations must not make EPUB/MOBI/AZW3/TXT/MD drift apart.
+                top = 0.dp,
+                bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 10.dp
             ),
             onTextLayout = reportMeasuredLines,
-            color = readestCssColor(block.textColor, foreground), fontSize = (fontSize * block.fontScale).sp, lineHeight = (fontSize * lineSpacing * block.fontScale * block.lineHeightScale).sp,
-            fontFamily = readestCssFontFamily(block.fontFamilyName, block.fontFilePath),
+            color = foreground, fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
             textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }, letterSpacing = 0.12.sp
         )
         ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 12.dp),
