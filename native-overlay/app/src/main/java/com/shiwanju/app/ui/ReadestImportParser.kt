@@ -64,7 +64,8 @@ internal object ReadestImportParser {
             } ?: error("无法打开文件，请重新选择。")
         }
         val text = when (normalizedExtension) {
-            "txt", "md", "markdown" -> decodeText(bytes)
+            "txt" -> plainTextToMarkdown(decodeText(bytes))
+            "md", "markdown" -> decodeText(bytes)
             "html", "htm", "xhtml" -> htmlToText(decodeText(bytes))
             "mht", "mhtml" -> mhtmlToText(decodeText(bytes))
             "rtf" -> rtfToText(decodeText(bytes))
@@ -190,6 +191,67 @@ internal object ReadestImportParser {
         if (!utf8.contains('\uFFFD')) return utf8.removePrefix("\uFEFF")
         return runCatching { String(bytes, java.nio.charset.Charset.forName("GB18030")) }
             .getOrDefault(utf8)
+    }
+
+    /**
+     * Plain-text books have no semantic heading tags. Detect only strong,
+     * standalone chapter-title patterns and preserve all other lines as prose.
+     * This gives TXT the same Markdown document contract as EPUB/MOBI/HTML
+     * without turning ordinary numbered sentences into false TOC entries.
+     */
+    private fun plainTextToMarkdown(source: String): String {
+        val normalized = source
+            .replace('\\u00A0', ' ')
+            .replace(Regex("[ \\t]+\\n"), "\\n")
+            .replace(Regex("\\n[ \\t]+"), "\\n")
+            .replace(Regex("\\n{3,}"), "\\n\\n")
+            .trim()
+        if (normalized.isBlank()) return normalized
+
+        val volumePattern = Regex(
+            "^(?:卷[一二三四五六七八九十百千万零〇两0-9]+|第[一二三四五六七八九十百千万零〇两0-9]+部|(?:序章|楔子|前言|后记|引子|番外))(?:[：:、.．\\s].*)?$"
+        )
+        val chapterPattern = Regex(
+            "^(?:第[一二三四五六七八九十百千万零〇两0-9]+[章节回集篇]|Chapter\\s+\\d+[A-Za-z]?|CHAPTER\\s+\\d+[A-Za-z]?|(?:序|终)章)(?:[：:、.．\\s].*)?$",
+            RegexOption.IGNORE_CASE
+        )
+        val partPattern = Regex(
+            "^(?:Part\\s+[IVXLCDM0-9]+|BOOK\\s+[IVXLCDM0-9]+)(?:[：:、.．\\s].*)?$",
+            RegexOption.IGNORE_CASE
+        )
+        val lines = normalized.split('\\n')
+        val output = StringBuilder(normalized.length + 64)
+        var previousWasHeading = false
+        lines.forEachIndexed { index, raw ->
+            val line = raw.trim()
+            if (line.isEmpty()) {
+                while (output.endsWith("\\n\\n\\n")) output.setLength(output.length - 1)
+                if (output.isNotEmpty() && !output.endsWith("\\n\\n")) output.append("\\n\\n")
+                previousWasHeading = false
+                return@forEachIndexed
+            }
+            val isVolume = volumePattern.matches(line)
+            val isChapter = chapterPattern.matches(line) || partPattern.matches(line)
+            val isHeading = isVolume || isChapter
+            if (isHeading) {
+                while (output.endsWith("\\n")) output.setLength(output.length - 1)
+                if (output.isNotEmpty()) output.append("\\n\\n")
+                output.append(if (isVolume) "# " else "## ").append(line)
+                output.append("\\n\\n")
+                previousWasHeading = true
+            } else {
+                if (output.isNotEmpty() && !output.endsWith("\\n\\n") && !output.endsWith("\\n")) {
+                    output.append(' ')
+                }
+                output.append(line)
+                if (index < lines.lastIndex) output.append(' ')
+                previousWasHeading = false
+            }
+        }
+        return output.toString()
+            .replace(Regex("[ \\t]+\\n"), "\\n")
+            .replace(Regex("\\n{3,}"), "\\n\\n")
+            .trim()
     }
 
     private fun htmlToText(source: String): String {
