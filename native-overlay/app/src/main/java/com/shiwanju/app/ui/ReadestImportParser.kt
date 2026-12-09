@@ -78,11 +78,61 @@ internal object ReadestImportParser {
             "mobi", "azw", "azw3", "prc" -> htmlToText(ReadestMobiAdapter.read(context, uri))
             "cbz" -> error("已识别为漫画压缩包，但图片分页阅读器尚未接入，暂不能导入阅读。")
             else -> error("暂不支持 .$extension 格式。")
-        }.replace("\r\n", "\n").replace('\r', '\n').trim()
-        require(text.isNotBlank()) { "未能从文件中提取正文，请检查文件是否损坏或是否为受保护文档。" }
-        return text
+        }
+        val normalized = normalizeImportedDocument(text)
+        require(normalized.isNotBlank()) { "未能从文件中提取正文，请检查文件是否损坏或是否为受保护文档。" }
+        return normalized
     }
 
+    /**
+     * Shared final cleanup for every reflowable import format.
+     *
+     * Format adapters are responsible for semantic extraction (headings,
+     * paragraphs, lists and tables); this pass only normalizes transport-level
+     * whitespace so EPUB/HTML/FB2/DOCX/RTF/TXT do not carry different kinds
+     * of invisible spacing into the same reader renderer. Fenced code is
+     * deliberately preserved byte-for-character apart from line endings.
+     */
+    private fun normalizeImportedDocument(source: String): String {
+        val lines = source
+            .replace("\\r\\n", "\\n")
+            .replace('\\r', '\\n')
+            .split('\\n')
+        val output = ArrayList<String>(lines.size)
+        var inFence = false
+        var blankRun = 0
+
+        for (rawLine in lines) {
+            val trimmed = rawLine.trimStart()
+            val isFence = trimmed.startsWith("\u0060\u0060\u0060") || trimmed.startsWith("~~~")
+            if (isFence) {
+                inFence = !inFence
+                blankRun = 0
+                output += rawLine.trimEnd()
+                continue
+            }
+            if (inFence) {
+                output += rawLine
+                continue
+            }
+
+            val line = rawLine
+                .replace('\\u00A0', ' ')
+                .replace('\\u200B', '')
+                .replace('\\uFEFF', '')
+                .replace('\\t', ' ')
+                .filter { it == '\\n' || it == '\\t' || it >= ' ' }
+
+            if (line.isBlank()) {
+                blankRun++
+                if (blankRun <= 2) output += ""
+            } else {
+                blankRun = 0
+                output += line.trim()
+            }
+        }
+        return output.joinToString("\\n").trim()
+    }
 
     private fun findFb2Entry(entries: Map<String, ByteArray>): ByteArray {
         val entry = entries.entries.firstOrNull { it.key.substringAfterLast('/').endsWith(".fb2", true) }
