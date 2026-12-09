@@ -56,7 +56,7 @@ internal fun readestChromeSurfaceColor(pageColor: Color, dark: Boolean): Color {
 
 @Composable
 internal fun ReadestHeaderBar(
-    title: String, chapterTitle: String = "", contentColor: Color, backgroundColor: Color, isBookmarked: Boolean,
+    title: String, contentColor: Color, backgroundColor: Color, isBookmarked: Boolean,
     onBack: () -> Unit, onToggleBookmark: () -> Unit, onSearch: () -> Unit, onOpenToc: () -> Unit,
     onOpenAnnotations: () -> Unit, onOpenBookmarks: () -> Unit, onOpenFont: () -> Unit,
     onOpenTheme: () -> Unit, onShowInfo: () -> Unit
@@ -72,12 +72,6 @@ internal fun ReadestHeaderBar(
             Text(title, Modifier.fillMaxWidth(),
                 color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            if (chapterTitle.isNotBlank()) {
-                Text(chapterTitle, Modifier.fillMaxWidth().padding(top = 1.dp),
-                    color = contentColor.copy(alpha = .58f), fontSize = 10.sp,
-                    fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
         }
         IconButton(onClick = onToggleBookmark, modifier = Modifier.size(40.dp)) {
             Icon(if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
