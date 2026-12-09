@@ -990,9 +990,96 @@ private data class EpubCssElement(
     }
 
     /**
-     * Resolve plain TTF/OTF fonts declared by EPUB CSS @font-face rules.
-     * WOFF/WOFF2 and IDPF/Adobe-obfuscated fonts are skipped because Android's
-     * Typeface loader cannot consume those bytes directly.
+     * Decode a WOFF 1.0 container into a standards-compliant SFNT font.
+     * All offsets and expanded lengths are bounded before allocation.
+     */
+    private fun decodeWoff1Font(source: ByteArray): Pair<ByteArray, String>? {
+        if (source.size < 44 || source[0] != 0x77.toByte() || source[1] != 0x4f.toByte() ||
+            source[2] != 0x46.toByte() || source[3] != 0x46.toByte()) return null
+        fun u16(offset: Int): Int {
+            if (offset < 0 || offset + 2 > source.size) return -1
+            return ((source[offset].toInt() and 0xff) shl 8) or (source[offset + 1].toInt() and 0xff)
+        }
+        fun u32(offset: Int): Long {
+            if (offset < 0 || offset + 4 > source.size) return -1
+            return ((source[offset].toLong() and 0xff) shl 24) or
+                ((source[offset + 1].toLong() and 0xff) shl 16) or
+                ((source[offset + 2].toLong() and 0xff) shl 8) or
+                (source[offset + 3].toLong() and 0xff)
+        }
+        val declaredLength = u32(8)
+        val tableCount = u16(12)
+        val declaredSfntSize = u32(16)
+        if (declaredLength != source.size.toLong() || tableCount !in 1..256 || u16(14) != 0 ||
+            declaredSfntSize !in 12L..(24L * 1024L * 1024L)) return null
+        val directoryEnd = 44L + tableCount.toLong() * 20L
+        if (directoryEnd > source.size) return null
+        data class WoffTable(val tag: ByteArray, val checksum: Long, val offset: Int, val compressed: Int, val original: Int)
+        val tables = ArrayList<WoffTable>(tableCount)
+        var calculatedSize = 12L + tableCount.toLong() * 16L
+        for (index in 0 until tableCount) {
+            val entry = 44 + index * 20
+            val tag = source.copyOfRange(entry, entry + 4)
+            val offset = u32(entry + 4)
+            val compressed = u32(entry + 8)
+            val original = u32(entry + 12)
+            val checksum = u32(entry + 16)
+            if (offset < directoryEnd || compressed <= 0 || original <= 0 ||
+                compressed > 8L * 1024L * 1024L || original > 8L * 1024L * 1024L ||
+                offset + compressed > source.size || compressed > original) return null
+            calculatedSize += (original + 3L) and -4L
+            if (calculatedSize > 24L * 1024L * 1024L) return null
+            tables += WoffTable(tag, checksum, offset.toInt(), compressed.toInt(), original.toInt())
+        }
+        if (calculatedSize != declaredSfntSize) return null
+        val flavor = u32(4)
+        val output = java.nio.ByteBuffer.allocate(calculatedSize.toInt()).order(java.nio.ByteOrder.BIG_ENDIAN)
+        output.putInt(flavor.toInt())
+        output.putShort(tableCount.toShort())
+        var power = 1
+        var selector = 0
+        while (power * 2 <= tableCount) { power *= 2; selector++ }
+        val searchRange = power * 16
+        output.putShort(searchRange.toShort())
+        output.putShort(selector.toShort())
+        output.putShort((tableCount * 16 - searchRange).toShort())
+        val dataStart = 12 + tableCount * 16
+        var dataOffset = dataStart
+        val decodedTables = ArrayList<ByteArray>(tableCount)
+        for (table in tables) {
+            val packed = source.copyOfRange(table.offset, table.offset + table.compressed)
+            val decoded = if (table.compressed == table.original) packed else runCatching {
+                java.util.zip.InflaterInputStream(ByteArrayInputStream(packed)).use { input ->
+                    val out = ByteArrayOutputStream(table.original)
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (out.size() + count > table.original) throw IllegalArgumentException("WOFF table exceeds declared size")
+                        out.write(buffer, 0, count)
+                    }
+                    out.toByteArray()
+                }
+            }.getOrNull() ?: return null
+            if (decoded.size != table.original) return null
+            output.put(table.tag)
+            output.putInt(table.checksum.toInt())
+            output.putInt(dataOffset)
+            output.putInt(table.original)
+            decodedTables += decoded
+            dataOffset += (decoded.size + 3) and -4
+        }
+        decodedTables.forEach { table ->
+            output.put(table)
+            repeat((4 - table.size % 4) % 4) { output.put(0) }
+        }
+        val extension = if (flavor == 0x4f54544fL) "otf" else "ttf"
+        return output.array() to extension
+    }
+
+    /**
+     * Resolve embedded EPUB fonts. WOFF 1.0 is expanded to SFNT locally;
+     * WOFF2 remains unsupported until a compatible decoder is bundled.
      */
     private fun readEpubFontFaces(
         context: Context, chapterPath: String, xhtml: ByteArray, files: Map<String, ByteArray>,
@@ -1018,18 +1105,28 @@ private data class EpubCssElement(
                 val body = face.groupValues[1]
                 val family = Regex("(?i)font-family\\s*:\\s*(['\\\"]?)([^;'\\\"]+)\\1")
                     .find(body)?.groupValues?.get(2)?.trim()?.removeSurrounding("\"")?.removeSurrounding("'") ?: return@faceLoop
-                val url = Regex("(?i)url\\(\\s*['\\\"]?([^)'\"\\s]+)").find(body)?.groupValues?.get(1) ?: return@faceLoop
-                if (url.startsWith("data:", true) || url.startsWith("http:", true) ||
-                    url.startsWith("https:", true) || url.startsWith("file:", true)) return@faceLoop
-                val assetPath = resolveEpubHref(cssPath, url)
-                if (assetPath.substringAfterLast('.', "").lowercase() !in setOf("ttf", "otf", "ttc")) return@faceLoop
-                val bytes = files[assetPath] ?: return@faceLoop
-                if (bytes.size !in 1..(8 * 1024 * 1024)) return@faceLoop
-                totalBytes += bytes.size
+                val urls = Regex("(?i)url\\(\\s*['\\\"]?([^)'\"\\s]+)").findAll(body)
+                    .map { it.groupValues[1] }.toList()
+                val assetPath = urls.asSequence()
+                    .filterNot { url -> url.startsWith("data:", true) || url.startsWith("http:", true) ||
+                        url.startsWith("https:", true) || url.startsWith("file:", true) || url.startsWith("//") }
+                    .map { resolveEpubHref(cssPath, it) }
+                    .firstOrNull { candidate ->
+                        candidate.substringAfterLast('.', "").lowercase() in setOf("ttf", "otf", "ttc", "woff")
+                    } ?: return@faceLoop
+                val sourceBytes = files[assetPath] ?: return@faceLoop
+                if (sourceBytes.size !in 1..(8 * 1024 * 1024)) return@faceLoop
+                totalBytes += sourceBytes.size
                 if (totalBytes > 24L * 1024L * 1024L) return@faceLoop
-                val fontBytes = deobfuscateEpubFont(assetPath, bytes, packagePath, files)
+                val decoded = if (assetPath.endsWith(".woff", true)) {
+                    decodeWoff1Font(sourceBytes) ?: return@faceLoop
+                } else {
+                    sourceBytes to assetPath.substringAfterLast('.', "ttf").lowercase()
+                }
+                val fontBytes = deobfuscateEpubFont(assetPath, decoded.first, packagePath, files)
                     ?: return@faceLoop
-                result[family.lowercase()] = cacheEpubFontAsset(context, assetPath, fontBytes).absolutePath
+                val cachePath = assetPath.substringBeforeLast('.', assetPath) + "." + decoded.second
+                result[family.lowercase()] = cacheEpubFontAsset(context, cachePath, fontBytes).absolutePath
             }
         }
         return result
