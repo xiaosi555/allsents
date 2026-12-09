@@ -689,11 +689,21 @@ internal object ReadestImportParser {
         }.joinToString("/")
 
     private fun resolveEpubHref(opfPath: String, href: String): String {
-        val base = opfPath.substringBeforeLast('/', "")
-        val resolved = runCatching {
-            URI("https://epub.invalid/$base/").resolve(URI(href)).normalize().path
-        }.getOrNull() ?: href.substringBefore('#').substringBefore('?')
-        return normalizeEpubPath(resolved)
+        // EPUB hrefs are URI references, but real books commonly contain
+        // unescaped spaces and non-ASCII names. java.net.URI(href) rejects
+        // those values; the old fallback then dropped the OPF directory,
+        // making every chapter resource appear missing.
+        val rawPath = href.trim().substringBefore('#').substringBefore('?')
+        if (rawPath.isBlank()) return normalizeEpubPath(opfPath)
+        if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(rawPath)) return ""
+        val decodedPath = Uri.decode(rawPath).replace('\\\\', '/')
+        val combined = if (decodedPath.startsWith('/')) {
+            decodedPath
+        } else {
+            val base = opfPath.substringBeforeLast('/', "")
+            if (base.isBlank()) decodedPath else "$base/$decodedPath"
+        }
+        return normalizeEpubPath(combined)
     }
 
     /**
