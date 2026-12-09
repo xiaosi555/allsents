@@ -34,10 +34,11 @@ class MobiReader {
                 try {
                     val buffer = pdbFile.getRecordData(boundary)
                     mobiEntryHeaders = readMobiEntryHeaders(buffer)
-                    // A dual MOBI/KF8 file has a second MOBI header at the KF8
-                    // boundary. Its resource index is relative to that section,
-                    // not the legacy KF7 header at record zero.
-                    resourceStart = mobiEntryHeaders.mobi.resourceStart
+                    // In a dual MOBI/KF8 container, resourceStart is an absolute
+                    // PDB record index from the primary header. KF8 text/index
+                    // records are addressed relative to the boundary, but shared
+                    // resources are loaded from the absolute PDB record table.
+                    // Keep the primary-header resourceStart (matching foliate-js).
                     kf8BoundaryOffset = boundary
                     isKF8 = true
                 } catch (e: Exception) {
