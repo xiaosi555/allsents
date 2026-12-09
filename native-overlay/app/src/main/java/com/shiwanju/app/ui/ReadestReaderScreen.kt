@@ -188,8 +188,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
         // Documents without a semantic outline still get a stable root entry
         // instead of an empty TOC panel.
-        detected.ifEmpty {
+        val resolved = detected.ifEmpty {
             listOf(Triple(documentBlocks.firstOrNull()?.line ?: 0, 1, bookTitle.ifBlank { "正文" }))
+        }
+        resolved.mapIndexed { blockIndex, entry ->
+            ReadestTocEntry(
+                sourceLine = entry.first,
+                level = entry.second,
+                title = entry.third,
+                blockIndex = blockIndex
+            )
         }
     }
     val dark = isSystemInDarkTheme()
