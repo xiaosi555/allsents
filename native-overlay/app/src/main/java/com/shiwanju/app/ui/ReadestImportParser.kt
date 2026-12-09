@@ -139,8 +139,8 @@ internal object ReadestImportParser {
             }
             event = p.next()
         }
-        return out.toString().replace(Regex("[ \\t]+\\n"), "\\n")
-            .replace(Regex("\\n{3,}"), "\\n\\n").trim()
+        return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
+            .replace(Regex("\\n{3,}"), "\n\n").trim()
     }
 
     private fun mhtmlToText(source: String): String {
