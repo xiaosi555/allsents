@@ -351,6 +351,24 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         recordPositionHistory(currentFraction)
         scope.launch { scroll.animateScrollTo(requested.coerceIn(0, scroll.maxValue)) }
     }
+    val jumpToDocumentLine: (Int) -> Unit = { line ->
+        scope.launch {
+            // Observe both coordinate sources. Waiting only for the heading map
+            // made valid TOC entries appear unresponsive when the block wrapper
+            // was measured first or when the heading was represented by an anchor.
+            val measuredTarget = withTimeoutOrNull(3_000L) {
+                snapshotFlow { headingOffsets[line] ?: blockBounds[line]?.first }
+                    .first { it != null }
+            }
+            val pageTarget = pageLayout.indexOfFirst { page ->
+                page.fragments.any { it.sourceLine == line }
+            }.takeIf { it >= 0 }?.let { pageStartOffsets.getOrNull(it) }
+            val nextMeasuredBlock = documentBlocks.firstOrNull { it.line >= line }
+                ?.let { block -> headingOffsets[block.line] ?: blockBounds[block.line]?.first }
+            val target = measuredTarget ?: pageTarget ?: nextMeasuredBlock ?: return@launch
+            jumpToPosition(target.coerceIn(0, scroll.maxValue))
+        }
+    }
     val jumpToFraction: (Float) -> Unit = { fraction ->
         jumpToPosition((fraction.coerceIn(0f, 1f) * scroll.maxValue).roundToInt())
     }
@@ -960,15 +978,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     // estimating with lineNumber * 60, which can land in the
                     // wrong paragraph or appear not to navigate at all.
                     panel = ReadestPanel.NONE
-                    scope.launch {
-                        val measuredTarget = withTimeoutOrNull(1_500L) {
-                            snapshotFlow { headingOffsets[position] }.first { it != null }
-                        }
-                        val target = measuredTarget
-                            ?: blockBounds[position]?.first
-                            ?: return@launch
-                        jumpToPosition(target.coerceIn(0, scroll.maxValue))
-                    }
+                    jumpToDocumentLine(position)
                 } else {
                     panel = ReadestPanel.NONE
                     jumpToPosition(position.coerceIn(0, scroll.maxValue))
@@ -1156,7 +1166,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     matches.forEach { (index, line) ->
                         TextButton(onClick = {
                             searchOpen = false
-                            jumpToPosition((headingOffsets[index] ?: index * 60).coerceIn(0, scroll.maxValue))
+                            jumpToDocumentLine(index)
                         }) { Text(line.take(70), maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }
                     if (searchQuery.isNotBlank() && matches.isEmpty()) Text("没有找到匹配内容")
