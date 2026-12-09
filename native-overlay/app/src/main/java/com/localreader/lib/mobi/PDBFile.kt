@@ -18,6 +18,8 @@ class PDBFile(private val pfd: ParcelFileDescriptor) {
     val recordCount: Int
 
     init {
+        val fileSize = fc.size()
+        require(fileSize >= 78L) { "MOBI 文件头不完整。" }
         val header = ByteBuffer.allocate(79)
         readFully(header, 0L)
         name = header.readString(0, 32)
@@ -25,20 +27,21 @@ class PDBFile(private val pfd: ParcelFileDescriptor) {
         creator = header.readString(64, 4)
         recordCount = header.readUInt16(76)
 
+        require(recordCount > 0) { "MOBI 文件没有记录目录。" }
+        val tableEnd = 78L + recordCount.toLong() * 8L
+        require(tableEnd <= fileSize) { "MOBI 记录目录超出文件范围。" }
         val table = ByteBuffer.allocate(recordCount * 8)
         readFully(table, 78L)
         offsets = IntArray(recordCount) { recordIndex ->
             table.readUInt32(recordIndex * 8).also { offset ->
-                require(offset >= 0) { "MOBI 记录偏移超出支持范围。" }
+                require(offset.toLong() >= tableEnd && offset.toLong() < fileSize) {
+                    "MOBI 第 ${'$'}{recordIndex + 1} 条记录偏移无效。"
+                }
             }
         }
-        val fileSize = fc.size()
-        require(offsets.isNotEmpty() && offsets[0].toLong() < fileSize) {
-            "MOBI 文件记录目录无效或文件已损坏。"
-        }
         for (index in 1 until offsets.size) {
-            require(offsets[index] >= offsets[index - 1]) {
-                "MOBI 文件记录偏移顺序异常。"
+            require(offsets[index] > offsets[index - 1]) {
+                "MOBI 文件记录偏移重复或顺序异常。"
             }
         }
     }
