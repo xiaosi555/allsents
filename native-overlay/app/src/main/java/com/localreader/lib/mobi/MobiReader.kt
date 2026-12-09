@@ -55,10 +55,15 @@ class MobiReader {
     }
 
     private fun readMobiEntryHeaders(buffer: ByteBuffer): MobiEntryHeaders {
+        require(buffer.limit() >= 16 + 232) { "MOBI 主记录头不完整。" }
         val palmDocHeader = readPalmDocHeader(buffer)
         val mobiHeader = readMobiHeader(buffer)
         val exth = if (mobiHeader.exthFlag and 0b100_0000 != 0) {
-            buffer.position(mobiHeader.length + 16)
+            val exthOffset = 16L + mobiHeader.length.toLong()
+            require(mobiHeader.length >= 232 && exthOffset <= buffer.limit().toLong()) {
+                "MOBI EXTH 头偏移无效。"
+            }
+            buffer.position(exthOffset.toInt())
             readExth(buffer.slice())
         } else {
             emptyMap()
@@ -74,12 +79,20 @@ class MobiReader {
     private fun readExth(buffer: ByteBuffer): Map<String, Any> {
         val magic = buffer.readString(0, 4)
         check(magic == "EXTH") { "Invalid EXTH header" }
+        require(buffer.limit() >= 12) { "EXTH 记录头不完整。" }
         val count = buffer.readUInt32(8)
+        require(count in 0..10000) { "EXTH 记录数量无效。" }
         var offset = 12
         val map = HashMap<String, Any>()
-        for (i in 0..<count) {
+        for (i in 0 until count) {
+            require(offset.toLong() + 8L <= buffer.limit().toLong()) {
+                "EXTH 记录头超出文件范围。"
+            }
             val type = buffer.readUInt32(offset)
             val length = buffer.readUInt32(offset + 4)
+            require(length >= 8 && offset.toLong() + length.toLong() <= buffer.limit().toLong()) {
+                "EXTH 记录长度无效。"
+            }
             if (type in exthRecordTypeMap) {
                 val exthRecordType = exthRecordTypeMap[type]!!
                 val name = exthRecordType.name
@@ -120,7 +133,11 @@ class MobiReader {
 
         check(identifier == "MOBI") { "Missing MOBI header" }
 
+        require(content.limit() >= 248) { "MOBI 头字段不完整。" }
         val length = content.readUInt32(20)
+        require(length >= 232 && 16L + length.toLong() <= content.limit().toLong()) {
+            "MOBI 头声明长度无效。"
+        }
         val type = content.readUInt32(24)
         val encoding = content.readUInt32(28)
         val uid = content.readUInt32(32)
@@ -136,6 +153,10 @@ class MobiReader {
         val trailingFlags = content.readUInt32(240)
         val indx = content.readUInt32(244)
         val charset = mobiCharset(encoding)
+        require(titleOffset >= 0 && titleLength >= 0 &&
+            titleOffset.toLong() + titleLength.toLong() <= content.limit().toLong()) {
+            "MOBI 书名字段范围无效。"
+        }
         val title = content.readString(titleOffset, titleLength, charset)
 
         val lang = mobiLangMap[localeLanguage]
