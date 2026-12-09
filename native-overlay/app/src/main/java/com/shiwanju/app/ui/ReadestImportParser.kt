@@ -346,7 +346,7 @@ internal object ReadestImportParser {
                         if (level != null) headingLevel = (level + 1).coerceIn(1, 6)
                     }
                     "t" -> paragraph.append(p.nextText())
-                    "tab" -> paragraph.append('\\t')
+                    "tab" -> paragraph.append('\t')
                     "br", "cr" -> paragraph.append('\\n')
                 }
                 XmlPullParser.END_TAG -> if (p.name.substringAfter(':') == "p") {
