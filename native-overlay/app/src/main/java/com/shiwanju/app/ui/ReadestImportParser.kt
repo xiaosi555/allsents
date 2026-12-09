@@ -118,8 +118,8 @@ internal object ReadestImportParser {
 
             val line = rawLine
                 .replace('\u00A0', ' ')
-                .replace('\u200B', '')
-                .replace('\uFEFF', '')
+                .replace("\u200B", "")
+                .replace("\uFEFF", "")
                 .replace('\t', ' ')
                 .filter { it >= ' ' }
 
