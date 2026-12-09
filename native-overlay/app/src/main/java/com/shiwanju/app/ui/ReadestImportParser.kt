@@ -347,7 +347,7 @@ internal object ReadestImportParser {
                     }
                     "t" -> paragraph.append(p.nextText())
                     "tab" -> paragraph.append('\t')
-                    "br", "cr" -> paragraph.append('\\n')
+                    "br", "cr" -> paragraph.append('\n')
                 }
                 XmlPullParser.END_TAG -> if (p.name.substringAfter(':') == "p") {
                     val value = paragraph.toString().trim()
