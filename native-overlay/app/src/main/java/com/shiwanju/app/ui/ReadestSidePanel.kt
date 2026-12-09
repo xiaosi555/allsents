@@ -64,7 +64,7 @@ internal fun ReadestSidePanel(
             headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
         } else {
             val visible = mutableListOf<ReadestTocEntry>()
-            val ancestors = mutableListOf<Triple<Int, Int, String>>()
+            val ancestors = mutableListOf<ReadestTocEntry>()
             headings.forEach { item ->
                 while (ancestors.isNotEmpty() && ancestors.last().second >= item.second) ancestors.removeAt(ancestors.lastIndex)
                 val hidden = ancestors.any { it.first in collapsedLines }
