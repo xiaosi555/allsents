@@ -151,24 +151,40 @@ class KF8Book(
     fun getSectionText(section: KF8Section): String {
         val skel = section.skeleton
         val frags = section.frags
-        val length = section.length
-        val raw = getRaw(skel.offset, length)
+        require(skel.offset >= 0 && skel.length >= 0 && section.length >= skel.length) {
+            "AZW3 Skeleton 正文范围无效。"
+        }
+        val raw = getRaw(skel.offset, section.length)
+        require(skel.length <= raw.size) { "AZW3 Skeleton 长度超出正文记录。" }
         val skeleton = ByteArray(raw.size)
         var leftBytes = raw.size
         raw.copyInto(skeleton, 0, 0, skel.length)
         leftBytes -= skel.length
         for (frag in frags) {
             val insertOffset = frag.insertOffset - skel.offset
-            val offset = skel.length + frag.offset
+            val offset = skel.length.toLong() + frag.offset.toLong()
+            val sourceEnd = offset + frag.length
+            require(
+                frag.length >= 0 &&
+                    insertOffset >= 0 &&
+                    insertOffset <= skeleton.size - frag.length &&
+                    offset >= skel.length &&
+                    sourceEnd <= raw.size
+            ) { "AZW3 Fragment 正文范围无效。" }
+            val populatedEnd = skeleton.size - leftBytes
+            require(populatedEnd in 0..skeleton.size && insertOffset <= populatedEnd) {
+                "AZW3 Fragment 插入位置无效。"
+            }
             skeleton.copyInto(
                 skeleton,
                 insertOffset + frag.length,
                 insertOffset,
-                skeleton.size - leftBytes
+                populatedEnd
             )
-            raw.copyInto(skeleton, insertOffset, offset, offset + frag.length)
+            raw.copyInto(skeleton, insertOffset, offset.toInt(), sourceEnd.toInt())
             leftBytes -= frag.length
         }
+        require(leftBytes == 0) { "AZW3 正文分段未能完整重组。" }
         return String(skeleton, charset)
     }
 
@@ -194,46 +210,65 @@ class KF8Book(
     }
 
     private fun processSections() {
-        sections = skelTable.fold(arrayListOf()) { arr, skel ->
-            val last = arr.lastOrNull()
-            val index = arr.size
-            val fragStart = last?.fragEnd ?: 0
-            val fragEnd = fragStart + skel.numFrag
-            val frags = fragTable.slice(fragStart..<fragEnd)
-            val length = skel.length + frags.sumOf { it.length }
-            val totalLength = (last?.totalLength ?: 0) + length
+        var fragStart = 0
+        var totalLength = 0
+        val result = arrayListOf<KF8Section>()
+        for (skel in skelTable) {
+            if (skel.numFrag < 0 || skel.offset < 0 || skel.length < 0) continue
+            if (fragStart > fragTable.size) break
+            val requestedEnd = fragStart.toLong() + skel.numFrag.toLong()
+            val fragEnd = requestedEnd.coerceAtMost(fragTable.size.toLong()).toInt()
+            val frags = fragTable.subList(fragStart, fragEnd)
+            val length = skel.length.toLong() + frags.sumOf { it.length.toLong() }
+            if (length < skel.length || length > Int.MAX_VALUE) {
+                fragStart = fragEnd
+                continue
+            }
+            val index = result.size
+            val sectionLength = length.toInt()
+            totalLength = (totalLength.toLong() + sectionLength).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             val href = frags.firstOrNull()?.let { makePosURI(it.index, 0) } ?: ""
-            val section = KF8Section(index, skel, frags, fragEnd, length, totalLength, href)
-            last?.next = section
-            arr.add(section)
-            arr
+            val section = KF8Section(index, skel, frags, fragEnd, sectionLength, totalLength, href)
+            result.lastOrNull()?.next = section
+            result.add(section)
+            fragStart = fragEnd
         }
+        sections = result
     }
 
     private fun readFragTable() {
         val fragData = getIndexData(kf8.frag)
-        fragTable = fragData.table.map { indexEntry ->
-            val tagMap = indexEntry.tagMap
-            Fragment(
-                indexEntry.label.toInt(),
-                fragData.cncx[tagMap[2].tagValues[0]],
-                tagMap[4].tagValues[0],
-                tagMap[6].tagValues[0],
-                tagMap[6].tagValues[1]
-            )
+        fragTable = fragData.table.mapNotNull { indexEntry ->
+            runCatching {
+                val tagMap = indexEntry.tagMap
+                val insertOffset = indexEntry.label.toIntOrNull() ?: return@runCatching null
+                val selectorIndex = tagMap[2]?.tagValues?.firstOrNull() ?: return@runCatching null
+                val fragmentIndex = tagMap[4]?.tagValues?.firstOrNull() ?: return@runCatching null
+                val values = tagMap[6]?.tagValues ?: return@runCatching null
+                if (values.size < 2) return@runCatching null
+                val offset = values[0]
+                val length = values[1]
+                if (insertOffset < 0 || fragmentIndex < 0 || offset < 0 || length < 0) return@runCatching null
+                Fragment(
+                    insertOffset,
+                    fragData.cncx[selectorIndex] ?: "",
+                    fragmentIndex,
+                    offset,
+                    length
+                )
+            }.getOrNull()
         }
     }
 
     private fun readSkelTable() {
-        skelTable = getIndexData(kf8.skel).table.mapIndexed { index, indexEntry ->
-            val tagMap = indexEntry.tagMap
-            Skeleton(
-                index,
-                indexEntry.label,
-                tagMap[1].tagValues[0],
-                tagMap[6].tagValues[0],
-                tagMap[6].tagValues[1],
-            )
+        skelTable = getIndexData(kf8.skel).table.mapIndexedNotNull { index, indexEntry ->
+            runCatching {
+                val tagMap = indexEntry.tagMap
+                val values = tagMap[6]?.tagValues ?: return@runCatching null
+                val count = tagMap[1]?.tagValues?.firstOrNull() ?: return@runCatching null
+                if (values.size < 2 || count < 0 || values[0] < 0 || values[1] < 0) return@runCatching null
+                Skeleton(index, indexEntry.label, count, values[0], values[1])
+            }.getOrNull()
         }
     }
 
