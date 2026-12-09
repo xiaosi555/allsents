@@ -62,15 +62,17 @@ class KF8Book(
 
     fun parsePosURI(href: String): KF8Pos? {
         val match = kindlePosRegex.find(href) ?: return null
-        val fid = match.groupValues[1].toInt(32)
-        val off = match.groupValues[2].toInt(32)
+        val fid = match.groupValues[1].toIntOrNull(32) ?: return null
+        val off = match.groupValues[2].toIntOrNull(32) ?: return null
+        if (fid < 0 || off < 0) return null
         return KF8Pos(fid, off)
     }
 
     private fun parseResourceURI(href: String): KF8Resource? {
         val match = kindleResourceRegex.find(href) ?: return null
         val resourceType = match.groupValues[1]
-        val id = match.groupValues[2].toInt(32)
+        val id = match.groupValues[2].toIntOrNull(32) ?: return null
+        if (id <= 0) return null
         val type = match.groupValues[3]
         return KF8Resource(resourceType, id, type)
     }
@@ -78,7 +80,7 @@ class KF8Book(
     fun getResourceByHref(href: String): ByteArray? {
         val resource = parseResourceURI(href) ?: return null
         if (resource.resourceType == "flow") return null
-        return getResource(resource.id - 1).array()
+        return runCatching { getResource(resource.id - 1).array() }.getOrNull()
     }
 
     fun getSectionByHref(href: String): KF8Section? {
