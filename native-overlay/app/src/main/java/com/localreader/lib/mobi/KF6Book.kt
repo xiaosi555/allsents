@@ -126,6 +126,22 @@ class KF6Book(
             last?.next = section
             sections.add(section)
         }
+
+        // Some valid MOBI/KF6 books do not contain explicit <mbp:pagebreak>
+        // markers. In that case the loop above finds no section boundaries and
+        // previously returned an empty section list, which made the book appear
+        // to open as a blank page. Keep the complete text as one readable section.
+        if (sections.isEmpty() && available > 0) {
+            sections.add(
+                KF6Section(
+                    index = 0,
+                    start = 0,
+                    end = available,
+                    length = available,
+                    href = "filepos:0000000000"
+                )
+            )
+        }
         this.sections = sections
     }
 
