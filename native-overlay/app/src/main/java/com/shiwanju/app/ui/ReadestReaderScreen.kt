@@ -189,8 +189,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     // was causing the status-bar color patch to lag behind the Compose toolbar.
     fun setReaderChromeVisible(visible: Boolean) {
         val color = if (visible) chromeBg else bg
+        // Update the status-bar surface and icon contrast before changing visibility,
+        // so the system bar appears with the same color as the reader toolbar.
         statusBarWindow?.statusBarColor = color.toArgb()
         statusBarController?.isAppearanceLightStatusBars = color.luminance() > 0.5f
+        statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (visible) {
+            statusBarController?.show(WindowInsetsCompat.Type.statusBars())
+        } else {
+            statusBarController?.hide(WindowInsetsCompat.Type.statusBars())
+        }
         chromeVisible = visible
     }
     SideEffect {
@@ -202,12 +210,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }
             statusBarController?.isAppearanceLightStatusBars = activeSystemBarColor.luminance() > 0.5f
             statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            // Keep the status bar present so its background changes in the same frame
-            // as the toolbar. Only the navigation bar follows immersive visibility.
+            // Status bar and reader chrome share one visibility state. The status-bar
+            // color is applied first so it never appears with the previous surface color.
             if (chromeVisible) {
-                statusBarController?.show(WindowInsetsCompat.Type.navigationBars())
+                statusBarController?.show(
+                    WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars()
+                )
             } else {
-                statusBarController?.hide(WindowInsetsCompat.Type.navigationBars())
+                statusBarController?.hide(
+                    WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars()
+                )
             }
         }
     }
