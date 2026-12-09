@@ -1041,7 +1041,7 @@ private data class EpubCssElement(
             val checksum = u32(entry + 16)
             if (offset < directoryEnd || compressed <= 0 || original <= 0 ||
                 compressed > 8L * 1024L * 1024L || original > 8L * 1024L * 1024L ||
-                offset + compressed > source.size || compressed > original) return null
+                offset + compressed > source.size.toLong() || compressed > original) return null
             calculatedSize += (original + 3L) and -4L
             if (calculatedSize > 24L * 1024L * 1024L) return null
             tables += WoffTable(tag, checksum, offset.toInt(), compressed.toInt(), original.toInt())
