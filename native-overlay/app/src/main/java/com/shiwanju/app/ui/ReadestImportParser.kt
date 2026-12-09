@@ -209,6 +209,7 @@ internal object ReadestImportParser {
         val out = StringBuilder()
         var depth = 0
         var skipDestination = false
+        var outlineLevel = 0
         var i = 0
         while (i < source.length) {
             when (val ch = source[i]) {
@@ -227,19 +228,28 @@ internal object ReadestImportParser {
                             i += 4
                         } else i += 2
                     } else {
-                        val start = i + 1
-                        var end = start
-                        while (end < source.length && source[end].isLetter()) end++
-                        val word = source.substring(start, end)
-                        var numberEnd = end
+                        val startWord = i + 1
+                        var endWord = startWord
+                        while (endWord < source.length && source[endWord].isLetter()) endWord++
+                        val word = source.substring(startWord, endWord)
+                        var numberEnd = endWord
                         if (numberEnd < source.length && source[numberEnd] == '-') numberEnd++
                         while (numberEnd < source.length && source[numberEnd].isDigit()) numberEnd++
-                        val value = source.substring(end, numberEnd).toIntOrNull()
+                        val value = source.substring(endWord, numberEnd).toIntOrNull()
                         if (word in setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object")) skipDestination = true
                         if (!skipDestination) when (word) {
-                            "par", "line" -> out.append("\n")
-                            "tab" -> out.append('\t')
+                            "par" -> {
+                                if (outlineLevel in 1..6) {
+                                    val paragraphStart = out.lastIndexOf("\n") + 1
+                                    out.insert(paragraphStart, "#".repeat(outlineLevel) + " ")
+                                }
+                                out.append("\n")
+                                outlineLevel = 0
+                            }
+                            "line" -> out.append("\n")
+                            "tab" -> out.append('\\t')
                             "u" -> if (value != null) out.append(value.toChar())
+                            "outlinelevel" -> outlineLevel = if (value != null && value in 0..5) value + 1 else 0
                         }
                         i = if (numberEnd < source.length && source[numberEnd] == ' ') numberEnd + 1 else numberEnd
                     }
@@ -247,7 +257,8 @@ internal object ReadestImportParser {
                 else -> { if (!skipDestination && ch != '\n' && ch != '\r') out.append(ch); i++ }
             }
         }
-        return out.toString().replace(Regex("[ \\t]+\\n"), "\n").replace(Regex("\\n{3,}"), "\n\n")
+        return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
+            .replace(Regex("\\n{3,}"), "\n\n")
     }
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
