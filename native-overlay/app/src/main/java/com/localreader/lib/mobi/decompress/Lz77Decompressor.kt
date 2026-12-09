@@ -1,49 +1,73 @@
 package com.localreader.lib.mobi.decompress
 
-import androidx.core.util.Pools.SynchronizedPool
-
 class Lz77Decompressor(private val textRecordSize: Int) : Decompressor {
 
-    val pool = SynchronizedPool<ByteArray>(2)
-
     override fun decompress(data: ByteArray): ByteArray {
-        val out = pool.acquire() ?: ByteArray(textRecordSize)
+        // PalmDOC records normally expand to recordSize bytes. Use a growable
+        // buffer because malformed headers must not turn a valid back-reference
+        // into an ArrayIndexOutOfBoundsException. The hard cap also prevents a
+        // corrupt stream from allocating unbounded memory.
+        val maxOutputSize = 16 * 1024 * 1024
+        var output = ByteArray(textRecordSize.coerceAtLeast(4096).coerceAtMost(maxOutputSize))
+        var outputSize = 0
+        var inputOffset = 0
 
-        var i = 0
-        var o = 0
-        while (i < data.size) {
-            var c = data[i++].toInt() and 0x00FF
-            if (c in 0x01..0x08) {
-                var j = 0
-                while (j < c && i + j < data.size) {
-                    out[o++] = data[i + j]
-                    j++
+        fun ensureCapacity(additional: Int) {
+            require(additional >= 0 && outputSize.toLong() + additional <= maxOutputSize) {
+                "PalmDOC 解压结果超过 16 MB，记录可能已损坏。"
+            }
+            val required = outputSize + additional
+            if (required <= output.size) return
+            var capacity = output.size
+            while (capacity < required) {
+                capacity = (capacity * 2).coerceAtMost(maxOutputSize)
+            }
+            output = output.copyOf(capacity)
+        }
+
+        fun writeByte(value: Byte) {
+            ensureCapacity(1)
+            output[outputSize++] = value
+        }
+
+        while (inputOffset < data.size) {
+            val code = data[inputOffset++].toInt() and 0xFF
+            when {
+                code == 0 -> writeByte(0)
+                code in 0x01..0x08 -> {
+                    require(inputOffset + code <= data.size) {
+                        "PalmDOC 字面量片段被截断。"
+                    }
+                    ensureCapacity(code)
+                    data.copyInto(output, outputSize, inputOffset, inputOffset + code)
+                    outputSize += code
+                    inputOffset += code
                 }
-                i += c
-            } else if (c <= 0x7f) {
-                out[o++] = c.toByte()
-            } else if (c >= 0xC0) {
-                out[o++] = ' '.code.toByte()
-                out[o++] = (c xor 0x80).toByte()
-            } else {
-                if (i < data.size) {
-                    c = c shl 8 or (data[i++].toInt() and 0xFF)
-                    val length = (c and 0x0007) + 3
-                    val location = (c shr 3) and 0x7FF
-
-                    if (location in 1..o) {
-                        for (j in 0 until length) {
-                            val idx = o - location
-                            out[o++] = out[idx]
-                        }
+                code <= 0x7F -> writeByte(code.toByte())
+                code >= 0xC0 -> {
+                    writeByte(0x20)
+                    writeByte((code xor 0x80).toByte())
+                }
+                else -> {
+                    require(inputOffset < data.size) {
+                        "PalmDOC 回溯引用缺少第二个字节。"
+                    }
+                    val pair = (code shl 8) or (data[inputOffset++].toInt() and 0xFF)
+                    val length = (pair and 0x0007) + 3
+                    val distance = (pair ushr 3) and 0x07FF
+                    require(distance in 1..outputSize) {
+                        "PalmDOC 回溯引用超出已解压正文范围。"
+                    }
+                    ensureCapacity(length)
+                    repeat(length) {
+                        // Re-read the growing output so overlapping references
+                        // (for example distance=1) expand correctly.
+                        output[outputSize] = output[outputSize - distance]
+                        outputSize++
                     }
                 }
             }
         }
-
-        val result = ByteArray(o)
-        System.arraycopy(out, 0, result, 0, o)
-        return result.also { pool.release(out) }
+        return output.copyOf(outputSize)
     }
-
 }
