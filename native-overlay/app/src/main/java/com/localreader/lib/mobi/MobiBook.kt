@@ -240,7 +240,27 @@ abstract class MobiBook(
     }
 
     fun getResource(index: Int): ByteBuffer {
-        return pdbFile.getRecordData(resourceStart + index)
+        require(index >= 0) { "MOBI 资源索引不能为负数。" }
+        require(resourceStart >= 0) { "MOBI 首个资源记录索引无效。" }
+        val resourceRecord = resourceStart.toLong() + index.toLong()
+        require(resourceRecord <= Int.MAX_VALUE && resourceRecord < pdbFile.recordCount.toLong()) {
+            "MOBI 资源记录超出文件范围。"
+        }
+
+        // EXTH 125 declares the resource-record count. In dual KF7/KF8 files
+        // those shared image/font records must also remain before BOUNDARY;
+        // otherwise a bad URI can accidentally read KF8 text/index records as
+        // an image and trigger confusing rendering failures.
+        val declaredResourceCount = exth["numResources"] as? Int
+        if (declaredResourceCount != null && declaredResourceCount >= 0) {
+            require(index < declaredResourceCount) { "MOBI 资源索引超出声明数量。" }
+        }
+        if (kf8BoundaryOffset > 0) {
+            require(resourceRecord < kf8BoundaryOffset.toLong()) {
+                "MOBI 资源索引越过 KF8 BOUNDARY。"
+            }
+        }
+        return pdbFile.getRecordData(resourceRecord.toInt())
     }
 
     fun getNCX(): List<NCX>? {
