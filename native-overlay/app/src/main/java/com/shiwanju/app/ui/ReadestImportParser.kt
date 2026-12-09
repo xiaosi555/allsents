@@ -460,14 +460,19 @@ internal object ReadestImportParser {
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             files[chapterPath]?.let { raw ->
                 val fontFaces = readEpubFontFaces(context, chapterPath, raw, files, packagePath)
-                val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files, readEpubCssRules(chapterPath, raw, files), fontFaces).takeIf(String::isNotBlank)
-                    ?: return@let null
-                val title = navigationTitles[chapterPath]
+                val chapterNavigation = navigationTitles[chapterPath].orEmpty()
+                val fragmentTitles = chapterNavigation.filter { it.first.isNotBlank() }
+                    .associate { it.first to it.second }
+                val markdown = epubXhtmlToMarkdown(
+                    context, chapterPath, raw, files,
+                    readEpubCssRules(chapterPath, raw, files), fontFaces, fragmentTitles
+                ).takeIf(String::isNotBlank) ?: return@let null
+                val pathTitle = chapterNavigation.firstOrNull { it.first.isBlank() }?.second
                 val firstHeading = markdown.lineSequence().firstOrNull { it.trim().startsWith("#") }
                     ?.trim()?.trimStart('#')?.trim()
-                if (title.isNullOrBlank() || firstHeading.equals(title, ignoreCase = true)) {
+                if (pathTitle.isNullOrBlank() || firstHeading.equals(pathTitle, ignoreCase = true)) {
                     markdown
-                } else "# $title\n\n$markdown"
+                } else "# $pathTitle\n\n$markdown"
             }
         }
         require(chapters.isNotEmpty()) { "EPUB 目录存在，但未能读取任何章节正文。" }
@@ -478,19 +483,13 @@ internal object ReadestImportParser {
         files: Map<String, ByteArray>,
         packagePath: String,
         manifest: Map<String, Pair<String, String>>
-    ): Map<String, String> {
-        val result = linkedMapOf<String, String>()
-        val navItems = manifest.values.filter { (_, media) ->
-            // The EPUB 3 nav document is identified by its media type and/or
-            // the "nav" property; the latter is checked from the OPF below.
-            media.contains("html", true)
-        }
-        val opfPath = packagePath
-        val opfBytes = files[opfPath] ?: return result
+    ): Map<String, List<Pair<String, String>>> {
+        val result = linkedMapOf<String, MutableList<Pair<String, String>>>()
+        val opfBytes = files[packagePath] ?: return emptyMap()
         val opfParser = parser(opfBytes)
-        var event = opfParser.eventType
         val navPaths = mutableListOf<String>()
         val ncxPaths = mutableListOf<String>()
+        var event = opfParser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG && opfParser.name.substringAfter(':') == "item") {
                 val href = opfParser.getAttributeValue(null, "href")
@@ -505,12 +504,25 @@ internal object ReadestImportParser {
             event = opfParser.next()
         }
 
+        fun addTarget(sourcePath: String, href: String?, label: String) {
+            if (href.isNullOrBlank() || label.isBlank()) return
+            val target = resolveEpubHref(sourcePath, href)
+            val path = target.substringBefore('#')
+            val fragment = target.substringAfter('#', "")
+            val entries = result.getOrPut(path) { mutableListOf() }
+            if (entries.none { it.first == fragment && it.second.equals(label, true) }) {
+                entries += fragment to label
+            }
+        }
+
         navPaths.forEach { navPath ->
             val bytes = files[navPath] ?: return@forEach
             val p = parser(bytes)
-            var insideNav = false
-            var currentHref: String? = null
-            var currentLabel = StringBuilder()
+            var insideToc = false
+            var tocDepth = 0
+            var anchorDepth = -1
+            var anchorHref: String? = null
+            val anchorLabel = StringBuilder()
             var navEvent = p.eventType
             while (navEvent != XmlPullParser.END_DOCUMENT) {
                 when (navEvent) {
@@ -518,27 +530,33 @@ internal object ReadestImportParser {
                         "nav" -> {
                             val type = p.getAttributeValue("http://www.idpf.org/2007/ops", "type")
                                 ?: p.getAttributeValue(null, "epub:type").orEmpty()
-                            if (type.split(Regex("\\s+")).contains("toc")) insideNav = true
+                            if (type.split(Regex("\\s+")).contains("toc")) {
+                                insideToc = true
+                                tocDepth = p.depth
+                            }
                         }
-                        "a" -> if (insideNav) {
-                            currentHref = p.getAttributeValue(null, "href")
-                            currentLabel = StringBuilder()
+                        "a" -> if (insideToc && anchorDepth < 0) {
+                            anchorDepth = p.depth
+                            anchorHref = p.getAttributeValue(null, "href")
+                            anchorLabel.setLength(0)
                         }
                     }
-                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (insideNav && currentHref != null) {
-                        currentLabel.append(p.text.orEmpty())
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (anchorDepth >= 0) {
+                        anchorLabel.append(p.text.orEmpty())
                     }
                     XmlPullParser.END_TAG -> when (p.name.substringAfter(':').lowercase()) {
-                        "a" -> {
-                            val href = currentHref
-                            val label = currentLabel.toString().replace(Regex("\\s+"), " ").trim()
-                            if (insideNav && !href.isNullOrBlank() && label.isNotBlank()) {
-                                val target = resolveEpubHref(navPath, href)
-                                result.putIfAbsent(target, label)
-                            }
-                            currentHref = null
+                        "a" -> if (anchorDepth == p.depth) {
+                            addTarget(navPath, anchorHref, anchorLabel.toString().replace(Regex("\\s+"), " ").trim())
+                            anchorDepth = -1
+                            anchorHref = null
+                            anchorLabel.setLength(0)
                         }
-                        "nav" -> insideNav = false
+                        "nav" -> if (insideToc && p.depth == tocDepth) {
+                            insideToc = false
+                            anchorDepth = -1
+                            anchorHref = null
+                            anchorLabel.setLength(0)
+                        }
                     }
                 }
                 navEvent = p.next()
@@ -548,29 +566,37 @@ internal object ReadestImportParser {
         ncxPaths.forEach { ncxPath ->
             val bytes = files[ncxPath] ?: return@forEach
             val p = parser(bytes)
-            var label = StringBuilder()
-            var source: String? = null
+            val pointStack = mutableListOf<Pair<String?, StringBuilder>>()
+            var captureTextDepth = -1
             var ncxEvent = p.eventType
             while (ncxEvent != XmlPullParser.END_DOCUMENT) {
                 when (ncxEvent) {
                     XmlPullParser.START_TAG -> when (p.name.substringAfter(':').lowercase()) {
-                        "navpoint" -> { label = StringBuilder(); source = null }
-                        "text" -> label = StringBuilder()
-                        "content" -> source = p.getAttributeValue(null, "src")
+                        "navpoint" -> pointStack += null to StringBuilder()
+                        "content" -> if (pointStack.isNotEmpty()) {
+                            val last = pointStack.removeAt(pointStack.lastIndex)
+                            pointStack += p.getAttributeValue(null, "src") to last.second
+                        }
+                        "text" -> if (pointStack.isNotEmpty()) {
+                            captureTextDepth = p.depth
+                            pointStack.last().second.setLength(0)
+                        }
                     }
-                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> label.append(p.text.orEmpty())
-                    XmlPullParser.END_TAG -> if (p.name.substringAfter(':').equals("navpoint", true)) {
-                        val src = source
-                        val title = label.toString().replace(Regex("\\s+"), " ").trim()
-                        if (!src.isNullOrBlank() && title.isNotBlank()) {
-                            result.putIfAbsent(resolveEpubHref(ncxPath, src), title)
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (captureTextDepth >= 0 && pointStack.isNotEmpty()) {
+                        pointStack.last().second.append(p.text.orEmpty())
+                    }
+                    XmlPullParser.END_TAG -> when (p.name.substringAfter(':').lowercase()) {
+                        "text" -> if (captureTextDepth == p.depth) captureTextDepth = -1
+                        "navpoint" -> if (pointStack.isNotEmpty()) {
+                            val (href, label) = pointStack.removeAt(pointStack.lastIndex)
+                            addTarget(ncxPath, href, label.toString().replace(Regex("\\s+"), " ").trim())
                         }
                     }
                 }
                 ncxEvent = p.next()
             }
         }
-        return result
+        return result.mapValues { (_, entries) -> entries.toList() }
     }
 
     private fun normalizeEpubPath(path: String): String =
@@ -598,7 +624,8 @@ internal object ReadestImportParser {
      */
     private fun epubXhtmlToMarkdown(
         context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>,
-        cssRules: List<EpubCssRule>, fontFaces: Map<String, String>
+        cssRules: List<EpubCssRule>, fontFaces: Map<String, String>,
+        navigationFragmentTitles: Map<String, String>
     ): String {
         val p = parser(bytes)
         val out = StringBuilder()
@@ -628,6 +655,11 @@ internal object ReadestImportParser {
                     val tag = p.name.substringAfter(':').lowercase()
                     val classes = p.getAttributeValue(null, "class").orEmpty().split(Regex("\\s+")).filter(String::isNotBlank)
                     val elementId = p.getAttributeValue(null, "id").orEmpty()
+                    val fragmentTitle = navigationFragmentTitles[elementId]
+                    if (!fragmentTitle.isNullOrBlank()) {
+                        blockBreak()
+                        out.append("# ").append(fragmentTitle).append("\\n\\n")
+                    }
                     val declarations = resolveEpubCssDeclarations(
                         tag, elementId, classes, elementStack, cssRules, p.getAttributeValue(null, "style").orEmpty()
                     )
