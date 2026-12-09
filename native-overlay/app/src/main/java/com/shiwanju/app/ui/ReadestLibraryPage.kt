@@ -46,7 +46,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                     } ?: (uri.lastPathSegment ?: "未命名文档")
                     val supportedExtensions = setOf(
                         "md", "markdown", "txt", "html", "htm", "xhtml", "mht", "mhtml",
-                        "epub", "epub3", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "pdf", "cbz", "zip"
+                        "epub", "epub3", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "prc", "pdf", "cbz", "zip"
                     )
                     // Providers may expose a missing/generic extension. Prefer a
                     // recognized filename extension, then fall back to MIME type.
