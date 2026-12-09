@@ -594,8 +594,9 @@ internal object ReadestImportParser {
             val path = resolveEpubHref(sourcePath, rawPath)
             // URI.fragment percent-decodes without treating '+' as a form-encoded space.
             val rawFragment = href.substringAfter('#', "").substringBefore('?')
-            val fragment = runCatching { URI("https://epub.invalid/#$rawFragment").fragment.orEmpty() }
-                .getOrDefault(rawFragment)
+            // EPUB fragments are URI-encoded identifiers, not form data:
+            // Uri.decode preserves literal '+' while decoding Chinese and spaces.
+            val fragment = Uri.decode(rawFragment)
             val entries = result.getOrPut(path) { mutableListOf() }
             val normalizedLevel = level.coerceIn(1, 6)
             if (entries.none { it.first == fragment && it.second.equals(label, true) }) {
@@ -760,7 +761,11 @@ internal object ReadestImportParser {
                 XmlPullParser.START_TAG -> {
                     val tag = p.name.substringAfter(':').lowercase()
                     val classes = p.getAttributeValue(null, "class").orEmpty().split(Regex("\\s+")).filter(String::isNotBlank)
-                    val elementId = p.getAttributeValue(null, "id").orEmpty()
+                    val elementId = p.getAttributeValue(null, "id").orEmpty().ifBlank {
+                        // EPUB 2 books often target legacy named anchors rather
+                        // than XHTML5 id attributes.
+                        if (tag == "a") p.getAttributeValue(null, "name").orEmpty() else ""
+                    }
                     val fragmentEntry = navigationFragmentTitles[elementId]
                     if (fragmentEntry != null && fragmentEntry.first.isNotBlank() &&
                         tag !in setOf("h1", "h2", "h3", "h4", "h5", "h6")
