@@ -9,6 +9,7 @@ import android.text.Html
 import android.os.Build
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import org.xmlpull.v1.XmlSerializer
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -467,6 +468,7 @@ internal object ReadestImportParser {
         var tableColumnCount = 0
         var pendingSpace = false
         var pictureSourceSet: String? = null
+        var inlineSvgIndex = 0
         val styleStack = mutableListOf<Pair<String, String>>()
         val elementStack = mutableListOf<EpubCssElement>()
 
@@ -566,7 +568,20 @@ internal object ReadestImportParser {
                         }
                     }
                     when (tag) {
-                        "script", "style", "noscript", "head", "svg", "math" -> p.skipSubtree()
+                        "script", "style", "noscript", "head", "math" -> p.skipSubtree()
+                        "svg" -> {
+                            val svgBytes = readEpubInlineSvg(p)
+                            if (svgBytes != null) {
+                                val svgPath = "${chapterPath}#inline-${inlineSvgIndex++}.svg"
+                                val pngBytes = rasterizeEpubSvgIfNeeded(svgPath, svgBytes)
+                                if (pngBytes != null && isSafeEpubImage("$svgPath.png", pngBytes)) {
+                                    val cached = cacheEpubAsset(context, chapterPath, "$svgPath.png", pngBytes)
+                                    blockBreak()
+                                    out.append("[[READest_IMAGE:").append(cached.absolutePath).append("|]]")
+                                    blockBreak()
+                                }
+                            }
+                        }
                         "p", "div", "section", "article", "blockquote", "figure",
                         "figcaption", "pre", "ul", "ol", "li", "dl", "dd" -> blockBreak()
                         "dt" -> { blockBreak(); out.append("**") }
@@ -1283,6 +1298,50 @@ private data class EpubCssElement(
         return widthCandidates.filter { it.value >= targetWidth }
             .minByOrNull { it.value }?.url
             ?: widthCandidates.maxByOrNull { it.value }?.url
+    }
+
+    /**
+     * Serialize the current inline SVG element and consume its complete subtree.
+     * Namespace declarations and attributes are retained for gradients and symbols.
+     */
+    private fun readEpubInlineSvg(parser: XmlPullParser): ByteArray? {
+        if (parser.eventType != XmlPullParser.START_TAG) return null
+        return runCatching {
+            val writer = java.io.StringWriter()
+            val serializer: XmlSerializer = android.util.Xml.newSerializer()
+            serializer.setOutput(writer)
+            var depth = 0
+            var event = parser.eventType
+            while (event != XmlPullParser.END_DOCUMENT) {
+                when (event) {
+                    XmlPullParser.START_TAG -> {
+                        depth++
+                        val namespaceStart = parser.getNamespaceCount(parser.depth - 1)
+                        val namespaceEnd = parser.getNamespaceCount(parser.depth)
+                        for (index in namespaceStart until namespaceEnd) {
+                            serializer.setPrefix(parser.getNamespacePrefix(index).orEmpty(), parser.getNamespaceUri(index))
+                        }
+                        serializer.startTag(parser.namespace, parser.name)
+                        for (index in 0 until parser.attributeCount) {
+                            serializer.attribute(
+                                parser.getAttributeNamespace(index),
+                                parser.getAttributeName(index),
+                                parser.getAttributeValue(index)
+                            )
+                        }
+                    }
+                    XmlPullParser.END_TAG -> {
+                        serializer.endTag(parser.namespace, parser.name)
+                        depth--
+                        if (depth == 0) break
+                    }
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> serializer.text(parser.text.orEmpty())
+                }
+                event = parser.next()
+            }
+            serializer.endDocument()
+            writer.toString().toByteArray(Charsets.UTF_8).takeIf { it.size in 1..(2 * 1024 * 1024) }
+        }.getOrNull()
     }
 
     /**
