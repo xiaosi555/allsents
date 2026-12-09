@@ -67,7 +67,7 @@ internal object ReadestMobiAdapter {
                 val canonical = chapterLabels[index].orEmpty()
                     .minByOrNull { it.first }
                 val heading = canonical?.let { (level, label) ->
-                    val alreadyPresent = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\\\1>")
+                    val alreadyPresent = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
                         .findAll(section.take(2048))
                         .any { match ->
                             normalizeHeadingText(match.groupValues[2])
