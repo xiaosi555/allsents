@@ -410,7 +410,7 @@ internal object ReadestImportParser {
                         "outlineLvl" -> if (styleDepth >= 0) {
                             outlineLevel = (styleParser.getAttributeValue(null, "val")
                                 ?: styleParser.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val"))
-                                ?.toIntOrNull()?.let { (it + 1).coerceIn(1, 6) }
+                                ?.toIntOrNull()?.takeIf { it in 0..5 }?.plus(1)
                         }
                     }
                     XmlPullParser.END_TAG -> if (styleParser.name.substringAfter(':') == "style" &&
@@ -456,17 +456,17 @@ internal object ReadestImportParser {
                     "outlineLvl" -> {
                         val level = (p.getAttributeValue(null, "val")
                             ?: p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val"))?.toIntOrNull()
-                        if (level != null) headingLevel = (level + 1).coerceIn(1, 6)
+                        if (level != null && level in 0..5) headingLevel = level + 1
                     }
                     "t" -> paragraph.append(p.nextText())
-                    "tab" -> paragraph.append('\\t')
-                    "br", "cr" -> paragraph.append('\\n')
+                    "tab" -> paragraph.append('\t')
+                    "br", "cr" -> paragraph.append('\n')
                 }
                 XmlPullParser.END_TAG -> if (p.name.substringAfter(':') == "p") {
                     val value = paragraph.toString().trim()
                     if (value.isNotEmpty()) {
                         if (headingLevel in 1..6) out.append("#".repeat(headingLevel)).append(' ')
-                        out.append(value).append("\\n\\n")
+                        out.append(value).append("\n\n")
                     }
                 }
             }
