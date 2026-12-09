@@ -696,7 +696,7 @@ internal object ReadestImportParser {
         val rawPath = href.trim().substringBefore('#').substringBefore('?')
         if (rawPath.isBlank()) return normalizeEpubPath(opfPath)
         if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(rawPath)) return ""
-        val decodedPath = Uri.decode(rawPath).replace('\\\\', '/')
+        val decodedPath = Uri.decode(rawPath).replace('\\', '/')
         val combined = if (decodedPath.startsWith('/')) {
             decodedPath
         } else {
