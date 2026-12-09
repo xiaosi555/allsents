@@ -313,7 +313,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     // This keeps the text column inside one stable reading rectangle.
     val statusBarReserve = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val navigationBarReserve = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-    val headerBarHeight = 56.dp
+    val headerBarHeight = 44.dp
     val footerBarHeight = 64.dp
     // Readest uses page margins for the reading area; toolbars overlay those margins.
     // Keep the status/navigation safe areas, but do not permanently deduct full toolbar heights.
