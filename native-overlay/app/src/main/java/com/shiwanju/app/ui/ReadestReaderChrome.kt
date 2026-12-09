@@ -62,7 +62,7 @@ internal fun ReadestHeaderBar(
     onOpenTheme: () -> Unit, onShowInfo: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(56.dp).background(backgroundColor).padding(horizontal = 8.dp),
+    Row(Modifier.fillMaxWidth().height(44.dp).background(backgroundColor).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
             Icon(Icons.Outlined.ArrowBack, contentDescription = "返回书库", tint = contentColor)
