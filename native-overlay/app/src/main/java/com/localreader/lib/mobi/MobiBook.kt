@@ -272,7 +272,7 @@ abstract class MobiBook(
         val parentItemMap = hashMapOf<Int, ArrayList<NCX>>()
         items.forEach { item ->
             val parent = item.parent ?: return@forEach
-            if (parent !in items.indices) return@forEach
+            if (items.none { it.index == parent }) return@forEach
             parentItemMap.getOrPut(parent) { arrayListOf() }.add(item)
         }
 
