@@ -214,20 +214,28 @@ abstract class MobiBook(
         val lastIndex = byteArray.lastIndex
         var extraSize = 0
         for (i in 0..<numTrailingEntries) {
+            val endIndex = lastIndex - extraSize
+            require(endIndex >= 0) { "MOBI 尾随数据长度无效。" }
             var value = 0
-            for (j in max(0, lastIndex - 4 - extraSize)..max(0, lastIndex - extraSize)) {
+            // MOBI variable-length integers are read from at most the final
+            // four bytes of the currently untrimmed record. The previous
+            // inclusive range started at lastIndex - 4 and consumed five
+            // bytes, shifting the decoded length for some books.
+            for (j in max(0, endIndex - 3)..endIndex) {
                 val byte = byteArray[j]
-                if (byte and 0b1000_0000 != 0) {
-                    value = 0
-                }
+                if (byte and 0b1000_0000 != 0) value = 0
                 value = (value shl 7) or (byte and 0b111_1111)
             }
             extraSize += value
+            require(extraSize <= byteArray.size) { "MOBI 尾随数据超出记录范围。" }
         }
         if (multibyte) {
-            val byte = byteArray[byteArray.lastIndex - extraSize]
+            val index = lastIndex - extraSize
+            require(index in byteArray.indices) { "MOBI 多字节尾随数据无效。" }
+            val byte = byteArray[index]
             extraSize += (byte and 0b11) + 1
         }
+        require(extraSize <= byteArray.size) { "MOBI 尾随数据超出记录范围。" }
         return byteArray.copyOfRange(0, byteArray.size - extraSize)
     }
 
