@@ -6,7 +6,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui"
 TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
-FILES = ("ReadestDocumentModel.kt", "ReadestMarkdownParser.kt", "ReadestTypography.kt")
+FILES = ("ReadestDocumentModel.kt", "ReadestMarkdownParser.kt", "ReadestTypography.kt", "ReadestTocEntry.kt")
 
 if not (ROOT / "source/ShiWanJu-Android/app/build.gradle.kts").is_file():
     raise SystemExit("Extracted Android project is missing; cannot install Readest sources.")
@@ -24,5 +24,7 @@ for name in FILES:
         raise SystemExit("ReadestMarkdownParser.kt does not declare readestParseMarkdown")
     if name == "ReadestTypography.kt" and "data class ReadestTypographyMetrics" not in content:
         raise SystemExit("ReadestTypography.kt does not declare ReadestTypographyMetrics")
+    if name == "ReadestTocEntry.kt" and "data class ReadestTocEntry" not in content:
+        raise SystemExit("ReadestTocEntry.kt does not declare ReadestTocEntry")
     shutil.copy2(src, TARGET / name)
     print(f"Installed {name} -> {TARGET / name}")
