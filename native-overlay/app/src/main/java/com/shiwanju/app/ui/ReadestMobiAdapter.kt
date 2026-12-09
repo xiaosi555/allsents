@@ -26,13 +26,13 @@ internal object ReadestMobiAdapter {
             require(book.palmdoc.encryption == 0) {
                 "该 MOBI/AZW 文件受 DRM 或密码保护，当前无法读取。"
             }
-            val sections = when (book) {
-                is KF8Book -> book.sections.map { book.getSectionText(it) }
-                is KF6Book -> book.sections.map { book.getSectionText(it) }
-                else -> emptyList()
+            val sectionCount = when (book) {
+                is KF8Book -> book.sections.size
+                is KF6Book -> book.sections.size
+                else -> 0
             }
-            require(sections.any { it.isNotBlank() }) {
-                "MOBI/AZW 文件中没有可读取的正文内容。"
+            require(sectionCount > 0) {
+                "MOBI/AZW 文件中没有可读取的正文分段。"
             }
 
             // The bundled MOBI parser already decodes the native NCX tree.
@@ -51,7 +51,7 @@ internal object ReadestMobiAdapter {
                         is KF6Book -> book.getSectionByHref(item.href)?.index
                         else -> null
                     }
-                    if (label.isNotBlank() && sectionIndex != null && sectionIndex in sections.indices) {
+                    if (label.isNotBlank() && sectionIndex != null && sectionIndex in 0 until sectionCount) {
                         val labels = chapterLabels.getOrPut(sectionIndex) { mutableListOf() }
                         if (labels.none { it.second.equals(label, ignoreCase = true) }) {
                             labels += depth.coerceIn(1, 6) to label
@@ -63,8 +63,16 @@ internal object ReadestMobiAdapter {
             collectToc(book.toc, 1)
 
             buildString {
-                sections.forEachIndexed { index, section ->
-                    if (section.isBlank()) return@forEachIndexed
+                for (index in 0 until sectionCount) {
+                    // Decode one section at a time. Holding every expanded HTML
+                    // section in a List and then joining it caused large books
+                    // to spike memory before Compose even received the text.
+                    val section = when (book) {
+                        is KF8Book -> book.getSectionText(book.sections[index])
+                        is KF6Book -> book.getSectionText(book.sections[index])
+                        else -> ""
+                    }
+                    if (section.isBlank()) continue
                     val canonical = chapterLabels[index].orEmpty()
                         .minByOrNull { it.first }
                     val heading = canonical?.let { (level, label) ->
