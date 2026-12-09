@@ -214,16 +214,17 @@ class KF8Book(
         var totalLength = 0
         val result = arrayListOf<KF8Section>()
         for (skel in skelTable) {
-            if (skel.numFrag < 0 || skel.offset < 0 || skel.length < 0) continue
+            if (skel.numFrag < 0) continue
             if (fragStart > fragTable.size) break
             val requestedEnd = fragStart.toLong() + skel.numFrag.toLong()
             val fragEnd = requestedEnd.coerceAtMost(fragTable.size.toLong()).toInt()
             val frags = fragTable.subList(fragStart, fragEnd)
+            // Consume this skeleton's fragment range even when its byte range
+            // is corrupt, otherwise every following section is misaligned.
+            fragStart = fragEnd
+            if (skel.offset < 0 || skel.length < 0) continue
             val length = skel.length.toLong() + frags.sumOf { it.length.toLong() }
-            if (length < skel.length || length > Int.MAX_VALUE) {
-                fragStart = fragEnd
-                continue
-            }
+            if (length < skel.length || length > Int.MAX_VALUE) continue
             val index = result.size
             val sectionLength = length.toInt()
             totalLength = (totalLength.toLong() + sectionLength).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -266,7 +267,7 @@ class KF8Book(
                 val tagMap = indexEntry.tagMap
                 val values = tagMap[6]?.tagValues ?: return@runCatching null
                 val count = tagMap[1]?.tagValues?.firstOrNull() ?: return@runCatching null
-                if (values.size < 2 || count < 0 || values[0] < 0 || values[1] < 0) return@runCatching null
+                if (values.size < 2 || count < 0) return@runCatching null
                 Skeleton(index, indexEntry.label, count, values[0], values[1])
             }.getOrNull()
         }
