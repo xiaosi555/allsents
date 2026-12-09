@@ -884,6 +884,38 @@ internal object ReadestImportParser {
         cssRules: List<EpubCssRule>, fontFaces: Map<String, String>,
         navigationFragmentTitles: Map<String, Pair<String, Int>>
     ): String {
+        // Navigation IDs are sometimes placed on a wrapper (for example
+        // <section id="chapter"><h1>Chapter</h1>...</section>) rather than
+        // on the heading itself. Do not synthesize a second heading for that
+        // wrapper: the real semantic heading will be emitted as the parser
+        // reaches its h1-h6 child.
+        val idsContainingSemanticHeading = mutableSetOf<String>()
+        runCatching {
+            val scan = parser(bytes)
+            val ancestors = mutableListOf<Pair<Int, String>>()
+            var scanEvent = scan.eventType
+            while (scanEvent != XmlPullParser.END_DOCUMENT) {
+                when (scanEvent) {
+                    XmlPullParser.START_TAG -> {
+                        val tag = scan.name.substringAfter(':').lowercase()
+                        if (tag in setOf("h1", "h2", "h3", "h4", "h5", "h6")) {
+                            ancestors.forEach { (_, ancestorId) ->
+                                idsContainingSemanticHeading += ancestorId
+                            }
+                        }
+                        val id = scan.getAttributeValue(null, "id").orEmpty()
+                            .ifBlank { if (tag == "a") scan.getAttributeValue(null, "name").orEmpty() else "" }
+                        if (id.isNotBlank()) ancestors += scan.depth to id
+                    }
+                    XmlPullParser.END_TAG -> {
+                        while (ancestors.isNotEmpty() && ancestors.last().first >= scan.depth) {
+                            ancestors.removeAt(ancestors.lastIndex)
+                        }
+                    }
+                }
+                scanEvent = scan.next()
+            }
+        }
         val p = parser(bytes)
         val out = StringBuilder()
         val lists = mutableListOf<EpubListState>()
@@ -918,7 +950,8 @@ internal object ReadestImportParser {
                     }
                     val fragmentEntry = navigationFragmentTitles[elementId]
                     if (fragmentEntry != null && fragmentEntry.first.isNotBlank() &&
-                        tag !in setOf("h1", "h2", "h3", "h4", "h5", "h6")
+                        tag !in setOf("h1", "h2", "h3", "h4", "h5", "h6") &&
+                        elementId !in idsContainingSemanticHeading
                     ) {
                         blockBreak()
                         out.append("#".repeat(fragmentEntry.second.coerceIn(1, 6)))
