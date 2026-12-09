@@ -786,19 +786,20 @@ internal object ReadestImportParser {
                         if (declarations["text-decoration"]?.contains("underline", true) == true || tag == "u") append("__")
                     }
                     val blockTags = setOf("p", "div", "section", "article", "blockquote", "figure", "figcaption", "pre", "ul", "ol", "li", "dl", "dt", "dd", "table", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6")
-                    val inlineColor = declarations["color"]?.takeIf { isSafeEpubCssColor(it) } ?: "-"
-                    val inlineFamily = epubGenericFontFamily(declarations["font-family"]) ?: "-"
+                    // Normalize EPUB inline typography to the same reader-controlled
+                    // style used by imported Markdown. Keep semantic emphasis only;
+                    // source colors and font-family declarations must not leak into
+                    // the shared reading surface.
                     val inlineWeight = declarations["font-weight"]?.let { it.equals("bold", true) || (it.toIntOrNull() ?: 0) >= 600 } == true
                     val inlineItalic = declarations["font-style"]?.equals("italic", true) == true
                     val inlineDecoration = declarations["text-decoration"]?.let {
                         when { it.contains("underline", true) -> "underline"; it.contains("line-through", true) -> "line-through"; else -> "-" }
                     } ?: "-"
-                    val hasInlineStyle = tag !in blockTags &&
-                        (inlineColor != "-" || inlineFamily != "-" || inlineWeight || inlineItalic || inlineDecoration != "-")
+                    val hasInlineStyle = tag !in blockTags && (inlineWeight || inlineItalic || inlineDecoration != "-")
                     val inlineMarker = if (hasInlineStyle) {
                         val weightValue = if (inlineWeight) "bold" else "-"
                         val italicValue = if (inlineItalic) "italic" else "-"
-                        "[[READest_SPAN_START:$inlineColor|$inlineFamily|$weightValue|$italicValue|$inlineDecoration]]"
+                        "[[READest_SPAN_START:-|-|$weightValue|$italicValue|$inlineDecoration]]"
                     } else ""
                     if (wrappers.isNotEmpty() || inlineMarker.isNotEmpty()) {
                         out.append(wrappers).append(inlineMarker)
@@ -820,40 +821,11 @@ internal object ReadestImportParser {
                             }
                         }
                     }
-                    if (tag in setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6")) {
-                        val align = declarations["text-align"]?.lowercase()
-                        if (align in setOf("left", "right", "center", "justify")) {
-                            blockBreak(); out.append("[[READest_ALIGN:").append(align).append("]]"); blockBreak()
-                        }
-                        val scale = epubFontScale(declarations["font-size"])
-                        if (scale != null) {
-                            blockBreak(); out.append("[[READest_FONT:").append("%.3f".format(java.util.Locale.US, scale)).append("]]"); blockBreak()
-                        }
-                        val lineScale = epubLineHeightScale(declarations["line-height"])
-                        val marginTop = epubCssSpacingDp(declarations["margin-top"])
-                        val marginBottom = epubCssSpacingDp(declarations["margin-bottom"])
-                        if (lineScale != null || marginTop != null || marginBottom != null) {
-                            blockBreak()
-                            out.append("[[READest_LAYOUT:")
-                                .append("%.3f".format(java.util.Locale.US, lineScale ?: 1f)).append('|')
-                                .append("%.1f".format(java.util.Locale.US, marginTop ?: 0f)).append('|')
-                                .append("%.1f".format(java.util.Locale.US, marginBottom ?: 0f)).append("]]")
-                            blockBreak()
-                        }
-                        val textColor = declarations["color"]?.takeIf { isSafeEpubCssColor(it) }
-                        if (textColor != null) {
-                            blockBreak(); out.append("[[READest_COLOR:").append(textColor).append("]]"); blockBreak()
-                        }
-                        val embeddedFont = epubEmbeddedFontPath(declarations["font-family"], fontFaces)
-                        if (embeddedFont != null) {
-                            blockBreak(); out.append("[[READest_FONT_FILE:").append(embeddedFont).append("]]"); blockBreak()
-                        } else {
-                            val fontFamily = epubGenericFontFamily(declarations["font-family"])
-                            if (fontFamily != null) {
-                                blockBreak(); out.append("[[READest_FAMILY:").append(fontFamily).append("]]"); blockBreak()
-                            }
-                        }
-                    }
+                    // Deliberately do not emit source CSS font-size, line-height,
+                    // margins, alignment, text color, or embedded font markers.
+                    // The reader applies one MD-based typography profile to all
+                    // reflowable formats; structural heading/list/table semantics
+                    // and inline bold/italic/decoration remain intact.
                     when (tag) {
                         "script", "style", "noscript", "head", "math" -> p.skipSubtree()
                         "svg" -> {
