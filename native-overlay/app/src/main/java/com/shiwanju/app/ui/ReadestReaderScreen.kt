@@ -71,6 +71,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -922,11 +924,25 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onTabChange = { sideTab = it },
             onClose = { panel = ReadestPanel.NONE },
             onJump = { position ->
-                panel = ReadestPanel.NONE
-                val target = if (sideTab == ReadestSideTab.TOC) {
-                    (headingOffsets[position] ?: (position * 60)).coerceIn(0, scroll.maxValue)
-                } else position.coerceIn(0, scroll.maxValue)
-                jumpToPosition(target)
+                if (sideTab == ReadestSideTab.TOC) {
+                    // EPUB headings may be measured a moment after the TOC is
+                    // opened. Wait for the real document coordinate instead of
+                    // estimating with lineNumber * 60, which can land in the
+                    // wrong paragraph or appear not to navigate at all.
+                    panel = ReadestPanel.NONE
+                    scope.launch {
+                        val measuredTarget = withTimeoutOrNull(1_500L) {
+                            snapshotFlow { headingOffsets[position] }.first { it != null }
+                        }
+                        val target = measuredTarget
+                            ?: blockBounds[position]?.first
+                            ?: return@launch
+                        jumpToPosition(target.coerceIn(0, scroll.maxValue))
+                    }
+                } else {
+                    panel = ReadestPanel.NONE
+                    jumpToPosition(position.coerceIn(0, scroll.maxValue))
+                }
             },
             onDeleteBookmark = { item ->
                 bookmarks = bookmarks.filterNot { it.createdAt == item.createdAt }
