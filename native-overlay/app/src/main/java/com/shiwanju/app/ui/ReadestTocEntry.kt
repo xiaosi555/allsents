@@ -20,7 +20,7 @@ internal data class ReadestTocEntry(
 
     companion object {
         private fun createAnchorId(line: Int, level: Int, title: String): String {
-            val normalized = title.trim().lowercase().replace(Regex("\\\\s+"), " ")
+            val normalized = title.trim().lowercase().replace(Regex("\\s+"), " ")
             return "toc-" + line + "-" + level + "-" + normalized.hashCode().toUInt().toString(16)
         }
     }
