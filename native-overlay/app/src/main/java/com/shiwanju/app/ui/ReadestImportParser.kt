@@ -659,8 +659,18 @@ internal object ReadestImportParser {
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             epubFile(files, chapterPath)?.let { raw ->
                 val chapterNavigation = navigationTitles[chapterPath].orEmpty()
-                val fragmentTitles = chapterNavigation.filter { it.first.isNotBlank() }
-                    .associate { it.first to (it.second to it.third) }
+                // XHTML IDs are unique targets. A navigation document may
+                // nevertheless list the same fragment more than once (often
+                // once in a page-list and once in the TOC, or with aliases).
+                // Keep the first TOC-order label deterministically instead of
+                // allowing associate() to silently replace it with the last.
+                val fragmentTitles = linkedMapOf<String, Pair<String, Int>>().apply {
+                    chapterNavigation.forEach { (fragment, label, level) ->
+                        if (fragment.isNotBlank() && label.isNotBlank() && !containsKey(fragment)) {
+                            put(fragment, label to level)
+                        }
+                    }
+                }
                 // Prefer the semantic XHTML/CSS converter, but fall back to
                 // Android's tolerant HTML parser for legacy EPUBs whose XHTML
                 // contains undeclared entities or minor XML well-formedness errors.
