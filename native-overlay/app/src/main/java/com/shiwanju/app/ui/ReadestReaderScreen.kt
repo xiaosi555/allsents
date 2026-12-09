@@ -151,6 +151,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             val level = t.takeWhile { it == '#' }.length
             when {
                 level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
+                i + 1 < lines.size && lines[i + 1].trim().matches(Regex("={3,}")) -> Triple(i, 1, t)
+                i + 1 < lines.size && lines[i + 1].trim().matches(Regex("-{3,}")) -> Triple(i, 2, t)
                 chapterPattern.matches(t) -> Triple(i, 1, t)
                 else -> null
             }
