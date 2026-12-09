@@ -201,10 +201,10 @@ internal object ReadestImportParser {
      */
     private fun plainTextToMarkdown(source: String): String {
         val normalized = source
-            .replace('\\u00A0', ' ')
-            .replace(Regex("[ \\t]+\\n"), "\\n")
-            .replace(Regex("\\n[ \\t]+"), "\\n")
-            .replace(Regex("\\n{3,}"), "\\n\\n")
+            .replace('\u00A0', ' ')
+            .replace(Regex("[ \t]+\n"), "\n")
+            .replace(Regex("\n[ \t]+"), "\n")
+            .replace(Regex("\n{3,}"), "\n\n")
             .trim()
         if (normalized.isBlank()) return normalized
 
@@ -219,38 +219,33 @@ internal object ReadestImportParser {
             "^(?:Part\\s+[IVXLCDM0-9]+|BOOK\\s+[IVXLCDM0-9]+)(?:[：:、.．\\s].*)?$",
             RegexOption.IGNORE_CASE
         )
-        val lines = normalized.split('\\n')
+        val lines = normalized.split('\n')
         val output = StringBuilder(normalized.length + 64)
-        var previousWasHeading = false
         lines.forEachIndexed { index, raw ->
             val line = raw.trim()
             if (line.isEmpty()) {
-                while (output.endsWith("\\n\\n\\n")) output.setLength(output.length - 1)
-                if (output.isNotEmpty() && !output.endsWith("\\n\\n")) output.append("\\n\\n")
-                previousWasHeading = false
+                while (output.endsWith("\n\n\n")) output.setLength(output.length - 1)
+                if (output.isNotEmpty() && !output.endsWith("\n\n")) output.append("\n\n")
                 return@forEachIndexed
             }
             val isVolume = volumePattern.matches(line)
             val isChapter = chapterPattern.matches(line) || partPattern.matches(line)
-            val isHeading = isVolume || isChapter
-            if (isHeading) {
-                while (output.endsWith("\\n")) output.setLength(output.length - 1)
-                if (output.isNotEmpty()) output.append("\\n\\n")
+            if (isVolume || isChapter) {
+                while (output.endsWith("\n")) output.setLength(output.length - 1)
+                if (output.isNotEmpty()) output.append("\n\n")
                 output.append(if (isVolume) "# " else "## ").append(line)
-                output.append("\\n\\n")
-                previousWasHeading = true
+                output.append("\n\n")
             } else {
-                if (output.isNotEmpty() && !output.endsWith("\\n\\n") && !output.endsWith("\\n")) {
+                if (output.isNotEmpty() && !output.endsWith("\n\n") && !output.endsWith("\n")) {
                     output.append(' ')
                 }
                 output.append(line)
                 if (index < lines.lastIndex) output.append(' ')
-                previousWasHeading = false
             }
         }
         return output.toString()
-            .replace(Regex("[ \\t]+\\n"), "\\n")
-            .replace(Regex("\\n{3,}"), "\\n\\n")
+            .replace(Regex("[ \t]+\n"), "\n")
+            .replace(Regex("\n{3,}"), "\n\n")
             .trim()
     }
 
