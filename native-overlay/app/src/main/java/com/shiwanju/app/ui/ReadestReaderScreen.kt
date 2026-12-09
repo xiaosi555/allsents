@@ -191,12 +191,19 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         val resolved = detected.ifEmpty {
             listOf(Triple(documentBlocks.firstOrNull()?.line ?: 0, 1, bookTitle.ifBlank { "正文" }))
         }
-        resolved.mapIndexed { blockIndex, entry ->
+        resolved.map { entry ->
+            // Store the actual parsed document-block index, not the ordinal
+            // position in the TOC list. A book may contain many paragraphs
+            // between headings, and multiple headings may share nearby lines.
+            val matchingBlockIndex = documentBlocks.indexOfFirst { it.line == entry.first }
+                .takeIf { it >= 0 }
+                ?: documentBlocks.indexOfFirst { it.line > entry.first }.takeIf { it >= 0 }
+                ?: documentBlocks.lastIndex.coerceAtLeast(0)
             ReadestTocEntry(
                 sourceLine = entry.first,
                 level = entry.second,
                 title = entry.third,
-                blockIndex = blockIndex
+                blockIndex = matchingBlockIndex
             )
         }
     }
