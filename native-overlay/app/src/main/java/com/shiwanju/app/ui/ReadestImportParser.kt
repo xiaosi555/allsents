@@ -374,7 +374,9 @@ internal object ReadestImportParser {
 
     private fun parser(bytes: ByteArray): XmlPullParser =
         XmlPullParserFactory.newInstance().newPullParser().apply {
-            setInput(ByteArrayInputStream(bytes), "UTF-8")
+            // Let the XML parser honor the BOM and XML declaration. Forcing
+            // UTF-8 rejects otherwise valid UTF-16 EPUB package/navigation files.
+            setInput(ByteArrayInputStream(bytes), null)
         }
 
     private fun docxToText(entries: Map<String, ByteArray>): String {
@@ -523,17 +525,32 @@ internal object ReadestImportParser {
         // EPUB 3 Navigation Document and EPUB 2 NCX are both valid sources
         // for chapter labels. Feed those labels into the reader's existing
         // heading/TOC model without changing the library's document contract.
-        val navigationTitles = readEpubNavigationTitles(files, packagePath, manifest)
+        // A broken optional NCX/nav document must not prevent otherwise
+        // readable chapter XHTML from opening.
+        val navigationTitles = runCatching {
+            readEpubNavigationTitles(files, packagePath, manifest)
+        }.getOrDefault(emptyMap())
         val chapters = chapterPaths.mapNotNull { chapterPath ->
             files[chapterPath]?.let { raw ->
-                val fontFaces = readEpubFontFaces(context, chapterPath, raw, files, packagePath)
                 val chapterNavigation = navigationTitles[chapterPath].orEmpty()
                 val fragmentTitles = chapterNavigation.filter { it.first.isNotBlank() }
                     .associate { it.first to (it.second to it.third) }
-                val markdown = epubXhtmlToMarkdown(
-                    context, chapterPath, raw, files,
-                    readEpubCssRules(chapterPath, raw, files), fontFaces, fragmentTitles
-                ).takeIf(String::isNotBlank) ?: return@let null
+                // Prefer the semantic XHTML/CSS converter, but fall back to
+                // Android's tolerant HTML parser for legacy EPUBs whose XHTML
+                // contains undeclared entities or minor XML well-formedness errors.
+                val markdown = runCatching {
+                    val fontFaces = runCatching {
+                        readEpubFontFaces(context, chapterPath, raw, files, packagePath)
+                    }.getOrDefault(emptyMap())
+                    val cssRules = runCatching {
+                        readEpubCssRules(chapterPath, raw, files)
+                    }.getOrDefault(emptyList())
+                    epubXhtmlToMarkdown(
+                        context, chapterPath, raw, files, cssRules, fontFaces, fragmentTitles
+                    )
+                }.getOrElse {
+                    htmlToText(decodeText(raw))
+                }.takeIf(String::isNotBlank) ?: return@let null
                 val pathTitle = chapterNavigation.firstOrNull { it.first.isBlank() }?.second
                 val firstHeading = markdown.lineSequence().firstOrNull { it.trim().startsWith("#") }
                     ?.trim()?.trimStart('#')?.trim()
