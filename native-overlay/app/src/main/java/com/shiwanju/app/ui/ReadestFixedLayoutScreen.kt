@@ -73,6 +73,17 @@ internal fun ReadestFixedLayoutScreen(
     }
     var cbzEntries by remember(uri) { mutableStateOf<List<String>?>(null) }
 
+    // PDF/CBZ pages allocate native bitmaps. Release the previous page as soon
+    // as it leaves composition so repeated page turns do not retain old images.
+    DisposableEffect(bitmap) {
+        val renderedBitmap = bitmap
+        onDispose {
+            if (renderedBitmap != null && !renderedBitmap.isRecycled) {
+                renderedBitmap.recycle()
+            }
+        }
+    }
+
     LaunchedEffect(page) { seekPage = page.toFloat() }
     LaunchedEffect(page) {
         zoom = 1f
