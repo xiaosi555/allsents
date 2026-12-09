@@ -95,16 +95,16 @@ internal object ReadestImportParser {
      */
     private fun normalizeImportedDocument(source: String): String {
         val lines = source
-            .replace("\\r\\n", "\\n")
-            .replace('\\r', '\\n')
-            .split('\\n')
+            .replace("\r\n", "\n")
+            .replace('\r', '\n')
+            .split('\n')
         val output = ArrayList<String>(lines.size)
         var inFence = false
         var blankRun = 0
 
         for (rawLine in lines) {
             val trimmed = rawLine.trimStart()
-            val isFence = trimmed.startsWith("\u0060\u0060\u0060") || trimmed.startsWith("~~~")
+            val isFence = trimmed.startsWith(96.toChar().toString().repeat(3)) || trimmed.startsWith("~~~")
             if (isFence) {
                 inFence = !inFence
                 blankRun = 0
@@ -117,11 +117,11 @@ internal object ReadestImportParser {
             }
 
             val line = rawLine
-                .replace('\\u00A0', ' ')
-                .replace('\\u200B', '')
-                .replace('\\uFEFF', '')
-                .replace('\\t', ' ')
-                .filter { it == '\\n' || it == '\\t' || it >= ' ' }
+                .replace('\u00A0', ' ')
+                .replace('\u200B', '')
+                .replace('\uFEFF', '')
+                .replace('\t', ' ')
+                .filter { it >= ' ' }
 
             if (line.isBlank()) {
                 blankRun++
@@ -131,7 +131,7 @@ internal object ReadestImportParser {
                 output += line.trim()
             }
         }
-        return output.joinToString("\\n").trim()
+        return output.joinToString("\n").trim()
     }
 
     private fun findFb2Entry(entries: Map<String, ByteArray>): ByteArray {
