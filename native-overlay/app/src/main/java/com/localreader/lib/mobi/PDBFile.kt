@@ -40,8 +40,8 @@ class PDBFile(private val pfd: ParcelFileDescriptor) {
             }
         }
         for (index in 1 until offsets.size) {
-            require(offsets[index] > offsets[index - 1]) {
-                "MOBI 文件记录偏移重复或顺序异常。"
+            require(offsets[index] >= offsets[index - 1]) {
+                "MOBI 文件记录偏移顺序异常。"
             }
         }
     }
