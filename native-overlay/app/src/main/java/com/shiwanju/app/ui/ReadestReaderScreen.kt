@@ -1571,8 +1571,8 @@ private fun ReadestDocumentBlock(
             Text(
                 readestInlineText(fragmentText),
                 Modifier.fillMaxWidth().padding(
-                    top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else (if (block.level == 1) 26f else 19f).dp + block.marginTopDp.dp,
-                    bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 9.dp + block.marginBottomDp.dp
+                    top = if (textFragment?.continuesFromPreviousPage == true) 0.dp else (if (block.level == 1) 26f else 19f).dp,
+                    bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 9.dp
                 ),
                 onTextLayout = reportMeasuredLines,
                 color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp,
