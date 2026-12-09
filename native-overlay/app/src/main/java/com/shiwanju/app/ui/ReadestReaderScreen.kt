@@ -186,11 +186,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     SideEffect {
         statusBarWindow?.let { window ->
-            window.statusBarColor = bg.toArgb()
+            val activeSystemBarColor = if (chromeVisible) chromeBg else bg
+            window.statusBarColor = activeSystemBarColor.toArgb()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isStatusBarContrastEnforced = false
             }
-            statusBarController?.isAppearanceLightStatusBars = bg.luminance() > 0.5f
+            statusBarController?.isAppearanceLightStatusBars = activeSystemBarColor.luminance() > 0.5f
             statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (chromeVisible) {
                 statusBarController?.show(WindowInsetsCompat.Type.systemBars())
@@ -511,7 +512,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         AnimatedVisibility(
             visible = chromeVisible,
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .zIndex(3f).background(bg).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
+                .zIndex(3f).background(chromeBg).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
         ) {
@@ -519,7 +520,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 Column {
         ReadestHeaderBar(
             title = bookTitle,
-            chapterTitle = currentTopChapterTitle,
             contentColor = fg,
             backgroundColor = chromeBg,
             isBookmarked = bookmarks.any { kotlin.math.abs(it.position - scroll.value) < 36 },
@@ -627,10 +627,29 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 // Match Readest's reader architecture: a bounded page viewport,
                 // with the document itself owning the vertical scroll range and
                 // chrome rendered as independent overlays outside this viewport.
+                // A fixed SectionInfo-style strip remains visible independently of toolbar state.
+                val chapterInfoHeight = 30.dp
+                if (currentTopChapterTitle.isNotBlank()) {
+                    Box(
+                        Modifier.fillMaxWidth().height(chapterInfoHeight).align(Alignment.TopCenter),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            currentTopChapterTitle,
+                            Modifier.fillMaxWidth().widthIn(max = 680.dp).padding(horizontal = margin.dp),
+                            color = fg.copy(alpha = .62f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Start
+                        )
+                    }
+                }
                 Box(
                     Modifier.fillMaxSize()
-                        // Horizontal page margin is owned by the text column only.
-                        .padding(vertical = 8.dp)
+                        // Reserve the chapter strip in both scroll and paged layouts.
+                        .padding(top = chapterInfoHeight, bottom = 8.dp)
                         .clipToBounds()
                 ) {
                     SelectionContainer(modifier = Modifier.fillMaxSize()) {
