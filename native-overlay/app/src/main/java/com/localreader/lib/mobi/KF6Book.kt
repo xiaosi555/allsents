@@ -27,8 +27,8 @@ class KF6Book(
     }
 
     fun getResourceByHref(href: String): ByteArray? {
-        val recindex = href.substringAfter("recindex:").toIntOrNull() ?: return null
-        return getResource(recindex - 1).array()
+        val recindex = href.substringAfter("recindex:").toIntOrNull()?.takeIf { it > 0 } ?: return null
+        return runCatching { getResource(recindex - 1).array() }.getOrNull()
     }
 
     fun getSectionText(section: KF6Section): String {
