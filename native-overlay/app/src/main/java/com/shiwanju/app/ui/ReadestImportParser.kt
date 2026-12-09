@@ -106,24 +106,37 @@ internal object ReadestImportParser {
         val out = StringBuilder()
         val ignored = setOf("description", "title-info", "document-info", "publish-info", "binary")
         var skipDepth = 0
+        var sectionDepth = 0
         var event = p.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> {
-                    val tag = p.name.lowercase()
+                    val tag = p.name.substringAfter(':').lowercase()
                     if (tag in ignored) skipDepth++
-                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "empty-line") && out.isNotEmpty()) out.append("\n")
+                    if (skipDepth == 0) when (tag) {
+                        "section" -> sectionDepth++
+                        "title" -> {
+                            if (out.isNotEmpty() && !out.endsWith("\n\n")) out.append("\n\n")
+                            out.append("#".repeat(sectionDepth.coerceIn(1, 6))).append(' ')
+                        }
+                        "p", "subtitle", "text-author", "date", "v", "empty-line" ->
+                            if (out.isNotEmpty() && !out.endsWith("\n")) out.append('\n')
+                    }
                 }
                 XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (skipDepth == 0) out.append(p.text.orEmpty())
                 XmlPullParser.END_TAG -> {
-                    val tag = p.name.lowercase()
-                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "section", "stanza")) out.append("\n\n")
+                    val tag = p.name.substringAfter(':').lowercase()
+                    if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "stanza")) {
+                        out.append("\n\n")
+                    }
+                    if (skipDepth == 0 && tag == "section") sectionDepth = (sectionDepth - 1).coerceAtLeast(0)
                     if (tag in ignored && skipDepth > 0) skipDepth--
                 }
             }
             event = p.next()
         }
-        return out.toString().replace(Regex("[ \t]+\n"), "\n").replace(Regex("\n{3,}"), "\n\n")
+        return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
+            .replace(Regex("\\n{3,}"), "\n\n").trim()
     }
 
     private fun mhtmlToText(source: String): String {
@@ -178,6 +191,11 @@ internal object ReadestImportParser {
     private fun htmlToText(source: String): String {
         val cleaned = source
             .replace(Regex("(?is)<(script|style|noscript)[^>]*>.*?</\\1>"), "")
+            // Preserve semantic heading levels before Android's HTML converter
+            // flattens the markup into a Spanned string.
+            .replace(Regex("(?i)<h([1-6])\\b[^>]*>")) { match ->
+                "\n\n" + "#".repeat(match.groupValues[1].toInt()) + " "
+            }
             .replace(Regex("(?i)<br\\s*/?>"), "\n")
             .replace(Regex("(?i)</(p|div|section|article|h[1-6]|li|blockquote|tr|pre)\\s*>"), "\n\n")
         val spanned = if (Build.VERSION.SDK_INT >= 24)
@@ -288,16 +306,37 @@ internal object ReadestImportParser {
         val xml = entries["word/document.xml"] ?: error("DOCX 缺少 word/document.xml，文件可能已损坏。")
         val p = parser(xml)
         val out = StringBuilder()
+        val paragraph = StringBuilder()
+        var headingLevel = 0
         var event = p.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG) {
-                when (p.name) {
-                    "t" -> out.append(p.nextText())
-                    "tab" -> out.append('\t')
-                    "br", "cr" -> out.append('\n')
+            when (event) {
+                XmlPullParser.START_TAG -> when (p.name.substringAfter(':')) {
+                    "p" -> { paragraph.setLength(0); headingLevel = 0 }
+                    "pStyle" -> {
+                        val style = (p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")
+                            ?: p.getAttributeValue(null, "val")).orEmpty()
+                        headingLevel = Regex("(?i)^heading([1-6])$").find(style)?.groupValues?.get(1)?.toIntOrNull()
+                            ?: if (style.equals("Title", true)) 1 else headingLevel
+                    }
+                    "outlineLvl" -> {
+                        val level = (p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")
+                            ?: p.getAttributeValue(null, "val"))?.toIntOrNull()
+                        if (level != null) headingLevel = (level + 1).coerceIn(1, 6)
+                    }
+                    "t" -> paragraph.append(p.nextText())
+                    "tab" -> paragraph.append('\\t')
+                    "br", "cr" -> paragraph.append('\\n')
                 }
-            } else if (event == XmlPullParser.END_TAG && p.name == "p") out.append("\n\n")
-            event = p.eventType.let { if (it == XmlPullParser.START_TAG && p.name == "t") p.next() else p.next() }
+                XmlPullParser.END_TAG -> if (p.name.substringAfter(':') == "p") {
+                    val value = paragraph.toString().trim()
+                    if (value.isNotEmpty()) {
+                        if (headingLevel in 1..6) out.append("#".repeat(headingLevel)).append(' ')
+                        out.append(value).append("\n\n")
+                    }
+                }
+            }
+            event = p.next()
         }
         return out.toString()
     }
