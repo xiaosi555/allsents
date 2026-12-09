@@ -146,7 +146,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         // fallback also recognizes chapter-title lines in plain-text exports
         // whose source format has no embedded outline metadata.
         val chapterPattern = Regex("""^(第[0-9０-９一二三四五六七八九十百千万零〇两]+[章节回卷部篇节].*|序章|楔子|引子|前言|后记|附录.*|chapter[ ]+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten).*|part[ ]+([0-9]+|[ivxlcdm]+).*)$""", RegexOption.IGNORE_CASE)
-        lines.mapIndexedNotNull { i, line ->
+        val detected = lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
             when {
@@ -154,6 +154,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 chapterPattern.matches(t) -> Triple(i, 1, t)
                 else -> null
             }
+        }
+        // Documents without a semantic outline still get a stable root entry
+        // instead of an empty TOC panel.
+        detected.ifEmpty {
+            listOf(Triple(documentBlocks.firstOrNull()?.line ?: 0, 1, bookTitle.ifBlank { "正文" }))
         }
     }
     val dark = isSystemInDarkTheme()
