@@ -270,10 +270,10 @@ if not GRADLE_APP.is_file():
 gradle_text = GRADLE_APP.read_text(encoding="utf-8")
 svg_dependency = 'implementation("com.caverock:androidsvg-aar:1.4")'
 if svg_dependency not in gradle_text:
-    dependency_block = re.search(r"(?m)^dependencies\\s*\\{", gradle_text)
+    dependency_block = re.search(r"(?m)^\\s*dependencies\\s*\\{", gradle_text)
     if dependency_block is None:
         raise SystemExit("Cannot find app dependencies block for AndroidSVG")
-    gradle_text = gradle_text[:dependency_block.end()] + "\\n    " + svg_dependency + gradle_text[dependency_block.end():]
+    gradle_text = gradle_text[:dependency_block.end()] + "\n    " + svg_dependency + gradle_text[dependency_block.end():]
     GRADLE_APP.write_text(gradle_text, encoding="utf-8")
 if svg_dependency not in GRADLE_APP.read_text(encoding="utf-8"):
     raise SystemExit("AndroidSVG dependency installation verification failed")
