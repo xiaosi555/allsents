@@ -167,8 +167,18 @@ internal object ReadestLocalStore {
         reader(context).edit().putString("pageAnimation:$uri", if (value == "none") "none" else "slide").apply()
     }
 
-    fun theme(context: Context, uri: String): String =
-        reader(context).getString("theme:$uri", "浅色") ?: "浅色"
+    fun theme(context: Context, uri: String): String {
+        val prefs = reader(context)
+        val key = "theme:$uri"
+        val stored = prefs.getString(key, null)
+        // Use WeRead Grass Scent as the first-run default. Preserve any theme
+        // the reader has explicitly selected; migrate only the legacy default.
+        if (stored == null || stored == "浅色") {
+            prefs.edit().putString(key, "weread-grass").apply()
+            return "weread-grass"
+        }
+        return stored
+    }
 
     fun saveTheme(context: Context, uri: String, value: String) {
         reader(context).edit().putString("theme:$uri", value).apply()
@@ -192,7 +202,12 @@ internal object ReadestLocalStore {
     }
 
     fun paperTexture(context: Context, uri: String): String {
-        val stored = reader(context).getString("paperTexture:$uri", "none") ?: "none"
+        val prefs = reader(context)
+        val key = "paperTexture:$uri"
+        val stored = prefs.getString(key, null) ?: "fiber".also {
+            // First-run paper default: Fiber at 90% opacity.
+            prefs.edit().putString(key, it).apply()
+        }
         return when (stored) {
             "fine" -> "paper"
             "grain" -> "sand"
@@ -211,13 +226,15 @@ internal object ReadestLocalStore {
     fun paperTextureOpacity(context: Context, uri: String): Float {
         val prefs = reader(context)
         val key = "paperTextureOpacity:$uri"
-        if (!prefs.getBoolean("paperOpacityV2:$uri", false)) {
-            val oldValue = prefs.getFloat(key, 0.45f)
-            prefs.edit().putBoolean("paperOpacityV2:$uri", true)
-                .putFloat(key, if (kotlin.math.abs(oldValue - 0.22f) < 0.001f) 0.45f else oldValue.coerceIn(0f, 1f))
-                .apply()
+        if (!prefs.contains(key)) {
+            prefs.edit().putFloat(key, 0.90f).apply()
         }
-        return prefs.getFloat(key, 0.45f).coerceIn(0f, 1f)
+        if (!prefs.getBoolean("paperOpacityV3:$uri", false)) {
+            // Preserve an existing user-selected opacity; only the unset default
+            // is changed to 90 percent.
+            prefs.edit().putBoolean("paperOpacityV3:$uri", true).apply()
+        }
+        return prefs.getFloat(key, 0.90f).coerceIn(0f, 1f)
     }
 
     fun savePaperTextureOpacity(context: Context, uri: String, value: Float) {
