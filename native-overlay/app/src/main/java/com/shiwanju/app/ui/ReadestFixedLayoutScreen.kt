@@ -6,6 +6,9 @@ import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -15,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,6 +76,7 @@ internal fun ReadestFixedLayoutScreen(
         }
     }
     var cbzEntries by remember(uri) { mutableStateOf<List<String>?>(null) }
+    var showPageIndex by remember(uri) { mutableStateOf(false) }
 
     // PDF/CBZ pages allocate native bitmaps. Release the previous page as soon
     // as it leaves composition so repeated page turns do not retain old images.
@@ -135,6 +140,11 @@ internal fun ReadestFixedLayoutScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showPageIndex = true }, enabled = pageCount > 0) {
+                        Icon(Icons.Outlined.MenuBook, contentDescription = "页面目录")
                     }
                 }
             )
@@ -206,6 +216,34 @@ internal fun ReadestFixedLayoutScreen(
                 else -> CircularProgressIndicator()
             }
         }
+    }
+
+    if (showPageIndex) {
+        AlertDialog(
+            onDismissRequest = { showPageIndex = false },
+            title = { Text(if (format.equals("PDF", true)) "PDF 页面目录" else "漫画页面目录") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 480.dp)) {
+                    items(pageCount) { pageIndex ->
+                        Text(
+                            text = "第 ${pageIndex + 1} 页",
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable {
+                                    page = pageIndex
+                                    showPageIndex = false
+                                }
+                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                            color = if (pageIndex == page) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPageIndex = false }) { Text("关闭") }
+            }
+        )
     }
 }
 
