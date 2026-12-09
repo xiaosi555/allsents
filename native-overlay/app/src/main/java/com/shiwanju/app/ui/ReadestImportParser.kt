@@ -506,9 +506,11 @@ internal object ReadestImportParser {
 
         fun addTarget(sourcePath: String, href: String?, label: String) {
             if (href.isNullOrBlank() || label.isBlank()) return
-            val target = resolveEpubHref(sourcePath, href)
-            val path = target.substringBefore('#')
-            val fragment = target.substringAfter('#', "")
+            val rawPath = href.substringBefore('#').substringBefore('?')
+            val path = resolveEpubHref(sourcePath, rawPath)
+            val fragment = runCatching {
+                java.net.URLDecoder.decode(href.substringAfter('#', ""), "UTF-8")
+            }.getOrDefault(href.substringAfter('#', ""))
             val entries = result.getOrPut(path) { mutableListOf() }
             if (entries.none { it.first == fragment && it.second.equals(label, true) }) {
                 entries += fragment to label
@@ -656,7 +658,7 @@ internal object ReadestImportParser {
                     val classes = p.getAttributeValue(null, "class").orEmpty().split(Regex("\\s+")).filter(String::isNotBlank)
                     val elementId = p.getAttributeValue(null, "id").orEmpty()
                     val fragmentTitle = navigationFragmentTitles[elementId]
-                    if (!fragmentTitle.isNullOrBlank()) {
+                    if (!fragmentTitle.isNullOrBlank() && tag !in setOf("h1", "h2", "h3", "h4", "h5", "h6")) {
                         blockBreak()
                         out.append("# ").append(fragmentTitle).append("\\n\\n")
                     }
