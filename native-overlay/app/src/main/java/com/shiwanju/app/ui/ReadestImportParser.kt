@@ -209,10 +209,10 @@ internal object ReadestImportParser {
         if (normalized.isBlank()) return normalized
 
         val volumePattern = Regex(
-            "^(?:卷[一二三四五六七八九十百千万零〇两0-9]+|第[一二三四五六七八九十百千万零〇两0-9]+部|(?:序章|楔子|前言|后记|引子|番外))(?:[：:、.．\\s].*)?$"
+            "^(?:卷\\s*[一二三四五六七八九十百千万零〇两0-9]+|第\\s*[一二三四五六七八九十百千万零〇两0-9]+\\s*(?:卷|部)|(?:序章|楔子|前言|后记|引子|番外))(?:[：:、.．\\s].*)?$"
         )
         val chapterPattern = Regex(
-            "^(?:第[一二三四五六七八九十百千万零〇两0-9]+[章节回集篇]|Chapter\\s+\\d+[A-Za-z]?|CHAPTER\\s+\\d+[A-Za-z]?|(?:序|终)章)(?:[：:、.．\\s].*)?$",
+            "^(?:第\\s*[一二三四五六七八九十百千万零〇两0-9]+\\s*[章节回集篇]|Chapter\\s+\\d+[A-Za-z]?|CHAPTER\\s+\\d+[A-Za-z]?|(?:序|终)章)(?:[：:、.．\\s].*)?$",
             RegexOption.IGNORE_CASE
         )
         val partPattern = Regex(
