@@ -540,7 +540,7 @@ internal object ReadestImportParser {
 
     private fun epubToText(context: Context, entries: Map<String, ByteArray>): String {
         val files = entries.entries.associate { normalizeEpubPath(it.key) to it.value }
-        val container = files.entries.firstOrNull { it.key.equals("META-INF/container.xml", true) }?.value
+        val container = epubFile(files, "META-INF/container.xml")
             ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
         val cp = parser(container)
         var opfPath: String? = null
@@ -553,7 +553,7 @@ internal object ReadestImportParser {
             event = cp.next()
         }
         val packagePath = normalizeEpubPath(Uri.decode(opfPath ?: error("EPUB 未找到书籍目录文件。")))
-        val opf = files[packagePath] ?: error("EPUB 书籍目录文件缺失：$packagePath")
+        val opf = epubFile(files, packagePath) ?: error("EPUB 书籍目录文件缺失：$packagePath")
         val manifest = linkedMapOf<String, Pair<String, String>>()
         val spine = mutableListOf<String>()
         val pp = parser(opf)
@@ -588,7 +588,7 @@ internal object ReadestImportParser {
             readEpubNavigationTitles(files, packagePath, manifest)
         }.getOrDefault(emptyMap())
         val chapters = chapterPaths.mapNotNull { chapterPath ->
-            files[chapterPath]?.let { raw ->
+            epubFile(files, chapterPath)?.let { raw ->
                 val chapterNavigation = navigationTitles[chapterPath].orEmpty()
                 val fragmentTitles = chapterNavigation.filter { it.first.isNotBlank() }
                     .associate { it.first to (it.second to it.third) }
@@ -626,7 +626,7 @@ internal object ReadestImportParser {
         manifest: Map<String, Pair<String, String>>
     ): Map<String, List<Triple<String, String, Int>>> {
         val result = linkedMapOf<String, MutableList<Triple<String, String, Int>>>()
-        val opfBytes = files[packagePath] ?: return emptyMap()
+        val opfBytes = epubFile(files, packagePath) ?: return emptyMap()
         val opfParser = parser(opfBytes)
         val navPaths = mutableListOf<String>()
         val ncxPaths = mutableListOf<String>()
@@ -662,7 +662,7 @@ internal object ReadestImportParser {
         }
 
         navPaths.forEach { navPath ->
-            val bytes = files[navPath] ?: return@forEach
+            val bytes = epubFile(files, navPath) ?: return@forEach
             val p = parser(bytes)
             var insideToc = false
             var tocDepth = 0
@@ -718,7 +718,7 @@ internal object ReadestImportParser {
         }
 
         ncxPaths.forEach { ncxPath ->
-            val bytes = files[ncxPath] ?: return@forEach
+            val bytes = epubFile(files, ncxPath) ?: return@forEach
             val p = parser(bytes)
             val pointStack = mutableListOf<Pair<String?, StringBuilder>>()
             var captureTextDepth = -1
@@ -751,6 +751,23 @@ internal object ReadestImportParser {
             }
         }
         return result.mapValues { (_, entries) -> entries.toList() }
+    }
+
+    /**
+     * ZIP entry names are technically case-sensitive, but some mobile archive
+     * tools rewrite their casing while preserving internal EPUB hrefs. Prefer
+     * the exact OCF path; tolerate a case-only mismatch only when it is unique,
+     * so ambiguous archives never resolve to an arbitrary resource.
+     */
+    private fun epubFile(files: Map<String, ByteArray>, path: String): ByteArray? {
+        files[path]?.let { return it }
+        return files.entries
+            .asSequence()
+            .filter { it.key.equals(path, ignoreCase = true) }
+            .take(2)
+            .toList()
+            .singleOrNull()
+            ?.value
     }
 
     private fun normalizeEpubPath(path: String): String =
@@ -866,7 +883,7 @@ internal object ReadestImportParser {
                     val backgroundSource = epubCssImageUrl(declarations["background-image"])
                     if (backgroundSource != null && tag in setOf("body", "div", "section", "article", "figure", "aside", "p")) {
                         val backgroundPath = resolveEpubHref(chapterPath, backgroundSource)
-                        val backgroundBytes = files[backgroundPath]
+                        val backgroundBytes = epubFile(files, backgroundPath)
                         if (backgroundBytes != null) {
                             val raster = rasterizeEpubSvgIfNeeded(backgroundPath, backgroundBytes)
                             val rasterPath = if (backgroundPath.endsWith(".svg", true)) "$backgroundPath.png" else backgroundPath
@@ -980,7 +997,7 @@ internal object ReadestImportParser {
                                 ?: p.getAttributeValue(null, "aria-label").orEmpty()
                             if (!source.isNullOrBlank()) {
                                 val assetPath = resolveEpubHref(chapterPath, source)
-                                val asset = files[assetPath]
+                                val asset = epubFile(files, assetPath)
                                 val raster = asset?.let { rasterizeEpubSvgIfNeeded(assetPath, it) }
                                 val rasterPath = if (assetPath.endsWith(".svg", true)) "$assetPath.png" else assetPath
                                 if (raster != null && isSafeEpubImage(rasterPath, raster)) {
@@ -1291,7 +1308,7 @@ private data class EpubCssElement(
                 val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attributes)?.groupValues?.get(1)
                 if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
                     val cssPath = resolveEpubHref(chapterPath, href)
-                    files[cssPath]?.let { cssSources += it.toString(Charsets.UTF_8) }
+                    epubFile(files, cssPath)?.let { cssSources += it.toString(Charsets.UTF_8) }
                 }
             }
         }
@@ -1425,7 +1442,7 @@ private data class EpubCssElement(
             val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(attrs)?.groupValues?.get(1)
             if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
                 val cssPath = resolveEpubHref(chapterPath, href)
-                files[cssPath]?.let { css -> cssSources += cssPath to css.toString(Charsets.UTF_8) }
+                epubFile(files, cssPath)?.let { css -> cssSources += cssPath to css.toString(Charsets.UTF_8) }
             }
         }
         val result = linkedMapOf<String, String>()
@@ -1445,7 +1462,7 @@ private data class EpubCssElement(
                     .firstOrNull { candidate ->
                         candidate.substringAfterLast('.', "").lowercase() in setOf("ttf", "otf", "ttc", "woff")
                     } ?: return@faceLoop
-                val sourceBytes = files[assetPath] ?: return@faceLoop
+                val sourceBytes = epubFile(files, assetPath) ?: return@faceLoop
                 if (sourceBytes.size !in 1..(8 * 1024 * 1024)) return@faceLoop
                 totalBytes += sourceBytes.size
                 if (totalBytes > 24L * 1024L * 1024L) return@faceLoop
@@ -1473,11 +1490,9 @@ private data class EpubCssElement(
         packagePath: String,
         files: Map<String, ByteArray>
     ): ByteArray? {
-        val encryptionBytes = files.entries.firstOrNull {
-            it.key.equals("META-INF/encryption.xml", true)
-        }?.value ?: return source
+        val encryptionBytes = epubFile(files, "META-INF/encryption.xml") ?: return source
 
-        val opfBytes = files[packagePath] ?: return null
+        val opfBytes = epubFile(files, packagePath) ?: return null
         val opfParser = parser(opfBytes)
         var uniqueIdRef: String? = null
         var identifier: String? = null
