@@ -38,32 +38,38 @@ internal object ReadestMobiAdapter {
             // The bundled MOBI parser already decodes the native NCX tree.
             // Convert its hrefs to section indices so the reader receives real
             // chapter headings instead of a single unstructured HTML stream.
+            // Several NCX entries can resolve to the same MOBI/KF8 section.
+            // Emitting all of them at the section start creates stacked,
+            // misleading chapter headings. Keep one canonical entry per section:
+            // the shallowest (highest-level) entry wins; source order breaks ties.
             val chapterLabels = linkedMapOf<Int, MutableList<Pair<Int, String>>>()
             fun collectToc(items: List<TOC>?, depth: Int) {
                 items.orEmpty().forEach { item ->
+                    val label = item.label.trim().replace(Regex("\\s+"), " ")
                     val sectionIndex = when (book) {
                         is KF8Book -> book.getSectionByHref(item.href)?.index
                         is KF6Book -> book.getSectionByHref(item.href)?.index
                         else -> null
                     }
-                    if (sectionIndex != null && sectionIndex in sections.indices) {
+                    if (label.isNotBlank() && sectionIndex != null && sectionIndex in sections.indices) {
                         val labels = chapterLabels.getOrPut(sectionIndex) { mutableListOf() }
-                        labels += depth.coerceIn(1, 6) to item.label.trim()
+                        if (labels.none { it.second.equals(label, ignoreCase = true) }) {
+                            labels += depth.coerceIn(1, 6) to label
+                        }
                     }
                     collectToc(item.subitems, depth + 1)
                 }
             }
-            collectToc((book as? MobiBook)?.toc, 1)
+            collectToc(book.toc, 1)
 
             sections.mapIndexedNotNull { index, section ->
                 if (section.isBlank()) return@mapIndexedNotNull null
-                val headings = chapterLabels[index].orEmpty()
-                    .filter { it.second.isNotBlank() }
-                    .distinctBy { it.second }
-                    .joinToString("\n") { (level, label) ->
-                        "<h$level>${escapeHtml(label)}</h$level>"
-                    }
-                if (headings.isBlank()) section else "$headings\n$section"
+                val canonical = chapterLabels[index].orEmpty()
+                    .minByOrNull { it.first }
+                val heading = canonical?.let { (level, label) ->
+                    "<h$level>${escapeHtml(label)}</h$level>"
+                }.orEmpty()
+                if (heading.isBlank()) section else "$heading\n$section"
             }.joinToString("\n\n").also {
                 require(it.isNotBlank()) { "MOBI/AZW 文件中没有可读取的正文内容。" }
             }
