@@ -48,10 +48,10 @@ class PDBFile(private val pfd: ParcelFileDescriptor) {
         val start = offsets[index].toLong()
         val end = offsets.getOrNull(index + 1)?.toLong() ?: fc.size()
         require(start >= 0L && end >= start && end <= fc.size()) {
-            "MOBI 第 \${index + 1} 条记录的文件范围无效。"
+            "MOBI 第 ${index + 1} 条记录的文件范围无效。"
         }
         val length = (end - start).toInt()
-        require(length > 0) { "MOBI 第 \${index + 1} 条记录为空或已损坏。" }
+        require(length > 0) { "MOBI 第 ${index + 1} 条记录为空或已损坏。" }
         return ByteBuffer.allocate(length).also { readFully(it, start) }
     }
 
