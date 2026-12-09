@@ -319,12 +319,12 @@ abstract class MobiBook(
         val coverOffset = exth["coverOffset"] as? Int
         val thumbnailOffset = exth["thumbnailOffset"] as? Int
 
-        if (coverOffset != null && coverOffset != -1) {
-            return getResource(coverOffset).array()
+        if (coverOffset != null && coverOffset >= 0) {
+            runCatching { getResource(coverOffset).array() }.getOrNull()?.let { return it }
         }
 
-        if (thumbnailOffset != null && thumbnailOffset != -1) {
-            return getResource(thumbnailOffset).array()
+        if (thumbnailOffset != null && thumbnailOffset >= 0) {
+            runCatching { getResource(thumbnailOffset).array() }.getOrNull()?.let { return it }
         }
 
         return null
