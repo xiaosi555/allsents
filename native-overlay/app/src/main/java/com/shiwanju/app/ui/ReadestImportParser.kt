@@ -375,6 +375,68 @@ internal object ReadestImportParser {
 
     private fun docxToText(entries: Map<String, ByteArray>): String {
         val xml = entries["word/document.xml"] ?: error("DOCX 缺少 word/document.xml，文件可能已损坏。")
+
+        // Resolve paragraph styles through styles.xml so custom styles based on
+        // Heading 1..6 and localized heading names also enter the TOC.
+        data class DocxStyle(val name: String, val basedOn: String?, val outlineLevel: Int?)
+        val styles = linkedMapOf<String, DocxStyle>()
+        entries["word/styles.xml"]?.let { stylesXml ->
+            val styleParser = parser(stylesXml)
+            var styleId: String? = null
+            var styleName = ""
+            var basedOn: String? = null
+            var outlineLevel: Int? = null
+            var styleDepth = -1
+            var styleEvent = styleParser.eventType
+            while (styleEvent != XmlPullParser.END_DOCUMENT) {
+                when (styleEvent) {
+                    XmlPullParser.START_TAG -> when (styleParser.name.substringAfter(':')) {
+                        "style" -> {
+                            styleDepth = styleParser.depth
+                            styleId = styleParser.getAttributeValue(null, "styleId")
+                                ?: styleParser.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "styleId")
+                            styleName = ""
+                            basedOn = null
+                            outlineLevel = null
+                        }
+                        "name" -> if (styleDepth >= 0) {
+                            styleName = (styleParser.getAttributeValue(null, "val")
+                                ?: styleParser.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")).orEmpty()
+                        }
+                        "basedOn" -> if (styleDepth >= 0) {
+                            basedOn = styleParser.getAttributeValue(null, "val")
+                                ?: styleParser.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")
+                        }
+                        "outlineLvl" -> if (styleDepth >= 0) {
+                            outlineLevel = (styleParser.getAttributeValue(null, "val")
+                                ?: styleParser.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val"))
+                                ?.toIntOrNull()?.let { (it + 1).coerceIn(1, 6) }
+                        }
+                    }
+                    XmlPullParser.END_TAG -> if (styleParser.name.substringAfter(':') == "style" &&
+                        styleDepth == styleParser.depth
+                    ) {
+                        styleId?.let { styles[it] = DocxStyle(styleName, basedOn, outlineLevel) }
+                        styleDepth = -1
+                        styleId = null
+                    }
+                }
+                styleEvent = styleParser.next()
+            }
+        }
+
+        fun resolveStyleHeading(styleId: String, visited: Set<String> = emptySet()): Int? {
+            if (styleId in visited) return null
+            val style = styles[styleId] ?: return null
+            style.outlineLevel?.let { return it }
+            val normalized = style.name.lowercase().replace(Regex("[\\s_-]+"), "")
+            val namedLevel = Regex("^(?:heading|标题)([1-6])$").find(normalized)
+                ?.groupValues?.get(1)?.toIntOrNull()
+            if (namedLevel != null) return namedLevel
+            if (normalized == "title" || normalized == "标题") return 1
+            return style.basedOn?.let { resolveStyleHeading(it, visited + styleId) }
+        }
+
         val p = parser(xml)
         val out = StringBuilder()
         val paragraph = StringBuilder()
@@ -385,31 +447,32 @@ internal object ReadestImportParser {
                 XmlPullParser.START_TAG -> when (p.name.substringAfter(':')) {
                     "p" -> { paragraph.setLength(0); headingLevel = 0 }
                     "pStyle" -> {
-                        val style = (p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")
-                            ?: p.getAttributeValue(null, "val")).orEmpty()
-                        headingLevel = Regex("(?i)^heading([1-6])$").find(style)?.groupValues?.get(1)?.toIntOrNull()
+                        val style = (p.getAttributeValue(null, "val")
+                            ?: p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")).orEmpty()
+                        headingLevel = resolveStyleHeading(style)
+                            ?: Regex("(?i)^heading([1-6])$").find(style)?.groupValues?.get(1)?.toIntOrNull()
                             ?: if (style.equals("Title", true)) 1 else headingLevel
                     }
                     "outlineLvl" -> {
-                        val level = (p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val")
-                            ?: p.getAttributeValue(null, "val"))?.toIntOrNull()
+                        val level = (p.getAttributeValue(null, "val")
+                            ?: p.getAttributeValue("http://schemas.openxmlformats.org/wordprocessingml/2006/main", "val"))?.toIntOrNull()
                         if (level != null) headingLevel = (level + 1).coerceIn(1, 6)
                     }
                     "t" -> paragraph.append(p.nextText())
-                    "tab" -> paragraph.append('\t')
-                    "br", "cr" -> paragraph.append('\n')
+                    "tab" -> paragraph.append('\\t')
+                    "br", "cr" -> paragraph.append('\\n')
                 }
                 XmlPullParser.END_TAG -> if (p.name.substringAfter(':') == "p") {
                     val value = paragraph.toString().trim()
                     if (value.isNotEmpty()) {
                         if (headingLevel in 1..6) out.append("#".repeat(headingLevel)).append(' ')
-                        out.append(value).append("\n\n")
+                        out.append(value).append("\\n\\n")
                     }
                 }
             }
             event = p.next()
         }
-        return out.toString()
+        return out.toString().trim()
     }
 
     private fun epubToText(context: Context, entries: Map<String, ByteArray>): String {
