@@ -1308,6 +1308,20 @@ private fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock
         if (headingLevel in 1..6 && value.length > headingLevel) {
             result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value.drop(headingLevel).trim(), headingLevel, textAlign = pendingTextAlign, fontScale = pendingFontScale, lineHeightScale = pendingLineHeightScale, marginTopDp = pendingMarginTopDp, marginBottomDp = pendingMarginBottomDp, textColor = pendingTextColor, fontFamilyName = pendingFontFamilyName, fontFilePath = pendingFontFilePath); pendingTextAlign = null; pendingFontScale = 1f; pendingLineHeightScale = 1f; pendingMarginTopDp = 0f; pendingMarginBottomDp = 0f; pendingTextColor = null; pendingFontFamilyName = null; pendingFontFilePath = null; index++; continue
         }
+        // Markdown setext headings are semantic TOC entries too.
+        if (index + 1 < lines.size) {
+            val underline = lines[index + 1].trim()
+            val setextLevel = when {
+                underline.matches(Regex("={3,}")) -> 1
+                underline.matches(Regex("-{3,}")) -> 2
+                else -> 0
+            }
+            if (setextLevel > 0 && value.isNotBlank()) {
+                result += ReadestMarkdownBlock(index, ReadestBlockType.HEADING, value, setextLevel)
+                index += 2
+                continue
+            }
+        }
         if (value.startsWith("|") && index + 1 < lines.size &&
             lines[index + 1].trim().matches(Regex("\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?"))) {
             val startLine = index; val rows = mutableListOf<List<String>>()
