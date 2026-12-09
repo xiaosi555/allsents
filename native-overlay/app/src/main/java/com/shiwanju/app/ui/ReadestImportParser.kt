@@ -207,14 +207,22 @@ internal object ReadestImportParser {
 
     private fun rtfToText(source: String): String {
         val out = StringBuilder()
-        var depth = 0
+        val destinationStack = mutableListOf<Boolean>()
         var skipDestination = false
         var outlineLevel = 0
         var i = 0
         while (i < source.length) {
             when (val ch = source[i]) {
-                '{' -> { depth++; i++ }
-                '}' -> { depth = (depth - 1).coerceAtLeast(0); if (depth == 0) skipDestination = false; i++ }
+                '{' -> {
+                    destinationStack += skipDestination
+                    i++
+                }
+                '}' -> {
+                    skipDestination = if (destinationStack.isNotEmpty()) {
+                        destinationStack.removeAt(destinationStack.lastIndex)
+                    } else false
+                    i++
+                }
                 '\\' -> {
                     if (i + 1 >= source.length) break
                     val next = source[i + 1]
@@ -236,7 +244,9 @@ internal object ReadestImportParser {
                         if (numberEnd < source.length && source[numberEnd] == '-') numberEnd++
                         while (numberEnd < source.length && source[numberEnd].isDigit()) numberEnd++
                         val value = source.substring(endWord, numberEnd).toIntOrNull()
-                        if (word in setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object")) skipDestination = true
+                        if (word in setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object")) {
+                            skipDestination = true
+                        }
                         if (!skipDestination) when (word) {
                             "par" -> {
                                 if (outlineLevel in 1..6) {
@@ -247,7 +257,7 @@ internal object ReadestImportParser {
                                 outlineLevel = 0
                             }
                             "line" -> out.append("\n")
-                            "tab" -> out.append('\\t')
+                            "tab" -> out.append('\t')
                             "u" -> if (value != null) out.append(value.toChar())
                             "outlinelevel" -> outlineLevel = if (value != null && value in 0..5) value + 1 else 0
                         }
