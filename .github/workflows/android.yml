@@ -121,6 +121,7 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: |
           python3 native-overlay/apply_patches.py
+          python3 native-overlay/install_readest_models.py
 
       - name: Add article editor and custom style modules
         if: steps.source.outputs.present == 'true'
