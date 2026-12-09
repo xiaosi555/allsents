@@ -210,7 +210,30 @@ internal object ReadestImportParser {
         val destinationStack = mutableListOf<Boolean>()
         var skipDestination = false
         var outlineLevel = 0
+        var paragraphStart = 0
+        var unicodeFallbackCount = 1
+        var fallbackCharactersToSkip = 0
         var i = 0
+
+        fun appendVisible(value: Char) {
+            if (skipDestination) return
+            if (fallbackCharactersToSkip > 0) {
+                fallbackCharactersToSkip--
+                return
+            }
+            out.append(value)
+        }
+
+        fun finishParagraph() {
+            if (skipDestination) return
+            if (outlineLevel in 1..6 && out.length > paragraphStart) {
+                out.insert(paragraphStart, "#".repeat(outlineLevel) + " ")
+            }
+            out.append("\n\n")
+            paragraphStart = out.length
+            outlineLevel = 0
+        }
+
         while (i < source.length) {
             when (val ch = source[i]) {
                 '{' -> {
@@ -227,14 +250,25 @@ internal object ReadestImportParser {
                     if (i + 1 >= source.length) break
                     val next = source[i + 1]
                     if (next == '\\' || next == '{' || next == '}') {
-                        if (!skipDestination) out.append(next)
+                        appendVisible(next)
                         i += 2
                     } else if (next == '\'') {
                         if (i + 3 < source.length) {
                             val hex = source.substring(i + 2, i + 4).toIntOrNull(16)
-                            if (!skipDestination && hex != null) out.append(hex.toChar())
+                            if (hex != null) appendVisible(hex.toChar())
                             i += 4
                         } else i += 2
+                    } else if (next == '~' || next == '-' || next == '_') {
+                        when (next) {
+                            '~' -> appendVisible('\u00A0')
+                            '-' -> appendVisible('\u00AD')
+                            '_' -> appendVisible('\u2011')
+                        }
+                        i += 2
+                    } else if (next == '*') {
+                        // RTF's starred destinations are ignorable extension groups.
+                        skipDestination = true
+                        i += 2
                     } else {
                         val startWord = i + 1
                         var endWord = startWord
@@ -244,32 +278,47 @@ internal object ReadestImportParser {
                         if (numberEnd < source.length && source[numberEnd] == '-') numberEnd++
                         while (numberEnd < source.length && source[numberEnd].isDigit()) numberEnd++
                         val value = source.substring(endWord, numberEnd).toIntOrNull()
-                        if (word in setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object")) {
+
+                        if (word in setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "filetbl", "listtable", "listoverridetable", "revtbl", "xmlnstbl")) {
                             skipDestination = true
                         }
+
                         if (!skipDestination) when (word) {
-                            "par" -> {
-                                if (outlineLevel in 1..6) {
-                                    val paragraphStart = out.lastIndexOf("\n") + 1
-                                    out.insert(paragraphStart, "#".repeat(outlineLevel) + " ")
-                                }
-                                // RTF \\par ends a paragraph, not just a visual line.
-                                out.append("\n\n")
-                                outlineLevel = 0
+                            "par" -> finishParagraph()
+                            "line" -> appendVisible('\n')
+                            "tab" -> appendVisible('\t')
+                            "u" -> if (value != null) {
+                                // RTF stores Unicode as signed 16-bit values followed by
+                                // a configurable ANSI fallback character sequence.
+                                val codeUnit = if (value < 0) value + 65536 else value
+                                if (fallbackCharactersToSkip == 0) out.append(codeUnit.toChar())
+                                fallbackCharactersToSkip = unicodeFallbackCount
                             }
-                            "line" -> out.append("\n")
-                            "tab" -> out.append('\t')
-                            "u" -> if (value != null) out.append(value.toChar())
+                            "uc" -> unicodeFallbackCount = (value ?: 1).coerceIn(0, 16)
                             "outlinelevel" -> outlineLevel = if (value != null && value in 0..5) value + 1 else 0
+                            "emdash" -> appendVisible('\u2014')
+                            "endash" -> appendVisible('\u2013')
+                            "bullet" -> appendVisible('\u2022')
+                            "lquote" -> appendVisible('\u2018')
+                            "rquote" -> appendVisible('\u2019')
+                            "ldblquote" -> appendVisible('\u201C')
+                            "rdblquote" -> appendVisible('\u201D')
                         }
                         i = if (numberEnd < source.length && source[numberEnd] == ' ') numberEnd + 1 else numberEnd
                     }
                 }
-                else -> { if (!skipDestination && ch != '\n' && ch != '\r') out.append(ch); i++ }
+                else -> {
+                    if (ch != '\n' && ch != '\r') appendVisible(ch)
+                    i++
+                }
             }
         }
+
+        if (out.length > paragraphStart) {
+            if (outlineLevel in 1..6) out.insert(paragraphStart, "#".repeat(outlineLevel) + " ")
+        }
         return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
-            .replace(Regex("\\n{3,}"), "\n\n")
+            .replace(Regex("\\n{3,}"), "\n\n").trim()
     }
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
