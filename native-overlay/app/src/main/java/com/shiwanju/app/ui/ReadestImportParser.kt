@@ -673,7 +673,7 @@ internal object ReadestImportParser {
                     ) {
                         blockBreak()
                         out.append("#".repeat(fragmentEntry.second.coerceIn(1, 6)))
-                            .append(' ').append(fragmentEntry.first).append("\\n\\n")
+                            .append(' ').append(fragmentEntry.first).append("\n\n")
                     }
                     val declarations = resolveEpubCssDeclarations(
                         tag, elementId, classes, elementStack, cssRules, p.getAttributeValue(null, "style").orEmpty()
