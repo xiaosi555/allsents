@@ -62,21 +62,28 @@ internal object ReadestMobiAdapter {
             }
             collectToc(book.toc, 1)
 
-            sections.mapIndexedNotNull { index, section ->
-                if (section.isBlank()) return@mapIndexedNotNull null
-                val canonical = chapterLabels[index].orEmpty()
-                    .minByOrNull { it.first }
-                val heading = canonical?.let { (level, label) ->
-                    val alreadyPresent = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
-                        .findAll(section.take(2048))
-                        .any { match ->
-                            normalizeHeadingText(match.groupValues[2])
-                                .equals(normalizeHeadingText(label), ignoreCase = true)
-                        }
-                    if (alreadyPresent) "" else "<h$level>${escapeHtml(label)}</h$level>"
-                }.orEmpty()
-                if (heading.isBlank()) section else "$heading\n$section"
-            }.joinToString("\n\n").also {
+            buildString {
+                sections.forEachIndexed { index, section ->
+                    if (section.isBlank()) return@forEachIndexed
+                    val canonical = chapterLabels[index].orEmpty()
+                        .minByOrNull { it.first }
+                    val heading = canonical?.let { (level, label) ->
+                        val alreadyPresent = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
+                            .findAll(section.take(2048))
+                            .any { match ->
+                                normalizeHeadingText(match.groupValues[2])
+                                    .equals(normalizeHeadingText(label), ignoreCase = true)
+                            }
+                        if (alreadyPresent) "" else "<h$level>\${escapeHtml(label)}</h$level>"
+                    }.orEmpty()
+                    if (isNotEmpty()) append("\n\n")
+                    if (heading.isNotBlank()) {
+                        append(heading)
+                        append('\n')
+                    }
+                    append(section)
+                }
+            }.also {
                 require(it.isNotBlank()) { "MOBI/AZW 文件中没有可读取的正文内容。" }
             }
         } finally {
