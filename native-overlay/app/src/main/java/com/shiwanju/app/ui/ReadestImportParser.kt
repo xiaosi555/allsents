@@ -59,8 +59,9 @@ internal object ReadestImportParser {
         val bytes = if (normalizedExtension in setOf("mobi", "azw", "azw3")) {
             ByteArray(0)
         } else {
-            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: error("无法打开文件，请重新选择。")
+            context.contentResolver.openInputStream(uri)?.use {
+                readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "文件超过 64 MB，已停止导入以保护设备内存。")
+            } ?: error("无法打开文件，请重新选择。")
         }
         val text = when (normalizedExtension) {
             "txt", "md", "markdown" -> decodeText(bytes)
@@ -233,14 +234,18 @@ internal object ReadestImportParser {
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
         val entries = linkedMapOf<String, ByteArray>()
-        var total = 0
+        var total = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (!entry.isDirectory) {
-                    val data = zip.readBytes()
+                    val remaining = MAX_ARCHIVE_BYTES.toLong() - total
+                    val data = readBoundedBytes(
+                        zip,
+                        remaining,
+                        "压缩文档解压后超过 64 MB，已停止导入以保护设备内存。"
+                    )
                     total += data.size
-                    require(total <= MAX_ARCHIVE_BYTES) { "压缩文档解压后超过 64 MB，已停止导入以保护设备内存。" }
                     entries[entry.name.replace('\\', '/')] = data
                 }
                 zip.closeEntry()
@@ -248,6 +253,30 @@ internal object ReadestImportParser {
         }
         require(entries.isNotEmpty()) { "压缩文档中没有可读取的内容。" }
         return entries
+    }
+
+    /**
+     * Read a stream with a hard limit before allocating the complete payload.
+     * This protects both standalone documents and individual ZIP entries from
+     * oversized input being materialized by readBytes().
+     */
+    private fun readBoundedBytes(
+        input: java.io.InputStream,
+        maxBytes: Long,
+        errorMessage: String
+    ): ByteArray {
+        require(maxBytes >= 0L) { errorMessage }
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= maxBytes) { errorMessage }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
     }
 
     private fun parser(bytes: ByteArray): XmlPullParser =
