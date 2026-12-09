@@ -107,6 +107,7 @@ internal object ReadestImportParser {
         val ignored = setOf("description", "title-info", "document-info", "publish-info", "binary")
         var skipDepth = 0
         var sectionDepth = 0
+        var inSectionTitle = false
         var event = p.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
@@ -116,10 +117,12 @@ internal object ReadestImportParser {
                     if (skipDepth == 0) when (tag) {
                         "section" -> sectionDepth++
                         "title" -> {
+                            inSectionTitle = true
                             if (out.isNotEmpty() && !out.endsWith("\n\n")) out.append("\n\n")
                             out.append("#".repeat(sectionDepth.coerceIn(1, 6))).append(' ')
                         }
-                        "p", "subtitle", "text-author", "date", "v", "empty-line" ->
+                        "p" -> if (!inSectionTitle && out.isNotEmpty() && !out.endsWith("\n")) out.append('\n')
+                        "subtitle", "text-author", "date", "v", "empty-line" ->
                             if (out.isNotEmpty() && !out.endsWith("\n")) out.append('\n')
                     }
                 }
@@ -129,14 +132,15 @@ internal object ReadestImportParser {
                     if (skipDepth == 0 && tag in setOf("p", "subtitle", "title", "text-author", "date", "v", "stanza")) {
                         out.append("\n\n")
                     }
+                    if (skipDepth == 0 && tag == "title") inSectionTitle = false
                     if (skipDepth == 0 && tag == "section") sectionDepth = (sectionDepth - 1).coerceAtLeast(0)
                     if (tag in ignored && skipDepth > 0) skipDepth--
                 }
             }
             event = p.next()
         }
-        return out.toString().replace(Regex("[ \\t]+\\n"), "\n")
-            .replace(Regex("\\n{3,}"), "\n\n").trim()
+        return out.toString().replace(Regex("[ \\t]+\\n"), "\\n")
+            .replace(Regex("\\n{3,}"), "\\n\\n").trim()
     }
 
     private fun mhtmlToText(source: String): String {
