@@ -413,7 +413,9 @@ internal object ReadestImportParser {
                 val markdown = epubXhtmlToMarkdown(context, chapterPath, raw, files, readEpubCssRules(chapterPath, raw, files), fontFaces).takeIf(String::isNotBlank)
                     ?: return@let null
                 val title = navigationTitles[chapterPath]
-                if (title.isNullOrBlank() || markdown.lineSequence().firstOrNull()?.trim()?.startsWith("#") == true) {
+                val firstHeading = markdown.lineSequence().firstOrNull { it.trim().startsWith("#") }
+                    ?.trim()?.trimStart('#')?.trim()
+                if (title.isNullOrBlank() || firstHeading.equals(title, ignoreCase = true)) {
                     markdown
                 } else "# $title\n\n$markdown"
             }
