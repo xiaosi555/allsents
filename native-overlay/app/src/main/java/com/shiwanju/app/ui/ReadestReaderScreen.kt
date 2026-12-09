@@ -53,6 +53,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -92,10 +94,31 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
     val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
-    val headingOffsets = remember(bookUri) { mutableStateMapOf<Int, Int>() }
-    // Measured content coordinates let page turns land on complete block boundaries.
-    val blockBounds = remember(bookUri) { mutableStateMapOf<Int, Pair<Int, Int>>() }
-    val paragraphLineBounds = remember(bookUri) { mutableStateMapOf<Int, List<ReadestMeasuredLine>>() }
+    var fontFamilyId by remember(bookUri) { mutableStateOf(ReadestLocalStore.fontFamily(context, bookUri)) }
+    val readerFontFamily by produceState<FontFamily>(initialValue = FontFamily.Default, fontFamilyId, context) {
+        value = when (fontFamilyId) {
+            "alibaba" -> withContext(Dispatchers.IO) {
+                runCatching {
+                    val cached = java.io.File(context.cacheDir, "readest_fonts/AlibabaPuHuiTi-3-55-Regular.ttf")
+                    if (!cached.isFile || cached.length() < 1_000_000L) {
+                        cached.parentFile?.mkdirs()
+                        context.assets.open("fonts/AlibabaPuHuiTi-3-55-Regular.ttf").use { input ->
+                            cached.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    }
+                    FontFamily(Font(cached, weight = FontWeight.Normal))
+                }.getOrDefault(FontFamily.Default)
+            }
+            "serif" -> FontFamily.Serif
+            "mono" -> FontFamily.Monospace
+            else -> FontFamily.Default
+        }
+    }
+    val headingOffsets = remember(bookUri, fontFamilyId) { mutableStateMapOf<Int, Int>() }
+    // Measurements are invalidated when the typeface changes so pagination and
+    // chapter anchors are recalculated using the exact visible font metrics.
+    val blockBounds = remember(bookUri, fontFamilyId) { mutableStateMapOf<Int, Pair<Int, Int>>() }
+    val paragraphLineBounds = remember(bookUri, fontFamilyId) { mutableStateMapOf<Int, List<ReadestMeasuredLine>>() }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
@@ -240,7 +263,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
     val pageLayout = remember(
-        bookUri, viewport, margin, fontSize, lineSpacing,
+        bookUri, viewport, margin, fontSize, lineSpacing, fontFamilyId,
         blockBounds.toMap(), paragraphLineBounds.toMap()
     ) {
         val measuredBlocks = documentBlocks.mapNotNull { block ->
@@ -504,6 +527,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
     LaunchedEffect(bookUri, fontSize) { ReadestLocalStore.saveFontSize(context, bookUri, fontSize) }
+    LaunchedEffect(bookUri, fontFamilyId) { ReadestLocalStore.saveFontFamily(context, bookUri, fontFamilyId) }
     LaunchedEffect(bookUri, pagingMode) { ReadestLocalStore.savePagingMode(context, bookUri, pagingMode) }
     LaunchedEffect(bookUri, pageAnimation) { ReadestLocalStore.savePageAnimation(context, bookUri, pageAnimation) }
     LaunchedEffect(bookUri, lineSpacing) { ReadestLocalStore.saveLineSpacing(context, bookUri, lineSpacing) }
@@ -730,7 +754,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                             }
                         ) {
                         ReadestDocumentBlock(
-                            block, fontSize, lineSpacing, fg, annotations, headingOffsets,
+                            block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
                             maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
                             onParagraphLines = { measuredLines -> paragraphLineBounds[block.line] = measuredLines },
                             onLongPress = { excerpt, line, anchor ->
@@ -781,6 +805,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                                 block = block,
                                                 fontSize = fontSize,
                                                 lineSpacing = lineSpacing,
+                                                fontFamily = readerFontFamily,
                                                 foreground = fg,
                                                 annotations = annotations,
                                                 headingOffsets = headingOffsets,
@@ -867,11 +892,13 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     fontSize = fontSize,
                     lineSpacing = lineSpacing,
                     margin = margin,
+                    fontFamily = fontFamilyId,
                     pagingMode = pagingMode,
                     pageAnimation = pageAnimation,
                     onFontSizeChange = { fontSize = it },
                     onLineSpacingChange = { lineSpacing = it },
                     onMarginChange = { margin = it },
+                    onFontFamilyChange = { fontFamilyId = it },
                     onPagingModeChange = { pagingMode = it },
                     onPageAnimationChange = { pageAnimation = it }
                 )
@@ -1472,6 +1499,7 @@ private fun ReadestDocumentBlock(
     block: ReadestMarkdownBlock,
     fontSize: Float,
     lineSpacing: Float,
+    fontFamily: FontFamily,
     foreground: Color,
     annotations: List<ReadestAnnotation>,
     headingOffsets: SnapshotStateMap<Int, Int>,
@@ -1547,8 +1575,8 @@ private fun ReadestDocumentBlock(
                     bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 9.dp + block.marginBottomDp.dp
                 ),
                 onTextLayout = reportMeasuredLines,
-                color = readestCssColor(block.textColor, foreground), fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp,
-                textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }
+                color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp,
+                fontFamily = fontFamily, textAlign = TextAlign.Justify
             )
         }
         ReadestBlockType.PARAGRAPH -> Text(
@@ -1561,7 +1589,7 @@ private fun ReadestDocumentBlock(
             ),
             onTextLayout = reportMeasuredLines,
             color = foreground, fontSize = fontSize.sp, lineHeight = (fontSize * lineSpacing).sp,
-            textAlign = when (block.textAlign) { "center" -> TextAlign.Center; "right" -> TextAlign.End; "left" -> TextAlign.Start; else -> TextAlign.Justify }, letterSpacing = 0.12.sp
+            fontFamily = fontFamily, textAlign = TextAlign.Justify, letterSpacing = 0.12.sp
         )
         ReadestBlockType.QUOTE -> Surface(Modifier.fillMaxWidth().padding(bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else 10.dp),
             color = foreground.copy(alpha = .055f), shape = RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp)) {
@@ -1575,6 +1603,7 @@ private fun ReadestDocumentBlock(
                     color = foreground.copy(alpha = .82f),
                     fontSize = fontSize.sp,
                     lineHeight = lineHeight,
+                    fontFamily = fontFamily,
                     letterSpacing = 0.12.sp
                 )
             }
@@ -1588,7 +1617,8 @@ private fun ReadestDocumentBlock(
                 Modifier.width(25.dp),
                 color = foreground.copy(alpha = .72f),
                 fontSize = fontSize.sp,
-                lineHeight = lineHeight
+                lineHeight = lineHeight,
+                fontFamily = fontFamily
             )
             Text(
                 readestInlineText(fragmentText),
@@ -1597,6 +1627,7 @@ private fun ReadestDocumentBlock(
                 color = foreground,
                 fontSize = fontSize.sp,
                 lineHeight = lineHeight,
+                fontFamily = fontFamily,
                 letterSpacing = 0.12.sp
             )
         }
@@ -1692,7 +1723,8 @@ private fun ReadestDocumentBlock(
                                 color = foreground,
                                 fontSize = cellFontSize.sp,
                                 fontWeight = if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal,
-                                lineHeight = (cellFontSize * 1.45f).sp
+                                lineHeight = (cellFontSize * 1.45f).sp,
+                                fontFamily = fontFamily
                             )
                         }
                     }
