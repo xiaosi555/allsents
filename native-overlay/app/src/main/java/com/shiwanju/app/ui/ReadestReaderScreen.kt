@@ -1358,14 +1358,6 @@ private data class ReadestTypographyMetrics(
     }
 }
 
-private enum class ReadestBlockType { PARAGRAPH, HEADING, QUOTE, BULLET, NUMBERED, CODE, RULE, TABLE, IMAGE }
-private data class ReadestMarkdownBlock(val line: Int, val type: ReadestBlockType, val text: String = "", val level: Int = 0, val rows: List<List<String>> = emptyList(), val depth: Int = 0, val imagePath: String? = null, val textAlign: String? = null, val fontScale: Float = 1f, val lineHeightScale: Float = 1f, val marginTopDp: Float = 0f, val marginBottomDp: Float = 0f, val textColor: String? = null, val fontFamilyName: String? = null, val fontFilePath: String? = null) {
-    // Pagination line offsets are measured against rendered text, not Markdown
-    // source containing formatting markers such as bold and inline code.
-    val displayText: String
-        get() = readestInlineText(text).text
-}
-
 private fun readestCssColor(value: String?, fallback: Color): Color {
     if (value.isNullOrBlank()) return fallback
     return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
@@ -1558,7 +1550,7 @@ private fun ReadestDocumentBlock(
         ReadestBlockType.CODE -> ReadestMeasuredBlockKind.CODE
         else -> null
     }
-    val sourceDisplayText = if (block.type == ReadestBlockType.CODE) block.text else block.displayText
+    val sourceDisplayText = if (block.type == ReadestBlockType.CODE) block.text else readestInlineText(block.text).text
     val textFragment = fragment?.takeIf {
         it.sourceLine == block.line && it.kind == measuredKind && measuredKind != null
     }
