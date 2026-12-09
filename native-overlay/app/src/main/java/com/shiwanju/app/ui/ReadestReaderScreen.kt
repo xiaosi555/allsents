@@ -184,6 +184,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val previousLightStatusIcons = remember(statusBarController) {
         statusBarController?.isAppearanceLightStatusBars
     }
+    // Update the status-bar surface synchronously with chrome state. Do not animate
+    // status-bar visibility with the toolbar: Android's system-bar reveal animation
+    // was causing the status-bar color patch to lag behind the Compose toolbar.
+    fun setReaderChromeVisible(visible: Boolean) {
+        val color = if (visible) chromeBg else bg
+        statusBarWindow?.statusBarColor = color.toArgb()
+        statusBarController?.isAppearanceLightStatusBars = color.luminance() > 0.5f
+        chromeVisible = visible
+    }
     SideEffect {
         statusBarWindow?.let { window ->
             val activeSystemBarColor = if (chromeVisible) chromeBg else bg
@@ -193,10 +202,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }
             statusBarController?.isAppearanceLightStatusBars = activeSystemBarColor.luminance() > 0.5f
             statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // Keep the status bar present so its background changes in the same frame
+            // as the toolbar. Only the navigation bar follows immersive visibility.
             if (chromeVisible) {
-                statusBarController?.show(WindowInsetsCompat.Type.systemBars())
+                statusBarController?.show(WindowInsetsCompat.Type.navigationBars())
             } else {
-                statusBarController?.hide(WindowInsetsCompat.Type.systemBars())
+                statusBarController?.hide(WindowInsetsCompat.Type.navigationBars())
             }
         }
     }
@@ -304,8 +315,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val navigationBarReserve = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
     val headerBarHeight = 56.dp
     val footerBarHeight = 64.dp
-    val topChromeInset = statusBarReserve + headerBarHeight
-    val bottomChromeInset = navigationBarReserve + footerBarHeight
+    // Readest uses page margins for the reading area; toolbars overlay those margins.
+    // Keep the status/navigation safe areas, but do not permanently deduct full toolbar heights.
+    val topChromeInset = statusBarReserve
+    val bottomChromeInset = navigationBarReserve + 44.dp
     val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
     val currentReadLine = documentBlocks.lastOrNull { block -> (headingOffsets[block.line] ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
     fun speechTextFromLine(startLine: Int, endLine: Int = lines.size): String = documentBlocks.asSequence()
@@ -494,7 +507,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(chromeVisible, panel, searchOpen, showInfo, selectionToolbarVisible, scroll.value) {
         if (chromeVisible && panel == ReadestPanel.NONE && !searchOpen && !showInfo && !selectionToolbarVisible) {
             delay(3_500L)
-            chromeVisible = false
+            setReaderChromeVisible(false)
         }
     }
 
@@ -600,7 +613,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 when {
                                     pagingMode == "page" && down.position.x <= edge -> turnPage(false)
                                     pagingMode == "page" && down.position.x >= size.width - edge -> turnPage(true)
-                                    else -> chromeVisible = !chromeVisible
+                                    else -> setReaderChromeVisible(!chromeVisible)
                                 }
                             }
                         }
@@ -628,8 +641,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 // with the document itself owning the vertical scroll range and
                 // chrome rendered as independent overlays outside this viewport.
                 // A fixed SectionInfo-style strip remains visible independently of toolbar state.
-                val chapterInfoHeight = 30.dp
-                if (currentTopChapterTitle.isNotBlank()) {
+                // Match Readest's default 44px top margin band (SectionInfo).
+                // The title lives in this page margin, not inside the toolbar.
+                val chapterInfoHeight = 44.dp
+                if (!chromeVisible && currentTopChapterTitle.isNotBlank()) {
                     Box(
                         Modifier.fillMaxWidth().height(chapterInfoHeight).align(Alignment.TopCenter),
                         contentAlignment = Alignment.Center
@@ -696,7 +711,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 selectionAnchor = anchor
                                 if (selectedExcerpt.isNotEmpty()) {
                                     selectionToolbarVisible = true
-                                    chromeVisible = true
+                                    setReaderChromeVisible(true)
                                     panel = ReadestPanel.NONE
                                 }
                             },
@@ -707,7 +722,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                 selectedAnnotationStyle = annotation.kind
                                 selectedAnnotationColor = annotation.color
                                 selectionToolbarVisible = true
-                                chromeVisible = true
+                                setReaderChromeVisible(true)
                                 panel = ReadestPanel.NONE
                             }
                         )
@@ -754,7 +769,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                                                     selectionAnchor = anchor
                                                     if (selectedExcerpt.isNotEmpty()) {
                                                         selectionToolbarVisible = true
-                                                        chromeVisible = true
+                                                        setReaderChromeVisible(true)
                                                         panel = ReadestPanel.NONE
                                                     }
                                                 },
@@ -796,7 +811,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     AnimatedVisibility(
         visible = showProgressBand,
         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .zIndex(2f).padding(bottom = footerBarHeight + navigationBarReserve),
+            .zIndex(2f).padding(bottom = 8.dp + navigationBarReserve),
         enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
     ) {
