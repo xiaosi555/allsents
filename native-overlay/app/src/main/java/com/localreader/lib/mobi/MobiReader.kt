@@ -22,7 +22,7 @@ class MobiReader {
         var mobiEntryHeaders = readMobiEntryHeaders(record0)
         val mobi = mobiEntryHeaders.mobi
         val exth = mobiEntryHeaders.exth
-        val resourceStart = mobi.resourceStart
+        var resourceStart = mobi.resourceStart
 
         var isKF8 = mobi.version >= 8
 
@@ -34,6 +34,10 @@ class MobiReader {
                 try {
                     val buffer = pdbFile.getRecordData(boundary)
                     mobiEntryHeaders = readMobiEntryHeaders(buffer)
+                    // A dual MOBI/KF8 file has a second MOBI header at the KF8
+                    // boundary. Its resource index is relative to that section,
+                    // not the legacy KF7 header at record zero.
+                    resourceStart = mobiEntryHeaders.mobi.resourceStart
                     kf8BoundaryOffset = boundary
                     isKF8 = true
                 } catch (e: Exception) {
