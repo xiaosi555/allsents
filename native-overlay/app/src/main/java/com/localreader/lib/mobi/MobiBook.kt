@@ -245,40 +245,47 @@ abstract class MobiBook(
 
     fun getNCX(): List<NCX>? {
         val indxIndex = mobi.indx
-        if (indxIndex == -1) {
-            return null
-        }
-        val indexData = getIndexData(indxIndex)
-        val items = indexData.table.mapIndexed { index, indexEntry ->
+        if (indxIndex < 0) return null
+
+        // NCX is optional navigation metadata. A damaged or incomplete index
+        // must not prevent an otherwise readable MOBI/AZW3 body from opening.
+        val indexData = runCatching { getIndexData(indxIndex) }.getOrNull() ?: return null
+        val items = indexData.table.mapIndexedNotNull { index, indexEntry ->
             val tagMap = indexEntry.tagMap
+            val labelIndex = tagMap[3]?.tagValues?.firstOrNull() ?: return@mapIndexedNotNull null
+            val label = indexData.cncx.get(labelIndex)?.takeIf { it.isNotBlank() }
+                ?: return@mapIndexedNotNull null
             NCX(
                 index,
-                tagMap[1]?.tagValues?.getOrNull(0),
-                tagMap[2]?.tagValues?.getOrNull(0),
-                indexData.cncx[tagMap[3].tagValues[0]],
-                tagMap[4]?.tagValues?.getOrNull(0),
+                tagMap[1]?.tagValues?.firstOrNull(),
+                tagMap[2]?.tagValues?.firstOrNull(),
+                label,
+                tagMap[4]?.tagValues?.firstOrNull(),
                 tagMap[6]?.tagValues,
-                tagMap[21]?.tagValues?.getOrNull(0),
-                tagMap[22]?.tagValues?.getOrNull(0),
-                tagMap[23]?.tagValues?.getOrNull(0),
+                tagMap[21]?.tagValues?.firstOrNull(),
+                tagMap[22]?.tagValues?.firstOrNull(),
+                tagMap[23]?.tagValues?.firstOrNull(),
             )
         }
+        if (items.isEmpty()) return null
 
         val parentItemMap = hashMapOf<Int, ArrayList<NCX>>()
-
-        items.forEach {
-            val parent = it.parent ?: return@forEach
-            val array = parentItemMap.getOrPut(parent) { arrayListOf() }
-            array.add(it)
+        items.forEach { item ->
+            val parent = item.parent ?: return@forEach
+            if (parent !in items.indices) return@forEach
+            parentItemMap.getOrPut(parent) { arrayListOf() }.add(item)
         }
 
-        fun getChildren(item: NCX): NCX {
-            if (item.firstChild == null) return item
-            item.children = parentItemMap[item.index]?.map(::getChildren)
+        fun getChildren(item: NCX, visited: Set<Int> = emptySet()): NCX {
+            if (item.index in visited || item.firstChild == null) return item
+            val nextVisited = visited + item.index
+            item.children = parentItemMap[item.index]
+                ?.filterNot { it.index in nextVisited }
+                ?.map { getChildren(it, nextVisited) }
             return item
         }
 
-        return items.filter { it.headingLevel == 0 }.map(::getChildren)
+        return items.filter { it.headingLevel == 0 }.map { getChildren(it) }.takeIf { it.isNotEmpty() }
     }
 
     fun getCover(): ByteArray? {
