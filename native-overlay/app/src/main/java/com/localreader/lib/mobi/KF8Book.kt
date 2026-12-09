@@ -178,12 +178,13 @@ class KF8Book(
 
     private fun processNCX() {
         val ncx = getNCX() ?: return
-        fun fmap(item: NCX): TOC {
-            val (fid, off) = item.pos!!
-            val href = makePosURI(fid, off)
-            return TOC(item.label, href, item.children?.map(::fmap))
+        fun fmap(item: NCX): TOC? {
+            val position = item.pos?.takeIf { it.size >= 2 } ?: return null
+            val href = makePosURI(position[0], position[1])
+            val children = item.children.orEmpty().mapNotNull(::fmap)
+            return TOC(item.label, href, children.takeIf { it.isNotEmpty() })
         }
-        toc = ncx.map(::fmap)
+        toc = ncx.mapNotNull(::fmap).takeIf { it.isNotEmpty() }
     }
 
     private fun makePosURI(fid: Int, off: Int): String {
