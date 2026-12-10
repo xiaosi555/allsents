@@ -70,8 +70,8 @@ object AppLineIcons {
         "clock" to listOf("M12 4A8 8 0 1 0 12 20A8 8 0 1 0 12 4Z", "M12 8V12L16 14"),
         "font" to listOf("M4 19L10 5H14L20 19", "M7 13H17", "M8 16H16"),
         "brightness" to listOf("M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z", "M12 4V5", "M12 19V20", "M4 12H5", "M19 12H20", "M6 6L7 7", "M17 17L18 18", "M18 6L17 7", "M7 17L6 18"),
-        "translate" to listOf("M4 6H14", "M9 4V6", "M6 9C7 12 10 14 13 15", "M13 9C12 12 9 14 6 15", "M16 12L20 20", "M14 20L18 12L22 20", "M15 18H21"),
-        "highlight" to listOf("M5 17L14 8L18 12L9 21H5Z", "M13 9L16 6A2 2 0 0 1 19 9L16 12", "M4 21H20"),
+        "translate" to listOf("M4 6H14", "M9 4V6", "M6 9L13 15", "M13 9L6 15", "M16 12L20 20", "M15 20L18 12L21 20", "M15 18H21"),
+        "highlight" to listOf("M5 17L14 8L18 12L9 21H5Z", "M13 9L16 6A2 2 0 0 1 19 9L16 12", "M4 20H20"),
         "image" to listOf("M4 5H20V19H4Z", "M7 15L10 11L13 14L16 10L20 15", "M8 8H8.1"),
         "settings" to listOf("M12 4V6", "M12 18V20", "M4 12H6", "M18 12H20", "M6.5 6.5L8 8", "M16 16L17.5 17.5", "M17.5 6.5L16 8", "M8 16L6.5 17.5", "M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z")
     )
