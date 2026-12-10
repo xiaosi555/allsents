@@ -237,9 +237,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HomeSecondaryEntry("拾万句", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
-                        HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("文案", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }
                         HomeSecondaryEntry("Readest", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
-                        HomeSecondaryEntry("裁剪", Icons.Outlined.Crop, Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("转换", Icons.Outlined.Crop, Modifier.weight(1f), activeTheme, cardEnd) { }
                     }
                 }
             }
