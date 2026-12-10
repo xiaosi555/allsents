@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re, shutil
+
+root = Path(".")
+base = root / "source/ShiWanJu-Android/app/src/main"
+ui = base / "java/com/shiwanju/app/ui"
+ui.mkdir(parents=True, exist_ok=True)
+shutil.copy2(root / "native-overlay/app/src/main/java/com/shiwanju/app/ui/AppLineIcons.kt", ui / "AppLineIcons.kt")
+
+def patch(path, transform):
+    p = ui / path
+    if not p.is_file():
+        print("WARN: icon target missing:", path)
+        return
+    s = p.read_text(encoding="utf-8")
+    updated = transform(s)
+    if updated != s:
+        p.write_text(updated, encoding="utf-8")
+        print("Applied global line icons:", path)
+
+def home(s):
+    start = s.find("private val homeLinePaths = mapOf(")
+    end = s.find("private fun homeLayoutPreviewImage", start)
+    if start < 0 or end < 0:
+        if "appLineIconVector(name)" in s:
+            return s
+        raise SystemExit("Home line icon block not found")
+    return s[:start] + '''private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
+
+''' + s[end:]
+
+patch("HomeHubScreen.kt", home)
+
+replacements = {
+    "ReadestReaderChrome.kt": {
+        "ArrowBack":"back", "BookmarkBorder":"bookmark-outline", "Bookmark":"bookmark",
+        "FormatListBulleted":"list", "MoreVert":"more", "Search":"search", "Palette":"palette",
+        "TextFields":"font", "Tune":"tune", "Headphones":"headphones", "NoteAlt":"note", "Info":"info"
+    },
+    "ReadestFooterPanel.kt": {"Close":"close"},
+    "ReadestReaderSettingsPanels.kt": {
+        "PlayArrow":"play", "Pause":"pause", "Stop":"stop", "Timer":"timer",
+        "ChevronRight":"chevron-right", "BookmarkBorder":"bookmark-outline", "FirstPage":"first-page",
+        "Headphones":"headphones", "TextFields":"font", "NavigateBefore":"chevron-left",
+        "NavigateNext":"chevron-right", "SkipPrevious":"previous", "SkipNext":"next"
+    },
+    "ReadestSidePanel.kt": {
+        "ArrowBack":"back", "BookmarkBorder":"bookmark-outline", "Close":"close",
+        "ChevronRight":"chevron-right", "ExpandMore":"chevron-down", "DeleteOutline":"delete",
+        "FormatListBulleted":"list", "NoteAlt":"note", "Search":"search"
+    },
+    "ReadestLibraryScreen.kt": {
+        "Search":"search", "Close":"close", "AddCircleOutline":"plus", "CheckCircleOutline":"check",
+        "Sort":"sort", "Check":"check", "MenuBook":"book", "Add":"plus", "DeleteOutline":"delete",
+        "MoreVert":"more"
+    },
+    "UnifiedBackButton.kt": {"ArrowBack":"back"}
+}
+for path, mapping in replacements.items():
+    def transform(s, mapping=mapping):
+        for old, key in mapping.items():
+            s = s.replace("Icons.Outlined." + old, 'appLineIconVector("' + key + '")')
+        if "appLineIconVector(" in s and "import androidx.compose.ui.graphics.vector.ImageVector" not in s and path == "UnifiedBackButton.kt":
+            pass
+        return s
+    patch(path, transform)
+
+print("Global UI icon layer installed; page geometry and click handlers retained.")
