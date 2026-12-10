@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.House
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Palette
@@ -33,18 +35,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ViewQuilt
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Article
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.ViewQuilt
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.Lens
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -226,19 +216,19 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
-                            "文案页", Icons.Filled.EditNote,
+                            "文案页", Icons.Outlined.Create,
                             Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
-                            "文章页", Icons.Filled.Article,
+                            "文章页", Icons.Outlined.Article,
                             Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeSecondaryEntry("拾万句", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
+                        HomeSecondaryEntry("拾万句", Icons.Outlined.Book, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
                         HomeSecondaryEntry("文案", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }
-                        HomeSecondaryEntry("阅读", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
+                        HomeSecondaryEntry("阅读", Icons.Outlined.Book, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
                         HomeSecondaryEntry("转换", Icons.Outlined.Crop, Modifier.weight(1f), activeTheme, cardEnd) { }
                     }
                 }
@@ -252,8 +242,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
-                    "图片工具" to Icons.Outlined.PhotoLibrary, "文案记录" to Icons.Filled.Notes,
-                    "版式" to Icons.Filled.ViewQuilt, "更多" to Icons.Filled.Apps,
+                    "图片工具" to Icons.Outlined.PhotoLibrary, "文案记录" to Icons.Outlined.Create,
+                    "版式" to Icons.Outlined.ViewQuilt, "更多" to Icons.Outlined.Apps,
                     "装饰" to Icons.Outlined.AutoAwesome, "图层" to Icons.Outlined.Layers,
                     "版式" to Icons.Outlined.Dashboard, "其他" to Icons.Outlined.MoreHoriz
                 )
@@ -320,8 +310,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
         Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            HomeBottomItem("首页", Icons.Outlined.Home, true, Modifier.weight(1f)) { }
-            HomeBottomItem("我的", Icons.Outlined.PersonOutline, false, Modifier.weight(1f)) { onNavigate("my") }
+            HomeBottomItem("首页", Icons.Outlined.House, true, Modifier.weight(1f)) { }
+            HomeBottomItem("我的", Icons.Outlined.AccountCircle, false, Modifier.weight(1f)) { onNavigate("my") }
         }
     }
 }
