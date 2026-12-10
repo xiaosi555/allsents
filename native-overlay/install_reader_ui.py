@@ -47,12 +47,19 @@ home = HOME.read_text(encoding="utf-8")
 # callback. Replace only that callback; do not touch the separate Readest route.
 legacy_md_callback = 'HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("md_viewer") }'
 legacy_reader_callback = 'HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("reader_library") }'
+# Current home layout keeps the visible "文字工具" shortcut in row two.
+# Route that shortcut to the Reader library; Markdown remains available as a
+# format/action inside the library, while Readest stays on its separate entry.
+secondary_md_callback = 'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("md_viewer") }'
+secondary_reader_callback = 'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("reader_library") }'
 if legacy_md_callback in home:
     home = home.replace(legacy_md_callback, legacy_reader_callback, 1)
+elif secondary_md_callback in home:
+    home = home.replace(secondary_md_callback, secondary_reader_callback, 1)
 elif 'if (label == "Reader") onNavigate("reader_library")' in home:
     pass
-elif legacy_reader_callback not in home:
-    raise SystemExit("Cannot route legacy Reader homepage callback to its library.")
+elif legacy_reader_callback not in home and secondary_reader_callback not in home:
+    raise SystemExit("Cannot route the current 文字工具 shortcut or legacy Reader entry to its library.")
 HOME.write_text(home, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
@@ -74,7 +81,8 @@ if 'vm.screen == "reader_reading" -> ReaderReadingPage' not in main:
     main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage(onBack = { vm.goBackScreen() })\n' + route, 1)
 MAIN.write_text(main, encoding="utf-8")
 
-if 'onNavigate("reader_library")' not in HOME.read_text(encoding="utf-8"):
+home_after_reader_install = HOME.read_text(encoding="utf-8")
+if 'onNavigate("reader_library")' not in home_after_reader_install:
     raise SystemExit("Reader homepage route verification failed.")
 if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in MAIN.read_text(encoding="utf-8"):
     raise SystemExit("Reader library route verification failed.")
