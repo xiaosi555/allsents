@@ -140,6 +140,7 @@ internal object ReadestMobiAdapter {
                     val alreadyPresent = semanticHeadingTexts(content).any {
                         it.equals(normalizedLabel, ignoreCase = true)
                     }
+                    append(tocMarker(target.level, target.label)).append('\n')
                     if (!alreadyPresent) {
                         if (isNotEmpty()) append("\n")
                         append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
@@ -217,6 +218,7 @@ internal object ReadestMobiAdapter {
                 val alreadyPresent = semanticHeadingTexts(content).any {
                     it.equals(normalizedLabel, ignoreCase = true)
                 }
+                append(tocMarker(target.level, target.label)).append('\n')
                 if (!alreadyPresent) {
                     if (isNotEmpty()) append("\n")
                     append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
@@ -228,6 +230,9 @@ internal object ReadestMobiAdapter {
             require(it.isNotBlank()) { "MOBI 文件中没有可读取的正文内容。" }
         }
     }
+
+    private fun tocMarker(level: Int, label: String): String =
+        "[[READest_TOC:${level.coerceIn(1, 6)}|${Uri.encode(label, "")}]]"
 
     private fun semanticHeadingTexts(html: String): Set<String> =
         Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
