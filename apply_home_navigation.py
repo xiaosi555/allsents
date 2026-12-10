@@ -33,6 +33,15 @@ if pdfbox_dependency not in gradle:
     gradle = gradle.replace("dependencies {", "dependencies {\n    " + pdfbox_dependency, 1)
     GRADLE.write_text(gradle, encoding="utf-8")
 
+# PDFBox's JPX/JPEG-2000 codec is optional. Keep it out of the APK and tell R8
+# to ignore those optional references; ordinary PDF text/image operations remain.
+PROGUARD = GRADLE.parent / "proguard-rules.pro"
+proguard = PROGUARD.read_text(encoding="utf-8") if PROGUARD.is_file() else ""
+optional_jpx_rule = "-dontwarn com.gemalto.jp2.**"
+if optional_jpx_rule not in proguard:
+    proguard = proguard.rstrip() + ("\n" if proguard.strip() else "") + optional_jpx_rule + "\n"
+    PROGUARD.write_text(proguard, encoding="utf-8")
+
 # Bundle default carousel artwork locally so the top slideshow works without network access.
 RESOURCE_SOURCE = Path("native-overlay/app/src/main/res/drawable")
 RESOURCE_TARGET = Path("source/ShiWanJu-Android/app/src/main/res/drawable")
