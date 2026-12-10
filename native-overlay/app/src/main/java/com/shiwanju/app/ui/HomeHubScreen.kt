@@ -237,9 +237,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HomeSecondaryEntry("拾万句", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
-                        HomeSecondaryEntry("文案记录", Icons.Filled.Notes, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:texts") }
-                        HomeSecondaryEntry("版式", Icons.Filled.ViewQuilt, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:layouts") }
-                        HomeSecondaryEntry("更多", Icons.Filled.Apps, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:more") }
+                        HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("Readest", Icons.Filled.MenuBook, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
+                        HomeSecondaryEntry("裁剪", Icons.Outlined.Crop, Modifier.weight(1f), activeTheme, cardEnd) { }
                     }
                 }
             }
@@ -252,20 +252,24 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
-                    "图片工具" to Icons.Outlined.PhotoLibrary, "文字工具" to Icons.Outlined.TextFields,
-                    "配色" to Icons.Outlined.Palette, "裁剪" to Icons.Outlined.Crop,
+                    "图片工具" to Icons.Outlined.PhotoLibrary, "文案记录" to Icons.Filled.Notes,
+                    "版式" to Icons.Filled.ViewQuilt, "更多" to Icons.Filled.Apps,
                     "装饰" to Icons.Outlined.AutoAwesome, "图层" to Icons.Outlined.Layers,
                     "版式" to Icons.Outlined.Dashboard, "其他" to Icons.Outlined.MoreHoriz
                 )
-                toolItems.chunked(4).forEach { items ->
+                toolItems.chunked(4).forEachIndexed { rowIndex, items ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items.forEach { (label, icon) ->
-                            if (label == "配色") {
-                                HomeToolEntry("Readest", Icons.Filled.MenuBook, Modifier.weight(1f)) {
-                                    onNavigate("readest_library")
-                                }
-                            } else {
-                                HomeToolEntry(label, icon, Modifier.weight(1f))
+                        items.forEachIndexed { itemIndex, (label, icon) ->
+                            when {
+                                rowIndex == 0 && itemIndex == 0 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f))
+                                rowIndex == 0 && itemIndex == 1 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:texts") }
+                                rowIndex == 0 && itemIndex == 2 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:layouts") }
+                                rowIndex == 0 && itemIndex == 3 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
+                                else -> HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }
                     }
