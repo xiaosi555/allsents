@@ -23,12 +23,37 @@ def home(s):
     start = s.find("private val homeLinePaths = mapOf(")
     end = s.find("private fun homeLayoutPreviewImage", start)
     if start < 0 or end < 0:
-        if "appLineIconVector(name)" in s:
-            return s
-        raise SystemExit("Home line icon block not found")
-    return s[:start] + '''private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
+        if "appLineIconVector(name)" not in s:
+            raise SystemExit("Home line icon block not found")
+    else:
+        s = s[:start] + '''private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 
 ''' + s[end:]
+
+    # Home follows the app appearance setting. Keep the image carousel and
+    # its colorful feature cards intact, but adapt every surrounding surface.
+    replacements = [
+        ("Column(Modifier.fillMaxSize().background(Color.Black)) {",
+         "Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {"),
+        ("0.68f to Color(0xCC000000),",
+         "0.68f to if (AppColors.IsDark) Color(0xCC000000) else Color(0xCCF7F8F9),"),
+        ("0.88f to Color(0xF5000000),",
+         "0.88f to if (AppColors.IsDark) Color(0xF5000000) else Color(0xF5F7F8F9),"),
+        ("1f to Color(0xFF000000)",
+         "1f to AppColors.MyBg"),
+        (".background(Color.White.copy(alpha = 0.28f))",
+         ".background(if (AppColors.IsDark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.18f))"),
+        ('Icon(homeLineIcon("search"), contentDescription = "搜索", tint = Color.White,',
+         'Icon(homeLineIcon("search"), contentDescription = "搜索", tint = if (AppColors.IsDark) Color.White else Color(0xFF202124),'),
+        ('Text("搜索文案、版式", color = Color.White.copy(alpha = 0.92f),',
+         'Text("搜索文案、版式", color = if (AppColors.IsDark) Color.White.copy(alpha = 0.92f) else Color(0xFF202124),'),
+    ]
+    for old, new in replacements:
+        if old in s:
+            s = s.replace(old, new, 1)
+        elif new not in s:
+            raise SystemExit("Homepage theme anchor missing: " + old)
+    return s
 
 patch("HomeHubScreen.kt", home)
 
