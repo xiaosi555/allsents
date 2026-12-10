@@ -1,6 +1,7 @@
 package com.shiwanju.app.ui
 
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -8,7 +9,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalContentColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -102,7 +102,7 @@ object AppLineIcons {
 fun AppLineIcon(
     key: String,
     contentDescription: String? = null,
-    tint: Color = LocalContentColor.current,
+    tint: Color = androidx.compose.material3.LocalContentColor.current,
     modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
     size: Dp = 24.dp
 ) {
