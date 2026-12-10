@@ -140,7 +140,7 @@ internal object ReadestMobiAdapter {
                     val alreadyPresent = semanticHeadingTexts(content).any {
                         it.equals(normalizedLabel, ignoreCase = true)
                     }
-                    append("\n\n").append(tocMarker(target.level, target.label)).append('\n')
+                    append("\n\n").append(tocMarker(target.level, target.label, target.href)).append("\n")
                     if (!alreadyPresent) {
                         if (isNotEmpty()) append("\n")
                         append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
@@ -165,6 +165,7 @@ internal object ReadestMobiAdapter {
         val position: Int,
         val level: Int,
         val label: String,
+        val sourceHref: String,
         val order: Int
     )
 
@@ -176,7 +177,7 @@ internal object ReadestMobiAdapter {
                 val label = item.label.trim().replace(Regex("\\s+"), " ")
                 val position = book.getTocPosition(item.href)
                 if (label.isNotBlank() && position != null) {
-                    entries += PositionedToc(position, depth.coerceIn(1, 6), label, order++)
+                    entries += PositionedToc(position, depth.coerceIn(1, 6), label, item.href, order++)
                 }
                 collect(item.subitems, depth + 1)
             }
@@ -218,7 +219,7 @@ internal object ReadestMobiAdapter {
                 val alreadyPresent = semanticHeadingTexts(content).any {
                     it.equals(normalizedLabel, ignoreCase = true)
                 }
-                append("\n\n").append(tocMarker(target.level, target.label)).append('\n')
+                append("\n\n").append(tocMarker(target.level, target.label, target.sourceHref)).append("\n")
                 if (!alreadyPresent) {
                     if (isNotEmpty()) append("\n")
                     append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
@@ -231,8 +232,8 @@ internal object ReadestMobiAdapter {
         }
     }
 
-    private fun tocMarker(level: Int, label: String): String =
-        "[[READest_TOC:${level.coerceIn(1, 6)}|${Uri.encode(label, "")}]]"
+    private fun tocMarker(level: Int, label: String, sourceHref: String): String =
+        "<p>[[READest_TOC:${level.coerceIn(1, 6)}|${Uri.encode(sourceHref, "")}|${Uri.encode(label, "")}]]</p>"
 
     private fun semanticHeadingTexts(html: String): Set<String> =
         Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
