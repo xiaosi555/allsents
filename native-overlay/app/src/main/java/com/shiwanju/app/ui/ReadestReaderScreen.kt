@@ -199,7 +199,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         val detected = lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
+            val sourceAnchor = Regex("^\\[\\[READest_TOC:([1-6])\\|(.*)]]$").matchEntire(t)
             when {
+                sourceAnchor != null -> {
+                    val targetLine = (i + 1 until lines.size).firstOrNull { candidate ->
+                        val candidateText = lines[candidate].trim()
+                        candidateText.isNotBlank() &&
+                            !Regex("^\\[\\[READest_TOC:[1-6]\\|.*]]$").matches(candidateText)
+                    } ?: i
+                    Triple(targetLine, sourceAnchor.groupValues[1].toInt(),
+                        android.net.Uri.decode(sourceAnchor.groupValues[2]))
+                }
                 level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
                 i + 1 < lines.size && lines[i + 1].trim().matches(Regex("={3,}")) -> Triple(i, 1, t)
                 i + 1 < lines.size && lines[i + 1].trim().matches(Regex("-{3,}")) -> Triple(i, 2, t)
