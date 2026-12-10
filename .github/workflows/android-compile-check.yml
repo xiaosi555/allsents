@@ -278,6 +278,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/normalize_back_buttons.py
 
+      - name: Apply global 24dp line icon system
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_global_line_icons.py
+
       # Apply after all route installers so no later MainActivity rewrite can discard it.
       - name: Apply and verify adaptive system-bar icon contrast
         if: steps.source.outputs.present == 'true'
