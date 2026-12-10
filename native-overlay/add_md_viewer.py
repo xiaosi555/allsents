@@ -866,13 +866,22 @@ home = HOME.read_text(encoding="utf-8")
 # Readest occupies the former palette slot and must not be overwritten by this installer.
 old = '"文字工具" to Icons.Outlined.TextFields'
 new = '"Reader" to Icons.Filled.MenuBook'
+# Older homepage revisions stored the Markdown Reader as a HomeToolEntry.
+# The current homepage has moved "文字工具" into the second-row shortcut cards.
+# Preserve that visible label/icon and attach the existing Markdown Reader route
+# to the same shortcut instead of renaming it or aborting the entire build.
+secondary_reader = 'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }'
+secondary_reader_wired = 'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("md_viewer") }'
 if old in home:
     home = home.replace(old, new, 1)
 elif new not in home:
-    raise SystemExit("Cannot find the legacy Markdown Reader homepage slot.")
+    if secondary_reader in home:
+        home = home.replace(secondary_reader, secondary_reader_wired, 1)
+    elif secondary_reader_wired not in home:
+        raise SystemExit("Cannot locate either the legacy Reader slot or the current 文字工具 shortcut.")
 
 legacy_route = 'if (label == "Reader") onNavigate("md_viewer")'
-if legacy_route not in home:
+if legacy_route not in home and secondary_reader_wired not in home:
     old_call = 'items.forEach { (label, icon) -> HomeToolEntry(label, icon, Modifier.weight(1f)) }'
     new_call = '''items.forEach { (label, icon) ->
                             if (label == "Reader") {
