@@ -45,10 +45,15 @@ object ConversionEngine {
         PDFBoxResourceLoader.init(context.applicationContext)
         return PDDocument.load(ByteArrayInputStream(bytes)).use { PDFTextStripper().getText(it) }
     }
-    private fun pdfToDocx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> =
-        Triple(makeDocx(pdfText(context, bytes).lines()), "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    private fun pdfToDocx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
+        val text = pdfText(context, bytes)
+        if (text.isBlank()) error("PDF 中没有可提取的文本，扫描版 PDF 需要先进行 OCR 识别")
+        return Triple(makeDocx(text.lines()), "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    }
     private fun pdfToXlsx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
-        val rows = pdfText(context, bytes).lines().filter { it.isNotBlank() }.map { it.trim().split(Regex("\\s{2,}|\\t+")) }
+        val text = pdfText(context, bytes)
+        if (text.isBlank()) error("PDF 中没有可提取的表格文本，扫描版 PDF 暂不支持自动识别")
+        val rows = text.lines().filter { it.isNotBlank() }.map { it.trim().split(Regex("\\s{2,}|\\t+")) }
         return Triple(makeXlsx(rows), "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     }
     private fun pdfToImages(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
