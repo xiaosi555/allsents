@@ -33,7 +33,7 @@ object AppLineIcons {
         "grid" to listOf("M4 4H20V20H4Z", "M12 4V20", "M4 12H20"),
         "quilt" to listOf("M4 4H20V20H4Z", "M12 4V20", "M4 12H20", "M8 4V12", "M16 12V20"),
         "dashboard" to listOf("M4 4H20V20H4Z", "M4 10H20", "M10 4V10", "M15 10V20"),
-        "house-selected" to listOf("M12 3L2.5 11H5V21H19V11H21.5Z M10 21V14H14V21Z"),
+        "house-selected" to listOf("M12 3.5L3.5 11H5.5V20.5H18.5V11H20.5Z M10 20.5V14H14V20.5Z"),
         "account-selected" to listOf("M12 4A4 4 0 1 0 12 12A4 4 0 1 0 12 4Z", "M4 20A8 5 0 0 1 20 20Z"),
         "apps" to listOf("M4 4H9V9H4Z", "M15 4H20V9H15Z", "M4 15H9V20H4Z", "M15 15H20V20H15Z"),
         "sparkle" to listOf("M12 4L14 10L20 12L14 14L12 20L10 14L4 12L10 10Z"),
