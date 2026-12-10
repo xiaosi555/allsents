@@ -1,0 +1,251 @@
+package com.shiwanju.app.ui
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private data class ConversionTool(
+    val id: String,
+    val title: String,
+    val input: String,
+    val output: String,
+    val icon: String
+)
+
+private data class ConversionCategory(
+    val title: String,
+    val description: String,
+    val tools: List<ConversionTool>
+)
+
+private val conversionCategories = listOf(
+    ConversionCategory(
+        "PDF 转换",
+        "将 PDF 内容转换为可编辑或可复用的文件",
+        listOf(
+            ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "article"),
+            ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "grid"),
+            ConversionTool("pdf_ppt", "PDF 转 PPT", "PDF", "PPTX", "apps"),
+            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "image")
+        )
+    ),
+    ConversionCategory(
+        "Office 转 PDF",
+        "将常用办公文档统一导出为 PDF",
+        listOf(
+            ConversionTool("word_pdf", "Word 转 PDF", "DOC / DOCX", "PDF", "article"),
+            ConversionTool("excel_pdf", "Excel 转 PDF", "XLS / XLSX", "PDF", "grid"),
+            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPT / PPTX", "PDF", "apps")
+        )
+    ),
+    ConversionCategory(
+        "其他格式转换",
+        "图片与办公文件之间的常用格式转换",
+        listOf(
+            ConversionTool("image_pdf", "图片转 PDF", "PNG / JPG", "PDF", "image"),
+            ConversionTool("word_txt", "Word 转 TXT", "DOC / DOCX", "TXT", "note")
+        )
+    )
+)
+
+@Composable
+fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(AppColors.MyBg)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                appLineIconVector("back"),
+                contentDescription = "返回",
+                tint = AppColors.MyText,
+                modifier = Modifier.size(24.dp).clickable(onClick = onBack)
+            )
+            Text(
+                "文件转换",
+                Modifier.padding(start = 18.dp),
+                color = AppColors.MyText,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("格式转换工具", color = AppColors.MyText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("按文件类型选择转换方式，进入对应操作界面。", color = AppColors.MyText.copy(alpha = 0.66f), fontSize = 13.sp)
+                }
+            }
+            conversionCategories.forEach { category ->
+                item(key = category.title) {
+                    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(category.title, color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Text(category.description, color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 12.sp)
+                        }
+                        category.tools.chunked(2).forEach { rowTools ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                rowTools.forEach { tool ->
+                                    ConversionToolCard(
+                                        tool = tool,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { onOpenTool(tool.id) }
+                                    )
+                                }
+                                if (rowTools.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.height(104.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                Modifier.size(40.dp).background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    RoundedCornerShape(11.dp)
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(appLineIconVector(tool.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(tool.title, color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${tool.input} → ${tool.output}", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val task = remember(taskId) {
+        conversionCategories.flatMap { it.tools }.firstOrNull { it.id == taskId }
+    }
+    var selectedFile by remember(taskId) { mutableStateOf<String?>(null) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        selectedFile = uri?.lastPathSegment
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(appLineIconVector("back"), contentDescription = "返回", tint = AppColors.MyText,
+                modifier = Modifier.size(24.dp).clickable(onClick = onBack))
+            Text(task?.title ?: "文件转换", Modifier.padding(start = 18.dp), color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }
+
+        Column(
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("转换类型", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        FormatBlock(task?.input ?: "源文件")
+                        Icon(appLineIconVector("swap"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                        FormatBlock(task?.output ?: "目标格式")
+                    }
+                }
+            }
+
+            Text("选择需要转换的文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Card(
+                modifier = Modifier.fillMaxWidth().height(132.dp).clickable {
+                    val mimeTypes = when (task?.input) {
+                        "PDF" -> arrayOf("application/pdf")
+                        "DOC / DOCX" -> arrayOf("application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                        "XLS / XLSX" -> arrayOf("application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                        "PPT / PPTX" -> arrayOf("application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                        "PNG / JPG" -> arrayOf("image/*")
+                        else -> arrayOf("*/*")
+                    }
+                    filePicker.launch(mimeTypes)
+                },
+                colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(appLineIconVector("upload"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text(selectedFile ?: "点击选择文件", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("支持从设备文件中选择", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+                }
+            }
+
+            Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
+                Text(
+                    "当前版本已建立转换分类与文件选择入口；具体格式解析、排版保真和导出引擎尚未接入，选择文件后不会伪装成转换成功。",
+                    Modifier.padding(14.dp),
+                    color = AppColors.MyText.copy(alpha = 0.68f),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormatBlock(label: String) {
+    Column(
+        Modifier.widthIn(min = 84.dp).background(AppColors.Field, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(appLineIconVector("article"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(label, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
