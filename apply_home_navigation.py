@@ -12,15 +12,27 @@ ARTICLE = ROOT / "ui/ArticleEditorScreen.kt"
 XIUMI = ROOT / "ui/XiumiArticleLayoutScreen.kt"
 CONVERSION = ROOT / "ui/ConversionHubScreen.kt"
 CONVERSION_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionHubScreen.kt")
+CONVERSION_ENGINE = ROOT / "ui/ConversionEngine.kt"
+CONVERSION_ENGINE_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionEngine.kt")
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, CONVERSION_SOURCE, GRADLE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, GRADLE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
 shutil.copy2(CONVERSION_SOURCE, CONVERSION)
+shutil.copy2(CONVERSION_ENGINE_SOURCE, CONVERSION_ENGINE)
+# PDFBox Android provides real PDF text extraction and page rendering for local conversion.
+gradle = GRADLE.read_text(encoding="utf-8")
+pdfbox_dependency = 'implementation("com.tom-roush:pdfbox-android:2.0.27.0")'
+if pdfbox_dependency not in gradle:
+    if "dependencies {" not in gradle:
+        raise SystemExit("Gradle dependencies block missing; cannot install PDF conversion engine")
+    gradle = gradle.replace("dependencies {", "dependencies {\n    " + pdfbox_dependency, 1)
+    GRADLE.write_text(gradle, encoding="utf-8")
+
 # Bundle default carousel artwork locally so the top slideshow works without network access.
 RESOURCE_SOURCE = Path("native-overlay/app/src/main/res/drawable")
 RESOURCE_TARGET = Path("source/ShiWanJu-Android/app/src/main/res/drawable")
