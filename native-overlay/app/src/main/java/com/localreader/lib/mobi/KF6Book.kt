@@ -55,8 +55,25 @@ class KF6Book(
         toc!!.forEach(::fmap)
     }
 
+    /**
+     * Return the original byte position carried by a KF6 NCX target.
+     * Section indices alone are insufficient: multiple chapter targets can
+     * legitimately point into different positions of the same page-break section.
+     */
+    fun getTocPosition(href: String): Int? =
+        href.substringAfter("filepos:").toIntOrNull()?.takeIf { it >= 0 }
+
+    /** Read a half-open range from the original decompressed KF6 text stream. */
+    fun getTextRange(start: Int, endExclusive: Int): String {
+        val totalLength = sections.lastOrNull()?.end ?: 0
+        require(start >= 0 && endExclusive >= start && endExclusive <= totalLength) {
+            "MOBI 目录定位范围无效。"
+        }
+        return String(getTextBytes(start, endExclusive - start), charset)
+    }
+
     private fun getIndexByHref(href: String): Int {
-        val filepos = href.substringAfter("filepos:").toIntOrNull() ?: return -1
+        val filepos = getTocPosition(href) ?: return -1
         return sections.indexOfFirst { it.end > filepos }
     }
 
