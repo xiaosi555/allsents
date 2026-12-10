@@ -445,16 +445,32 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             // TOC navigation must use the block's document-space Y coordinate.
             // headingOffsets is measured inside the block wrapper and is only a
             // local offset; using it as a scroll target sent chapters back near 0.
-            val measuredTarget = withTimeoutOrNull(3_000L) {
+            // In paged mode the authoritative navigation target is the first
+            // rendered page containing the requested source line. The hidden
+            // measurement column can have a different scroll coordinate after
+            // page fragmentation, so never prefer its raw Y value in page mode.
+            val pageIndex = pageLayout.indexOfFirst { page ->
+                page.fragments.any { it.sourceLine == line }
+            }.takeIf { it >= 0 } ?: pageLayout.indexOfFirst { page ->
+                page.fragments.any { it.sourceLine >= line }
+            }.takeIf { it >= 0 }
+            val pageTarget = pageIndex?.let { pageStartOffsets.getOrNull(it) }
+
+            // Large EPUB/MOBI/AZW3 books may need more than three seconds for
+            // Compose to measure all blocks. Wait for the requested block, then
+            // fall forward to the next measured block instead of silently
+            // abandoning a valid TOC tap.
+            val measuredTarget = withTimeoutOrNull(10_000L) {
                 snapshotFlow { blockBounds[line]?.first }
                     .first { it != null }
             }
-            val pageTarget = pageLayout.indexOfFirst { page ->
-                page.fragments.any { it.sourceLine == line }
-            }.takeIf { it >= 0 }?.let { pageStartOffsets.getOrNull(it) }
             val nextMeasuredBlock = documentBlocks.firstOrNull { it.line >= line }
                 ?.let { block -> blockBounds[block.line]?.first }
-            val target = measuredTarget ?: pageTarget ?: nextMeasuredBlock ?: return@launch
+            val target = if (pagingMode == "page") {
+                pageTarget ?: measuredTarget ?: nextMeasuredBlock
+            } else {
+                measuredTarget ?: nextMeasuredBlock ?: pageTarget
+            } ?: return@launch
             jumpToPosition(target.coerceIn(0, scroll.maxValue))
         }
     }
