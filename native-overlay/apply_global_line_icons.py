@@ -92,7 +92,7 @@ for kotlin_file in ui.glob("*.kt"):
             return 'appLineIconVector("' + key + '")'
         unmapped.add(name)
         return match.group(0)
-    updated = re.sub(r"Icons\\.(?:Outlined|Filled|Rounded|Default)\\.(\\w+)", replace_icon, source)
+    updated = re.sub(r"Icons\.(?:Outlined|Filled|Rounded|Default)\.(\w+)", replace_icon, source)
     if updated != source:
         kotlin_file.write_text(updated, encoding="utf-8")
         print("Applied global line icons:", kotlin_file.name)
