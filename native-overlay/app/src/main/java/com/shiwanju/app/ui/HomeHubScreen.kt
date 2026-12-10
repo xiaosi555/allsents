@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Transform
 import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -229,7 +230,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         HomeSecondaryEntry("拾万句", Icons.Outlined.Book, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
                         HomeSecondaryEntry("文案", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }
                         HomeSecondaryEntry("阅读", Icons.Outlined.Book, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
-                        HomeSecondaryEntry("转换", Icons.Outlined.Crop, Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("转换", Icons.Outlined.Transform, Modifier.weight(1f), activeTheme, cardEnd) { }
                     }
                 }
             }
