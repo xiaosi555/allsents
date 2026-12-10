@@ -241,7 +241,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HomeSecondaryEntry("拾万句", homeLineIcon("wechat"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
-                        HomeSecondaryEntry("文案", homeLineIcon("edit"), Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("文案", homeLineIcon("note"), Modifier.weight(1f), activeTheme, cardEnd) { }
                         HomeSecondaryEntry("阅读", homeLineIcon("book"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
                         HomeSecondaryEntry("转换", homeLineIcon("swap"), Modifier.weight(1f), activeTheme, cardEnd) { }
                     }
@@ -256,7 +256,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
-                    "图片工具" to homeLineIcon("photo"), "文案记录" to homeLineIcon("text"),
+                    "图片工具" to homeLineIcon("photo"), "文案记录" to homeLineIcon("note"),
                     "版式" to homeLineIcon("quilt"), "更多" to homeLineIcon("apps"),
                     "装饰" to homeLineIcon("sparkle"), "图层" to homeLineIcon("layers"),
                     "版式" to homeLineIcon("dashboard"), "其他" to homeLineIcon("more")
@@ -324,8 +324,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
         Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            HomeBottomItem("首页", homeLineIcon("house"), true, Modifier.weight(1f)) { }
-            HomeBottomItem("我的", homeLineIcon("account"), false, Modifier.weight(1f)) { onNavigate("my") }
+            HomeBottomItem("首页", homeLineIcon("house"), homeLineIcon("house-selected"), true, Modifier.weight(1f)) { }
+            HomeBottomItem("我的", homeLineIcon("account"), homeLineIcon("account-selected"), false, Modifier.weight(1f)) { onNavigate("my") }
         }
     }
 }
@@ -393,10 +393,10 @@ private fun HomeRecommendationCard(title: String, imageRes: Int, modifier: Modif
 }
 
 @Composable
-private fun HomeBottomItem(title: String, icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun HomeBottomItem(title: String, icon: ImageVector, selectedIcon: ImageVector, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.fillMaxHeight().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = if (selected) AppColors.Theme else AppColors.MyDim,
+        Icon(if (selected) selectedIcon else icon, contentDescription = title, tint = if (selected) AppColors.Theme else AppColors.MyDim,
             modifier = Modifier.size(19.dp))
         Spacer(Modifier.height(2.dp))
         Text(title, color = if (selected) AppColors.Theme else AppColors.MyDim, fontSize = 11.sp,
