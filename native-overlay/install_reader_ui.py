@@ -24,10 +24,10 @@ home = home.replace(
 HOME.write_text(home, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
-main = re.sub(r"(?m)^\\s*import com\\.shiwanju\\.app\\.ui\\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\\s*\\n", "", main)
-main = re.sub(r'(?m)^\\s*vm\\.screen == "(?:md_viewer|reader_reading)" -> [^\\n]*\\n', "", main)
+main = re.sub(r"(?m)^\s*import com\.shiwanju\.app\.ui\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\s*\n", "", main)
+main = re.sub(r'(?m)^\s*vm\.screen == "(?:md_viewer|reader_reading)" -> [^\n]*\n', "", main)
 main = re.sub(
-    r'(?m)^\\s*vm\\.screen == "reader_library" -> ReaderLibraryPage\\(\\n.*?^\\s*\\)\\s*\\n',
+    r'(?m)^\s*vm\.screen == "reader_library" -> ReaderLibraryPage\(\n.*?^\s*\)\s*\n',
     "",
     main,
     flags=re.MULTILINE | re.DOTALL
