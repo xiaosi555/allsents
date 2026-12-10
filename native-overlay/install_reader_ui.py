@@ -5,93 +5,50 @@ ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
 UI = ROOT / "ui"
 MAIN = ROOT / "MainActivity.kt"
 HOME = UI / "HomeHubScreen.kt"
-SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLibraryPage.kt")
-READING_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderReadingPage.kt")
-DATA_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderLocalData.kt")
-MARKDOWN_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderMarkdownEngine.kt")
-TTS_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReaderTtsEngine.kt")
-MANIFEST = Path("source/ShiWanJu-Android/app/src/main/AndroidManifest.xml")
-TARGET = UI / "ReaderLibraryPage.kt"
 
-for path in (MAIN, HOME, SOURCE, READING_SOURCE, DATA_SOURCE, MARKDOWN_SOURCE, TTS_SOURCE, MANIFEST):
+for path in (MAIN, HOME):
     if not path.is_file():
-        raise SystemExit(f"Required Reader source missing: {path}")
+        raise SystemExit(f"Required Android navigation source missing: {path}")
 
-TARGET.write_text(SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
-(UI / "ReaderReadingPage.kt").write_text(READING_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
-(UI / "ReaderLocalData.kt").write_text(DATA_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
-(UI / "ReaderMarkdownEngine.kt").write_text(MARKDOWN_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
-(UI / "ReaderTtsEngine.kt").write_text(TTS_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
-
-manifest = MANIFEST.read_text(encoding="utf-8")
-tts_query = """    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-    </queries>
-"""
-if "android.intent.action.TTS_SERVICE" not in manifest:
-    if "<queries>" in manifest:
-        manifest = manifest.replace("<queries>", """<queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>""", 1)
-    else:
-        if "<application" not in manifest:
-            raise SystemExit("Cannot add Android TTS package visibility query: application tag missing.")
-        manifest = manifest.replace("<application", tts_query + "\n    <application", 1)
-    MANIFEST.write_text(manifest, encoding="utf-8")
-
+# Remove the retired Reader/Markdown destination from the extracted app.
+# The Readest implementation below remains an independent, separately routed module.
 home = HOME.read_text(encoding="utf-8")
-# The legacy Reader entry is wired by add_md_viewer.py as a HomeToolEntry
-# callback. Replace only that callback; do not touch the separate Readest route.
-legacy_md_callback = 'HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("md_viewer") }'
-legacy_reader_callback = 'HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("reader_library") }'
-# Current home layout keeps the visible "文字工具" shortcut in row two.
-# Route that shortcut to the Reader library; Markdown remains available as a
-# format/action inside the library, while Readest stays on its separate entry.
-secondary_md_callback = 'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("md_viewer") }'
-secondary_reader_callback = 'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("reader_library") }'
-if legacy_md_callback in home:
-    home = home.replace(legacy_md_callback, legacy_reader_callback, 1)
-elif secondary_md_callback in home:
-    home = home.replace(secondary_md_callback, secondary_reader_callback, 1)
-elif 'if (label == "Reader") onNavigate("reader_library")' in home:
-    pass
-elif legacy_reader_callback not in home and secondary_reader_callback not in home:
-    raise SystemExit("Cannot route the current 文字工具 shortcut or legacy Reader entry to its library.")
+home = home.replace(
+    'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("md_viewer") }',
+    'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }'
+)
+home = home.replace(
+    'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("reader_library") }',
+    'HomeSecondaryEntry("文字工具", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }'
+)
 HOME.write_text(home, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
-if "import com.shiwanju.app.ui.ReaderLibraryPage" not in main:
-    anchor = "import com.shiwanju.app.ui.MdViewerPage\n"
-    if anchor not in main:
-        raise SystemExit("Cannot find MdViewerPage import in MainActivity.")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReaderLibraryPage\nimport com.shiwanju.app.ui.ReaderReadingPage\n", 1)
-
-route = '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }'
-new_route = '                        vm.screen == "reader_library" -> ReaderLibraryPage(\n                            onBack = { vm.goBackScreen() },\n                            onOpenMarkdown = { vm.navigateScreen("md_viewer") },\n                            onOpenReadingDemo = { vm.navigateScreen("reader_reading") }\n                        )\n' + route
-if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in main:
-    if route not in main:
-        raise SystemExit("Cannot find existing Markdown route in MainActivity.")
-    main = main.replace(route, new_route, 1)
-if 'vm.screen == "reader_reading" -> ReaderReadingPage' not in main:
-    if route not in main:
-        raise SystemExit("Cannot find Markdown route for Reader reading screen.")
-    main = main.replace(route, '                        vm.screen == "reader_reading" -> ReaderReadingPage(onBack = { vm.goBackScreen() })\n' + route, 1)
+main = re.sub(r"(?m)^\\s*import com\\.shiwanju\\.app\\.ui\\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\\s*\\n", "", main)
+main = re.sub(r'(?m)^\\s*vm\\.screen == "(?:md_viewer|reader_reading)" -> [^\\n]*\\n', "", main)
+main = re.sub(
+    r'(?m)^\\s*vm\\.screen == "reader_library" -> ReaderLibraryPage\\(\\n.*?^\\s*\\)\\s*\\n',
+    "",
+    main,
+    flags=re.MULTILINE | re.DOTALL
+)
 MAIN.write_text(main, encoding="utf-8")
 
-home_after_reader_install = HOME.read_text(encoding="utf-8")
-if 'onNavigate("reader_library")' not in home_after_reader_install:
-    raise SystemExit("Reader homepage route verification failed.")
-if 'vm.screen == "reader_library" -> ReaderLibraryPage(' not in MAIN.read_text(encoding="utf-8"):
-    raise SystemExit("Reader library route verification failed.")
+for filename in (
+    "MdViewerPage.kt",
+    "ReaderLibraryPage.kt",
+    "ReaderReadingPage.kt",
+    "ReaderLocalData.kt",
+    "ReaderMarkdownEngine.kt",
+    "ReaderTtsEngine.kt",
+):
+    (UI / filename).unlink(missing_ok=True)
 
-# Keep the legacy Markdown reader source untouched; appearance controls will be implemented in Reader.
-
-print("Reader library UI, Markdown block parser and Android TTS adapter installed; TTS service package visibility verified.")
-
-
+if 'onNavigate("md_viewer")' in HOME.read_text(encoding="utf-8") or 'onNavigate("reader_library")' in HOME.read_text(encoding="utf-8"):
+    raise SystemExit("文字工具入口仍然连接到已移除页面。")
+if any(token in MAIN.read_text(encoding="utf-8") for token in ("MdViewerPage", "ReaderLibraryPage", "ReaderReadingPage", 'vm.screen == "md_viewer"', 'vm.screen == "reader_library"', 'vm.screen == "reader_reading"')):
+    raise SystemExit("已移除页面仍残留在 MainActivity 路由中。")
+print("Retired text-tools destination removed; continuing with independent Readest installation.")
 
 # Install the new Readest implementation as a separate destination. Legacy Reader files above stay untouched.
 READEST_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ReadestLibraryPage.kt")
