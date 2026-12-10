@@ -142,8 +142,22 @@ internal object ReadestLocalStore {
         reader(context).edit().putString("fontFamily:$uri", safe).apply()
     }
 
-    fun lineSpacing(context: Context, uri: String): Float =
-        reader(context).getFloat("lineSpacing:$uri", 1.7f).coerceIn(1.2f, 2.4f)
+    fun lineSpacing(context: Context, uri: String): Float {
+        val prefs = reader(context)
+        val key = "lineSpacing:$uri"
+        val migrationKey = "lineSpacingDefaultV2:$uri"
+        val stored = prefs.getFloat(key, 1.8f)
+        if (!prefs.getBoolean(migrationKey, false)) {
+            // Upgrade the previous untouched default from 1.7 to 1.8.
+            // Values outside the old default are treated as user customization.
+            if (!prefs.contains(key) || kotlin.math.abs(stored - 1.7f) < 0.001f) {
+                prefs.edit().putFloat(key, 1.8f).putBoolean(migrationKey, true).apply()
+                return 1.8f
+            }
+            prefs.edit().putBoolean(migrationKey, true).apply()
+        }
+        return stored.coerceIn(1.2f, 2.4f)
+    }
 
     fun saveLineSpacing(context: Context, uri: String, value: Float) {
         reader(context).edit().putFloat("lineSpacing:$uri", value.coerceIn(1.2f, 2.4f)).apply()
