@@ -11,6 +11,8 @@ checks = {
     "秀米源码（仅用于验证，随后从 APK 排除）": (UI / "XiumiArticleLayoutScreen.kt", [".systemBarsPadding()", ".statusBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
     "首页状态栏": (UI / "HomeHubScreen.kt", ["WindowInsets.statusBars.getTop(this)"]),
     "文章页/醒图4": (UI / "XingtuEditorScreenV4.kt", [".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))"]),
+    "文件转换聚合页": (UI / "ConversionHubScreen.kt", ["fun ConversionHubScreen", ".background(AppColors.MyBg).systemBarsPadding()"]),
+    "文件转换操作页": (UI / "ConversionHubScreen.kt", ["fun ConversionTaskScreen", ".background(AppColors.MyBg).systemBarsPadding()"]),
 }
 for label, (path, markers) in checks.items():
     if not path.is_file():
