@@ -52,33 +52,7 @@ import kotlin.math.floor
 private const val HOME_ENTRY_HEIGHT = 72
 
 /** 24x24 stroke-only homepage icon set; artwork stays within the 3..21 safe area. */
-private val homeLinePaths = mapOf(
-    "search" to listOf("M10.8 4.5a6.3 6.3 0 1 0 0 12.6a6.3 6.3 0 0 0 0-12.6Z", "M15.4 15.4L20.5 20.5"),
-    "text" to listOf("M4 6V4.5H20V6", "M12 4.5V20", "M8 20H16"),
-    "article" to listOf("M5 3.5H16L19.5 7V20.5H5Z", "M16 3.5V7H19.5", "M8 11H16", "M8 14.5H16", "M8 18H13"),
-    "edit" to listOf("M4 5H13", "M4 9H11", "M4 13H10", "M4 17H9", "M14.5 15.5L19.8 10.2L21 11.4L15.7 16.7L13.5 17.5Z"),
-    "book" to listOf("M12 6.2C9.4 4.6 6.5 4.4 3.5 5.5V19C6.5 17.9 9.4 18.1 12 19.7", "M12 6.2C14.6 4.6 17.5 4.4 20.5 5.5V19C17.5 17.9 14.6 18.1 12 19.7", "M12 6.2V19.7"),
-    "swap" to listOf("M4 8H19", "M15.5 4.5L19 8L15.5 11.5", "M20 16H5", "M8.5 12.5L5 16L8.5 19.5"),
-    "photo" to listOf("M4 7H16V19H4Z", "M8 7V4H20V16H16", "M6.5 16L9.5 12.5L12 15L14 13L16 15"),
-    "quilt" to listOf("M4 4H20V20H4Z", "M12 4V20", "M4 12H20", "M8 4V12", "M16 12V20"),
-    "apps" to listOf("M4 4H9V9H4Z", "M15 4H20V9H15Z", "M4 15H9V20H4Z", "M15 15H20V20H15Z"),
-    "sparkle" to listOf("M12 3.5L13.8 9.2L19.5 11L13.8 12.8L12 18.5L10.2 12.8L4.5 11L10.2 9.2Z"),
-    "layers" to listOf("M12 4L20 8L12 12L4 8Z", "M4 12L12 16L20 12", "M4 16L12 20L20 16"),
-    "dashboard" to listOf("M4 4H20V20H4Z", "M4 10H20", "M10 4V20", "M15 10V20"),
-    "more" to listOf("M5 12H5.1", "M12 12H12.1", "M19 12H19.1"),
-    "house" to listOf("M3.5 11L12 4L20.5 11", "M5.5 9.5V20H18.5V9.5", "M9.5 20V14H14.5V20"),
-    "account" to listOf("M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z", "M4.5 20C5.2 16.7 8 15 12 15C16 15 18.8 16.7 19.5 20"),
-    "wechat" to listOf("M10.5 14.5C6.6 14.5 3.5 12.2 3.5 9.3C3.5 6.4 6.6 4.2 10.5 4.2C14.4 4.2 17.5 6.4 17.5 9.3", "M13.5 19.5C17.4 19.5 20.5 17.4 20.5 14.7C20.5 12 17.4 9.8 13.5 9.8C9.6 9.8 6.5 12 6.5 14.7C6.5 16.1 7.5 17.4 9 18.2L8.5 20Z")
-)
-
-private fun homeLineIcon(name: String): ImageVector {
-    val paths = homeLinePaths[name] ?: homeLinePaths.getValue("more")
-    return ImageVector.Builder(name = "HomeLine_" + name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
-        paths.forEach { data ->
-            addPath(pathData = PathParser().parsePathString(data).toNodes(), fill = SolidColor(Color.Transparent), stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
-        }
-    }.build()
-}
+private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 
 private fun homeLayoutPreviewImage(name: String): String {
     val n = name.trim().lowercase()
