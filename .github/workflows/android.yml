@@ -318,6 +318,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/verify_page_safe_areas.py
 
+      - name: Verify conversion engine wiring
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/verify_conversion_engine.py
+
 
 
       - name: Finalize Android resources and version
