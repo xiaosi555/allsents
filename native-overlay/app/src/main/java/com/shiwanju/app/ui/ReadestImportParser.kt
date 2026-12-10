@@ -645,7 +645,10 @@ internal object ReadestImportParser {
             .filter { (path, media) ->
                 media.contains("html", true) || path.endsWith(".xhtml", true) ||
                     path.endsWith(".html", true) || path.endsWith(".htm", true)
-            }.map { it.first }.distinct()
+            }.map { it.first }
+        // Preserve OPF spine order exactly. A package may intentionally reference
+        // the same XHTML resource more than once; distinct() silently drops that
+        // occurrence and shifts every later reading position.
         require(chapterPaths.isNotEmpty()) { "EPUB 没有可读取的章节正文。" }
 
         // EPUB 3 Navigation Document and EPUB 2 NCX are both valid sources
