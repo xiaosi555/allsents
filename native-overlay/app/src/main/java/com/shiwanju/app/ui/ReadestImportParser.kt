@@ -693,13 +693,22 @@ internal object ReadestImportParser {
                 val pathTitle = chapterNavigation.firstOrNull { it.first.isBlank() }?.second
                 val firstHeading = markdown.lineSequence().firstOrNull { it.trim().startsWith("#") }
                     ?.trim()?.trimStart('#')?.trim()
-                if (pathTitle.isNullOrBlank() || firstHeading.equals(pathTitle, ignoreCase = true)) {
+                val chapterBody = if (pathTitle.isNullOrBlank() || firstHeading.equals(pathTitle, ignoreCase = true)) {
                     markdown
                 } else "# $pathTitle\n\n$markdown"
+                val chapterAnchor = pathTitle?.takeIf(String::isNotBlank)?.let {
+                    epubTocMarker(1, it) + "\n"
+                }.orEmpty()
+                chapterAnchor + chapterBody
             }
         }
         require(chapters.isNotEmpty()) { "EPUB 目录存在，但未能读取任何章节正文。" }
         return chapters.joinToString("\n\n---\n\n")
+    }
+
+    private fun epubTocMarker(level: Int, title: String): String {
+        val encoded = Uri.encode(title, "")
+        return "[[READest_TOC:${level.coerceIn(1, 6)}|$encoded]]"
     }
 
     private fun readEpubNavigationTitles(
@@ -962,13 +971,12 @@ internal object ReadestImportParser {
                         if (tag == "a") p.getAttributeValue(null, "name").orEmpty() else ""
                     }
                     val fragmentEntry = navigationFragmentTitles[elementId]
-                    if (fragmentEntry != null && fragmentEntry.first.isNotBlank() &&
-                        tag !in setOf("h1", "h2", "h3", "h4", "h5", "h6") &&
-                        elementId !in idsContainingSemanticHeading
-                    ) {
+                    if (fragmentEntry != null && fragmentEntry.first.isNotBlank()) {
+                        // Keep the original EPUB fragment as a zero-visual source anchor.
+                        // The Markdown parser consumes this marker and binds the TOC item
+                        // to the first real content block following the target element.
                         blockBreak()
-                        out.append("#".repeat(fragmentEntry.second.coerceIn(1, 6)))
-                            .append(' ').append(fragmentEntry.first).append("\n\n")
+                        out.append(epubTocMarker(fragmentEntry.second, fragmentEntry.first)).append('\n')
                     }
                     val declarations = resolveEpubCssDeclarations(
                         tag, elementId, classes, elementStack, cssRules, p.getAttributeValue(null, "style").orEmpty()
