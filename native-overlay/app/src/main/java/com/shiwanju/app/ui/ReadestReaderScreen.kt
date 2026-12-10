@@ -101,10 +101,30 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             "alibaba" -> withContext(Dispatchers.IO) {
                 runCatching {
                     val cached = java.io.File(context.cacheDir, "readest_fonts/AlibabaPuHuiTi-3-55-Regular.ttf")
-                    if (!cached.isFile || cached.length() < 1_000_000L) {
+                    val expectedLength = 8_532_824L
+                    if (!cached.isFile || cached.length() != expectedLength) {
                         cached.parentFile?.mkdirs()
-                        context.assets.open("fonts/AlibabaPuHuiTi-3-55-Regular.ttf").use { input ->
-                            cached.outputStream().use { output -> input.copyTo(output) }
+                        val temporary = java.io.File(cached.parentFile, cached.name + ".download")
+                        try {
+                            val connection = java.net.URL(
+                                "https://raw.githubusercontent.com/JOYCEQL/magic-resume/8f9445dfc0c3d230ef305b8c03df51b6e52156ee/public/fonts/AlibabaPuHuiTi-3-55-Regular.ttf"
+                            ).openConnection().apply {
+                                connectTimeout = 15_000
+                                readTimeout = 60_000
+                                setRequestProperty("User-Agent", "allsents-android-reader")
+                            }
+                            connection.getInputStream().use { input ->
+                                temporary.outputStream().use { output -> input.copyTo(output) }
+                            }
+                            val valid = temporary.isFile && temporary.length() == expectedLength &&
+                                temporary.inputStream().use { input ->
+                                    input.readNBytes(4).contentEquals(byteArrayOf(0, 1, 0, 0))
+                                }
+                            if (!valid) error("字体文件校验失败")
+                            if (cached.exists()) cached.delete()
+                            if (!temporary.renameTo(cached)) error("字体缓存写入失败")
+                        } finally {
+                            if (temporary.exists()) temporary.delete()
                         }
                     }
                     FontFamily(Font(cached, weight = FontWeight.Normal))
