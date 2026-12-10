@@ -21,6 +21,13 @@ import java.util.zip.ZipInputStream
  * accepted here: PdfRenderer draws pages but does not extract selectable text.
  */
 internal object ReadestImportParser {
+    private data class EpubNavigationTarget(
+        val fragment: String,
+        val title: String,
+        val level: Int,
+        val sourceHref: String
+    )
+
     private const val MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 
     fun detectZipFormat(context: Context, uri: Uri): String {
@@ -667,10 +674,10 @@ internal object ReadestImportParser {
                 // once in a page-list and once in the TOC, or with aliases).
                 // Keep the first TOC-order label deterministically instead of
                 // allowing associate() to silently replace it with the last.
-                val fragmentTitles = linkedMapOf<String, Pair<String, Int>>().apply {
-                    chapterNavigation.forEach { (fragment, label, level) ->
-                        if (fragment.isNotBlank() && label.isNotBlank() && !containsKey(fragment)) {
-                            put(fragment, label to level)
+                val fragmentTitles = linkedMapOf<String, EpubNavigationTarget>().apply {
+                    chapterNavigation.forEach { target ->
+                        if (target.fragment.isNotBlank() && target.title.isNotBlank() && !containsKey(target.fragment)) {
+                            put(target.fragment, target)
                         }
                     }
                 }
@@ -690,14 +697,15 @@ internal object ReadestImportParser {
                 }.getOrElse {
                     htmlToText(decodeText(raw))
                 }.takeIf(String::isNotBlank) ?: return@let null
-                val pathTitle = chapterNavigation.firstOrNull { it.first.isBlank() }?.second
+                val chapterTarget = chapterNavigation.firstOrNull { it.fragment.isBlank() }
+                val pathTitle = chapterTarget?.title
                 val firstHeading = markdown.lineSequence().firstOrNull { it.trim().startsWith("#") }
                     ?.trim()?.trimStart('#')?.trim()
                 val chapterBody = if (pathTitle.isNullOrBlank() || firstHeading.equals(pathTitle, ignoreCase = true)) {
                     markdown
                 } else "# $pathTitle\n\n$markdown"
                 val chapterAnchor = pathTitle?.takeIf(String::isNotBlank)?.let {
-                    epubTocMarker(1, it) + "\n"
+                    epubTocMarker(chapterTarget?.level ?: 1, it, chapterTarget?.sourceHref.orEmpty()) + "\n"
                 }.orEmpty()
                 chapterAnchor + chapterBody
             }
@@ -706,17 +714,18 @@ internal object ReadestImportParser {
         return chapters.joinToString("\n\n---\n\n")
     }
 
-    private fun epubTocMarker(level: Int, title: String): String {
-        val encoded = Uri.encode(title, "")
-        return "[[READest_TOC:${level.coerceIn(1, 6)}|$encoded]]"
+    private fun epubTocMarker(level: Int, title: String, sourceHref: String): String {
+        val encodedHref = Uri.encode(sourceHref, "")
+        val encodedTitle = Uri.encode(title, "")
+        return "[[READest_TOC:${level.coerceIn(1, 6)}|$encodedHref|$encodedTitle]]"
     }
 
     private fun readEpubNavigationTitles(
         files: Map<String, ByteArray>,
         packagePath: String,
         manifest: Map<String, Pair<String, String>>
-    ): Map<String, List<Triple<String, String, Int>>> {
-        val result = linkedMapOf<String, MutableList<Triple<String, String, Int>>>()
+    ): Map<String, List<EpubNavigationTarget>> {
+        val result = linkedMapOf<String, MutableList<EpubNavigationTarget>>()
         val opfBytes = epubFile(files, packagePath) ?: return emptyMap()
         val opfParser = parser(opfBytes)
         val navPaths = mutableListOf<String>()
@@ -748,7 +757,7 @@ internal object ReadestImportParser {
             val entries = result.getOrPut(path) { mutableListOf() }
             val normalizedLevel = level.coerceIn(1, 6)
             if (entries.none { it.first == fragment && it.second.equals(label, true) }) {
-                entries += Triple(fragment, label, normalizedLevel)
+                entries += EpubNavigationTarget(fragment, label, normalizedLevel, href)
             }
         }
 
@@ -904,7 +913,7 @@ internal object ReadestImportParser {
     private fun epubXhtmlToMarkdown(
         context: Context, chapterPath: String, bytes: ByteArray, files: Map<String, ByteArray>,
         cssRules: List<EpubCssRule>, fontFaces: Map<String, String>,
-        navigationFragmentTitles: Map<String, Pair<String, Int>>
+        navigationFragmentTitles: Map<String, EpubNavigationTarget>
     ): String {
         // Navigation IDs are sometimes placed on a wrapper (for example
         // <section id="chapter"><h1>Chapter</h1>...</section>) rather than
@@ -971,12 +980,12 @@ internal object ReadestImportParser {
                         if (tag == "a") p.getAttributeValue(null, "name").orEmpty() else ""
                     }
                     val fragmentEntry = navigationFragmentTitles[elementId]
-                    if (fragmentEntry != null && fragmentEntry.first.isNotBlank()) {
+                    if (fragmentEntry != null && fragmentEntry.title.isNotBlank()) {
                         // Keep the original EPUB fragment as a zero-visual source anchor.
                         // The Markdown parser consumes this marker and binds the TOC item
                         // to the first real content block following the target element.
                         blockBreak()
-                        out.append(epubTocMarker(fragmentEntry.second, fragmentEntry.first)).append('\n')
+                        out.append(epubTocMarker(fragmentEntry.level, fragmentEntry.title, fragmentEntry.sourceHref)).append('\n')
                     }
                     val declarations = resolveEpubCssDeclarations(
                         tag, elementId, classes, elementStack, cssRules, p.getAttributeValue(null, "style").orEmpty()
