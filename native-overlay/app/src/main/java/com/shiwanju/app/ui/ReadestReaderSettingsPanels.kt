@@ -109,7 +109,7 @@ internal fun ReadestFontSettingsPanel(
             Column(Modifier.weight(1f)) {
                 ReadestSettingSlider("行距", lineSpacing, 1.2f..2.4f, onLineSpacingChange, String.format("%.1f", lineSpacing))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(1.4f, 1.7f, 2.0f).forEach { preset ->
+                    listOf(1.4f, 1.8f, 2.0f).forEach { preset ->
                         TextButton(onClick = { onLineSpacingChange(preset) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
                             Text(String.format("%.1f", preset), fontSize = 10.sp,
                                 fontWeight = if (kotlin.math.abs(lineSpacing - preset) < .05f) FontWeight.Bold else FontWeight.Normal)
@@ -130,7 +130,7 @@ internal fun ReadestFontSettingsPanel(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onFontSizeChange(16f); onLineSpacingChange(1.65f); onMarginChange(24f) },
+            OutlinedButton(onClick = { onFontSizeChange(16f); onLineSpacingChange(1.8f); onMarginChange(24f) },
                 modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("默认排版") }
             OutlinedButton(onClick = { onFontSizeChange(20f); onLineSpacingChange(1.9f); onMarginChange(30f) },
                 modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) { Text("舒适阅读") }
