@@ -8,6 +8,7 @@ ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
 UI = ROOT / "ui"
 MAIN = ROOT / "MainActivity.kt"
 HOME = UI / "HomeHubScreen.kt"
+MANIFEST = Path("source/ShiWanJu-Android/app/src/main/AndroidManifest.xml")
 
 if not HOME.is_file() or not MAIN.is_file():
     raise SystemExit("Cannot verify removed text-tools destination: Android home or MainActivity is missing.")
@@ -33,6 +34,17 @@ main = re.sub(
     flags=re.MULTILINE | re.DOTALL
 )
 MAIN.write_text(main, encoding="utf-8")
+
+# The removed Reader TTS adapter no longer needs package-visibility access.
+if MANIFEST.is_file():
+    manifest = MANIFEST.read_text(encoding="utf-8")
+    manifest = re.sub(
+        r"\\s*<intent>\\s*<action\\s+android:name=\\"android.intent.action.TTS_SERVICE\\"\\s*/>\\s*</intent>",
+        "",
+        manifest
+    )
+    manifest = re.sub(r"<queries>\\s*</queries>", "", manifest)
+    MANIFEST.write_text(manifest, encoding="utf-8")
 
 for filename in (
     "MdViewerPage.kt",
