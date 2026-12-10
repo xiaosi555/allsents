@@ -4,6 +4,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -30,6 +31,10 @@ object AppLineIcons {
         "swap" to listOf("M4 8H19", "M15 4L19 8L15 12", "M20 16H5", "M9 12L5 16L9 20"),
         "photo" to listOf("M4 7H16V19H4Z", "M8 7V4H20V16H16", "M6 16L9.5 12L12 15L14 12.5L16 15"),
         "grid" to listOf("M4 4H20V20H4Z", "M12 4V20", "M4 12H20"),
+        "quilt" to listOf("M4 4H20V20H4Z", "M12 4V20", "M4 12H20", "M8 4V12", "M16 12V20"),
+        "dashboard" to listOf("M4 4H20V20H4Z", "M4 10H20", "M10 4V10", "M15 10V20"),
+        "house-selected" to listOf("M12 3L2.5 11H5V21H19V11H21.5Z M10 21V14H14V21Z"),
+        "account-selected" to listOf("M12 4A4 4 0 1 0 12 12A4 4 0 1 0 12 4Z", "M4 20A8 5 0 0 1 20 20Z"),
         "apps" to listOf("M4 4H9V9H4Z", "M15 4H20V9H15Z", "M4 15H9V20H4Z", "M15 15H20V20H15Z"),
         "sparkle" to listOf("M12 4L14 10L20 12L14 14L12 20L10 14L4 12L10 10Z"),
         "layers" to listOf("M12 4L20 8L12 12L4 8Z", "M4 12L12 16L20 12", "M4 16L12 20L20 16"),
@@ -88,9 +93,12 @@ object AppLineIcons {
             viewportHeight = 24f
         ).apply {
             paths.getValue(name).forEach { data ->
+                val selectedFill = name.endsWith("-selected")
                 addPath(
                     pathData = PathParser().parsePathString(data).toNodes(),
-                    stroke = SolidColor(Color.Black),
+                    pathFillType = if (selectedFill) PathFillType.EvenOdd else PathFillType.NonZero,
+                    fill = if (selectedFill) SolidColor(Color.Black) else null,
+                    stroke = if (selectedFill) null else SolidColor(Color.Black),
                     strokeLineWidth = 1.5f,
                     strokeLineCap = StrokeCap.Round,
                     strokeLineJoin = StrokeJoin.Round
