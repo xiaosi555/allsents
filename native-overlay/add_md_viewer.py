@@ -25,14 +25,30 @@ home = home.replace(
 HOME.write_text(home, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
-main = re.sub(r"(?m)^\s*import com\.shiwanju\.app\.ui\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\s*\n", "", main)
-main = re.sub(r'(?m)^\s*vm\.screen == "(?:md_viewer|reader_reading)" -> [^\n]*\n', "", main)
-main = re.sub(
-    r'(?m)^\s*vm\.screen == "reader_library" -> ReaderLibraryPage\(\n.*?^\s*\)\s*\n',
-    "",
-    main,
-    flags=re.MULTILINE | re.DOTALL
-)
+
+def remove_when_branch(source: str, route_name: str) -> str:
+    # Remove only the requested branch, stopping at the next sibling branch.
+    # Avoid DOTALL regexes: nested Compose calls can corrupt the dispatcher.
+    lines = source.splitlines(keepends=True)
+    index = 0
+    while index < len(lines):
+        match = re.match(r'^(\\s*)vm\\.screen\\s*==\\s*"' + re.escape(route_name) + r'"\\s*->', lines[index])
+        if not match:
+            index += 1
+            continue
+        indent = len(match.group(1))
+        end = index + 1
+        while end < len(lines):
+            next_branch = re.match(r'^(\\s*)(?:vm\\.screen\\s*==|else\\s*->)', lines[end])
+            if next_branch and len(next_branch.group(1)) == indent:
+                break
+            end += 1
+        del lines[index:end]
+    return "".join(lines)
+
+main = re.sub(r"(?m)^import com\\.shiwanju\\.app\\.ui\\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\\s*\\n", "", main)
+for retired_route in ("md_viewer", "reader_library", "reader_reading"):
+    main = remove_when_branch(main, retired_route)
 MAIN.write_text(main, encoding="utf-8")
 
 # Keep Android TTS package visibility because the independent Readest reader uses it.
