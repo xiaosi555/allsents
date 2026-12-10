@@ -69,7 +69,7 @@ replacements = {
 for path, mapping in replacements.items():
     def transform(s, mapping=mapping):
         for old, key in mapping.items():
-            s = s.replace("Icons.Outlined." + old, 'appLineIconVector("' + key + '")')
+            s = re.sub(r"Icons\\.(?:Outlined|Filled|Rounded|Default)\\." + re.escape(old) + r"\\b", 'appLineIconVector("' + key + '")', s)
         if "appLineIconVector(" in s and "import androidx.compose.ui.graphics.vector.ImageVector" not in s and path == "UnifiedBackButton.kt":
             pass
         return s
