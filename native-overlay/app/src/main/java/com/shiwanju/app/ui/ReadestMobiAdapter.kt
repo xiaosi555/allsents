@@ -44,50 +44,120 @@ internal object ReadestMobiAdapter {
                 return readKf6WithPositionedToc(book)
             }
 
-            val chapterLabels = linkedMapOf<Int, MutableList<Pair<Int, String>>>()
-            fun collectToc(items: List<TOC>?, depth: Int) {
-                items.orEmpty().forEach { item ->
-                    val label = item.label.trim().replace(Regex("\\s+"), " ")
-                    val sectionIndex = (book as KF8Book).getSectionByHref(item.href)?.index
-                    if (label.isNotBlank() && sectionIndex != null && sectionIndex in 0 until sectionCount) {
-                        val labels = chapterLabels.getOrPut(sectionIndex) { mutableListOf() }
-                        if (labels.none { it.second.equals(label, ignoreCase = true) }) {
-                            labels += depth.coerceIn(1, 6) to label
-                        }
-                    }
-                    collectToc(item.subitems, depth + 1)
-                }
-            }
-            collectToc(book.toc, 1)
-
-            buildString {
-                for (index in 0 until sectionCount) {
-                    val section = try {
-                        (book as KF8Book).getSectionText(book.sections[index])
-                    } catch (_: Exception) {
-                        ""
-                    }
-                    if (section.isBlank()) continue
-                    val labels = chapterLabels[index].orEmpty()
-                    val existingHeadings = semanticHeadingTexts(section)
-                    val canonical = labels.firstOrNull { (_, label) ->
-                        existingHeadings.any { it.equals(normalizeHeadingText(label), ignoreCase = true) }
-                    } ?: labels.minByOrNull { it.first }
-                    val heading = canonical?.let { (level, label) ->
-                        if (existingHeadings.any {
-                                it.equals(normalizeHeadingText(label), ignoreCase = true)
-                            }) "" else "<h$level>${escapeHtml(label)}</h$level>"
-                    }.orEmpty()
-                    if (isNotEmpty()) append("\n\n")
-                    if (heading.isNotBlank()) append(heading).append('\n')
-                    append(section)
-                }
-            }.also {
-                require(it.isNotBlank()) { "MOBI/AZW 文件中没有可读取的正文内容。" }
-            }
+            return readKf8WithPositionedToc(book as KF8Book)
         } finally {
             book.close()
         }
+    }
+
+    private data class Kf8TocTarget(
+        val href: String,
+        val sectionIndex: Int,
+        val fid: Int,
+        val offset: Int,
+        val level: Int,
+        val label: String,
+        val order: Int
+    )
+
+    /**
+     * KF8 NCX destinations are fragment-relative (fid + byte offset), not
+     * section-relative. Keep those coordinates until the body has been split;
+     * grouping by section alone loses every nested target after the first one.
+     */
+    private fun readKf8WithPositionedToc(book: KF8Book): String {
+        val targets = mutableListOf<Kf8TocTarget>()
+        var order = 0
+        fun collect(items: List<TOC>?, depth: Int) {
+            items.orEmpty().forEach { item ->
+                val label = item.label.trim().replace(Regex("\\s+"), " ")
+                val pos = book.parsePosURI(item.href)
+                val sectionIndex = book.getSectionByHref(item.href)?.index
+                if (label.isNotBlank() && pos != null && sectionIndex != null) {
+                    targets += Kf8TocTarget(
+                        item.href, sectionIndex, pos.fid, pos.offset,
+                        depth.coerceIn(1, 6), label, order++
+                    )
+                }
+                collect(item.subitems, depth + 1)
+            }
+        }
+        collect(book.toc, 1)
+
+        val ordered = targets
+            .distinctBy { Triple(it.fid, it.offset, it.label.lowercase()) }
+            .sortedWith(compareBy<Kf8TocTarget> { it.fid }.thenBy { it.offset }.thenBy { it.order })
+
+        if (ordered.isEmpty()) {
+            return buildString {
+                book.sections.forEach { section ->
+                    val html = runCatching { book.getSectionText(section) }.getOrDefault("")
+                    if (html.isNotBlank()) {
+                        if (isNotEmpty()) append("\n\n")
+                        append(html)
+                    }
+                }
+            }
+        }
+
+        return buildString {
+            book.sections.forEach { section ->
+                val sectionTargets = ordered.filter { it.sectionIndex == section.index }
+                if (sectionTargets.isEmpty()) {
+                    val html = runCatching { book.getSectionText(section) }.getOrDefault("")
+                    if (html.isNotBlank()) {
+                        if (isNotEmpty()) append("\n\n")
+                        append(html)
+                    }
+                    return@forEach
+                }
+
+                val first = sectionTargets.first()
+                if (section.href.isNotBlank() && section.href != first.href) {
+                    val prefix = runCatching {
+                        book.getTextByHref(section.href, first.href)
+                    }.getOrDefault("")
+                    if (prefix.isNotBlank()) append(prefix)
+                }
+
+                sectionTargets.forEach { target ->
+                    val globalIndex = ordered.indexOf(target)
+                    val next = ordered.getOrNull(globalIndex + 1)
+                    val nextHref = next?.href ?: kf8SectionEndHref(section)
+                    val content = if (nextHref.isNullOrBlank()) {
+                        // A section without a usable fragment-end sentinel is
+                        // safer as its original reconstructed HTML than as a
+                        // truncated partial chapter.
+                        if (target == sectionTargets.last()) {
+                            runCatching { book.getSectionText(section) }.getOrDefault("")
+                        } else ""
+                    } else {
+                        runCatching { book.getTextByHref(target.href, nextHref) }.getOrDefault("")
+                    }
+                    if (content.isBlank()) return@forEach
+
+                    val normalizedLabel = normalizeHeadingText(target.label)
+                    val alreadyPresent = semanticHeadingTexts(content).any {
+                        it.equals(normalizedLabel, ignoreCase = true)
+                    }
+                    if (!alreadyPresent) {
+                        if (isNotEmpty()) append("\n")
+                        append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
+                    }
+                    append(content)
+                    append("\n")
+                }
+            }
+        }.also {
+            require(it.isNotBlank()) { "AZW3 文件中没有可读取的正文内容。" }
+        }
+    }
+
+    private fun kf8SectionEndHref(section: com.localreader.lib.mobi.entities.KF8Section): String? {
+        val last = section.frags.lastOrNull() ?: return null
+        val fid = last.index.toString(32).uppercase(java.util.Locale.ROOT).padStart(4, '0')
+        val offset = last.length.toString(32).uppercase(java.util.Locale.ROOT).padStart(10, '0')
+        return "kindle:pos:fid:$fid:off:$offset"
     }
 
     private data class PositionedToc(
