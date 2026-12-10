@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
  */
 object AppLineIcons {
     private val paths = mapOf(
+        "undo" to listOf("M8 8A7 7 0 1 1 6 15", "M4 8H8V4"),
+        "redo" to listOf("M16 8A7 7 0 1 0 18 15", "M20 8H16V4"),
         "search" to listOf("M10.5 4.5A6 6 0 1 0 10.5 16.5A6 6 0 1 0 10.5 4.5Z", "M15 15L20 20"),
         "text" to listOf("M4 6V4H20V6", "M12 4V20", "M8 20H16"),
         "article" to listOf("M5 4H16L19 7V20H5Z", "M16 4V7H19", "M8 11H16", "M8 14.5H16", "M8 18H13"),
