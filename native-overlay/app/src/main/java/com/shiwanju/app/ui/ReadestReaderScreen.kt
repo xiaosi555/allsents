@@ -118,7 +118,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                             }
                             val valid = temporary.isFile && temporary.length() == expectedLength &&
                                 temporary.inputStream().use { input ->
-                                    input.readNBytes(4).contentEquals(byteArrayOf(0, 1, 0, 0))
+                                    val header = ByteArray(4)
+                                    input.read(header) == 4 && header.contentEquals(byteArrayOf(0, 1, 0, 0))
                                 }
                             if (!valid) error("字体文件校验失败")
                             if (cached.exists()) cached.delete()
