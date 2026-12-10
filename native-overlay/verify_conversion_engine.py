@@ -14,4 +14,7 @@ for marker in ['Text("开始转换"', "ConversionEngine.convert(context, uri, ta
         raise SystemExit("Conversion UI verification failed: " + marker)
 if 'com.tom-roush:pdfbox-android:2.0.27.0' not in (Path("source/ShiWanJu-Android/app/build.gradle.kts").read_text(encoding="utf-8")):
     raise SystemExit("PDFBox Android dependency was not installed")
+proguard = Path("source/ShiWanJu-Android/app/proguard-rules.pro")
+if not proguard.is_file() or "-dontwarn com.gemalto.jp2.**" not in proguard.read_text(encoding="utf-8"):
+    raise SystemExit("Optional PDFBox JPEG2000 R8 rule was not installed")
 print("Conversion verification passed: all visible tools dispatch to an engine, run conversion, and save an output file.")
