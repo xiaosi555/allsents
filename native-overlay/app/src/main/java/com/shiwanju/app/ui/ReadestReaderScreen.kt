@@ -217,11 +217,15 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     // The icon contrast follows the actual selected page background, not only system theme.
     val statusBarWindow = activity?.window
     val previousStatusBarColor = remember(statusBarWindow) { statusBarWindow?.statusBarColor }
+    val previousNavigationBarColor = remember(statusBarWindow) { statusBarWindow?.navigationBarColor }
     val statusBarController = remember(statusBarWindow) {
         statusBarWindow?.let { WindowInsetsControllerCompat(it, it.decorView) }
     }
     val previousLightStatusIcons = remember(statusBarController) {
         statusBarController?.isAppearanceLightStatusBars
+    }
+    val previousLightNavigationIcons = remember(statusBarController) {
+        statusBarController?.isAppearanceLightNavigationBars
     }
     // Update the status-bar surface synchronously with chrome state. Do not animate
     // status-bar visibility with the toolbar: Android's system-bar reveal animation
@@ -231,7 +235,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         // Update the status-bar surface and icon contrast before changing visibility,
         // so the system bar appears with the same color as the reader toolbar.
         statusBarWindow?.statusBarColor = color.toArgb()
+        statusBarWindow?.navigationBarColor = color.toArgb()
         statusBarController?.isAppearanceLightStatusBars = color.luminance() > 0.5f
+        statusBarController?.isAppearanceLightNavigationBars = color.luminance() > 0.5f
         statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (visible) {
             statusBarController?.show(WindowInsetsCompat.Type.statusBars())
@@ -244,10 +250,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         statusBarWindow?.let { window ->
             val activeSystemBarColor = if (chromeVisible) chromeBg else bg
             window.statusBarColor = activeSystemBarColor.toArgb()
+            window.navigationBarColor = activeSystemBarColor.toArgb()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isStatusBarContrastEnforced = false
+                window.isNavigationBarContrastEnforced = false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                window.navigationBarDividerColor = activeSystemBarColor.toArgb()
             }
             statusBarController?.isAppearanceLightStatusBars = activeSystemBarColor.luminance() > 0.5f
+            statusBarController?.isAppearanceLightNavigationBars = activeSystemBarColor.luminance() > 0.5f
             statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             // Status bar and reader chrome share one visibility state. The status-bar
             // color is applied first so it never appears with the previous surface color.
@@ -266,13 +278,18 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         onDispose {
             statusBarWindow?.let { window ->
                 previousStatusBarColor?.let { window.statusBarColor = it }
+                previousNavigationBarColor?.let { window.navigationBarColor = it }
                 statusBarController?.show(WindowInsetsCompat.Type.systemBars())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isStatusBarContrastEnforced = true
+                    window.isNavigationBarContrastEnforced = true
                 }
             }
             previousLightStatusIcons?.let {
                 statusBarController?.isAppearanceLightStatusBars = it
+            }
+            previousLightNavigationIcons?.let {
+                statusBarController?.isAppearanceLightNavigationBars = it
             }
         }
     }
@@ -347,7 +364,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
         .coerceIn(1, totalScreens)
     val chapterPositions = headings.mapNotNull { (line, _, title) ->
-        headingOffsets[line]?.let { title to it }
+        blockBounds[line]?.first?.let { title to it }
     }.distinctBy { it.second }.sortedBy { it.second }
     val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
     val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
@@ -356,7 +373,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val currentTopChapterTitle = headings.asSequence()
         .filter { it.second == 1 }
         .mapNotNull { (line, _, title) ->
-            headingOffsets[line]?.takeIf { it <= scroll.value }?.let { it to title }
+            blockBounds[line]?.first?.takeIf { it <= scroll.value }?.let { it to title }
         }
         .maxByOrNull { it.first }?.second.orEmpty()
     // Match a book-reading viewport: reserve the full system-bar safe areas plus
@@ -370,8 +387,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     // Keep the status/navigation safe areas, but do not permanently deduct full toolbar heights.
     val topChromeInset = statusBarReserve
     val bottomChromeInset = navigationBarReserve + 44.dp
-    val activeHeadingLine = headings.filter { (line, _, _) -> (headingOffsets[line] ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
-    val currentReadLine = documentBlocks.lastOrNull { block -> (headingOffsets[block.line] ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
+    val activeHeadingLine = headings.filter { (line, _, _) -> (blockBounds[line]?.first ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
+    val currentReadLine = documentBlocks.lastOrNull { block -> (blockBounds[block.line]?.first ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
     fun speechTextFromLine(startLine: Int, endLine: Int = lines.size): String = documentBlocks.asSequence()
         .filter { it.line >= startLine && it.line < endLine }
         .mapNotNull { block -> if (block.type == ReadestBlockType.RULE) null else if (block.type == ReadestBlockType.TABLE) block.rows.joinToString("；") { it.joinToString("，") } else block.text }
@@ -404,18 +421,18 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     val jumpToDocumentLine: (Int) -> Unit = { line ->
         scope.launch {
-            // Observe both coordinate sources. Waiting only for the heading map
-            // made valid TOC entries appear unresponsive when the block wrapper
-            // was measured first or when the heading was represented by an anchor.
+            // TOC navigation must use the block's document-space Y coordinate.
+            // headingOffsets is measured inside the block wrapper and is only a
+            // local offset; using it as a scroll target sent chapters back near 0.
             val measuredTarget = withTimeoutOrNull(3_000L) {
-                snapshotFlow { headingOffsets[line] ?: blockBounds[line]?.first }
+                snapshotFlow { blockBounds[line]?.first }
                     .first { it != null }
             }
             val pageTarget = pageLayout.indexOfFirst { page ->
                 page.fragments.any { it.sourceLine == line }
             }.takeIf { it >= 0 }?.let { pageStartOffsets.getOrNull(it) }
             val nextMeasuredBlock = documentBlocks.firstOrNull { it.line >= line }
-                ?.let { block -> headingOffsets[block.line] ?: blockBounds[block.line]?.first }
+                ?.let { block -> blockBounds[block.line]?.first }
             val target = measuredTarget ?: pageTarget ?: nextMeasuredBlock ?: return@launch
             jumpToPosition(target.coerceIn(0, scroll.maxValue))
         }
@@ -618,7 +635,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 if (existing != null) {
                     bookmarks = bookmarks.filterNot { it.createdAt == existing.createdAt }
                 } else {
-                    val active = headings.filter { (i, _, _) -> (headingOffsets[i] ?: Int.MAX_VALUE) <= current }.lastOrNull()
+                    val active = headings.filter { (i, _, _) -> (blockBounds[i]?.first ?: Int.MAX_VALUE) <= current }.lastOrNull()
                     val label = active?.third ?: ("阅读位置 " + (progress * 100).roundToInt() + "%")
                     bookmarks = (bookmarks + ReadestBookmark(label, current, System.currentTimeMillis())).sortedBy { it.position }
                 }
@@ -1108,7 +1125,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 val existing = annotations.firstOrNull { it.excerpt == selectedExcerpt }
                 val item = ReadestAnnotation(
                     excerpt = selectedExcerpt,
-                    position = (scroll.value + (headingOffsets[selectedSpeakLine] ?: 0)).coerceAtLeast(0),
+                    position = (blockBounds[selectedSpeakLine]?.first ?: scroll.value).coerceAtLeast(0),
                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                     kind = selectedAnnotationStyle,
                     color = color,
@@ -1143,7 +1160,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     val existing = annotations.firstOrNull { it.excerpt == selectedExcerpt }
                     val item = ReadestAnnotation(
                         excerpt = selectedExcerpt,
-                        position = (scroll.value + (headingOffsets[selectedSpeakLine] ?: 0)).coerceAtLeast(0),
+                        position = (blockBounds[selectedSpeakLine]?.first ?: scroll.value).coerceAtLeast(0),
                         createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                         kind = existing?.kind ?: selectedAnnotationStyle,
                         color = existing?.color ?: selectedAnnotationColor,
