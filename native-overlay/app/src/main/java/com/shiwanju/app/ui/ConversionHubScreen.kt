@@ -237,10 +237,10 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(132.dp).clickable {
                     val mimeTypes = when (task?.input) {
                         "PDF" -> arrayOf("application/pdf")
-                        "DOC / DOCX" -> arrayOf("application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-                        "XLS / XLSX" -> arrayOf("application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                        "PPT / PPTX" -> arrayOf("application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation")
-                        "PNG / JPG" -> arrayOf("image/*")
+                        "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                        "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                        "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                        "PNG / JPG" -> arrayOf("image/png", "image/jpeg")
                         else -> arrayOf("*/*")
                     }
                     filePicker.launch(mimeTypes)
@@ -256,14 +256,37 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 }
             }
 
-            Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
-                Text(
-                    "当前版本已建立转换分类与文件选择入口；具体格式解析、排版保真和导出引擎尚未接入，选择文件后不会伪装成转换成功。",
-                    Modifier.padding(14.dp),
-                    color = AppColors.MyText.copy(alpha = 0.68f),
-                    fontSize = 12.sp
-                )
+            Button(
+                onClick = {
+                    val uri = selectedUri
+                    if (uri == null || busy) {
+                        message = "请先选择需要转换的文件"
+                    } else {
+                        scope.launch {
+                            busy = true
+                            message = "正在转换，请稍候…"
+                            try {
+                                val output = withContext(Dispatchers.IO) { ConversionEngine.convert(context, uri, taskId) }
+                                pendingOutput = output
+                                message = "转换完成，选择保存位置"
+                                saveLauncher.launch(output.file.name)
+                            } catch (error: Throwable) {
+                                message = "转换失败：" + (error.message ?: "文件格式不受支持")
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                },
+                enabled = selectedUri != null && !busy,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
+            message?.let { Text(it, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp) }
         }
     }
 }
