@@ -79,6 +79,11 @@ if "import com.shiwanju.app.ui.ConversionHubScreen" not in main:
     if anchor not in main:
         raise SystemExit("MainActivity HomeHubScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ConversionHubScreen\n", 1)
+if "import com.shiwanju.app.ui.ConversionTaskScreen" not in main:
+    anchor = "import com.shiwanju.app.ui.ConversionHubScreen\n"
+    if anchor not in main:
+        raise SystemExit("MainActivity ConversionHubScreen import anchor not found")
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ConversionTaskScreen\n", 1)
 if 'if (vm.screen == "home") true else !AppColors.IsDark' not in main:
     main = main.replace('!AppColors.IsDark\n', 'if (vm.screen == "home") false else !AppColors.IsDark\n', 1)
 old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
