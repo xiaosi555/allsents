@@ -39,11 +39,9 @@ MAIN.write_text(main, encoding="utf-8")
 if MANIFEST.is_file():
     manifest = MANIFEST.read_text(encoding="utf-8")
     manifest = re.sub(
-        r'\s*<intent>\s*<action\s+android:name="android.intent.action.TTS_SERVICE"\s*/>\s*</intent>',
         "",
         manifest
     )
-    manifest = re.sub(r"<queries>\s*</queries>", "", manifest)
     MANIFEST.write_text(manifest, encoding="utf-8")
 
 for filename in (
@@ -52,7 +50,6 @@ for filename in (
     "ReaderReadingPage.kt",
     "ReaderLocalData.kt",
     "ReaderMarkdownEngine.kt",
-    "ReaderTtsEngine.kt",
 ):
     (UI / filename).unlink(missing_ok=True)
 
