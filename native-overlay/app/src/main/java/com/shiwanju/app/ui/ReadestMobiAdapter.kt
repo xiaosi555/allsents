@@ -78,8 +78,8 @@ internal object ReadestMobiAdapter {
                                 it.equals(normalizeHeadingText(label), ignoreCase = true)
                             }) "" else "<h$level>${escapeHtml(label)}</h$level>"
                     }.orEmpty()
-                    if (isNotEmpty()) append("\\n\\n")
-                    if (heading.isNotBlank()) append(heading).append('\\n')
+                    if (isNotEmpty()) append("\n\n")
+                    if (heading.isNotBlank()) append(heading).append('\n')
                     append(section)
                 }
             }.also {
@@ -123,7 +123,7 @@ internal object ReadestMobiAdapter {
                 book.sections.forEach { section ->
                     val content = runCatching { book.getSectionText(section) }.getOrDefault("")
                     if (content.isNotBlank()) {
-                        if (isNotEmpty()) append("\\n\\n")
+                        if (isNotEmpty()) append("\n\n")
                         append(content)
                     }
                 }
@@ -148,11 +148,11 @@ internal object ReadestMobiAdapter {
                     it.equals(normalizedLabel, ignoreCase = true)
                 }
                 if (!alreadyPresent) {
-                    if (isNotEmpty()) append("\\n")
-                    append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\\n")
+                    if (isNotEmpty()) append("\n")
+                    append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
                 }
                 append(content)
-                append("\\n")
+                append("\n")
             }
         }.also {
             require(it.isNotBlank()) { "MOBI 文件中没有可读取的正文内容。" }
@@ -160,7 +160,7 @@ internal object ReadestMobiAdapter {
     }
 
     private fun semanticHeadingTexts(html: String): Set<String> =
-        Regex("(?is)<h([1-6])\\\\b[^>]*>(.*?)</h\\\\1>")
+        Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
             .findAll(html)
             .map { normalizeHeadingText(it.groupValues[2]) }
             .filter(String::isNotBlank)
