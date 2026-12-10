@@ -75,4 +75,29 @@ for path, mapping in replacements.items():
         return s
     patch(path, transform)
 
+# Apply the same semantic glyph map to every UI Kotlin file, not only the
+# explicitly listed screens. Only Material icon references are replaced;
+# brand marks, user images, decorative assets and content artwork stay intact.
+global_icons = {}
+for mapping in replacements.values():
+    global_icons.update(mapping)
+
+unmapped = set()
+for kotlin_file in ui.glob("*.kt"):
+    source = kotlin_file.read_text(encoding="utf-8")
+    def replace_icon(match):
+        name = match.group(1)
+        key = global_icons.get(name)
+        if key:
+            return 'appLineIconVector("' + key + '")'
+        unmapped.add(name)
+        return match.group(0)
+    updated = re.sub(r"Icons\\.(?:Outlined|Filled|Rounded|Default)\\.(\\w+)", replace_icon, source)
+    if updated != source:
+        kotlin_file.write_text(updated, encoding="utf-8")
+        print("Applied global line icons:", kotlin_file.name)
+
+if unmapped:
+    print("Unmapped Material icon names requiring semantic review:", ", ".join(sorted(unmapped)))
+
 print("Global UI icon layer installed; page geometry and click handlers retained.")
