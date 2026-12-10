@@ -40,7 +40,6 @@ for filename in (
     "ReaderReadingPage.kt",
     "ReaderLocalData.kt",
     "ReaderMarkdownEngine.kt",
-    "ReaderTtsEngine.kt",
 ):
     (UI / filename).unlink(missing_ok=True)
 
@@ -63,7 +62,7 @@ if "import com.shiwanju.app.ui.ReadestLibraryPage" not in main:
         raise SystemExit("Cannot find HomeHubScreen import for Readest.")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReadestLibraryPage\n", 1)
 route = '                        vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }'
-new_route = '                        vm.screen == "readest_library" -> ReadestLibraryPage(onBack = { vm.goBackScreen() })\\n' + route
+new_route = '                        vm.screen == "readest_library" -> ReadestLibraryPage(onBack = { vm.goBackScreen() })\n' + route
 if 'vm.screen == "readest_library" -> ReadestLibraryPage' not in main:
     if route not in main:
         raise SystemExit("Cannot find home route for Readest.")
