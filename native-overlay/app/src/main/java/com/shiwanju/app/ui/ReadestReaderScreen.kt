@@ -1469,7 +1469,7 @@ private fun ReadestDocumentBlock(
                     bottom = if (textFragment?.continuesOnNextPage == true) 0.dp else typography.paragraphGapDp.dp
                 ),
                 onTextLayout = reportMeasuredLines,
-                color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * 1.32f).sp,
+                color = foreground, fontSize = size.sp, fontWeight = FontWeight.Bold, lineHeight = (size * lineSpacing).sp,
                 fontFamily = fontFamily, textAlign = TextAlign.Justify
             )
         }
@@ -1530,7 +1530,7 @@ private fun ReadestDocumentBlock(
             Text(fragmentText, Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),
                 onTextLayout = reportMeasuredLines,
                 color = foreground.copy(alpha = .9f),
-                fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = (fontSize * 1.5f).sp,
+                fontSize = (fontSize - 3).coerceAtLeast(11f).sp, lineHeight = ((fontSize - 3).coerceAtLeast(11f) * lineSpacing).sp,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         }
         ReadestBlockType.RULE -> HorizontalDivider(Modifier.padding(vertical = 18.dp), color = foreground.copy(alpha = .2f))
@@ -1617,7 +1617,7 @@ private fun ReadestDocumentBlock(
                                 color = foreground,
                                 fontSize = cellFontSize.sp,
                                 fontWeight = if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal,
-                                lineHeight = (cellFontSize * 1.45f).sp,
+                                lineHeight = (cellFontSize * lineSpacing).sp,
                                 fontFamily = fontFamily
                             )
                         }
