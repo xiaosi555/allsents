@@ -31,21 +31,21 @@ def remove_when_branch(source: str, route_name: str) -> str:
     lines = source.splitlines(keepends=True)
     index = 0
     while index < len(lines):
-        match = re.match(r'^(\\s*)vm\\.screen\\s*==\\s*"' + re.escape(route_name) + r'"\\s*->', lines[index])
+        match = re.match(r'^(\s*)vm\.screen\s*==\s*"' + re.escape(route_name) + r'"\s*->', lines[index])
         if not match:
             index += 1
             continue
         indent = len(match.group(1))
         end = index + 1
         while end < len(lines):
-            next_branch = re.match(r'^(\\s*)(?:vm\\.screen\\s*==|else\\s*->)', lines[end])
+            next_branch = re.match(r'^(\s*)(?:vm\.screen\s*==|else\s*->)', lines[end])
             if next_branch and len(next_branch.group(1)) == indent:
                 break
             end += 1
         del lines[index:end]
     return "".join(lines)
 
-main = re.sub(r"(?m)^import com\\.shiwanju\\.app\\.ui\\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\\s*\\n", "", main)
+main = re.sub(r"(?m)^import com\.shiwanju\.app\.ui\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\s*\n", "", main)
 for retired_route in ("md_viewer", "reader_library", "reader_reading"):
     main = remove_when_branch(main, retired_route)
 MAIN.write_text(main, encoding="utf-8")
