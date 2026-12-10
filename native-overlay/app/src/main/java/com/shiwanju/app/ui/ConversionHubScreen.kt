@@ -68,7 +68,7 @@ private val conversionCategories = listOf(
         "图片与办公文件之间的常用格式转换",
         listOf(
             ConversionTool("image_pdf", "图片转 PDF", "PNG / JPG", "PDF", "image"),
-            ConversionTool("word_txt", "Word 转 TXT", "DOC / DOCX", "TXT", "note")
+            ConversionTool("word_txt", "Word 转 TXT", "DOCX", "TXT", "note")
         )
     )
 )
