@@ -12,7 +12,7 @@ internal data class ReadestTocEntry(
     val title: String,
     val blockIndex: Int,
     val sourceHref: String? = null,
-    val anchorId: String = createAnchorId(sourceLine, level, title)
+    val anchorId: String = createAnchorId(sourceLine, level, title, sourceHref)
 ) {
     // Compatibility accessors for call sites that previously used Triple.
     val first: Int get() = sourceLine
@@ -20,9 +20,11 @@ internal data class ReadestTocEntry(
     val third: String get() = title
 
     companion object {
-        private fun createAnchorId(line: Int, level: Int, title: String): String {
+        private fun createAnchorId(line: Int, level: Int, title: String, sourceHref: String?): String {
             val normalized = title.trim().lowercase().replace(Regex("\\s+"), " ")
-            return "toc-" + line + "-" + level + "-" + normalized.hashCode().toUInt().toString(16)
+            val sourceIdentity = sourceHref.orEmpty()
+            return "toc-" + line + "-" + level + "-" +
+                (normalized + "|" + sourceIdentity).hashCode().toUInt().toString(16)
         }
     }
 }
