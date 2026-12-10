@@ -16,26 +16,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Article
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Create
-import androidx.compose.material.icons.outlined.Crop
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.House
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.Transform
-import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -66,6 +50,35 @@ import kotlinx.coroutines.flow.collect
 import kotlin.math.floor
 
 private const val HOME_ENTRY_HEIGHT = 72
+
+/** 24x24 stroke-only homepage icon set; artwork stays within the 3..21 safe area. */
+private val homeLinePaths = mapOf(
+    "search" to listOf("M10.8 4.5a6.3 6.3 0 1 0 0 12.6a6.3 6.3 0 0 0 0-12.6Z", "M15.4 15.4L20.5 20.5"),
+    "text" to listOf("M4 6V4.5H20V6", "M12 4.5V20", "M8 20H16"),
+    "article" to listOf("M5 3.5H16L19.5 7V20.5H5Z", "M16 3.5V7H19.5", "M8 11H16", "M8 14.5H16", "M8 18H13"),
+    "edit" to listOf("M4 5H13", "M4 9H11", "M4 13H10", "M4 17H9", "M14.5 15.5L19.8 10.2L21 11.4L15.7 16.7L13.5 17.5Z"),
+    "book" to listOf("M12 6.2C9.4 4.6 6.5 4.4 3.5 5.5V19C6.5 17.9 9.4 18.1 12 19.7", "M12 6.2C14.6 4.6 17.5 4.4 20.5 5.5V19C17.5 17.9 14.6 18.1 12 19.7", "M12 6.2V19.7"),
+    "swap" to listOf("M4 8H19", "M15.5 4.5L19 8L15.5 11.5", "M20 16H5", "M8.5 12.5L5 16L8.5 19.5"),
+    "photo" to listOf("M4 7H16V19H4Z", "M8 7V4H20V16H16", "M6.5 16L9.5 12.5L12 15L14 13L16 15"),
+    "quilt" to listOf("M4 4H20V20H4Z", "M12 4V20", "M4 12H20", "M8 4V12", "M16 12V20"),
+    "apps" to listOf("M4 4H9V9H4Z", "M15 4H20V9H15Z", "M4 15H9V20H4Z", "M15 15H20V20H15Z"),
+    "sparkle" to listOf("M12 3.5L13.8 9.2L19.5 11L13.8 12.8L12 18.5L10.2 12.8L4.5 11L10.2 9.2Z"),
+    "layers" to listOf("M12 4L20 8L12 12L4 8Z", "M4 12L12 16L20 12", "M4 16L12 20L20 16"),
+    "dashboard" to listOf("M4 4H20V20H4Z", "M4 10H20", "M10 4V20", "M15 10V20"),
+    "more" to listOf("M5 12H5.1", "M12 12H12.1", "M19 12H19.1"),
+    "house" to listOf("M3.5 11L12 4L20.5 11", "M5.5 9.5V20H18.5V9.5", "M9.5 20V14H14.5V20"),
+    "account" to listOf("M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z", "M4.5 20C5.2 16.7 8 15 12 15C16 15 18.8 16.7 19.5 20"),
+    "wechat" to listOf("M10.5 14.5C6.6 14.5 3.5 12.2 3.5 9.3C3.5 6.4 6.6 4.2 10.5 4.2C14.4 4.2 17.5 6.4 17.5 9.3", "M13.5 19.5C17.4 19.5 20.5 17.4 20.5 14.7C20.5 12 17.4 9.8 13.5 9.8C9.6 9.8 6.5 12 6.5 14.7C6.5 16.1 7.5 17.4 9 18.2L8.5 20Z")
+)
+
+private fun homeLineIcon(name: String): ImageVector {
+    val paths = homeLinePaths[name] ?: homeLinePaths.getValue("more")
+    return ImageVector.Builder(name = "HomeLine_" + name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        paths.forEach { data ->
+            addPath(pathData = PathParser().parsePathString(data).toPath(), fill = SolidColor(Color.Transparent), stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+        }
+    }.build()
+}
 
 private fun homeLayoutPreviewImage(name: String): String {
     val n = name.trim().lowercase()
@@ -183,7 +196,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Outlined.Search, contentDescription = "搜索", tint = Color.White,
+                    Icon(homeLineIcon("search"), contentDescription = "搜索", tint = Color.White,
                         modifier = Modifier.size(25.dp))
                     Text("搜索文案、版式", color = Color.White.copy(alpha = 0.92f), fontSize = 15.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -217,20 +230,20 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
-                            "文案页", Icons.Outlined.Create,
+                            "文案页", homeLineIcon("text"),
                             Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
-                            "文章页", Icons.Outlined.Article,
+                            "文章页", homeLineIcon("article"),
                             Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeSecondaryEntry("拾万句", Icons.Outlined.Book, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
-                        HomeSecondaryEntry("文案", Icons.Outlined.TextFields, Modifier.weight(1f), activeTheme, cardEnd) { }
-                        HomeSecondaryEntry("阅读", Icons.Outlined.Book, Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
-                        HomeSecondaryEntry("转换", Icons.Outlined.Transform, Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("拾万句", homeLineIcon("wechat"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
+                        HomeSecondaryEntry("文案", homeLineIcon("edit"), Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("阅读", homeLineIcon("book"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
+                        HomeSecondaryEntry("转换", homeLineIcon("swap"), Modifier.weight(1f), activeTheme, cardEnd) { }
                     }
                 }
             }
@@ -243,10 +256,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
-                    "图片工具" to Icons.Outlined.PhotoLibrary, "文案记录" to Icons.Outlined.Create,
-                    "版式" to Icons.Outlined.ViewQuilt, "更多" to Icons.Outlined.Apps,
-                    "装饰" to Icons.Outlined.AutoAwesome, "图层" to Icons.Outlined.Layers,
-                    "版式" to Icons.Outlined.Dashboard, "其他" to Icons.Outlined.MoreHoriz
+                    "图片工具" to homeLineIcon("photo"), "文案记录" to homeLineIcon("text"),
+                    "版式" to homeLineIcon("quilt"), "更多" to homeLineIcon("apps"),
+                    "装饰" to homeLineIcon("sparkle"), "图层" to homeLineIcon("layers"),
+                    "版式" to homeLineIcon("dashboard"), "其他" to homeLineIcon("more")
                 )
                 toolItems.chunked(4).forEachIndexed { rowIndex, items ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -311,8 +324,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
         Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            HomeBottomItem("首页", Icons.Outlined.House, true, Modifier.weight(1f)) { }
-            HomeBottomItem("我的", Icons.Outlined.AccountCircle, false, Modifier.weight(1f)) { onNavigate("my") }
+            HomeBottomItem("首页", homeLineIcon("house"), true, Modifier.weight(1f)) { }
+            HomeBottomItem("我的", homeLineIcon("account"), false, Modifier.weight(1f)) { onNavigate("my") }
         }
     }
 }
