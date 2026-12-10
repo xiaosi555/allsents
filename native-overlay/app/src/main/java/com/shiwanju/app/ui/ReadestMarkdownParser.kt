@@ -19,6 +19,11 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
     while (index < lines.size) {
         val value = lines[index].trim()
         if (value.isBlank()) { index++; continue }
+        // Source anchors are invisible navigation metadata, not document paragraphs.
+        if (Regex("^\\[\\[READest_TOC:[1-6]\\|.*]]$").matches(value)) {
+            index++
+            continue
+        }
         val alignMatch = Regex("^\\[\\[READest_ALIGN:(left|right|center|justify)]]$").matchEntire(value)
         if (alignMatch != null) { pendingTextAlign = alignMatch.groupValues[1]; index++; continue }
         // Reader typography is authoritative for all reflowable formats.
