@@ -11,6 +11,7 @@ internal data class ReadestTocEntry(
     val level: Int,
     val title: String,
     val blockIndex: Int,
+    val sourceHref: String? = null,
     val anchorId: String = createAnchorId(sourceLine, level, title)
 ) {
     // Compatibility accessors for call sites that previously used Triple.
