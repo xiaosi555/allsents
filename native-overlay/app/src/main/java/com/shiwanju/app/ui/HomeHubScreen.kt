@@ -75,7 +75,7 @@ private fun homeLineIcon(name: String): ImageVector {
     val paths = homeLinePaths[name] ?: homeLinePaths.getValue("more")
     return ImageVector.Builder(name = "HomeLine_" + name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
         paths.forEach { data ->
-            addPath(pathData = PathParser().parsePathString(data).toPath(), fill = SolidColor(Color.Transparent), stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            addPath(pathData = PathParser().parsePathString(data).toNodes(), fill = SolidColor(Color.Transparent), stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
         }
     }.build()
 }
