@@ -756,7 +756,7 @@ internal object ReadestImportParser {
             val fragment = Uri.decode(rawFragment)
             val entries = result.getOrPut(path) { mutableListOf() }
             val normalizedLevel = level.coerceIn(1, 6)
-            if (entries.none { it.first == fragment && it.second.equals(label, true) }) {
+            if (entries.none { it.fragment == fragment && it.title.equals(label, true) }) {
                 entries += EpubNavigationTarget(fragment, label, normalizedLevel, href)
             }
         }
