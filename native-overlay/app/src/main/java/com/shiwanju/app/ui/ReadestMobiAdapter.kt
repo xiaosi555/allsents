@@ -140,7 +140,7 @@ internal object ReadestMobiAdapter {
                     val alreadyPresent = semanticHeadingTexts(content).any {
                         it.equals(normalizedLabel, ignoreCase = true)
                     }
-                    append(tocMarker(target.level, target.label)).append('\n')
+                    append("\n\n").append(tocMarker(target.level, target.label)).append('\n')
                     if (!alreadyPresent) {
                         if (isNotEmpty()) append("\n")
                         append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
@@ -218,7 +218,7 @@ internal object ReadestMobiAdapter {
                 val alreadyPresent = semanticHeadingTexts(content).any {
                     it.equals(normalizedLabel, ignoreCase = true)
                 }
-                append(tocMarker(target.level, target.label)).append('\n')
+                append("\n\n").append(tocMarker(target.level, target.label)).append('\n')
                 if (!alreadyPresent) {
                     if (isNotEmpty()) append("\n")
                     append("<h${target.level}>${escapeHtml(target.label)}</h${target.level}>\n")
