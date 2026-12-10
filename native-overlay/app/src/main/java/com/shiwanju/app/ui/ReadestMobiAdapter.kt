@@ -82,15 +82,25 @@ internal object ReadestMobiAdapter {
                         ""
                     }
                     if (section.isBlank()) continue
-                    val canonical = chapterLabels[index].orEmpty()
-                        .minByOrNull { it.first }
+                    // Several TOC targets may point into the same MOBI/KF8
+                    // section. Prefer a label that matches a real XHTML heading
+                    // anywhere in that section; only synthesize the shallowest
+                    // TOC label when none of the targets has a matching heading.
+                    // This prevents a broad parent label from being prepended
+                    // above a real nested chapter heading.
+                    val existingHeadings = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
+                        .findAll(section)
+                        .map { normalizeHeadingText(it.groupValues[2]) }
+                        .filter(String::isNotBlank)
+                        .toSet()
+                    val labels = chapterLabels[index].orEmpty()
+                    val canonical = labels.firstOrNull { (_, label) ->
+                        existingHeadings.any { it.equals(normalizeHeadingText(label), ignoreCase = true) }
+                    } ?: labels.minByOrNull { it.first }
                     val heading = canonical?.let { (level, label) ->
-                        val alreadyPresent = Regex("(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>")
-                            .findAll(section)
-                            .any { match ->
-                                normalizeHeadingText(match.groupValues[2])
-                                    .equals(normalizeHeadingText(label), ignoreCase = true)
-                            }
+                        val alreadyPresent = existingHeadings.any {
+                            it.equals(normalizeHeadingText(label), ignoreCase = true)
+                        }
                         if (alreadyPresent) "" else "<h$level>${escapeHtml(label)}</h$level>"
                     }.orEmpty()
                     if (isNotEmpty()) append("\n\n")
