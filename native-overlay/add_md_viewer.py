@@ -53,4 +53,4 @@ if any(token in MAIN.read_text(encoding="utf-8") for token in ("MdViewerPage", "
 if any((UI / name).exists() for name in ("MdViewerPage.kt", "ReaderLibraryPage.kt", "ReaderReadingPage.kt", "ReaderLocalData.kt", "ReaderMarkdownEngine.kt")):
     raise SystemExit("已移除页面的 Kotlin 源文件仍残留。")
 
-print("Retired text-tools destination removed: no Markdown/Reader page source, route, or TTS adapter is packaged.")
+print("Retired text-tools destination removed; shared Readest TTS engine and package visibility are preserved.")
