@@ -937,8 +937,9 @@ MAIN.write_text(main, encoding="utf-8")
 # Persist the transformed homepage before verifying it and continuing to MainActivity.
 HOME.write_text(home, encoding="utf-8")
 
-if '"Reader" to Icons.Filled.MenuBook' not in HOME.read_text(encoding="utf-8"):
-    raise SystemExit("Reader home label verification failed.")
+home_after_install = HOME.read_text(encoding="utf-8")
+if '"Reader" to Icons.Filled.MenuBook' not in home_after_install and secondary_reader_wired not in home_after_install:
+    raise SystemExit("Reader homepage route verification failed: neither legacy Reader nor wired 文字工具 shortcut is present.")
 if 'vm.screen == "md_viewer" -> MdViewerPage' not in MAIN.read_text(encoding="utf-8"):
     raise SystemExit("MD route verification failed.")
 if not target.is_file() or target.stat().st_size < 5000:
