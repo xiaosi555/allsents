@@ -3,6 +3,13 @@ package com.shiwanju.app.ui
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,7 +51,6 @@ private val conversionCategories = listOf(
         listOf(
             ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "article"),
             ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "grid"),
-            ConversionTool("pdf_ppt", "PDF 转 PPT", "PDF", "PPTX", "apps"),
             ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "image")
         )
     ),
@@ -52,9 +58,9 @@ private val conversionCategories = listOf(
         "Office 转 PDF",
         "将常用办公文档统一导出为 PDF",
         listOf(
-            ConversionTool("word_pdf", "Word 转 PDF", "DOC / DOCX", "PDF", "article"),
-            ConversionTool("excel_pdf", "Excel 转 PDF", "XLS / XLSX", "PDF", "grid"),
-            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPT / PPTX", "PDF", "apps")
+            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "article"),
+            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "grid"),
+            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "apps")
         )
     ),
     ConversionCategory(
@@ -70,7 +76,7 @@ private val conversionCategories = listOf(
 @Composable
 fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(AppColors.MyBg)
+        Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()
     ) {
         Row(
             Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
@@ -165,13 +171,37 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         conversionCategories.flatMap { it.tools }.firstOrNull { it.id == taskId }
     }
     var selectedFile by remember(taskId) { mutableStateOf<String?>(null) }
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedFile = uri?.lastPathSegment
-        if (uri != null) {
+    var selectedUri by remember(taskId) { mutableStateOf<android.net.Uri?>(null) }
+    var busy by remember(taskId) { mutableStateOf(false) }
+    var message by remember(taskId) { mutableStateOf<String?>(null) }
+    var pendingOutput by remember(taskId) { mutableStateOf<ConversionOutput?>(null) }
+    val scope = rememberCoroutineScope()
+    val outputMime = when (taskId) {
+        "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        "pdf_excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "pdf_image" -> "application/zip"
+        "word_txt" -> "text/plain"
+        else -> "application/pdf"
+    }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(outputMime)) { destination ->
+        val output = pendingOutput
+        if (destination != null && output != null) {
             runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.contentResolver.openOutputStream(destination)?.use { target -> output.file.inputStream().use { it.copyTo(target) } } ?: error("无法创建目标文件")
+            }.onSuccess { message = "转换完成，文件已保存" }
+             .onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
+        }
+        pendingOutput = null
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        selectedUri = uri
+        selectedFile = uri?.let { picked ->
+            context.contentResolver.query(picked, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else picked.lastPathSegment
             }
         }
+        message = null
+        if (uri != null) runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
