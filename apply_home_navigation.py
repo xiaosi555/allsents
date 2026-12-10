@@ -10,14 +10,17 @@ LAYOUT = ROOT / "ui/LayoutScreen.kt"
 V4 = ROOT / "ui/XingtuEditorScreenV4.kt"
 ARTICLE = ROOT / "ui/ArticleEditorScreen.kt"
 XIUMI = ROOT / "ui/XiumiArticleLayoutScreen.kt"
+CONVERSION = ROOT / "ui/ConversionHubScreen.kt"
+CONVERSION_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionHubScreen.kt")
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, GRADLE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, CONVERSION_SOURCE, GRADLE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
+shutil.copy2(CONVERSION_SOURCE, CONVERSION)
 # Bundle default carousel artwork locally so the top slideshow works without network access.
 RESOURCE_SOURCE = Path("native-overlay/app/src/main/res/drawable")
 RESOURCE_TARGET = Path("source/ShiWanJu-Android/app/src/main/res/drawable")
@@ -86,6 +89,14 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { 
                     LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
                     when {
                         vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
+                        vm.screen == "conversion" -> ConversionHubScreen(
+                            onOpenTool = { vm.navigateScreen("conversion:" + it) },
+                            onBack = { vm.goBackScreen() }
+                        )
+                        vm.screen.startsWith("conversion:") -> ConversionTaskScreen(
+                            taskId = vm.screen.substringAfter("conversion:"),
+                            onBack = { vm.goBackScreen() }
+                        )
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
