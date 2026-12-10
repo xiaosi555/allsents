@@ -55,7 +55,16 @@ replacements = {
         "Sort":"sort", "Check":"check", "MenuBook":"book", "Add":"plus", "DeleteOutline":"delete",
         "MoreVert":"more"
     },
-    "UnifiedBackButton.kt": {"ArrowBack":"back"}
+    "UnifiedBackButton.kt": {"ArrowBack":"back"},
+"ArticleEditorScreen.kt": {"ArrowBack":"back", "Undo":"undo", "Redo":"redo", "Check":"check", "Close":"close"},
+    "HistoryArticlesPage.kt": {"ArrowBack":"back", "Search":"search", "MoreHoriz":"more", "Refresh":"refresh"},
+    "OfficialAccountPage.kt": {"ArrowBack":"back", "Search":"search", "MoreHoriz":"more", "Star":"bookmark"},
+    "ReaderLibraryPage.kt": {"ErrorOutline":"info", "ArrowBack":"back", "Search":"search", "GridView":"grid", "ViewList":"list", "Close":"close", "Add":"plus", "MenuBook":"book", "DeleteOutline":"delete", "ChevronRight":"chevron-right"},
+    "ReaderReadingPage.kt": {"ArrowBack":"back", "BookmarkAdd":"bookmark", "Search":"search", "FormatListBulleted":"list", "Tune":"tune", "Close":"close", "ChevronRight":"chevron-right", "ExpandMore":"chevron-down", "DeleteOutline":"delete", "EditNote":"note", "ChevronLeft":"chevron-left", "ArrowDropDown":"chevron-down", "PlayArrow":"play", "Stop":"stop", "Palette":"palette", "ShowChart":"grid", "TextFields":"font", "Headphones":"headphones"},
+    "ReadestFixedLayoutScreen.kt": {"ArrowBack":"back", "MenuBook":"book", "ChevronLeft":"chevron-left", "ChevronRight":"chevron-right"},
+    "ReadestReaderScreen.kt": {"ContentCopy":"note", "DeleteOutline":"delete", "EditNote":"note", "Search":"search", "MenuBook":"book", "Translate":"translate", "Headphones":"headphones", "Build":"settings", "Check":"check"},
+    "ThemeSettings.kt": {"Palette":"palette", "Contrast":"brightness", "Widgets":"grid"},
+    "XiumiArticleLayoutScreen.kt": {"ArrowBack":"back"}
 }
 for path, mapping in replacements.items():
     def transform(s, mapping=mapping):
