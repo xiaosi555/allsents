@@ -25,10 +25,10 @@ home = home.replace(
 HOME.write_text(home, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
-main = re.sub(r"(?m)^\\s*import com\\.shiwanju\\.app\\.ui\\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\\s*\\n", "", main)
-main = re.sub(r'(?m)^\\s*vm\\.screen == "(?:md_viewer|reader_reading)" -> [^\\n]*\\n', "", main)
+main = re.sub(r"(?m)^\s*import com\.shiwanju\.app\.ui\.(?:MdViewerPage|ReaderLibraryPage|ReaderReadingPage)\s*\n", "", main)
+main = re.sub(r'(?m)^\s*vm\.screen == "(?:md_viewer|reader_reading)" -> [^\n]*\n', "", main)
 main = re.sub(
-    r'(?m)^\\s*vm\\.screen == "reader_library" -> ReaderLibraryPage\\(\\n.*?^\\s*\\)\\s*\\n',
+    r'(?m)^\s*vm\.screen == "reader_library" -> ReaderLibraryPage\(\n.*?^\s*\)\s*\n',
     "",
     main,
     flags=re.MULTILINE | re.DOTALL
@@ -39,11 +39,11 @@ MAIN.write_text(main, encoding="utf-8")
 if MANIFEST.is_file():
     manifest = MANIFEST.read_text(encoding="utf-8")
     manifest = re.sub(
-        r"\\s*<intent>\\s*<action\\s+android:name=\\"android.intent.action.TTS_SERVICE\\"\\s*/>\\s*</intent>",
+        r'\s*<intent>\s*<action\s+android:name="android.intent.action.TTS_SERVICE"\s*/>\s*</intent>',
         "",
         manifest
     )
-    manifest = re.sub(r"<queries>\\s*</queries>", "", manifest)
+    manifest = re.sub(r"<queries>\s*</queries>", "", manifest)
     MANIFEST.write_text(manifest, encoding="utf-8")
 
 for filename in (
@@ -58,7 +58,7 @@ for filename in (
 
 if 'onNavigate("md_viewer")' in HOME.read_text(encoding="utf-8") or 'onNavigate("reader_library")' in HOME.read_text(encoding="utf-8"):
     raise SystemExit("文字工具入口仍然连接到已移除页面。")
-if "MdViewerPage" in MAIN.read_text(encoding="utf-8") or "ReaderLibraryPage" in MAIN.read_text(encoding="utf-8") or "ReaderReadingPage" in MAIN.read_text(encoding="utf-8"):
+if any(token in MAIN.read_text(encoding="utf-8") for token in ("MdViewerPage", "ReaderLibraryPage", "ReaderReadingPage", 'vm.screen == "md_viewer"', 'vm.screen == "reader_library"', 'vm.screen == "reader_reading"')):
     raise SystemExit("已移除页面仍残留在 MainActivity 路由中。")
 if any((UI / name).exists() for name in ("MdViewerPage.kt", "ReaderLibraryPage.kt", "ReaderReadingPage.kt", "ReaderLocalData.kt", "ReaderMarkdownEngine.kt", "ReaderTtsEngine.kt")):
     raise SystemExit("已移除页面的 Kotlin 源文件仍残留。")
