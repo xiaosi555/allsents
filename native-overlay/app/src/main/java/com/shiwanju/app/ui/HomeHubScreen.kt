@@ -217,7 +217,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         HomeSecondaryEntry("拾万句", homeLineIcon("wechat"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
                         HomeSecondaryEntry("文案", homeLineIcon("note"), Modifier.weight(1f), activeTheme, cardEnd) { }
                         HomeSecondaryEntry("阅读", homeLineIcon("book"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
-                        HomeSecondaryEntry("转换", homeLineIcon("swap"), Modifier.weight(1f), activeTheme, cardEnd) { }
+                        HomeSecondaryEntry("转换", homeLineIcon("swap"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("conversion") }
                     }
                 }
             }
