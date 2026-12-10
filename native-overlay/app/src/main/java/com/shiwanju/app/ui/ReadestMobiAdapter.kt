@@ -2,6 +2,8 @@ package com.shiwanju.app.ui
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
+import android.text.Html
 import com.localreader.lib.mobi.KF6Book
 import com.localreader.lib.mobi.KF8Book
 import com.localreader.lib.mobi.MobiBook
@@ -106,12 +108,22 @@ internal object ReadestMobiAdapter {
         }
     }
 
-    private fun normalizeHeadingText(value: String): String = value
-        .replace(Regex("(?is)<[^>]+>"), " ")
-        .replace("&nbsp;", " ", ignoreCase = true)
-        .replace("&amp;", "&", ignoreCase = true)
-        .replace(Regex("\\s+"), " ")
-        .trim()
+    private fun normalizeHeadingText(value: String): String {
+        // NCX labels and XHTML headings frequently use numeric, named, or
+        // nested inline entities. Comparing their raw markup caused the adapter
+        // to prepend a duplicate chapter title even when the visible heading
+        // was already present in the section.
+        val decoded = if (Build.VERSION.SDK_INT >= 24) {
+            Html.fromHtml(value, Html.FROM_HTML_MODE_LEGACY).toString()
+        } else {
+            @Suppress("DEPRECATION")
+            Html.fromHtml(value).toString()
+        }
+        return decoded
+            .replace(Regex("(?is)<[^>]+>"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
 
     private fun escapeHtml(value: String): String = value
         .replace("&", "&amp;")
