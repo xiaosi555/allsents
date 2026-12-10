@@ -58,15 +58,15 @@ if not READEST_SOURCE.is_file():
 
 main = MAIN.read_text(encoding="utf-8")
 if "import com.shiwanju.app.ui.ReadestLibraryPage" not in main:
-    anchor = "import com.shiwanju.app.ui.MdViewerPage\n"
+    anchor = "import com.shiwanju.app.ui.HomeHubScreen\\n"
     if anchor not in main:
-        raise SystemExit("Cannot find MdViewerPage import for Readest.")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReadestLibraryPage\n", 1)
-route = '                        vm.screen == "md_viewer" -> MdViewerPage { vm.goBackScreen() }'
-new_route = '                        vm.screen == "readest_library" -> ReadestLibraryPage(onBack = { vm.goBackScreen() })\n' + route
+        raise SystemExit("Cannot find HomeHubScreen import for Readest.")
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ReadestLibraryPage\\n", 1)
+route = '                        vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }'
+new_route = '                        vm.screen == "readest_library" -> ReadestLibraryPage(onBack = { vm.goBackScreen() })\\n' + route
 if 'vm.screen == "readest_library" -> ReadestLibraryPage' not in main:
     if route not in main:
-        raise SystemExit("Cannot find Markdown route for Readest.")
+        raise SystemExit("Cannot find home route for Readest.")
     main = main.replace(route, new_route, 1)
 MAIN.write_text(main, encoding="utf-8")
 if 'vm.screen == "readest_library" -> ReadestLibraryPage' not in MAIN.read_text(encoding="utf-8"):
