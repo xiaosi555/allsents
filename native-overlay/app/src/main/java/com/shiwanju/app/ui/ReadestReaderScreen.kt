@@ -196,10 +196,18 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             """^(第[0-9０-９零〇○一二两三四五六七八九十百千万亿]+[章节回卷部篇节](?:\s*[:：、.．-]\s*[^。！？!?；;]{1,72}|\s+[^。！？!?；;]{1,72})?|(?:序章|楔子|引子|前言|后记|结语|尾声|番外(?:篇)?|附录)(?:\s*[:：、.．-]\s*[^。！？!?；;]{1,72}|\s+[^。！？!?；;]{1,72})?|(?:chapter|part|book|volume|section)\s+(?:[0-9０-９]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72}|\s+(?-i:[A-Z])[^.!?;]{0,71})?|(?:prologue|epilogue|preface|foreword|afterword|appendix)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72})?)$""",
             RegexOption.IGNORE_CASE
         )
+        val markerPattern = Regex("^\\[\\[READest_TOC:([1-6])\\|(.*)]]$")
+        val anchoredTargetLines = lines.indices.mapNotNull { markerIndex ->
+            if (!markerPattern.matches(lines[markerIndex].trim())) return@mapNotNull null
+            (markerIndex + 1 until lines.size).firstOrNull { candidate ->
+                val candidateText = lines[candidate].trim()
+                candidateText.isNotBlank() && !markerPattern.matches(candidateText)
+            }
+        }.toSet()
         val detected = lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
-            val sourceAnchor = Regex("^\\[\\[READest_TOC:([1-6])\\|(.*)]]$").matchEntire(t)
+            val sourceAnchor = markerPattern.matchEntire(t)
             when {
                 sourceAnchor != null -> {
                     val targetLine = (i + 1 until lines.size).firstOrNull { candidate ->
@@ -210,10 +218,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     Triple(targetLine, sourceAnchor.groupValues[1].toInt(),
                         android.net.Uri.decode(sourceAnchor.groupValues[2]))
                 }
-                level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
-                i + 1 < lines.size && lines[i + 1].trim().matches(Regex("={3,}")) -> Triple(i, 1, t)
-                i + 1 < lines.size && lines[i + 1].trim().matches(Regex("-{3,}")) -> Triple(i, 2, t)
-                t.length <= 96 && chapterPattern.matches(t) -> Triple(i, 1, t)
+                i !in anchoredTargetLines && level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
+                i !in anchoredTargetLines && i + 1 < lines.size && lines[i + 1].trim().matches(Regex("={3,}")) -> Triple(i, 1, t)
+                i !in anchoredTargetLines && i + 1 < lines.size && lines[i + 1].trim().matches(Regex("-{3,}")) -> Triple(i, 2, t)
+                i !in anchoredTargetLines && t.length <= 96 && chapterPattern.matches(t) -> Triple(i, 1, t)
                 else -> null
             }
         }
