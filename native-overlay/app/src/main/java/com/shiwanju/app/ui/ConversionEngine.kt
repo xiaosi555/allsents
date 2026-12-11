@@ -275,7 +275,7 @@ object ConversionEngine {
         }.filter { it.isNotBlank() }
     }
 
-    private data class DocBlock(val isTable: Boolean, val text: String = "", val rows: List<List<String>> = emptyList())
+    private data class DocBlock(val isTable: Boolean, val text: String = "", val rows: List<List<String>> = emptyList(), val imageBytes: ByteArray? = null)
 
     private fun nodeText(node: org.w3c.dom.Node): String {
         val values = (node as? org.w3c.dom.Element)?.getElementsByTagNameNS("*", "t") ?: return ""
@@ -285,14 +285,36 @@ object ConversionEngine {
     /** Read DOCX body in document order, retaining real table rows and cells. */
     private fun docxBlocks(bytes: ByteArray): List<DocBlock> {
         val xml = entries(bytes)["word/document.xml"] ?: error("文件不是有效的 DOCX")
-        val body = parseXml(xml).getElementsByTagNameNS("*", "body").item(0) ?: error("DOCX 正文结构无效")
+        val document = parseXml(xml)
+        val body = document.getElementsByTagNameNS("*", "body").item(0) ?: error("DOCX 正文结构无效")
+        val files = entries(bytes)
+        val relationPath = "word/_rels/document.xml.rels"
+        val relMap = mutableMapOf<String, ByteArray>()
+        files[relationPath]?.let { relBytes ->
+            val relations = parseXml(relBytes).getElementsByTagNameNS("*", "Relationship")
+            for (i in 0 until relations.length) {
+                val rel = relations.item(i) as org.w3c.dom.Element
+                val target = rel.getAttribute("Target")
+                if (rel.getAttribute("TargetMode") == "External") continue
+                val path = if (target.startsWith("/")) target.removePrefix("/") else "word/" + target.removePrefix("./")
+                files[path]?.let { relMap[rel.getAttribute("Id")] = it }
+            }
+        }
         val blocks = mutableListOf<DocBlock>()
         val children = body.childNodes
         for (i in 0 until children.length) {
             val node = children.item(i)
             if (node.nodeType != org.w3c.dom.Node.ELEMENT_NODE) continue
             when (node.localName ?: node.nodeName.substringAfter(':')) {
-                "p" -> nodeText(node).takeIf { it.isNotBlank() }?.let { blocks.add(DocBlock(false, it)) }
+                "p" -> {
+                    nodeText(node).takeIf { it.isNotBlank() }?.let { blocks.add(DocBlock(false, it)) }
+                    val embeds = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "blip")
+                    for (imageIndex in 0 until embeds.length) {
+                        val blip = embeds.item(imageIndex) as org.w3c.dom.Element
+                        val rid = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed").ifBlank { blip.getAttribute("r:embed") }
+                        relMap[rid]?.let { blocks.add(DocBlock(false, imageBytes = it)) }
+                    }
+                }
                 "tbl" -> {
                     val rows = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "tr")
                     val values = (0 until rows.length).map { r ->
@@ -356,7 +378,20 @@ object ConversionEngine {
         }
 
         blocks.forEach { block ->
-            if (!block.isTable) {
+            if (block.imageBytes != null) {
+                val bitmap = BitmapFactory.decodeByteArray(block.imageBytes, 0, block.imageBytes.size)
+                    ?: return@forEach
+                val maxWidth = usable
+                val maxHeight = 620f
+                val factor = minOf(maxWidth / bitmap.width.toFloat(), maxHeight / bitmap.height.toFloat(), 1f)
+                val drawWidth = bitmap.width * factor
+                val drawHeight = bitmap.height * factor
+                if (y + drawHeight + 12f > 800f && y > 48f) nextPage()
+                val leftImage = left + (usable - drawWidth) / 2f
+                page.canvas.drawBitmap(bitmap, null, android.graphics.RectF(leftImage, y, leftImage + drawWidth, y + drawHeight), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                y += drawHeight + 12f
+                bitmap.recycle()
+            } else if (!block.isTable) {
                 val lines = wrap(block.text, usable)
                 val height = lines.size * 17f + 8f
                 if (y + height > 800f) nextPage()
