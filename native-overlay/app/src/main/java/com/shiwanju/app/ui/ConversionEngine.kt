@@ -42,6 +42,85 @@ object ConversionEngine {
         return ConversionOutput(file, result.third, result.second)
     }
 
+
+    fun pdfPageCount(context: Context, uri: Uri): Int {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取 PDF")
+        return PDDocument.load(ByteArrayInputStream(bytes)).use { it.numberOfPages }
+    }
+
+    fun managePdf(context: Context, uris: List<Uri>, pageOrder: List<Int>, selectedPages: Set<Int>, action: String): ConversionOutput {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        require(uris.isNotEmpty()) { "请先选择 PDF 文件" }
+        val name = context.contentResolver.query(uris.first(), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else "document.pdf"
+        } ?: "document.pdf"
+        val base = name.substringBeforeLast('.', "document").ifBlank { "document" }
+        val output = ByteArrayOutputStream()
+        val extension: String
+        val mime: String
+        when (action) {
+            "merge" -> {
+                val merged = PDDocument()
+                try {
+                    uris.forEach { uri ->
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取待合并 PDF")
+                        PDDocument.load(ByteArrayInputStream(bytes)).use { source ->
+                            for (index in 0 until source.numberOfPages) merged.importPage(source.getPage(index))
+                        }
+                    }
+                    require(merged.numberOfPages > 0) { "没有可合并的页面" }
+                    merged.save(output)
+                } finally { merged.close() }
+                extension = "pdf"; mime = "application/pdf"
+            }
+            "split" -> {
+                val bytes = context.contentResolver.openInputStream(uris.first())?.use { it.readBytes() } ?: error("无法读取 PDF")
+                PDDocument.load(ByteArrayInputStream(bytes)).use { source ->
+                    require(selectedPages.isNotEmpty()) { "请选择需要拆分的页面" }
+                    ZipOutputStream(output).use { zip ->
+                        pageOrder.filter { it in selectedPages }.forEach { index ->
+                            val single = PDDocument()
+                            try {
+                                single.importPage(source.getPage(index))
+                                val pageOut = ByteArrayOutputStream()
+                                single.save(pageOut)
+                                zip.putNextEntry(ZipEntry("page_" + (index + 1) + ".pdf"))
+                                zip.write(pageOut.toByteArray())
+                                zip.closeEntry()
+                            } finally { single.close() }
+                        }
+                    }
+                }
+                extension = "zip"; mime = "application/zip"
+            }
+            else -> {
+                val bytes = context.contentResolver.openInputStream(uris.first())?.use { it.readBytes() } ?: error("无法读取 PDF")
+                PDDocument.load(ByteArrayInputStream(bytes)).use { source ->
+                    val outputDoc = PDDocument()
+                    try {
+                        val order = when (action) {
+                            "extract" -> pageOrder.filter { it in selectedPages }
+                            "delete" -> pageOrder.filterNot { it in selectedPages }
+                            else -> pageOrder
+                        }
+                        require(order.isNotEmpty()) { "操作后没有剩余页面" }
+                        order.forEach { index ->
+                            val page = source.getPage(index)
+                            if (action == "rotate" && index in selectedPages) page.rotation = (page.rotation + 90) % 360
+                            outputDoc.importPage(page)
+                        }
+                        outputDoc.save(output)
+                    } finally { outputDoc.close() }
+                }
+                extension = "pdf"; mime = "application/pdf"
+            }
+        }
+        val file = File(context.cacheDir, base + "_" + action + "." + extension)
+        FileOutputStream(file).use { it.write(output.toByteArray()) }
+        return ConversionOutput(file, mime, extension)
+    }
+
     private fun pdfText(context: Context, bytes: ByteArray): String {
         PDFBoxResourceLoader.init(context.applicationContext)
         return PDDocument.load(ByteArrayInputStream(bytes)).use { PDFTextStripper().getText(it) }
