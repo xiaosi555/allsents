@@ -51,11 +51,10 @@ private fun quoteEntries(raw: String): List<String> {
     val blocks = if (normalized.contains("\n\n")) normalized.split(Regex("\\n(?:[ \\t]*\\n)+")) else normalized.lines()
     return blocks.map { it.lines().map(String::trim).filter(String::isNotBlank).joinToString("\n") }
         .filter(String::isNotBlank)
-        .filter(String::isNotBlank)
 }
 
 private fun quoteImageCandidates(raw: String): List<String> {
-    val urls = urlPattern.findAll(raw).map { it.value.trimEnd(',', ';', ')', ']', '，', '。') }.toList()
+    val urls = raw.split(Regex("\\s+")).filter { it.startsWith("http://") || it.startsWith("https://") }.map { it.trim() }
     val local = raw.lines().map(String::trim).filter {
         it.startsWith("/") || it.startsWith("file:") || it.startsWith("content:")
     }
