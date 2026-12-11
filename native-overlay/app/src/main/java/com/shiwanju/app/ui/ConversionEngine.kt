@@ -30,6 +30,10 @@ object ConversionEngine {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_image" -> pdfToImages(context, input)
+            "pdf_md" -> markdownOutput(pdfStructuredDocument(context, input))
+            "word_md" -> markdownOutput(docxStructuredDocument(base, input))
+            "excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))
+            "ppt_md" -> markdownOutput(pptStructuredDocument(base, input))
             "word_pdf" -> docxToPdf(input)
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(xlsxSheets(input))
@@ -119,6 +123,84 @@ object ConversionEngine {
         val file = File(context.cacheDir, base + "_" + action + "." + extension)
         FileOutputStream(file).use { it.write(output.toByteArray()) }
         return ConversionOutput(file, mime, extension)
+    }
+
+    private fun markdownOutput(document: StructuredDocument): Triple<ByteArray, String, String> =
+        Triple(DocumentMarkdownWriter.write(document).toByteArray(Charsets.UTF_8), "md", "text/markdown")
+
+    private fun pdfStructuredDocument(context: Context, bytes: ByteArray): StructuredDocument {
+        val pages = pdfLayouts(context, bytes)
+        val blocks = mutableListOf<DocumentBlock>()
+        pages.forEachIndexed { pageIndex, page ->
+            if (pageIndex > 0) blocks.add(DocumentBlock.PageBreak(pageIndex + 1))
+            var index = 0
+            while (index < page.rows.size) {
+                val row = page.rows[index]
+                if (row.cells.size >= 2) {
+                    val run = mutableListOf<PdfRow>()
+                    var cursor = index
+                    while (cursor < page.rows.size && page.rows[cursor].cells.size == row.cells.size) {
+                        run.add(page.rows[cursor]); cursor++
+                    }
+                    if (run.size >= 2 && tableBlock(run)) {
+                        blocks.add(DocumentBlock.Table(run.map { it.cells.map(PdfCell::text) }, page = pageIndex + 1))
+                        index = cursor
+                        continue
+                    }
+                }
+                val text = row.cells.joinToString("    ") { it.text }.trim()
+                if (text.isNotBlank()) blocks.add(DocumentBlock.Paragraph(text, page = pageIndex + 1))
+                index++
+            }
+        }
+        return StructuredDocument("PDF 文档", "pdf", blocks, pages.size)
+    }
+
+    private fun docxStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        val blocks = docxBlocks(bytes).map { block ->
+            when {
+                block.isTable -> DocumentBlock.Table(block.rows, headerRow = true)
+                block.imageBytes != null -> DocumentBlock.Image(
+                    altText = "Word 文档图片",
+                    mediaType = imageMimeType(block.imageBytes),
+                    bytes = block.imageBytes
+                )
+                block.text.isNotBlank() -> {
+                    val heading = Regex("^标题\\s*([1-6])$").matchEntire(block.text.trim())
+                    if (heading != null) DocumentBlock.Heading(block.text, heading.groupValues[1].toInt())
+                    else DocumentBlock.Paragraph(block.text)
+                }
+                else -> null
+            }
+        }.filterNotNull()
+        return StructuredDocument(title, "docx", blocks)
+    }
+
+    private fun xlsxStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        val blocks = xlsxSheets(bytes).map { block ->
+            if (block.isTable) DocumentBlock.Table(block.rows, headerRow = true)
+            else DocumentBlock.Heading(block.text, 2)
+        }
+        return StructuredDocument(title, "xlsx", blocks)
+    }
+
+    private fun pptStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        val blocks = mutableListOf<DocumentBlock>()
+        pptSlides(bytes).forEachIndexed { index, slide ->
+            blocks.add(DocumentBlock.Heading("幻灯片 ${index + 1}", 2))
+            slide.filter { it.isNotBlank() }.forEach { text ->
+                blocks.add(if (slide.firstOrNull() == text) DocumentBlock.Heading(text, 3) else DocumentBlock.Paragraph(text))
+            }
+            if (index < pptSlides(bytes).lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
+        }
+        return StructuredDocument(title, "pptx", blocks)
+    }
+
+    private fun imageMimeType(bytes: ByteArray): String? = when {
+        bytes.size >= 8 && bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() -> "image/png"
+        bytes.size >= 3 && bytes[0] == 0xff.toByte() && bytes[1] == 0xd8.toByte() -> "image/jpeg"
+        bytes.size >= 6 && String(bytes, 0, 6, Charsets.US_ASCII).startsWith("GIF") -> "image/gif"
+        else -> null
     }
 
     private fun pdfText(context: Context, bytes: ByteArray): String {
