@@ -401,11 +401,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
                             "文案页", homeLineIcon("text"),
-                            Modifier.weight(1f).height(82.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", homeLineIcon("article"),
-                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
@@ -507,7 +507,7 @@ private fun HomePrimaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(12.dp))
+        modifier.clip(RoundedCornerShape(8.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick)
     ) {
@@ -528,7 +528,7 @@ private fun HomeSecondaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Column(
-        modifier.height(74.dp).clip(RoundedCornerShape(10.dp))
+        modifier.height(74.dp).clip(RoundedCornerShape(8.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
