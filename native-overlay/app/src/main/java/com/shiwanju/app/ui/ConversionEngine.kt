@@ -799,9 +799,11 @@ object ConversionEngine {
             val sheetPath = relations[relationId] ?: continue
             val sheetBytes = files[sheetPath] ?: continue
             val rowNodes = parseXml(sheetBytes).getElementsByTagNameNS("*", "row")
-            val values = mutableListOf<List<String>>()
+            val indexedRows = sortedMapOf<Int, Map<Int, String>>()
+            var maxColumn = 0
             for (r in 0 until rowNodes.length) {
                 val row = rowNodes.item(r) as org.w3c.dom.Element
+                val rowNumber = row.getAttribute("r").toIntOrNull()?.coerceAtLeast(1) ?: (r + 1)
                 val cellNodes = row.getElementsByTagNameNS("*", "c")
                 val cells = sortedMapOf<Int, String>()
                 for (c in 0 until cellNodes.length) {
@@ -823,11 +825,18 @@ object ConversionEngine {
                         else -> cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
                     }
                     cells[column] = value
+                    maxColumn = maxOf(maxColumn, column)
                 }
-                val lastColumn = cells.keys.maxOrNull() ?: 0
-                if (lastColumn > 0) values.add((1..lastColumn).map { cells[it].orEmpty() })
+                indexedRows[rowNumber] = cells
             }
-            if (values.isNotEmpty()) {
+            val lastRow = indexedRows.keys.maxOrNull() ?: 0
+            if (lastRow > 0 && maxColumn > 0) {
+                // Preserve source row/column coordinates, including interior blank rows
+                // and trailing empty cells that would otherwise shift the worksheet grid.
+                val values = (1..lastRow).map { rowNumber ->
+                    val cells = indexedRows[rowNumber].orEmpty()
+                    (1..maxColumn).map { column -> cells[column].orEmpty() }
+                }
                 result.add(DocBlock(false, name))
                 result.add(DocBlock(true, rows = values))
             }
