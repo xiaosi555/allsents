@@ -61,6 +61,11 @@ def home(s):
             if old.startswith(".background(Color.White.copy(alpha = "):
                 print("Homepage theme anchor already updated or absent; skip:", old)
                 continue
+            # This text-contrast anchor was removed by a later homepage layout
+            # revision. Its absence is expected; do not fail the entire build.
+            if old == "color = Color.White.copy(alpha = 0.68f),":
+                print("Homepage optional legacy text-color anchor absent; skip:", old)
+                continue
             if old in (
                 "0.68f to Color(0xCC000000),",
                 "0.88f to Color(0xF5000000),",
