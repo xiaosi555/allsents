@@ -48,13 +48,13 @@ private val QuoteBlockColors = listOf(
 private fun quoteEntries(raw: String): List<String> {
     val normalized = raw.replace("\r\n", "\n").replace('\r', '\n').trim()
     if (normalized.isBlank()) return emptyList()
-    return normalized.split(Regex("\\n[ \\t]*\\n+"))
-        .map { it.lines().map(String::trim).filter(String::isNotBlank).joinToString("\n") }
+    val blocks = if (normalized.contains("\n\n")) normalized.split(Regex("\\n(?:[ \\t]*\\n)+")) else normalized.lines()
+    return blocks.map { it.lines().map(String::trim).filter(String::isNotBlank).joinToString("\n") }
+        .filter(String::isNotBlank)
         .filter(String::isNotBlank)
 }
 
 private fun quoteImageCandidates(raw: String): List<String> {
-    val urlPattern = Regex("""https?://[^\\s<>"']+""", RegexOption.IGNORE_CASE)
     val urls = urlPattern.findAll(raw).map { it.value.trimEnd(',', ';', ')', ']', '，', '。') }.toList()
     val local = raw.lines().map(String::trim).filter {
         it.startsWith("/") || it.startsWith("file:") || it.startsWith("content:")
