@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,29 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
+
+
+/** Temporary homepage gradient selector; persisted only for visual tuning. */
+internal object HomeGradientStyle {
+    val mode = mutableIntStateOf(0)
+    private const val PREFS = "home_gradient_tuning"
+    private const val KEY_MODE = "mode"
+
+    fun load(context: Context) {
+        mode.intValue = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_MODE, 0).coerceIn(0, 3)
+    }
+
+    fun select(context: Context, value: Int) {
+        val safeValue = value.coerceIn(0, 3)
+        mode.intValue = safeValue
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_MODE, safeValue).apply()
+    }
+}
+
+private data class GradientOption(val label: String, val mode: Int, val alpha: Float)
 
 private data class ThemeOption(val name: String, val hex: String)
 
@@ -37,6 +61,8 @@ private val themeOptions = listOf(
 @Composable
 fun ThemeSettingsPage(vm: AppViewModel) {
     val systemDark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { HomeGradientStyle.load(context) }
     LaunchedEffect(vm.appearanceMode, systemDark) {
         AppColors.setAppearanceMode(vm.appearanceMode, systemDark)
     }
@@ -101,6 +127,51 @@ fun ThemeSettingsPage(vm: AppViewModel) {
                 }
             }
         }
+
+        Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionIcon(Icons.Default.Contrast)
+                Text("主页渐变效果（调试）", color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AppColors.MyCard).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("渐变范围固定在横幅底部 35%，选择不同过渡曲线进行对比。", color = AppColors.MyDim, fontSize = 11.sp)
+                listOf(
+                    "柔和渐入" to 0,
+                    "均匀过渡" to 1,
+                    "缓慢加深" to 2,
+                    "后段加深" to 3
+                ).forEach { (label, mode) ->
+                    val selected = HomeGradientStyle.mode.intValue == mode
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) AppColors.Theme.copy(alpha = 0.10f) else AppColors.Field)
+                            .clickable { HomeGradientStyle.select(context, mode) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        Box(
+                            Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(5.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Transparent,
+                                        0.65f to Color.Transparent,
+                                        0.78f to (if (AppColors.IsDark) Color.Black else AppColors.MyBg).copy(alpha = when (mode) { 1 -> 0.08f; 2 -> 0.015f; 3 -> 0.02f; else -> 0.05f }),
+                                        0.90f to (if (AppColors.IsDark) Color.Black else AppColors.MyBg).copy(alpha = when (mode) { 1 -> 0.34f; 2 -> 0.48f; 3 -> 0.48f; else -> 0.26f }),
+                                        1f to AppColors.MyBg
+                                    )
+                                )
+                        )
+                        Text(label, Modifier.weight(1f), color = if (selected) AppColors.Theme else AppColors.MyText, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                        if (selected) Text("✓", color = AppColors.Theme, fontSize = 17.sp)
+                    }
+                }
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionIcon(Icons.Default.Widgets)
