@@ -27,7 +27,9 @@ for name in FILES:
         raise SystemExit("DocumentStructure.kt does not declare StructuredDocument")
     if name == "ConversionEngine.kt" and "fun managePdf(" not in content:
         raise SystemExit("ConversionEngine.kt is missing PDF page management")
-    if name == "ConversionHubScreen.kt" and 'ConversionTool("pdf_md"' not in content or 'ConversionTool("csv_md"' not in content:
+    if name == "ConversionHubScreen.kt" and (
+        'ConversionTool("pdf_md"' not in content or 'ConversionTool("csv_md"' not in content
+    ):
         raise SystemExit("ConversionHubScreen.kt is missing structured Markdown tools")
     shutil.copy2(src, TARGET / name)
     print(f"Installed {name} -> {TARGET / name}")
