@@ -204,7 +204,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         if (uri != null) runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 
-    Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {
+    Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
