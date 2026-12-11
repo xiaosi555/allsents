@@ -32,7 +32,7 @@ object ConversionEngine {
             "pdf_image" -> pdfToImages(context, input)
             "word_pdf" -> docxToPdf(input)
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
-            "excel_pdf" -> rowsToPdf(xlsxRows(input))
+            "excel_pdf" -> rowsToPdf(xlsxSheets(input))
             "ppt_pdf" -> pptToPdf(input)
             "image_pdf" -> imageToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
@@ -312,9 +312,9 @@ object ConversionEngine {
         return blocksToPdf(blocks)
     }
 
-    private fun rowsToPdf(rows: List<List<String>>): Triple<ByteArray,String,String> {
-        if (rows.isEmpty()) error("XLSX 中没有可导出的工作表数据")
-        return blocksToPdf(listOf(DocBlock(true, rows = rows)))
+    private fun rowsToPdf(sheets: List<DocBlock>): Triple<ByteArray,String,String> {
+        if (sheets.isEmpty()) error("XLSX 中没有可导出的工作表数据")
+        return blocksToPdf(sheets)
     }
 
     /** Render paragraphs and actual cell grids; table rows stay visually tabular in PDF. */
@@ -388,20 +388,69 @@ object ConversionEngine {
         pdf.close()
         return Triple(out.toByteArray(), "pdf", "application/pdf")
     }
-    private fun xlsxRows(bytes: ByteArray): List<List<String>> {
-        val e = entries(bytes); val shared = e["xl/sharedStrings.xml"]?.let { parseXml(it).getElementsByTagNameNS("*","t") } 
-        val strings = if (shared == null) emptyList() else (0 until shared.length).map { shared.item(it).textContent ?: "" }
-        val xml = e["xl/worksheets/sheet1.xml"] ?: error("未找到 XLSX 工作表")
-        val rows = parseXml(xml).getElementsByTagNameNS("*","row")
-        return (0 until rows.length).map { r ->
-            val cells = (rows.item(r) as org.w3c.dom.Element).getElementsByTagNameNS("*","c")
-            (0 until cells.length).map { c ->
-                val cell = cells.item(c) as org.w3c.dom.Element
-                val v = cell.getElementsByTagNameNS("*","v").item(0)?.textContent.orEmpty()
-                if (cell.getAttribute("t") == "s") strings.getOrNull(v.toIntOrNull() ?: -1).orEmpty() else v
+    /** Read all worksheets using workbook relationships and preserve sparse cell coordinates. */
+    private fun xlsxSheets(bytes: ByteArray): List<DocBlock> {
+        val files = entries(bytes)
+        val workbookBytes = files["xl/workbook.xml"] ?: error("文件不是有效的 XLSX")
+        val workbook = parseXml(workbookBytes)
+        val relBytes = files["xl/_rels/workbook.xml.rels"] ?: error("XLSX 工作表关系缺失")
+        val relNodes = parseXml(relBytes).getElementsByTagNameNS("*", "Relationship")
+        val relations = mutableMapOf<String, String>()
+        for (i in 0 until relNodes.length) {
+            val rel = relNodes.item(i) as org.w3c.dom.Element
+            val target = rel.getAttribute("Target").removePrefix("/")
+            relations[rel.getAttribute("Id")] = if (target.startsWith("xl/")) target else "xl/$target"
+        }
+        val sharedNodes = files["xl/sharedStrings.xml"]?.let { parseXml(it).getElementsByTagNameNS("*", "si") }
+        val shared = if (sharedNodes == null) emptyList() else (0 until sharedNodes.length).map { i ->
+            val texts = (sharedNodes.item(i) as org.w3c.dom.Element).getElementsByTagNameNS("*", "t")
+            (0 until texts.length).joinToString("") { texts.item(it).textContent.orEmpty() }
+        }
+        val sheetNodes = workbook.getElementsByTagNameNS("*", "sheet")
+        val result = mutableListOf<DocBlock>()
+        for (sheetIndex in 0 until sheetNodes.length) {
+            val sheet = sheetNodes.item(sheetIndex) as org.w3c.dom.Element
+            val name = sheet.getAttribute("name").ifBlank { "工作表 " + (sheetIndex + 1) }
+            val relationId = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id").ifBlank { sheet.getAttribute("r:id") }
+            val sheetPath = relations[relationId] ?: continue
+            val sheetBytes = files[sheetPath] ?: continue
+            val rowNodes = parseXml(sheetBytes).getElementsByTagNameNS("*", "row")
+            val values = mutableListOf<List<String>>()
+            for (r in 0 until rowNodes.length) {
+                val row = rowNodes.item(r) as org.w3c.dom.Element
+                val cellNodes = row.getElementsByTagNameNS("*", "c")
+                val cells = sortedMapOf<Int, String>()
+                for (c in 0 until cellNodes.length) {
+                    val cell = cellNodes.item(c) as org.w3c.dom.Element
+                    val letters = cell.getAttribute("r").takeWhile { it.isLetter() }.uppercase()
+                    var column = 0
+                    letters.forEach { ch -> column = column * 26 + (ch.code - 64) }
+                    if (column <= 0) column = c + 1
+                    val value = when (cell.getAttribute("t")) {
+                        "s" -> {
+                            val index = cell.getElementsByTagNameNS("*", "v").item(0)?.textContent?.toIntOrNull() ?: -1
+                            shared.getOrNull(index).orEmpty()
+                        }
+                        "inlineStr" -> {
+                            val nodes = cell.getElementsByTagNameNS("*", "t")
+                            (0 until nodes.length).joinToString("") { nodes.item(it).textContent.orEmpty() }
+                        }
+                        "b" -> if (cell.getElementsByTagNameNS("*", "v").item(0)?.textContent == "1") "TRUE" else "FALSE"
+                        else -> cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
+                    }
+                    cells[column] = value
+                }
+                val lastColumn = cells.keys.maxOrNull() ?: 0
+                if (lastColumn > 0) values.add((1..lastColumn).map { cells[it].orEmpty() })
+            }
+            if (values.isNotEmpty()) {
+                result.add(DocBlock(false, name))
+                result.add(DocBlock(true, rows = values))
             }
         }
+        return result
     }
+
     private fun pptSlides(bytes: ByteArray): List<List<String>> {
         val e = entries(bytes)
         return e.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
