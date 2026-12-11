@@ -262,7 +262,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val toIndex = (fromIndex + 1) % banners.size
     val activeTheme = lerp(bannerAccents.value[fromIndex], bannerAccents.value[toIndex], fraction)
     // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
-    val cardEnd = lerp(activeTheme, Color.Black, 0.18f)
+    // Reduce only the card-fill darkening so both entry rows retain the sampled theme color.
+    val cardEnd = lerp(activeTheme, Color.Black, 0.06f)
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         // 首页内容整体滚动；底部导航继续固定。轮播图、渐变与第一排入口采用叠层布局。
