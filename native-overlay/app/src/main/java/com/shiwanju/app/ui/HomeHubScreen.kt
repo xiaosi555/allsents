@@ -259,39 +259,61 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变仅占横幅整体最后 35%；样式由主题设置页临时切换，便于真机对比。
-                val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg
+                // 渐变只覆盖横幅底部 35%；前 1/3 保持透明，约 2/3 后才逐步加深。
+                // 终点严格使用页面背景色，避免渐变尾部与下方内容出现色差。
+                val gradientBase = AppColors.MyBg
+                val gradientTint = androidx.compose.ui.graphics.lerp(activeTheme, Color.Black, 0.22f)
                 val gradientStops = when (HomeGradientStyle.mode.intValue) {
                     1 -> arrayOf(
-                        0f to Color.Transparent, 0.65f to Color.Transparent,
-                        0.75f to gradientBase.copy(alpha = 0.035f),
-                        0.88f to gradientBase.copy(alpha = 0.20f),
-                        1f to AppColors.MyBg
+                        0f to Color.Transparent, 0.30f to Color.Transparent,
+                        0.48f to gradientBase.copy(alpha = 0.012f),
+                        0.64f to gradientBase.copy(alpha = 0.055f),
+                        0.79f to gradientBase.copy(alpha = 0.25f),
+                        0.92f to gradientBase.copy(alpha = 0.78f),
+                        1f to gradientBase
                     )
                     2 -> arrayOf(
-                        0f to Color.Transparent, 0.65f to Color.Transparent,
-                        0.75f to gradientBase.copy(alpha = 0.08f),
-                        0.88f to gradientBase.copy(alpha = 0.34f),
-                        1f to AppColors.MyBg
+                        0f to Color.Transparent, 0.34f to Color.Transparent,
+                        0.50f to gradientBase.copy(alpha = 0.008f),
+                        0.66f to gradientBase.copy(alpha = 0.035f),
+                        0.82f to gradientBase.copy(alpha = 0.30f),
+                        0.94f to gradientBase.copy(alpha = 0.88f),
+                        1f to gradientBase
                     )
                     3 -> arrayOf(
-                        0f to Color.Transparent, 0.65f to Color.Transparent,
-                        0.75f to gradientBase.copy(alpha = 0.015f),
-                        0.88f to gradientBase.copy(alpha = 0.48f),
-                        1f to AppColors.MyBg
+                        0f to Color.Transparent, 0.28f to Color.Transparent,
+                        0.46f to gradientBase.copy(alpha = 0.018f),
+                        0.64f to gradientBase.copy(alpha = 0.075f),
+                        0.80f to gradientBase.copy(alpha = 0.22f),
+                        0.91f to gradientBase.copy(alpha = 0.82f),
+                        1f to gradientBase
                     )
                     else -> arrayOf(
-                        0f to Color.Transparent, 0.65f to Color.Transparent,
-                        0.75f to gradientBase.copy(alpha = 0.05f),
-                        0.88f to gradientBase.copy(alpha = 0.26f),
-                        1f to AppColors.MyBg
+                        0f to Color.Transparent, 0.32f to Color.Transparent,
+                        0.49f to gradientBase.copy(alpha = 0.010f),
+                        0.66f to gradientBase.copy(alpha = 0.045f),
+                        0.81f to gradientBase.copy(alpha = 0.27f),
+                        0.93f to gradientBase.copy(alpha = 0.84f),
+                        1f to gradientBase
                     )
                 }
+                val tintStops = arrayOf(
+                    0f to Color.Transparent,
+                    0.34f to Color.Transparent,
+                    0.62f to gradientTint.copy(alpha = 0.025f),
+                    0.80f to gradientTint.copy(alpha = 0.11f),
+                    0.92f to gradientTint.copy(alpha = 0.035f),
+                    1f to Color.Transparent
+                )
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 56.dp)
-                        .background(Brush.verticalGradient(colorStops = gradientStops))
-                )
+                        .align(Alignment.TopStart)
+                        .offset(y = bannerHeight * 0.65f)
+                        .height(bannerHeight * 0.35f + overlap)
+                ) {
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = tintStops)))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = gradientStops)))
+                }
 
                 // 居中胶囊搜索框：纯色半透明底，不使用毛玻璃或背景模糊。
                 Box(
