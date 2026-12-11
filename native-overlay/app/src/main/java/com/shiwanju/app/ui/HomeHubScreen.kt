@@ -259,22 +259,17 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变覆盖完整轮播图底部并延伸到卡片衔接区；使用连续色阶，避免中途突然变色。
+                // 渐变从 68% 开始显色，保留 5 个节点并平缓衔接到底部背景。
                 val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 36.dp)
+                        .height(bannerHeight + 56.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.42f to Color.Transparent,
-                                0.50f to gradientBase.copy(alpha = 0.025f),
-                                0.58f to gradientBase.copy(alpha = 0.07f),
-                                0.66f to gradientBase.copy(alpha = 0.16f),
-                                0.74f to gradientBase.copy(alpha = 0.32f),
-                                0.82f to gradientBase.copy(alpha = 0.55f),
-                                0.90f to gradientBase.copy(alpha = 0.78f),
-                                0.96f to gradientBase.copy(alpha = 0.94f),
+                                0.68f to Color.Transparent,
+                                0.80f to gradientBase.copy(alpha = 0.58f),
+                                0.92f to gradientBase.copy(alpha = 0.90f),
                                 1f to AppColors.MyBg
                             )
                         )
