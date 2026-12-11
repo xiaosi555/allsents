@@ -32,4 +32,16 @@ if "OpenMultipleDocuments()" not in hub or 'execute("merge")' not in hub or 'exe
 for marker in ['"merge" ->', '"split" ->', '"extract" ->', '"delete" ->', '"rotate"']:
     if marker not in engine:
         raise SystemExit("PDF page operation missing: " + marker)
-print("Conversion verification passed: Office conversions and PDF page reorder/merge/split/extract/delete/rotate are wired.")
+model = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/DocumentStructure.kt").read_text(encoding="utf-8")
+for marker in ["data class StructuredDocument(", "sealed class DocumentBlock", "data class Heading(", "data class Paragraph(", "data class Table(", "data class Image(", "data class Link(", "object DocumentMarkdownWriter", "appendTable("]:
+    if marker not in model:
+        raise SystemExit("Shared document model verification failed: " + marker)
+for marker in ['"pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))', '"word_md" -> markdownOutput(docxStructuredDocument(base, input))', '"excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))', '"ppt_md" -> markdownOutput(pptStructuredDocument(base, input))']:
+    if marker not in engine:
+        raise SystemExit("Markdown adapter is not connected: " + marker)
+for task in ["pdf_md", "word_md", "excel_md", "ppt_md"]:
+    if task not in ids:
+        raise SystemExit("Markdown export tool is missing from conversion hub: " + task)
+if "text/markdown" not in hub:
+    raise SystemExit("Markdown output MIME type is missing")
+print("Conversion verification passed: shared document model, PDF/Word/Excel/PPT Markdown exports, Office conversions and PDF page operations are wired.")
