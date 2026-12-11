@@ -132,7 +132,7 @@ object ConversionEngine {
 
     private fun markdownOutput(document: StructuredDocument): Triple<ByteArray, String, String> {
         val imageBlocks = document.blocks.filterIsInstance<DocumentBlock.Image>()
-        val usableImages = imageBlocks.filter { !it.bytes.isNullOrEmpty() }
+        val usableImages = imageBlocks.filter { it.bytes != null && it.bytes.isNotEmpty() }
         val markdown = DocumentMarkdownWriter.write(document).toByteArray(Charsets.UTF_8)
         if (usableImages.isEmpty()) return Triple(markdown, "md", "text/markdown")
 
@@ -145,7 +145,7 @@ object ConversionEngine {
             imageBlocks.forEach { image ->
                 imageIndex++
                 val bytes = image.bytes
-                if (!bytes.isNullOrEmpty()) {
+                if (bytes != null && bytes.isNotEmpty()) {
                     val extension = when (image.mediaType?.lowercase()) {
                         "image/jpeg", "image/jpg" -> "jpg"
                         "image/webp" -> "webp"
