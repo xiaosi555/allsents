@@ -259,18 +259,21 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 缩短渐变覆盖范围，并用多段低幅度过渡避免图片底部突然变黑。
+                // 渐变只覆盖轮播图下部及卡片衔接处；延后起渐并增加细分色阶，
+                // 避免上半部过早发暗，同时让底部过渡更柔和。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 28.dp)
+                        .height(bannerHeight + 8.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.38f to Color.Transparent,
-                                0.54f to Color(0x18000000),
-                                0.68f to Color(0x45000000),
-                                0.80f to Color(0x85000000),
-                                0.92f to Color(0xD9000000),
+                                0.52f to Color.Transparent,
+                                0.60f to Color(0x08000000),
+                                0.68f to Color(0x1C000000),
+                                0.76f to Color(0x3A000000),
+                                0.84f to Color(0x70000000),
+                                0.92f to Color(0xB8000000),
+                                0.97f to Color(0xE8000000),
                                 1f to Color(0xFF000000)
                             )
                         )
