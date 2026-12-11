@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Install conversion hub/engine and shared document model into extracted Android project."""
+from pathlib import Path
+import shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui"
+TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
+FILES = (
+    "DocumentStructure.kt",
+    "ConversionEngine.kt",
+    "ConversionHubScreen.kt",
+)
+
+if not (ROOT / "source/ShiWanJu-Android/app/build.gradle.kts").is_file():
+    raise SystemExit("Extracted Android project is missing; cannot install conversion sources.")
+
+TARGET.mkdir(parents=True, exist_ok=True)
+for name in FILES:
+    src = SOURCE / name
+    if not src.is_file():
+        raise SystemExit(f"Required conversion source is missing: {src}")
+    content = src.read_text(encoding="utf-8")
+    if "package com.shiwanju.app.ui" not in content:
+        raise SystemExit(f"Unexpected Kotlin package in {name}")
+    if name == "DocumentStructure.kt" and "data class StructuredDocument" not in content:
+        raise SystemExit("DocumentStructure.kt does not declare StructuredDocument")
+    if name == "ConversionEngine.kt" and "fun managePdf(" not in content:
+        raise SystemExit("ConversionEngine.kt is missing PDF page management")
+    if name == "ConversionHubScreen.kt" and 'ConversionTool("pdf_md"' not in content:
+        raise SystemExit("ConversionHubScreen.kt is missing structured Markdown tools")
+    shutil.copy2(src, TARGET / name)
+    print(f"Installed {name} -> {TARGET / name}")
