@@ -262,44 +262,44 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 56.dp)
+                        .height(bannerHeight + 24.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.48f to Color.Transparent,
-                                0.68f to Color(0xCC000000),
-                                0.88f to Color(0xF5000000),
+                                0.42f to Color.Transparent,
+                                0.60f to Color(0x26000000),
+                                0.74f to Color(0x59000000),
+                                0.88f to Color(0xA6000000),
                                 1f to Color(0xFF000000)
                             )
                         )
                 )
 
                 // 居中胶囊搜索框：纯色半透明底，不使用毛玻璃或背景模糊。
-                BoxWithConstraints(
+                Box(
                     Modifier.fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                        .padding(top = topInset + 92.dp)
+                        .align(Alignment.TopStart)
+                        .padding(start = 16.dp, top = topInset + 92.dp)
                 ) {
                     Row(
-                        Modifier.align(Alignment.TopCenter)
-                            .width(280.dp.coerceAtMost(maxWidth - 32.dp))
-                            .height(40.dp)
+                        Modifier.width(94.dp)
+                            .height(32.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Color.White.copy(alpha = 0.20f))
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             homeLineIcon("search"),
                             contentDescription = "搜索",
                             tint = Color.White,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             "搜索文案、版式",
                             color = Color.White.copy(alpha = 0.68f),
-                            fontSize = 14.sp,
+                            fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
