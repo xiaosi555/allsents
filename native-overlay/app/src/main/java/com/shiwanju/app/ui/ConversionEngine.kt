@@ -30,9 +30,9 @@ object ConversionEngine {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_image" -> pdfToImages(context, input)
-            "word_pdf" -> linesToPdf(docxLines(input))
+            "word_pdf" -> docxToPdf(input)
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
-            "excel_pdf" -> linesToPdf(xlsxRows(input).map { it.joinToString("    ") })
+            "excel_pdf" -> rowsToPdf(xlsxRows(input))
             "ppt_pdf" -> linesToPdf(pptSlides(input).flatten())
             "image_pdf" -> imageToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
@@ -273,6 +273,120 @@ object ConversionEngine {
             val ts = (ps.item(i) as org.w3c.dom.Element).getElementsByTagNameNS("*", "t")
             (0 until ts.length).joinToString("") { ts.item(it).textContent ?: "" }
         }.filter { it.isNotBlank() }
+    }
+
+    private data class DocBlock(val isTable: Boolean, val text: String = "", val rows: List<List<String>> = emptyList())
+
+    private fun nodeText(node: org.w3c.dom.Node): String {
+        val values = (node as? org.w3c.dom.Element)?.getElementsByTagNameNS("*", "t") ?: return ""
+        return (0 until values.length).joinToString("") { values.item(it).textContent.orEmpty() }
+    }
+
+    /** Read DOCX body in document order, retaining real table rows and cells. */
+    private fun docxBlocks(bytes: ByteArray): List<DocBlock> {
+        val xml = entries(bytes)["word/document.xml"] ?: error("文件不是有效的 DOCX")
+        val body = parseXml(xml).getElementsByTagNameNS("*", "body").item(0) ?: error("DOCX 正文结构无效")
+        val blocks = mutableListOf<DocBlock>()
+        val children = body.childNodes
+        for (i in 0 until children.length) {
+            val node = children.item(i)
+            if (node.nodeType != org.w3c.dom.Node.ELEMENT_NODE) continue
+            when (node.localName ?: node.nodeName.substringAfter(':')) {
+                "p" -> nodeText(node).takeIf { it.isNotBlank() }?.let { blocks.add(DocBlock(false, it)) }
+                "tbl" -> {
+                    val rows = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "tr")
+                    val values = (0 until rows.length).map { r ->
+                        val cells = (rows.item(r) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
+                        (0 until cells.length).map { c -> nodeText(cells.item(c)) }
+                    }.filter { it.isNotEmpty() }
+                    if (values.isNotEmpty()) blocks.add(DocBlock(true, rows = values))
+                }
+            }
+        }
+        return blocks
+    }
+
+    private fun docxToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
+        val blocks = docxBlocks(bytes)
+        if (blocks.isEmpty()) error("DOCX 中没有可导出的正文内容")
+        return blocksToPdf(blocks)
+    }
+
+    private fun rowsToPdf(rows: List<List<String>>): Triple<ByteArray,String,String> {
+        if (rows.isEmpty()) error("XLSX 中没有可导出的工作表数据")
+        return blocksToPdf(listOf(DocBlock(true, rows = rows)))
+    }
+
+    /** Render paragraphs and actual cell grids; table rows stay visually tabular in PDF. */
+    private fun blocksToPdf(blocks: List<DocBlock>): Triple<ByteArray,String,String> {
+        val pdf = PdfDocument()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = android.graphics.Color.BLACK }
+        val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.DKGRAY
+            style = Paint.Style.STROKE
+            strokeWidth = 0.65f
+        }
+        val pageWidth = 595
+        val pageHeight = 842
+        val left = 40f
+        val right = 555f
+        val usable = right - left
+        var pageNo = 0
+        var page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, ++pageNo).create())
+        var y = 48f
+
+        fun nextPage() {
+            pdf.finishPage(page)
+            page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, ++pageNo).create())
+            y = 48f
+        }
+        fun wrap(value: String, maxWidth: Float): List<String> {
+            if (value.isEmpty()) return listOf("")
+            val lines = mutableListOf<String>()
+            var line = StringBuilder()
+            value.forEach { ch ->
+                val candidate = line.toString() + ch
+                if (line.isNotEmpty() && paint.measureText(candidate) > maxWidth) {
+                    lines.add(line.toString())
+                    line = StringBuilder().append(ch)
+                } else line.append(ch)
+            }
+            if (line.isNotEmpty()) lines.add(line.toString())
+            return lines
+        }
+
+        blocks.forEach { block ->
+            if (!block.isTable) {
+                val lines = wrap(block.text, usable)
+                val height = lines.size * 17f + 8f
+                if (y + height > 800f) nextPage()
+                lines.forEach { line -> page.canvas.drawText(line, left, y, paint); y += 17f }
+                y += 8f
+            } else {
+                val columns = (block.rows.maxOfOrNull { it.size } ?: 1).coerceIn(1, 8)
+                val columnWidth = usable / columns
+                block.rows.forEach { row ->
+                    val values = (0 until columns).map { row.getOrNull(it).orEmpty() }
+                    val wrapped = values.map { wrap(it, columnWidth - 10f) }
+                    val rowHeight = (wrapped.maxOfOrNull { it.size } ?: 1) * 15f + 10f
+                    if (y + rowHeight > 800f) nextPage()
+                    values.indices.forEach { col ->
+                        val x = left + col * columnWidth
+                        page.canvas.drawRect(x, y, x + columnWidth, y + rowHeight, grid)
+                        wrapped[col].forEachIndexed { lineIndex, line ->
+                            page.canvas.drawText(line, x + 5f, y + 14f + lineIndex * 15f, paint)
+                        }
+                    }
+                    y += rowHeight
+                }
+                y += 14f
+            }
+        }
+        pdf.finishPage(page)
+        val out = ByteArrayOutputStream()
+        pdf.writeTo(out)
+        pdf.close()
+        return Triple(out.toByteArray(), "pdf", "application/pdf")
     }
     private fun xlsxRows(bytes: ByteArray): List<List<String>> {
         val e = entries(bytes); val shared = e["xl/sharedStrings.xml"]?.let { parseXml(it).getElementsByTagNameNS("*","t") } 
