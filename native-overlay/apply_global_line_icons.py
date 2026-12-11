@@ -43,10 +43,12 @@ def home(s):
          "1f to AppColors.MyBg"),
         (".background(Color.White.copy(alpha = 0.28f))",
          ".background(if (AppColors.IsDark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.18f))"),
-        ('Icon(homeLineIcon("search"), contentDescription = "搜索", tint = Color.White,',
-         'Icon(homeLineIcon("search"), contentDescription = "搜索", tint = if (AppColors.IsDark) Color.White else Color(0xFF202124),'),
-        ('Text("搜索文案、版式", color = Color.White.copy(alpha = 0.92f),',
-         'Text("搜索文案、版式", color = if (AppColors.IsDark) Color.White.copy(alpha = 0.92f) else Color(0xFF202124),'),
+        (".background(Color.White.copy(alpha = 0.20f))",
+         ".background(if (AppColors.IsDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.12f))"),
+        ('tint = Color.White,',
+         'tint = if (AppColors.IsDark) Color.White else Color(0xFF202124),'),
+        ('color = Color.White.copy(alpha = 0.68f),',
+         'color = if (AppColors.IsDark) Color.White.copy(alpha = 0.68f) else Color(0xFF202124),'),
     ]
     for old, new in replacements:
         if old in s:
