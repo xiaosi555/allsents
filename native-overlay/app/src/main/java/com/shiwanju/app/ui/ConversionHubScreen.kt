@@ -42,45 +42,41 @@ private data class ConversionTool(
 
 private data class ConversionCategory(
     val title: String,
-    val description: String,
     val tools: List<ConversionTool>
 )
 
 private val conversionCategories = listOf(
     ConversionCategory(
         "PDF 转换",
-        "将 PDF 内容转换为可编辑或可复用的文件",
         listOf(
-            ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "article"),
-            ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "grid"),
-            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "image"),
-            ConversionTool("pdf_md", "PDF 转 Markdown", "PDF", "MD", "article"),
-            ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "layers")
+            ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "file-word"),
+            ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "file-excel"),
+            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "file-image"),
+            ConversionTool("pdf_md", "PDF 转 Markdown", "PDF", "MD", "file-markdown"),
+            ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "file-pdf-merge")
         )
     ),
     ConversionCategory(
         "Office 转 PDF",
-        "将常用办公文档统一导出为 PDF",
         listOf(
-            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "article"),
-            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "grid"),
-            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "apps"),
-            ConversionTool("word_md", "Word 转 Markdown", "DOCX", "MD", "article"),
-            ConversionTool("excel_md", "Excel 转 Markdown", "XLSX", "MD", "grid"),
-            ConversionTool("ppt_md", "PPT 转 Markdown", "PPTX", "MD", "apps"),
-            ConversionTool("txt_md", "TXT 转 Markdown", "TXT", "MD", "note"),
-            ConversionTool("csv_md", "CSV 转 Markdown", "CSV", "MD", "grid"),
-            ConversionTool("html_md", "HTML 转 Markdown", "HTML", "MD", "code"),
-            ConversionTool("json_md", "JSON 转 Markdown", "JSON", "MD", "code"),
-            ConversionTool("xml_md", "XML 转 Markdown", "XML", "MD", "code")
+            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "file-pdf"),
+            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "file-pdf"),
+            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "file-ppt"),
+            ConversionTool("word_md", "Word 转 Markdown", "DOCX", "MD", "file-markdown"),
+            ConversionTool("excel_md", "Excel 转 Markdown", "XLSX", "MD", "file-markdown"),
+            ConversionTool("ppt_md", "PPT 转 Markdown", "PPTX", "MD", "file-markdown"),
+            ConversionTool("txt_md", "TXT 转 Markdown", "TXT", "MD", "file-txt"),
+            ConversionTool("csv_md", "CSV 转 Markdown", "CSV", "MD", "file-excel"),
+            ConversionTool("html_md", "HTML 转 Markdown", "HTML", "MD", "file-code"),
+            ConversionTool("json_md", "JSON 转 Markdown", "JSON", "MD", "file-code"),
+            ConversionTool("xml_md", "XML 转 Markdown", "XML", "MD", "file-code")
         )
     ),
     ConversionCategory(
         "其他格式转换",
-        "图片与办公文件之间的常用格式转换",
         listOf(
-            ConversionTool("image_pdf", "图片转 PDF", "PNG / JPG", "PDF", "image"),
-            ConversionTool("word_txt", "Word 转 TXT", "DOCX", "TXT", "note")
+            ConversionTool("image_pdf", "图片转 PDF", "PNG / JPG", "PDF", "file-image"),
+            ConversionTool("word_txt", "Word 转 TXT", "DOCX", "TXT", "file-txt")
         )
     )
 )
@@ -111,32 +107,26 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("格式转换工具", color = AppColors.MyText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("按文件类型选择转换方式，进入对应操作界面。", color = AppColors.MyText.copy(alpha = 0.66f), fontSize = 13.sp)
-                }
-            }
             conversionCategories.forEach { category ->
                 item(key = category.title) {
-                    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(category.title, color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text(category.description, color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 12.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.width(3.dp).height(18.dp)
+                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
+                            )
+                            Text(category.title, Modifier.padding(start = 9.dp), color = AppColors.MyText,
+                                fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        category.tools.chunked(2).forEach { rowTools ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        category.tools.chunked(4).forEach { rowTools ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 rowTools.forEach { tool ->
-                                    ConversionToolCard(
-                                        tool = tool,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = { onOpenTool(tool.id) }
-                                    )
+                                    ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
                                 }
-                                if (rowTools.size == 1) Spacer(Modifier.weight(1f))
+                                repeat(4 - rowTools.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -148,34 +138,40 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(
-        modifier = modifier.height(104.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val tile = when (tool.icon) {
+        "file-pdf", "file-pdf-merge" -> Color(0xFFFFEEEE)
+        "file-word" -> Color(0xFFEAF1FF)
+        "file-excel" -> Color(0xFFE8F6ED)
+        "file-image" -> Color(0xFFFFF2E5)
+        "file-markdown" -> Color(0xFFF0ECFF)
+        "file-ppt" -> Color(0xFFFFEEE8)
+        "file-code" -> Color(0xFFE8F5F7)
+        else -> Color(0xFFF0F1F3)
+    }
+    val tint = when (tool.icon) {
+        "file-pdf", "file-pdf-merge" -> Color(0xFFE35D5B)
+        "file-word" -> Color(0xFF3976D5)
+        "file-excel" -> Color(0xFF27965B)
+        "file-image" -> Color(0xFFE38B35)
+        "file-markdown" -> Color(0xFF8065C9)
+        "file-ppt" -> Color(0xFFE4774D)
+        "file-code" -> Color(0xFF318E9C)
+        else -> Color(0xFF667085)
+    }
+    Column(
+        modifier = modifier.height(112.dp).clickable(onClick = onClick).padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
     ) {
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                Modifier.size(40.dp).background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    RoundedCornerShape(11.dp)
-                ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(appLineIconVector(tool.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(tool.title, color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${tool.input} → ${tool.output}", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        Box(Modifier.size(52.dp).background(tile, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Icon(appLineIconVector(tool.icon), contentDescription = tool.title, tint = tint, modifier = Modifier.size(29.dp))
         }
+        Spacer(Modifier.height(9.dp))
+        Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 16.sp)
     }
 }
-
 @Composable
 fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     if (taskId == "pdf_manage") { PdfPageManagerScreen(onBack); return }
