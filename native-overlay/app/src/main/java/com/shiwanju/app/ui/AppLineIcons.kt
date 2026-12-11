@@ -21,6 +21,15 @@ import androidx.compose.ui.unit.dp
  */
 object AppLineIcons {
     private val paths = mapOf(
+        "file-pdf" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8.5 12H10A1.5 1.5 0 0 1 10 15H8.5V12Z", "M8.5 15V18", "M12 18L13.5 12L15 18", "M12.5 16H14.5", "M16 12H18", "M16 12V18"),
+        "file-word" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 12L9.5 18L12 14L14.5 18L16 12"),
+        "file-excel" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M9 12L15 18", "M15 12L9 18", "M8 15H16"),
+        "file-image" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 16L10.5 13L12.5 15L14.5 12L17 16", "M9 10H9.1"),
+        "file-markdown" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 17V12L10.5 15L13 12V17", "M15 15L17 13", "M17 13V17"),
+        "file-ppt" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 17V12H12A2 2 0 0 1 12 16H8", "M14 12H17V18", "M14 15H17"),
+        "file-txt" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 12H16", "M8 15H16", "M8 18H14"),
+        "file-code" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M10 12L8 14L10 16", "M14 12L16 14L14 16", "M13 11L11 17"),
+        "file-pdf-merge" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M9 12V17", "M7 14.5H11", "M15 12V17", "M13 14.5H17", "M11 14.5H13"),
         "undo" to listOf("M8 8A7 7 0 1 1 6 15", "M4 8H8V4"),
         "redo" to listOf("M16 8A7 7 0 1 0 18 15", "M20 8H16V4"),
         "search" to listOf("M10.5 4.5A6 6 0 1 0 10.5 16.5A6 6 0 1 0 10.5 4.5Z", "M15 15L20 20"),
