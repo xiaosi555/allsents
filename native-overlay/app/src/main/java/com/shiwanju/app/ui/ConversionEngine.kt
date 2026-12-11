@@ -296,8 +296,16 @@ object ConversionEngine {
                 val rel = relations.item(i) as org.w3c.dom.Element
                 val target = rel.getAttribute("Target")
                 if (rel.getAttribute("TargetMode") == "External") continue
-                val path = if (target.startsWith("/")) target.removePrefix("/") else "word/" + target.removePrefix("./")
-                files[path]?.let { relMap[rel.getAttribute("Id")] = it }
+                val rawPath = if (target.startsWith("/")) target.removePrefix("/") else "word/" + target.removePrefix("./")
+                val segments = mutableListOf<String>()
+                rawPath.split("/").forEach { part ->
+                    when (part) {
+                        "", "." -> Unit
+                        ".." -> if (segments.isNotEmpty()) segments.removeAt(segments.lastIndex)
+                        else -> segments.add(part)
+                    }
+                }
+                files[segments.joinToString("/")]?.let { relMap[rel.getAttribute("Id")] = it }
             }
         }
         val blocks = mutableListOf<DocBlock>()
