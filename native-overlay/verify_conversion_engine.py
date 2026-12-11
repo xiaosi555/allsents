@@ -12,6 +12,12 @@ if missing:
 for marker in ['Text("开始转换"', "ConversionEngine.convert(context, uri, taskId)", "ActivityResultContracts.CreateDocument", "systemBarsPadding()"]:
     if marker not in hub:
         raise SystemExit("Conversion UI verification failed: " + marker)
+engine = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionEngine.kt").read_text(encoding="utf-8")
+for marker in ["pdfLayouts(", "makeLayoutDocx(", "wordTable(", "docxBlocks(", "rowsToPdf(", "blocksToPdf("]:
+    if marker not in engine:
+        raise SystemExit("Structured conversion verification failed: " + marker)
+if '"word_pdf" -> docxToPdf(input)' not in engine or '"excel_pdf" -> rowsToPdf(xlsxRows(input))' not in engine:
+    raise SystemExit("Office-to-PDF conversion is not using structured table rendering")
 if 'com.tom-roush:pdfbox-android:2.0.27.0' not in (Path("source/ShiWanJu-Android/app/build.gradle.kts").read_text(encoding="utf-8")):
     raise SystemExit("PDFBox Android dependency was not installed")
 proguard = Path("source/ShiWanJu-Android/app/proguard-rules.pro")
