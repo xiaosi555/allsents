@@ -112,6 +112,7 @@ jobs:
         run: |
           python3 native-overlay/apply_patches.py
           python3 native-overlay/install_readest_models.py
+          python3 native-overlay/install_conversion_sources.py
 
       - name: Apply and verify layout categories
         if: steps.source.outputs.present == 'true'
