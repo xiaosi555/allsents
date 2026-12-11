@@ -14,14 +14,16 @@ CONVERSION = ROOT / "ui/ConversionHubScreen.kt"
 CONVERSION_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionHubScreen.kt")
 CONVERSION_ENGINE = ROOT / "ui/ConversionEngine.kt"
 CONVERSION_ENGINE_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionEngine.kt")
+QUOTE_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteCardsPage.kt")
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, GRADLE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, GRADLE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
+shutil.copy2(QUOTE_PAGE, ROOT / "ui/QuoteCardsPage.kt")
 shutil.copy2(CONVERSION_SOURCE, CONVERSION)
 shutil.copy2(CONVERSION_ENGINE_SOURCE, CONVERSION_ENGINE)
 # PDFBox Android provides real PDF text extraction and page rendering for local conversion.
@@ -95,6 +97,11 @@ if "import com.shiwanju.app.ui.HomeHubScreen" not in main:
     if anchor not in main:
         raise SystemExit("MainActivity MyScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.HomeHubScreen\n", 1)
+if "import com.shiwanju.app.ui.QuoteCardsPage" not in main:
+    anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
+    if anchor not in main:
+        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.QuoteCardsPage\n", 1)
 if "import com.shiwanju.app.ui.ConversionHubScreen" not in main:
     anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
     if anchor not in main:
@@ -120,6 +127,7 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { 
                     LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
                     when {
                         vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
+                        vm.screen == "quote_cards" -> QuoteCardsPage(vm) { vm.goBackScreen() }
                         vm.screen == "conversion" -> ConversionHubScreen(
                             onOpenTool = { vm.navigateScreen("conversion:" + it) },
                             onBack = { vm.goBackScreen() }
