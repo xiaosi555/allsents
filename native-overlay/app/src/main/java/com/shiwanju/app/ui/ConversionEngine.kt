@@ -165,11 +165,11 @@ object ConversionEngine {
                     mediaType = imageMimeType(block.imageBytes),
                     bytes = block.imageBytes
                 )
-                block.text.isNotBlank() -> {
-                    val heading = Regex("^标题\\s*([1-6])$").matchEntire(block.text.trim())
-                    if (heading != null) DocumentBlock.Heading(block.text, heading.groupValues[1].toInt())
-                    else DocumentBlock.Paragraph(block.text)
-                }
+                block.text.isNotBlank() && block.headingLevel != null ->
+                    DocumentBlock.Heading(block.text, block.headingLevel)
+                block.text.isNotBlank() && block.listLevel != null ->
+                    DocumentBlock.ListItem(block.text, block.listLevel, ordered = false)
+                block.text.isNotBlank() -> DocumentBlock.Paragraph(block.text)
                 else -> null
             }
         }.filterNotNull()
@@ -447,7 +447,14 @@ object ConversionEngine {
         }.filter { it.isNotBlank() }
     }
 
-    private data class DocBlock(val isTable: Boolean, val text: String = "", val rows: List<List<String>> = emptyList(), val imageBytes: ByteArray? = null)
+    private data class DocBlock(
+        val isTable: Boolean,
+        val text: String = "",
+        val rows: List<List<String>> = emptyList(),
+        val imageBytes: ByteArray? = null,
+        val headingLevel: Int? = null,
+        val listLevel: Int? = null
+    )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
         val values = (node as? org.w3c.dom.Element)?.getElementsByTagNameNS("*", "t") ?: return ""
@@ -487,8 +494,21 @@ object ConversionEngine {
             if (node.nodeType != org.w3c.dom.Node.ELEMENT_NODE) continue
             when (node.localName ?: node.nodeName.substringAfter(':')) {
                 "p" -> {
-                    nodeText(node).takeIf { it.isNotBlank() }?.let { blocks.add(DocBlock(false, it)) }
-                    val embeds = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "blip")
+                    val paragraph = node as org.w3c.dom.Element
+                    val paragraphProperties = paragraph.getElementsByTagNameNS("*", "pPr").item(0) as? org.w3c.dom.Element
+                    val styleId = (paragraphProperties?.getElementsByTagNameNS("*", "pStyle")?.item(0) as? org.w3c.dom.Element)
+                        ?.getAttribute("val").orEmpty()
+                    val headingLevel = Regex("(?i)(?:Heading|标题)\\s*([1-6])").find(styleId)
+                        ?.groupValues?.get(1)?.toIntOrNull()
+                    val numbering = paragraphProperties?.getElementsByTagNameNS("*", "numPr")?.item(0) as? org.w3c.dom.Element
+                    val listLevel = if (numbering != null) {
+                        ((numbering.getElementsByTagNameNS("*", "ilvl").item(0) as? org.w3c.dom.Element)
+                            ?.getAttribute("val")?.toIntOrNull() ?: 0)
+                    } else null
+                    nodeText(node).takeIf { it.isNotBlank() }?.let {
+                        blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel))
+                    }
+                    val embeds = paragraph.getElementsByTagNameNS("*", "blip")
                     for (imageIndex in 0 until embeds.length) {
                         val blip = embeds.item(imageIndex) as org.w3c.dom.Element
                         val rid = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed").ifBlank { blip.getAttribute("r:embed") }
