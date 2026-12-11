@@ -12,8 +12,10 @@ if missing:
 for marker in ['Text("开始转换"', "ConversionEngine.convert(context, uri, taskId)", "ActivityResultContracts.CreateDocument", "systemBarsPadding()"]:
     if marker not in hub:
         raise SystemExit("Conversion UI verification failed: " + marker)
+if hub.count(".systemBarsPadding()") < 2:
+    raise SystemExit("Both conversion hub and task page must respect system bars")
 engine = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionEngine.kt").read_text(encoding="utf-8")
-for marker in ["pdfLayouts(", "makeLayoutDocx(", "wordTable(", "docxBlocks(", "rowsToPdf(", "blocksToPdf("]:
+for marker in ["pdfLayouts(", "makeLayoutDocx(", "wordTable(", "docxBlocks(", "rowsToPdf(", "blocksToPdf(", "pptToPdf("]:
     if marker not in engine:
         raise SystemExit("Structured conversion verification failed: " + marker)
 if '"word_pdf" -> docxToPdf(input)' not in engine or '"excel_pdf" -> rowsToPdf(xlsxRows(input))' not in engine:
