@@ -298,7 +298,8 @@ object ConversionEngine {
 
     private fun htmlText(fragment: String): String? {
         val withLinks = Regex("(?is)<a\\b[^>]*href\\s*=\\s*['\"]([^'\"]+)['\"][^>]*>(.*?)</a>").replace(fragment) { match ->
-            "[\${match.groupValues[2].replace(Regex("(?is)<[^>]+>"), "").trim()}](\${match.groupValues[1]})"
+            val label = match.groupValues[2].replace(Regex("(?is)<[^>]+>"), "").trim()
+            "[" + label + "](" + match.groupValues[1] + ")"
         }
         val plain = android.text.Html.fromHtml(withLinks, android.text.Html.FROM_HTML_MODE_LEGACY)
             .toString().replace('\u00a0', ' ').trim()
