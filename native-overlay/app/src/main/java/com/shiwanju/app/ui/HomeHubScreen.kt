@@ -274,7 +274,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         )
                 )
 
-                // 居中胶囊搜索框：半透明玻璃质感，不额外引入模糊库或增加 APK 体积。
+                // 居中胶囊搜索框：纯色半透明底，不使用毛玻璃或背景模糊。
                 BoxWithConstraints(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
@@ -282,7 +282,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 ) {
                     Row(
                         Modifier.align(Alignment.TopCenter)
-                            .width((maxWidth * 0.8f).coerceAtMost(280.dp))
+                            .width(280.dp.coerceAtMost(maxWidth - 32.dp))
                             .height(40.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Color.White.copy(alpha = 0.20f))
