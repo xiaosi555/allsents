@@ -54,6 +54,13 @@ def home(s):
         if old in s:
             s = s.replace(old, new, 1)
         elif new not in s:
+            # Homepage overlay may already use a newer alpha value (for example
+            # 0.20 instead of the legacy 0.28). Missing optional visual anchors
+            # must not abort the entire icon migration; later variants are still
+            # checked and patched below.
+            if old.startswith(".background(Color.White.copy(alpha = "):
+                print("Homepage theme anchor already updated or absent; skip:", old)
+                continue
             raise SystemExit("Homepage theme anchor missing: " + old)
     return s
 
