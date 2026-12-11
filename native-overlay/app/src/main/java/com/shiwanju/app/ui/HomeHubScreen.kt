@@ -259,20 +259,38 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变从 68% 开始显色，保留 5 个节点并平缓衔接到底部背景。
+                // 渐变仅占横幅整体最后 35%；样式由主题设置页临时切换，便于真机对比。
                 val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg
+                val gradientStops = when (HomeGradientStyle.mode.intValue) {
+                    1 -> arrayOf(
+                        0f to Color.Transparent, 0.65f to Color.Transparent,
+                        0.75f to gradientBase.copy(alpha = 0.035f),
+                        0.88f to gradientBase.copy(alpha = 0.20f),
+                        1f to AppColors.MyBg
+                    )
+                    2 -> arrayOf(
+                        0f to Color.Transparent, 0.65f to Color.Transparent,
+                        0.75f to gradientBase.copy(alpha = 0.08f),
+                        0.88f to gradientBase.copy(alpha = 0.34f),
+                        1f to AppColors.MyBg
+                    )
+                    3 -> arrayOf(
+                        0f to Color.Transparent, 0.65f to Color.Transparent,
+                        0.75f to gradientBase.copy(alpha = 0.015f),
+                        0.88f to gradientBase.copy(alpha = 0.48f),
+                        1f to AppColors.MyBg
+                    )
+                    else -> arrayOf(
+                        0f to Color.Transparent, 0.65f to Color.Transparent,
+                        0.75f to gradientBase.copy(alpha = 0.05f),
+                        0.88f to gradientBase.copy(alpha = 0.26f),
+                        1f to AppColors.MyBg
+                    )
+                }
                 Box(
                     Modifier.fillMaxWidth()
                         .height(bannerHeight + 56.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.68f to Color.Transparent,
-                                0.80f to gradientBase.copy(alpha = 0.58f),
-                                0.92f to gradientBase.copy(alpha = 0.90f),
-                                1f to AppColors.MyBg
-                            )
-                        )
+                        .background(Brush.verticalGradient(colorStops = gradientStops))
                 )
 
                 // 居中胶囊搜索框：纯色半透明底，不使用毛玻璃或背景模糊。
