@@ -42,8 +42,13 @@ for marker in ['headingLevel = headingLevel', 'listLevel = listLevel', 'private 
 for task in ["pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "html_md", "json_md", "xml_md"]:
     if task not in ids:
         raise SystemExit("Markdown export tool is missing from conversion hub: " + task)
-if "text/markdown" not in hub:
-    raise SystemExit("Markdown output MIME type is missing")
+if "application/octet-stream" not in hub:
+    raise SystemExit("Markdown bundle output must allow dynamic .md or .zip extensions")
+for marker in ['private fun markdownOutput(document: StructuredDocument)', 'ZipOutputStream(archive)', 'safeArchiveName()', 'return Triple(archive.toByteArray(), "zip", "application/zip")']:
+    if marker not in engine:
+        raise SystemExit("Markdown image bundle support is missing: " + marker)
+if 'append("](images/image_")' not in model or '图片资源缺失' not in model:
+    raise SystemExit("Markdown image references are not wired to exported assets")
 installer = Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8")
 for marker in ['"DocumentStructure.kt"', '"ConversionEngine.kt"', '"ConversionHubScreen.kt"']:
     if marker not in installer:
