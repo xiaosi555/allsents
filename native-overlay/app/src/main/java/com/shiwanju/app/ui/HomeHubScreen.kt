@@ -269,10 +269,13 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 0.50f to Color.Transparent,
                                 0.56f to Color(0x08000000),
                                 0.62f to Color(0x1C000000),
+                                0.64f to Color(0x38000000),
+                                0.66f to Color(0x70000000),
+                                0.67f to Color(0xA0000000),
                                 0.68f to if (AppColors.IsDark) Color(0xCC000000) else Color(0xCCF7F8F9),
-                                0.78f to Color(0xD9000000),
+                                0.78f to if (AppColors.IsDark) Color(0xD9000000) else Color(0xD9F7F8F9),
                                 0.88f to if (AppColors.IsDark) Color(0xF5000000) else Color(0xF5F7F8F9),
-                                0.96f to Color(0xFA000000),
+                                0.96f to if (AppColors.IsDark) Color(0xFA000000) else Color(0xFAF7F8F9),
                                 1f to AppColors.MyBg
                             )
                         )
