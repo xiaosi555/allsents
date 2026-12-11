@@ -188,15 +188,25 @@ object ConversionEngine {
 
     private fun wordTable(rows: List<PdfRow>): String {
         val columns = rows.maxOfOrNull { it.cells.size }?.coerceIn(2, 12) ?: 2
-        val width = 9000 / columns
-        val out = StringBuilder("<w:tbl><w:tblPr><w:tblW w:w=\"9000\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\"/><w:left w:val=\"single\" w:sz=\"4\"/><w:bottom w:val=\"single\" w:sz=\"4\"/><w:right w:val=\"single\" w:sz=\"4\"/><w:insideH w:val=\"single\" w:sz=\"4\"/><w:insideV w:val=\"single\" w:sz=\"4\"/></w:tblBorders></w:tblPr><w:tblGrid>")
-        repeat(columns) { out.append("<w:gridCol w:w=\"").append(width).append("\"/>") }
+        val starts = (0 until columns).map { col ->
+            rows.mapNotNull { it.cells.getOrNull(col)?.x }.sorted().let { values ->
+                if (values.isEmpty()) col.toFloat() else values[values.size / 2]
+            }
+        }
+        val gaps = (0 until columns).map { col ->
+            if (col == columns - 1) 1f else (starts[col + 1] - starts[col]).coerceAtLeast(1f)
+        }
+        val total = gaps.sum().coerceAtLeast(1f)
+        val widths = gaps.map { (9000f * it / total).toInt().coerceAtLeast(250) }.toMutableList()
+        widths[widths.lastIndex] += 9000 - widths.sum()
+        val out = StringBuilder("<w:tbl><w:tblPr><w:tblW w:w=\\\"9000\\\" w:type=\\\"dxa\\\"/><w:tblBorders><w:top w:val=\\\"single\\\" w:sz=\\\"4\\\"/><w:left w:val=\\\"single\\\" w:sz=\\\"4\\\"/><w:bottom w:val=\\\"single\\\" w:sz=\\\"4\\\"/><w:right w:val=\\\"single\\\" w:sz=\\\"4\\\"/><w:insideH w:val=\\\"single\\\" w:sz=\\\"4\\\"/><w:insideV w:val=\\\"single\\\" w:sz=\\\"4\\\"/></w:tblBorders></w:tblPr><w:tblGrid>")
+        widths.forEach { width -> out.append("<w:gridCol w:w=\\\"").append(width).append("\\\"/>") }
         out.append("</w:tblGrid>")
         rows.forEach { row ->
             out.append("<w:tr>")
             repeat(columns) { col ->
                 val value = row.cells.getOrNull(col)?.text.orEmpty()
-                out.append("<w:tc><w:tcPr><w:tcW w:w=\"").append(width).append("\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t xml:space=\"preserve\">")
+                out.append("<w:tc><w:tcPr><w:tcW w:w=\\\"").append(widths[col]).append("\\\" w:type=\\\"dxa\\\"/></w:tcPr><w:p><w:r><w:t xml:space=\\\"preserve\\\">")
                     .append(esc(value)).append("</w:t></w:r></w:p></w:tc>")
             }
             out.append("</w:tr>")
