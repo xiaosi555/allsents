@@ -193,7 +193,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         "pdf_excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         "pdf_image" -> "application/zip"
-        "pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "html_md", "json_md", "xml_md" -> "text/markdown"
+        "pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "html_md", "json_md", "xml_md" -> "application/octet-stream"
         "word_txt" -> "text/plain"
         else -> "application/pdf"
     }
