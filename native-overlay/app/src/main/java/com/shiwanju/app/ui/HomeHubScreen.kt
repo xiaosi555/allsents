@@ -1,5 +1,25 @@
 package com.shiwanju.app.ui
 
+import kotlinx.coroutines.withContext
+
+import kotlinx.coroutines.Dispatchers
+
+import coil.request.ImageRequest
+
+import coil.imageLoader
+
+import coil.ImageLoader
+
+import androidx.compose.runtime.mutableStateOf
+
+import androidx.core.graphics.drawable.toBitmap
+
+import android.graphics.Color as AndroidColor
+
+import android.graphics.Bitmap
+
+import android.content.Context
+
 import com.shiwanju.app.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -51,6 +71,96 @@ import kotlin.math.floor
 
 private const val HOME_ENTRY_HEIGHT = 72
 
+private val HOME_BANNER_URLS = listOf(
+    "https://res.cloudinary.com/divete82s/image/upload/v1796194883/njufrpbsnwm7na4jxgbv.jpg",
+    "https://res.cloudinary.com/divete82s/image/upload/v1755068045/lgub8j5qizwtflrwqhtt.jpg",
+    "https://res.cloudinary.com/divete82s/image/upload/v1755072248/moay5s5wbvxawnl9ipy5.jpg",
+    "https://res.cloudinary.com/divete82s/image/upload/v1755073101/um3dqh4asafab1wkkstp.jpg",
+    "https://res.cloudinary.com/divete82s/image/upload/v1755074103/wi1f9pdhxae5zbgtbxfs.jpg"
+)
+
+/**
+ * Samples a small decoded image and selects its most visually representative color.
+ * Quantized RGB buckets keep the calculation cheap and avoid another APK dependency.
+ */
+private suspend fun extractHomeImageColor(
+    context: Context,
+    imageLoader: ImageLoader,
+    imageUrl: String
+): Color = withContext(Dispatchers.IO) {
+    runCatching {
+        val request = ImageRequest.Builder(context)
+            .data(imageUrl)
+            .size(96)
+            .allowHardware(false)
+            .build()
+        val drawable = imageLoader.execute(request).drawable
+            ?: return@runCatching Color(0xFF40549A)
+        val bitmap = drawable.toBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+
+        val counts = IntArray(4096)
+        val redSums = LongArray(4096)
+        val greenSums = LongArray(4096)
+        val blueSums = LongArray(4096)
+        val saturationSums = FloatArray(4096)
+        val hsv = FloatArray(3)
+
+        pixels.forEach { pixel ->
+            if (AndroidColor.alpha(pixel) < 180) return@forEach
+            val red = AndroidColor.red(pixel)
+            val green = AndroidColor.green(pixel)
+            val blue = AndroidColor.blue(pixel)
+            AndroidColor.RGBToHSV(red, green, blue, hsv)
+            if (hsv[2] < 0.10f || hsv[2] > 0.98f) return@forEach
+
+            val bucket = ((red shr 4) shl 8) or ((green shr 4) shl 4) or (blue shr 4)
+            counts[bucket]++
+            redSums[bucket] += red.toLong()
+            greenSums[bucket] += green.toLong()
+            blueSums[bucket] += blue.toLong()
+            saturationSums[bucket] += hsv[1]
+        }
+
+        var bestBucket = -1
+        var bestScore = -1.0
+        for (bucket in counts.indices) {
+            val count = counts[bucket]
+            if (count == 0) continue
+            val averageSaturation = saturationSums[bucket] / count
+            val score = count * (0.62 + averageSaturation * 0.85)
+            if (score > bestScore) {
+                bestScore = score
+                bestBucket = bucket
+            }
+        }
+        if (bestBucket < 0) return@runCatching Color(0xFF40549A)
+
+        val count = counts[bestBucket].toLong()
+        val red = (redSums[bestBucket] / count).toInt()
+        val green = (greenSums[bestBucket] / count).toInt()
+        val blue = (blueSums[bestBucket] / count).toInt()
+        Color(AndroidColor.rgb(red, green, blue)).darkenForHomeEntryText()
+    }.getOrElse { Color(0xFF40549A) }
+}
+
+private fun Color.darkenForHomeEntryText(): Color {
+    fun linear(channel: Float): Float =
+        if (channel <= 0.04045f) channel / 12.92f
+        else Math.pow(((channel + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+
+    var result = this
+    repeat(12) {
+        val luminance = 0.2126f * linear(result.red) +
+            0.7152f * linear(result.green) + 0.0722f * linear(result.blue)
+        if (luminance <= 0.18f) return result
+        result = Color(result.red * 0.86f, result.green * 0.86f, result.blue * 0.86f, result.alpha)
+    }
+    return result
+}
+
+
 /** 24x24 stroke-only homepage icon set; artwork stays within the 3..21 safe area. */
 private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 
@@ -69,8 +179,8 @@ private fun homeLayoutPreviewImage(name: String): String {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
-    // Bundled drawable resources: carousel and recommendations work offline.
-    val banners = remember { listOf(R.drawable.home_banner_1, R.drawable.home_banner_2, R.drawable.home_banner_3) }
+    // Homepage carousel uses the five images supplied by the user.
+    val banners = remember { HOME_BANNER_URLS }
     val pager = rememberPagerState(pageCount = { banners.size })
     val layoutListState = rememberLazyListState(
         initialFirstVisibleItemIndex = vm.homeLayoutScrollIndex,
@@ -78,6 +188,16 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     )
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val imageLoader = remember(context) { context.imageLoader }
+    val bannerAccents = remember(banners) { mutableStateOf(List(banners.size) { Color(0xFF40549A) }) }
+    LaunchedEffect(banners, imageLoader) {
+        banners.forEachIndexed { index, imageUrl ->
+            launch {
+                val extracted = extractHomeImageColor(context.applicationContext, imageLoader, imageUrl)
+                bannerAccents.value = bannerAccents.value.toMutableList().also { it[index] = extracted }
+            }
+        }
+    }
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
@@ -109,18 +229,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val bannerHeight = (screenHeight * 0.30f).coerceIn(200.dp, 300.dp) + topInset
     // Entry cards overlap the carousel only slightly, matching the reference composition.
     val overlap = 16.dp
-    // Each banner owns a preset theme; pager progress interpolates both entry rows together.
-    val themeColors = remember {
-        listOf(
-            Color(0xFF40549A), Color(0xFFAD5273), Color(0xFF347E78)
-        )
-    }
+    // Both entry rows follow the dominant color extracted from the current carousel image.
+    // Keep the existing swipe interpolation so the color transition remains smooth.
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
     val basePage = floor(pagePosition).toInt()
     val fraction = (pagePosition - basePage).coerceIn(0f, 1f)
-    val fromColor = themeColors[((basePage % themeColors.size) + themeColors.size) % themeColors.size]
-    val toColor = themeColors[(((basePage + 1) % themeColors.size) + themeColors.size) % themeColors.size]
-    val activeTheme = lerp(fromColor, toColor, fraction)
+    val fromIndex = ((basePage % banners.size) + banners.size) % banners.size
+    val toIndex = (((basePage + 1) % banners.size) + banners.size) % banners.size
+    val activeTheme = lerp(bannerAccents.value[fromIndex], bannerAccents.value[toIndex], fraction)
     // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
     val cardEnd = lerp(activeTheme, Color.Black, 0.18f)
 
@@ -135,8 +251,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             ) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
-                    Image(
-                        painter = painterResource(banners[page]),
+                    coil.compose.AsyncImage(
+                        model = banners[page],
                         contentDescription = "首页轮播图",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
