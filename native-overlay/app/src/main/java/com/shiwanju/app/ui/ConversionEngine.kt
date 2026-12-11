@@ -30,7 +30,7 @@ object ConversionEngine {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_image" -> pdfToImages(context, input)
-            "pdf_md" -> markdownOutput(pdfStructuredDocument(context, input))
+            "pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))
             "word_md" -> markdownOutput(docxStructuredDocument(base, input))
             "excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))
             "ppt_md" -> markdownOutput(pptStructuredDocument(base, input))
@@ -128,7 +128,7 @@ object ConversionEngine {
     private fun markdownOutput(document: StructuredDocument): Triple<ByteArray, String, String> =
         Triple(DocumentMarkdownWriter.write(document).toByteArray(Charsets.UTF_8), "md", "text/markdown")
 
-    private fun pdfStructuredDocument(context: Context, bytes: ByteArray): StructuredDocument {
+    private fun pdfStructuredDocument(title: String, context: Context, bytes: ByteArray): StructuredDocument {
         val pages = pdfLayouts(context, bytes)
         val blocks = mutableListOf<DocumentBlock>()
         pages.forEachIndexed { pageIndex, page ->
@@ -153,7 +153,7 @@ object ConversionEngine {
                 index++
             }
         }
-        return StructuredDocument("PDF 文档", "pdf", blocks, pages.size)
+        return StructuredDocument(title, "pdf", blocks, pages.size)
     }
 
     private fun docxStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
@@ -186,12 +186,13 @@ object ConversionEngine {
 
     private fun pptStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val blocks = mutableListOf<DocumentBlock>()
-        pptSlides(bytes).forEachIndexed { index, slide ->
+        val slides = pptSlides(bytes)
+        slides.forEachIndexed { index, slide ->
             blocks.add(DocumentBlock.Heading("幻灯片 ${index + 1}", 2))
-            slide.filter { it.isNotBlank() }.forEach { text ->
-                blocks.add(if (slide.firstOrNull() == text) DocumentBlock.Heading(text, 3) else DocumentBlock.Paragraph(text))
+            slide.filter { it.isNotBlank() }.forEachIndexed { textIndex, text ->
+                blocks.add(if (textIndex == 0) DocumentBlock.Heading(text, 3) else DocumentBlock.Paragraph(text))
             }
-            if (index < pptSlides(bytes).lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
+            if (index < slides.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
         }
         return StructuredDocument(title, "pptx", blocks)
     }
