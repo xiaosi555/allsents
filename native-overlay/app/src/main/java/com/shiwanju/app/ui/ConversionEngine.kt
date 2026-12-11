@@ -235,6 +235,8 @@ object ConversionEngine {
         val rows = mutableListOf<List<String>>()
         val row = mutableListOf<String>()
         val cell = StringBuilder()
+        val firstLine = source.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+        val delimiter = listOf(',', ';', '\t').maxByOrNull { candidate -> firstLine.count { it == candidate } } ?: ','
         var quoted = false
         var index = 0
         while (index < source.length) {
@@ -244,7 +246,7 @@ object ConversionEngine {
                     cell.append('"'); index++
                 }
                 ch == '"' -> quoted = !quoted
-                (ch == ',' || ch == ';' || ch == '\t') && !quoted -> {
+                ch == delimiter && !quoted -> {
                     row.add(cell.toString()); cell.setLength(0)
                 }
                 (ch == '\n' || ch == '\r') && !quoted -> {
