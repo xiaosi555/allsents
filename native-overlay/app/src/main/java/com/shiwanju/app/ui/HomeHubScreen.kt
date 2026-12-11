@@ -339,33 +339,24 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = gradientStops)))
                 }
 
-                // 居中胶囊搜索框：纯色半透明底，不使用毛玻璃或背景模糊。
+                // 右侧圆形搜索入口：尺寸等于高度，右边距与原左边距一致。
                 Box(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopStart)
-                        .padding(start = 16.dp, top = topInset + 28.dp)
+                        .padding(end = 16.dp, top = topInset + 28.dp),
+                    contentAlignment = Alignment.TopEnd
                 ) {
-                    Row(
-                        Modifier.width(94.dp)
-                            .height(32.dp)
+                    Box(
+                        Modifier.size(32.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.20f))
-                            .padding(horizontal = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .background(Color.White.copy(alpha = 0.20f)),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             homeLineIcon("search"),
                             contentDescription = "搜索",
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            "搜索文案、版式",
-                            color = Color.White.copy(alpha = 0.68f),
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
