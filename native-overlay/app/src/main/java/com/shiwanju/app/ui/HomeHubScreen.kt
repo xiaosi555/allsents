@@ -259,51 +259,51 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变只覆盖轮播图下部及卡片衔接处；延后起渐并增加细分色阶，
-                // 避免上半部过早发暗，同时让底部过渡更柔和。
+                // 缩短图片下缘的渐变延伸，并分散暗部色阶，避免黑色过早压下来。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 8.dp)
+                        .height(bannerHeight + 24.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.52f to Color.Transparent,
-                                0.60f to Color(0x08000000),
-                                0.68f to Color(0x1C000000),
-                                0.76f to Color(0x3A000000),
-                                0.84f to Color(0x70000000),
-                                0.92f to Color(0xB8000000),
-                                0.97f to Color(0xE8000000),
+                                0.54f to Color.Transparent,
+                                0.62f to Color(0x08000000),
+                                0.70f to Color(0x1A000000),
+                                0.78f to Color(0x38000000),
+                                0.86f to Color(0x68000000),
+                                0.93f to Color(0xA8000000),
+                                0.98f to Color(0xE0000000),
                                 1f to Color(0xFF000000)
                             )
                         )
                 )
 
                 // 居中胶囊搜索框：纯色半透明底，不使用毛玻璃或背景模糊。
-                Box(
+                BoxWithConstraints(
                     Modifier.fillMaxWidth()
-                        .align(Alignment.TopStart)
-                        .padding(start = 16.dp, top = topInset + 92.dp)
+                        .align(Alignment.TopCenter)
+                        .padding(top = topInset + 92.dp)
                 ) {
                     Row(
-                        Modifier.width(94.dp)
-                            .height(32.dp)
+                        Modifier.align(Alignment.TopCenter)
+                            .width(280.dp.coerceAtMost(maxWidth - 32.dp))
+                            .height(40.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Color.White.copy(alpha = 0.20f))
-                            .padding(horizontal = 9.dp),
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             homeLineIcon("search"),
                             contentDescription = "搜索",
                             tint = Color.White,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Text(
                             "搜索文案、版式",
                             color = Color.White.copy(alpha = 0.68f),
-                            fontSize = 11.sp,
+                            fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
