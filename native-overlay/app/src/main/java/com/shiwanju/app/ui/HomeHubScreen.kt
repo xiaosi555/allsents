@@ -40,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -314,11 +313,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 val indicatorPagePosition = (
                     pager.currentPage + pager.currentPageOffsetFraction
                 ).coerceIn(0f, (banners.size - 1).toFloat())
-                val indicatorOffset by animateDpAsState(
-                    targetValue = indicatorSegmentWidth * indicatorPagePosition,
-                    animationSpec = tween(durationMillis = 90),
-                    label = "home-banner-indicator"
-                )
+                // Follow the pager's live fractional position directly. Avoid an animated
+                // state here: animation adds lag while the user is dragging the banner.
+                val indicatorOffset = indicatorSegmentWidth * indicatorPagePosition
                 Box(
                     Modifier.align(Alignment.TopStart)
                         .padding(start = 16.dp)
