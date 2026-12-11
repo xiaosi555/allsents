@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.statusBars
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlin.math.floor
 
 private const val HOME_ENTRY_HEIGHT = 72
@@ -183,7 +184,15 @@ private fun homeLayoutPreviewImage(name: String): String {
 fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // Homepage carousel uses the five images supplied by the user.
     val banners = remember { HOME_BANNER_URLS }
-    val pager = rememberPagerState(pageCount = { banners.size })
+    // Use a large virtual page range so the carousel can advance across the last/first
+    // image boundary with the same forward animation as every other page.
+    val initialBannerPage = remember(banners.size) {
+        (Int.MAX_VALUE / 2 / banners.size) * banners.size
+    }
+    val pager = rememberPagerState(
+        initialPage = initialBannerPage,
+        pageCount = { Int.MAX_VALUE }
+    )
     val layoutListState = rememberLazyListState(
         initialFirstVisibleItemIndex = vm.homeLayoutScrollIndex,
         initialFirstVisibleItemScrollOffset = vm.homeLayoutScrollOffset
@@ -210,8 +219,20 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
     LaunchedEffect(pager) {
         while (true) {
+            // Wait for the user gesture to settle, then give the current image a full dwell time.
+            snapshotFlow { pager.isScrollInProgress }.first { scrolling -> !scrolling }
             delay(4500)
-            pager.animateScrollToPage((pager.currentPage + 1) % banners.size, animationSpec = tween(durationMillis = 800))
+            if (!pager.isScrollInProgress) {
+                // Isolate animation cancellation from the parent loop. A finger drag may
+                // interrupt this animation, but automatic playback remains alive.
+                val animation = launch {
+                    pager.animateScrollToPage(
+                        pager.currentPage + 1,
+                        animationSpec = tween(durationMillis = 800)
+                    )
+                }
+                animation.join()
+            }
         }
     }
 
@@ -233,11 +254,12 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val overlap = 16.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
-    val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
-    val basePage = floor(pagePosition).toInt()
-    val fraction = (pagePosition - basePage).coerceIn(0f, 1f)
-    val fromIndex = ((basePage % banners.size) + banners.size) % banners.size
-    val toIndex = (((basePage + 1) % banners.size) + banners.size) % banners.size
+    // Keep fractional interpolation precise even though the virtual page index is large.
+    val pagePosition = pager.currentPage.toDouble() + pager.currentPageOffsetFraction.toDouble()
+    val basePage = floor(pagePosition).toLong()
+    val fraction = (pagePosition - basePage.toDouble()).toFloat().coerceIn(0f, 1f)
+    val fromIndex = Math.floorMod(basePage, banners.size.toLong()).toInt()
+    val toIndex = (fromIndex + 1) % banners.size
     val activeTheme = lerp(bannerAccents.value[fromIndex], bannerAccents.value[toIndex], fraction)
     // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
     val cardEnd = lerp(activeTheme, Color.Black, 0.18f)
@@ -254,7 +276,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
                     coil.compose.AsyncImage(
-                        model = banners[page],
+                        model = banners[page % banners.size],
                         contentDescription = "首页轮播图",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -352,9 +374,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 val indicatorSegmentWidth = 40.dp / banners.size.toFloat()
                 // Include the live drag fraction so the indicator follows the finger continuously,
                 // rather than jumping only after the pager settles on the next page.
+                val virtualIndicatorPosition =
+                    pager.currentPage.toDouble() + pager.currentPageOffsetFraction.toDouble()
                 val indicatorPagePosition = (
-                    pager.currentPage + pager.currentPageOffsetFraction
-                ).coerceIn(0f, (banners.size - 1).toFloat())
+                    ((virtualIndicatorPosition % banners.size) + banners.size) % banners.size
+                ).toFloat()
                 // Follow the pager's live fractional position directly. Avoid an animated
                 // state here: animation adds lag while the user is dragging the banner.
                 val indicatorOffset = indicatorSegmentWidth * indicatorPagePosition
