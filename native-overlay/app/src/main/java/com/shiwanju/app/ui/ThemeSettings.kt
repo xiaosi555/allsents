@@ -152,18 +152,48 @@ fun ThemeSettingsPage(vm: AppViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(11.dp)
                     ) {
-                        Box(
-                            Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(5.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        0f to Color.Transparent,
-                                        0.65f to Color.Transparent,
-                                        0.78f to (if (AppColors.IsDark) Color.Black else AppColors.MyBg).copy(alpha = when (mode) { 1 -> 0.08f; 2 -> 0.015f; 3 -> 0.02f; else -> 0.05f }),
-                                        0.90f to (if (AppColors.IsDark) Color.Black else AppColors.MyBg).copy(alpha = when (mode) { 1 -> 0.34f; 2 -> 0.48f; 3 -> 0.48f; else -> 0.26f }),
-                                        1f to AppColors.MyBg
-                                    )
+                        Box(Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(5.dp))) {
+                            val previewTint = androidx.compose.ui.graphics.lerp(AppColors.Theme, Color.Black, 0.22f)
+                            val previewStops = when (mode) {
+                                1 -> arrayOf(
+                                    0f to Color.Transparent, 0.30f to Color.Transparent,
+                                    0.48f to AppColors.MyBg.copy(alpha = 0.012f),
+                                    0.64f to AppColors.MyBg.copy(alpha = 0.055f),
+                                    0.79f to AppColors.MyBg.copy(alpha = 0.25f),
+                                    0.92f to AppColors.MyBg.copy(alpha = 0.78f), 1f to AppColors.MyBg
                                 )
-                        )
+                                2 -> arrayOf(
+                                    0f to Color.Transparent, 0.34f to Color.Transparent,
+                                    0.50f to AppColors.MyBg.copy(alpha = 0.008f),
+                                    0.66f to AppColors.MyBg.copy(alpha = 0.035f),
+                                    0.82f to AppColors.MyBg.copy(alpha = 0.30f),
+                                    0.94f to AppColors.MyBg.copy(alpha = 0.88f), 1f to AppColors.MyBg
+                                )
+                                3 -> arrayOf(
+                                    0f to Color.Transparent, 0.28f to Color.Transparent,
+                                    0.46f to AppColors.MyBg.copy(alpha = 0.018f),
+                                    0.64f to AppColors.MyBg.copy(alpha = 0.075f),
+                                    0.80f to AppColors.MyBg.copy(alpha = 0.22f),
+                                    0.91f to AppColors.MyBg.copy(alpha = 0.82f), 1f to AppColors.MyBg
+                                )
+                                else -> arrayOf(
+                                    0f to Color.Transparent, 0.32f to Color.Transparent,
+                                    0.49f to AppColors.MyBg.copy(alpha = 0.010f),
+                                    0.66f to AppColors.MyBg.copy(alpha = 0.045f),
+                                    0.81f to AppColors.MyBg.copy(alpha = 0.27f),
+                                    0.93f to AppColors.MyBg.copy(alpha = 0.84f), 1f to AppColors.MyBg
+                                )
+                            }
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0f to Color.Transparent, 0.34f to Color.Transparent,
+                                    0.62f to previewTint.copy(alpha = 0.025f),
+                                    0.80f to previewTint.copy(alpha = 0.11f),
+                                    0.92f to previewTint.copy(alpha = 0.035f), 1f to Color.Transparent
+                                )
+                            )))
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = previewStops)))
+                        }
                         Text(label, Modifier.weight(1f), color = if (selected) AppColors.Theme else AppColors.MyText, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                         if (selected) Text("✓", color = AppColors.Theme, fontSize = 17.sp)
                     }
