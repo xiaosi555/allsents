@@ -54,12 +54,19 @@ def home(s):
         if old in s:
             s = s.replace(old, new, 1)
         elif new not in s:
-            # Homepage overlay may already use a newer alpha value (for example
-            # 0.20 instead of the legacy 0.28). Missing optional visual anchors
-            # must not abort the entire icon migration; later variants are still
-            # checked and patched below.
+            # Homepage overlay may already use newer theme-aware gradient code.
+            # In that case the legacy black gradient anchors are obsolete:
+            # gradientBase already resolves to the active theme and the final
+            # stop already uses AppColors.MyBg.
             if old.startswith(".background(Color.White.copy(alpha = "):
                 print("Homepage theme anchor already updated or absent; skip:", old)
+                continue
+            if old in (
+                "0.68f to Color(0xCC000000),",
+                "0.88f to Color(0xF5000000),",
+                "1f to Color(0xFF000000)",
+            ) and "val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg" in s:
+                print("Homepage gradient already uses theme-aware stops; skip legacy anchor:", old)
                 continue
             raise SystemExit("Homepage theme anchor missing: " + old)
     return s
