@@ -62,6 +62,7 @@ sealed class DocumentBlock {
 object DocumentMarkdownWriter {
     fun write(document: StructuredDocument): String = buildString {
         append("# ").append(document.title.ifBlank { "未命名文档" }).append("\n\n")
+        var imageIndex = 0
         document.blocks.forEachIndexed { index, block ->
             when (block) {
                 is DocumentBlock.Heading -> {
@@ -79,11 +80,15 @@ object DocumentMarkdownWriter {
                 }
                 is DocumentBlock.Table -> appendTable(block)
                 is DocumentBlock.Image -> {
-                    // Image bytes are retained in the model but this single-file Markdown
-                    // exporter does not yet emit companion image assets.
-                    append("**[图片资源未随 Markdown 导出：")
-                        .append(block.altText.replace("]", "）"))
-                        .append("]**\n\n")
+                    imageIndex++
+                    val alt = block.altText.replace("[", "\\[").replace("]", "\\]")
+                    if (block.bytes != null && block.bytes.isNotEmpty()) {
+                        append("![").append(alt).append("](images/image_")
+                            .append(imageIndex.toString().padStart(3, '0'))
+                            .append(".").append(imageExtension(block.mediaType)).append(")\n\n")
+                    } else {
+                        append("**[图片资源缺失：").append(block.altText.replace("]", "）")).append("]**\n\n")
+                    }
                 }
                 is DocumentBlock.Link -> {
                     append('[').append(block.text.replace("]", "\\]")).append("](")
@@ -101,6 +106,14 @@ object DocumentMarkdownWriter {
             }
         }
     }.trimEnd() + "\n"
+
+    private fun imageExtension(mediaType: String?): String = when (mediaType?.lowercase()) {
+        "image/jpeg", "image/jpg" -> "jpg"
+        "image/webp" -> "webp"
+        "image/gif" -> "gif"
+        "image/bmp" -> "bmp"
+        else -> "png"
+    }
 
     private fun longestBacktickRun(value: String): Int {
         var longest = 0
