@@ -83,6 +83,8 @@ object AppLineIcons {
         "download" to listOf("M12 4V15", "M7 10L12 15L17 10", "M5 19H19"),
         "upload" to listOf("M12 16V5", "M7 10L12 5L17 10", "M5 19H19"),
         "share" to listOf("M7 12L17 6", "M7 12L17 18", "M6 12A2 2 0 1 0 6 12.1Z", "M18 5A2 2 0 1 0 18 5.1Z", "M18 19A2 2 0 1 0 18 19.1Z"),
+        "heart" to listOf("M20 8.5C20 14 12 19 12 19S4 14 4 8.5A4.5 4.5 0 0 1 12 5.5A4.5 4.5 0 0 1 20 8.5Z"),
+        "star" to listOf("M12 4L14.5 9.2L20 10L16 14L17 20L12 17.2L7 20L8 14L4 10L9.5 9.2Z"),
         "clock" to listOf("M12 4A8 8 0 1 0 12 20A8 8 0 1 0 12 4Z", "M12 8V12L16 14"),
         "font" to listOf("M4 19L10 5H14L20 19", "M7 13H17", "M8 16H16"),
         "brightness" to listOf("M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z", "M12 4V5", "M12 19V20", "M4 12H5", "M19 12H20", "M6 6L7 7", "M17 17L18 18", "M18 6L17 7", "M7 17L6 18"),
