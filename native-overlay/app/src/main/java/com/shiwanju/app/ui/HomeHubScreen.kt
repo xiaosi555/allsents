@@ -402,7 +402,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
 
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                // Lift the content edge slightly so it covers the final gradient tail without a seam.
+                Modifier.fillMaxWidth().offset(y = (-12).dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val copyLayouts = vm.data.layout.filter { it.category == "文案" }
