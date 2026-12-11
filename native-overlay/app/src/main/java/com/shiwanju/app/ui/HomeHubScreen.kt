@@ -259,16 +259,18 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变层暂时恢复到上一个可被构建脚本识别的版本；本次只验收搜索框。
+                // 缩短渐变覆盖范围，并用多段低幅度过渡避免图片底部突然变黑。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 56.dp)
+                        .height(bannerHeight + 28.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.48f to Color.Transparent,
-                                0.68f to Color(0xCC000000),
-                                0.88f to Color(0xF5000000),
+                                0.38f to Color.Transparent,
+                                0.54f to Color(0x18000000),
+                                0.68f to Color(0x45000000),
+                                0.80f to Color(0x85000000),
+                                0.92f to Color(0xD9000000),
                                 1f to Color(0xFF000000)
                             )
                         )
