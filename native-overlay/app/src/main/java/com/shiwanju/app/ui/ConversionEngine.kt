@@ -10,6 +10,7 @@ import android.provider.OpenableColumns
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
 import com.tom_roush.pdfbox.rendering.PDFRenderer
 import com.tom_roush.pdfbox.rendering.ImageType
 import java.io.*
@@ -45,16 +46,161 @@ object ConversionEngine {
         PDFBoxResourceLoader.init(context.applicationContext)
         return PDDocument.load(ByteArrayInputStream(bytes)).use { PDFTextStripper().getText(it) }
     }
-    private fun pdfToDocx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
-        val text = pdfText(context, bytes)
-        if (text.isBlank()) error("PDF 中没有可提取的文本，扫描版 PDF 需要先进行 OCR 识别")
-        return Triple(makeDocx(text.lines()), "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    private data class PdfCell(val x: Float, val text: String)
+    private data class PdfRow(val y: Float, val cells: List<PdfCell>)
+    private data class PdfPageLayout(val width: Float, val height: Float, val rows: List<PdfRow>)
+    private data class PdfGlyph(val x: Float, val y: Float, val width: Float, val height: Float, val text: String)
+
+    /**
+     * Extract positioned glyphs rather than flattening PDFTextStripper.getText().
+     * This retains row coordinates and detects repeated aligned columns so detected
+     * tables can become real Word/Excel cells instead of tab-delimited paragraphs.
+     */
+    private fun pdfLayouts(context: Context, bytes: ByteArray): List<PdfPageLayout> {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        return PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
+            (0 until document.numberOfPages).map { pageIndex ->
+                val page = document.getPage(pageIndex)
+                val stripper = object : PDFTextStripper() {
+                    val glyphs = mutableListOf<PdfGlyph>()
+                    override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
+                        textPositions.forEach { position ->
+                            val value = position.unicode.orEmpty()
+                            if (value.isNotEmpty()) glyphs.add(
+                                PdfGlyph(
+                                    position.xDirAdj,
+                                    position.yDirAdj,
+                                    position.widthDirAdj.coerceAtLeast(0.1f),
+                                    position.heightDir.coerceAtLeast(1f),
+                                    value
+                                )
+                            )
+                        }
+                    }
+                }
+                stripper.startPage = pageIndex + 1
+                stripper.endPage = pageIndex + 1
+                stripper.getText(document)
+                val sorted = stripper.glyphs.sortedWith(compareBy<PdfGlyph> { it.y }.thenBy { it.x })
+                val grouped = mutableListOf<MutableList<PdfGlyph>>()
+                sorted.forEach { glyph ->
+                    val target = grouped.lastOrNull()
+                    val tolerance = maxOf(2.2f, glyph.height * 0.38f)
+                    if (target == null || kotlin.math.abs(target.map { it.y }.average().toFloat() - glyph.y) > tolerance) {
+                        grouped.add(mutableListOf(glyph))
+                    } else target.add(glyph)
+                }
+                val rows = grouped.mapNotNull { line ->
+                    val ordered = line.sortedBy { it.x }
+                    if (ordered.isEmpty()) return@mapNotNull null
+                    val cells = mutableListOf<PdfCell>()
+                    var current = StringBuilder()
+                    var cellX = ordered.first().x
+                    var previous: PdfGlyph? = null
+                    var typicalWidth = ordered.map { it.width }.sorted().let { it[it.size / 2] }
+                    ordered.forEach { glyph ->
+                        val prior = previous
+                        val gap = if (prior == null) 0f else glyph.x - (prior.x + prior.width)
+                        val split = prior != null && gap > maxOf(8f, typicalWidth * 1.65f)
+                        if (split) {
+                            cells.add(PdfCell(cellX, current.toString().trim()))
+                            current = StringBuilder()
+                            cellX = glyph.x
+                        } else if (prior != null && gap > maxOf(1.8f, typicalWidth * 0.42f) &&
+                            current.isNotEmpty() && current.last().isLetterOrDigit() &&
+                            glyph.text.firstOrNull()?.isLetterOrDigit() == true
+                        ) current.append(' ')
+                        current.append(glyph.text)
+                        previous = glyph
+                    }
+                    if (current.isNotEmpty()) cells.add(PdfCell(cellX, current.toString().trim()))
+                    PdfRow(ordered.map { it.y }.average().toFloat(), cells.filter { it.text.isNotBlank() })
+                }
+                PdfPageLayout(page.mediaBox.width, page.mediaBox.height, rows)
+            }
+        }
     }
+
+    private fun tableBlock(rows: List<PdfRow>): Boolean {
+        if (rows.size < 2 || rows.any { it.cells.size < 2 }) return false
+        val columnCount = rows.map { it.cells.size }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: return false
+        if (rows.count { it.cells.size == columnCount } < 2) return false
+        val aligned = (0 until columnCount).count { column ->
+            val xs = rows.filter { it.cells.size == columnCount }.map { it.cells[column].x }
+            xs.isNotEmpty() && xs.maxOrNull()!! - xs.minOrNull()!! <= 14f
+        }
+        return aligned >= 2
+    }
+
+    private fun pdfToDocx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
+        val pages = pdfLayouts(context, bytes)
+        if (pages.all { it.rows.isEmpty() }) error("PDF 中没有可提取的文本，扫描版 PDF 需要先进行 OCR 识别")
+        return Triple(makeLayoutDocx(pages), "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    }
+
     private fun pdfToXlsx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
-        val text = pdfText(context, bytes)
-        if (text.isBlank()) error("PDF 中没有可提取的表格文本，扫描版 PDF 暂不支持自动识别")
-        val rows = text.lines().filter { it.isNotBlank() }.map { it.trim().split(Regex("\\s{2,}|\\t+")) }
+        val pages = pdfLayouts(context, bytes)
+        if (pages.all { it.rows.isEmpty() }) error("PDF 中没有可提取的表格文本，扫描版 PDF 暂不支持自动识别")
+        val rows = pages.flatMap { page ->
+            page.rows.map { row ->
+                if (tableBlock(listOf(row, row.copy(y = row.y + 1f)))) row.cells.map { it.text }
+                else if (row.cells.size > 1) row.cells.map { it.text }
+                else listOf(row.cells.joinToString("") { it.text })
+            }
+        }.filter { it.any(String::isNotBlank) }
         return Triple(makeXlsx(rows), "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    }
+
+    private fun makeLayoutDocx(pages: List<PdfPageLayout>): ByteArray {
+        val body = StringBuilder()
+        pages.forEachIndexed { pageIndex, page ->
+            var i = 0
+            while (i < page.rows.size) {
+                if (i + 1 < page.rows.size && tableBlock(page.rows.subList(i, page.rows.size).takeWhile { it.cells.size >= 2 })) {
+                    val candidate = page.rows.subList(i, page.rows.size).takeWhile { it.cells.size >= 2 }
+                    val block = candidate.takeWhile { tableBlock(candidate.take(it.size + 1)) || it.size == 0 }
+                    val actual = if (block.size >= 2) block else candidate.take(2)
+                    body.append(wordTable(actual))
+                    i += actual.size
+                } else {
+                    val row = page.rows[i]
+                    val text = row.cells.joinToString("    ") { it.text }
+                    val indent = (row.cells.firstOrNull()?.x?.coerceAtLeast(0f)?.times(20f)?.toInt() ?: 0).coerceAtMost(9000)
+                    body.append("<w:p><w:pPr><w:ind w:left=\"").append(indent).append("\"/></w:pPr><w:r><w:t xml:space=\"preserve\">")
+                        .append(esc(text)).append("</w:t></w:r></w:p>")
+                    i++
+                }
+            }
+            if (pageIndex < pages.lastIndex) body.append("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>")
+        }
+        val first = pages.firstOrNull()
+        val width = ((first?.width ?: 595f) * 20f).toInt().coerceIn(8000, 30000)
+        val height = ((first?.height ?: 842f) * 20f).toInt().coerceIn(10000, 40000)
+        val document = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>$body<w:sectPr><w:pgSz w:w="$width" w:h="$height"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>"""
+        return zip(mapOf(
+            "[Content_Types].xml" to """<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""",
+            "_rels/.rels" to """<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>""",
+            "word/document.xml" to document
+        ))
+    }
+
+    private fun wordTable(rows: List<PdfRow>): String {
+        val columns = rows.maxOfOrNull { it.cells.size }?.coerceIn(2, 12) ?: 2
+        val width = 9000 / columns
+        val out = StringBuilder("<w:tbl><w:tblPr><w:tblW w:w=\"9000\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\"/><w:left w:val=\"single\" w:sz=\"4\"/><w:bottom w:val=\"single\" w:sz=\"4\"/><w:right w:val=\"single\" w:sz=\"4\"/><w:insideH w:val=\"single\" w:sz=\"4\"/><w:insideV w:val=\"single\" w:sz=\"4\"/></w:tblBorders></w:tblPr><w:tblGrid>")
+        repeat(columns) { out.append("<w:gridCol w:w=\"").append(width).append("\"/>") }
+        out.append("</w:tblGrid>")
+        rows.forEach { row ->
+            out.append("<w:tr>")
+            repeat(columns) { col ->
+                val value = row.cells.getOrNull(col)?.text.orEmpty()
+                out.append("<w:tc><w:tcPr><w:tcW w:w=\"").append(width).append("\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t xml:space=\"preserve\">")
+                    .append(esc(value)).append("</w:t></w:r></w:p></w:tc>")
+            }
+            out.append("</w:tr>")
+        }
+        out.append("</w:tbl>")
+        return out.toString()
     }
     private fun pdfToImages(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
         PDFBoxResourceLoader.init(context.applicationContext)
