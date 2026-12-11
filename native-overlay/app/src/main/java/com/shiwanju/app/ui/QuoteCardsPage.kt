@@ -129,8 +129,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         if (selected != null) {
             QuoteDetailCard(
                 item = selected!!,
-                likeCount = prefs.getInt("like:${selected!!.id}", 0),
-                favoriteCount = prefs.getInt("favorite:${selected!!.id}", 0),
+                likeCount = remember(selected!!.id, interactionRevision) { prefs.getInt("like:${selected!!.id}", 0) },
+                favoriteCount = remember(selected!!.id, interactionRevision) { prefs.getInt("favorite:${selected!!.id}", 0) },
                 onLike = {
                     val key = "like:${selected!!.id}"
                     prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
