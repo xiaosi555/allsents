@@ -386,7 +386,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
                             "文案页", homeLineIcon("text"),
-                            Modifier.weight(1f).height(84.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(82.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", homeLineIcon("article"),
@@ -492,7 +492,7 @@ private fun HomePrimaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(18.dp))
+        modifier.clip(RoundedCornerShape(12.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick)
     ) {
