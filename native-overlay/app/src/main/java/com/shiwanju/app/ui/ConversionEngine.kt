@@ -130,8 +130,40 @@ object ConversionEngine {
         return ConversionOutput(file, mime, extension)
     }
 
-    private fun markdownOutput(document: StructuredDocument): Triple<ByteArray, String, String> =
-        Triple(DocumentMarkdownWriter.write(document).toByteArray(Charsets.UTF_8), "md", "text/markdown")
+    private fun markdownOutput(document: StructuredDocument): Triple<ByteArray, String, String> {
+        val imageBlocks = document.blocks.filterIsInstance<DocumentBlock.Image>()
+        val usableImages = imageBlocks.filter { !it.bytes.isNullOrEmpty() }
+        val markdown = DocumentMarkdownWriter.write(document).toByteArray(Charsets.UTF_8)
+        if (usableImages.isEmpty()) return Triple(markdown, "md", "text/markdown")
+
+        val archive = ByteArrayOutputStream()
+        ZipOutputStream(archive).use { zip ->
+            zip.putNextEntry(ZipEntry(document.title.ifBlank { "document" }.safeArchiveName() + ".md"))
+            zip.write(markdown)
+            zip.closeEntry()
+            var imageIndex = 0
+            imageBlocks.forEach { image ->
+                imageIndex++
+                val bytes = image.bytes
+                if (!bytes.isNullOrEmpty()) {
+                    val extension = when (image.mediaType?.lowercase()) {
+                        "image/jpeg", "image/jpg" -> "jpg"
+                        "image/webp" -> "webp"
+                        "image/gif" -> "gif"
+                        "image/bmp" -> "bmp"
+                        else -> "png"
+                    }
+                    zip.putNextEntry(ZipEntry("images/image_" + imageIndex.toString().padStart(3, '0') + "." + extension))
+                    zip.write(bytes)
+                    zip.closeEntry()
+                }
+            }
+        }
+        return Triple(archive.toByteArray(), "zip", "application/zip")
+    }
+
+    private fun String.safeArchiveName(): String =
+        replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifBlank { "document" }
 
     private fun pdfStructuredDocument(title: String, context: Context, bytes: ByteArray): StructuredDocument {
         val pages = pdfLayouts(context, bytes)
