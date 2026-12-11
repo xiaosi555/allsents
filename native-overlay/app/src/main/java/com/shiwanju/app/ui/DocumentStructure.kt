@@ -38,8 +38,16 @@ sealed class DocumentBlock {
     data class Table(
         val rows: List<List<String>>,
         val headerRow: Boolean = false,
+        val mergedCells: List<TableMerge> = emptyList(),
         override val page: Int? = null
     ) : DocumentBlock()
+
+    data class TableMerge(
+        val row: Int,
+        val column: Int,
+        val rowSpan: Int,
+        val columnSpan: Int
+    )
 
     data class Image(
         val altText: String = "图片",
