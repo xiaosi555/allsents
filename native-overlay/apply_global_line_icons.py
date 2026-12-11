@@ -65,8 +65,11 @@ def home(s):
                 "0.68f to Color(0xCC000000),",
                 "0.88f to Color(0xF5000000),",
                 "1f to Color(0xFF000000)",
-            ) and "val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg" in s:
-                print("Homepage gradient already uses theme-aware stops; skip legacy anchor:", old)
+            ) and (
+                "val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg" in s
+                or ("val gradientBase = AppColors.MyBg" in s and "val gradientStops = when" in s)
+            ):
+                print("Homepage gradient already uses layered theme-aware stops; skip legacy anchor:", old)
                 continue
             raise SystemExit("Homepage theme anchor missing: " + old)
     return s
