@@ -67,7 +67,12 @@ private val conversionCategories = listOf(
             ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "apps"),
             ConversionTool("word_md", "Word 转 Markdown", "DOCX", "MD", "article"),
             ConversionTool("excel_md", "Excel 转 Markdown", "XLSX", "MD", "grid"),
-            ConversionTool("ppt_md", "PPT 转 Markdown", "PPTX", "MD", "apps")
+            ConversionTool("ppt_md", "PPT 转 Markdown", "PPTX", "MD", "apps"),
+            ConversionTool("txt_md", "TXT 转 Markdown", "TXT", "MD", "note"),
+            ConversionTool("csv_md", "CSV 转 Markdown", "CSV", "MD", "grid"),
+            ConversionTool("html_md", "HTML 转 Markdown", "HTML", "MD", "code"),
+            ConversionTool("json_md", "JSON 转 Markdown", "JSON", "MD", "code"),
+            ConversionTool("xml_md", "XML 转 Markdown", "XML", "MD", "code")
         )
     ),
     ConversionCategory(
@@ -188,7 +193,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         "pdf_excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         "pdf_image" -> "application/zip"
-        "pdf_md", "word_md", "excel_md", "ppt_md" -> "text/markdown"
+        "pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "html_md", "json_md", "xml_md" -> "text/markdown"
         "word_txt" -> "text/plain"
         else -> "application/pdf"
     }
@@ -249,6 +254,11 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
                         "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                         "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                        "TXT" -> arrayOf("text/plain")
+                        "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
+                        "HTML" -> arrayOf("text/html", "application/xhtml+xml")
+                        "JSON" -> arrayOf("application/json", "text/json")
+                        "XML" -> arrayOf("application/xml", "text/xml")
                         "PNG / JPG" -> arrayOf("image/png", "image/jpeg")
                         else -> arrayOf("*/*")
                     }
