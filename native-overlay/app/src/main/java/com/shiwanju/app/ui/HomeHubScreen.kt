@@ -40,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -274,41 +275,61 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         )
                 )
 
-                // Fixed search overlay stays in place while the banner artwork changes.
-                Row(
-                    Modifier.align(Alignment.TopStart)
-                        .padding(start = 16.dp, top = topInset + 92.dp)
-                        .width(210.dp)
-                        .height(58.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(Color.White.copy(alpha = 0.28f))
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                // 居中胶囊搜索框：半透明玻璃质感，不额外引入模糊库或增加 APK 体积。
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .padding(top = topInset + 92.dp)
                 ) {
-                    Icon(homeLineIcon("search"), contentDescription = "搜索", tint = Color.White,
-                        modifier = Modifier.size(25.dp))
-                    Text("搜索文案、版式", color = Color.White.copy(alpha = 0.92f), fontSize = 15.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-
-                // 分页器靠左放置在轮播区下沿，支持点击与手势滑动。
-                Row(
-                    Modifier.align(Alignment.TopStart)
-                        .padding(start = 16.dp)
-                        .offset(y = bannerHeight - 22.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    banners.indices.forEach { index ->
-                        Box(
-                            Modifier.width(if (pager.currentPage == index) 26.dp else 10.dp)
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.White.copy(alpha = if (pager.currentPage == index) 1f else .48f))
-                                .clickable { scope.launch { pager.animateScrollToPage(index, animationSpec = tween(durationMillis = 800)) } }
+                    Row(
+                        Modifier.align(Alignment.TopCenter)
+                            .width((maxWidth * 0.8f).coerceAtMost(280.dp))
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.20f))
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            homeLineIcon("search"),
+                            contentDescription = "搜索",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            "搜索文案、版式",
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+
+                // 固定 40×4dp 轨道；内部白色进度块按轮播总页数等分并平滑移动。
+                val indicatorSegmentWidth = 40.dp / banners.size.toFloat()
+                val indicatorOffset by animateDpAsState(
+                    targetValue = indicatorSegmentWidth * pager.currentPage,
+                    animationSpec = tween(durationMillis = 300),
+                    label = "home-banner-indicator"
+                )
+                Box(
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = 16.dp)
+                        .offset(y = bannerHeight - 22.dp)
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color.White.copy(alpha = 0.30f))
+                ) {
+                    Box(
+                        Modifier.offset(x = indicatorOffset)
+                            .width(indicatorSegmentWidth)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White)
+                    )
                 }
 
                 // 功能卡片位于渐变层上方；第一排84dp、第二排76dp，控制整体首屏高度。
