@@ -343,7 +343,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Box(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopStart)
-                        .padding(end = 16.dp, top = topInset + 28.dp),
+                        .padding(end = 16.dp, top = topInset + 12.dp),
                     contentAlignment = Alignment.TopEnd
                 ) {
                     Box(
