@@ -143,8 +143,7 @@ object ConversionEngine {
         if (pages.all { it.rows.isEmpty() }) error("PDF 中没有可提取的表格文本，扫描版 PDF 暂不支持自动识别")
         val rows = pages.flatMap { page ->
             page.rows.map { row ->
-                if (tableBlock(listOf(row, row.copy(y = row.y + 1f)))) row.cells.map { it.text }
-                else if (row.cells.size > 1) row.cells.map { it.text }
+                if (row.cells.size > 1) row.cells.map { it.text }
                 else listOf(row.cells.joinToString("") { it.text })
             }
         }.filter { it.any(String::isNotBlank) }
@@ -156,12 +155,15 @@ object ConversionEngine {
         pages.forEachIndexed { pageIndex, page ->
             var i = 0
             while (i < page.rows.size) {
-                if (i + 1 < page.rows.size && tableBlock(page.rows.subList(i, page.rows.size).takeWhile { it.cells.size >= 2 })) {
-                    val candidate = page.rows.subList(i, page.rows.size).takeWhile { it.cells.size >= 2 }
-                    val block = candidate.takeWhile { tableBlock(candidate.take(it.size + 1)) || it.size == 0 }
-                    val actual = if (block.size >= 2) block else candidate.take(2)
-                    body.append(wordTable(actual))
-                    i += actual.size
+                val candidate = page.rows.subList(i, page.rows.size).takeWhile { it.cells.size >= 2 }
+                var tableSize = 0
+                for (size in 2..candidate.size) {
+                    if (tableBlock(candidate.take(size))) tableSize = size else if (tableSize > 0) break
+                }
+                if (tableSize >= 2) {
+                    val tableRows = candidate.take(tableSize)
+                    body.append(wordTable(tableRows))
+                    i += tableSize
                 } else {
                     val row = page.rows[i]
                     val text = row.cells.joinToString("    ") { it.text }
