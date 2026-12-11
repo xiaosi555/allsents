@@ -309,9 +309,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
                 // 固定 40×4dp 轨道；内部白色进度块按轮播总页数等分并平滑移动。
                 val indicatorSegmentWidth = 40.dp / banners.size.toFloat()
+                // Include the live drag fraction so the indicator follows the finger continuously,
+                // rather than jumping only after the pager settles on the next page.
+                val indicatorPagePosition = (
+                    pager.currentPage + pager.currentPageOffsetFraction
+                ).coerceIn(0f, (banners.size - 1).toFloat())
                 val indicatorOffset by animateDpAsState(
-                    targetValue = indicatorSegmentWidth * pager.currentPage,
-                    animationSpec = tween(durationMillis = 300),
+                    targetValue = indicatorSegmentWidth * indicatorPagePosition,
+                    animationSpec = tween(durationMillis = 90),
                     label = "home-banner-indicator"
                 )
                 Box(
