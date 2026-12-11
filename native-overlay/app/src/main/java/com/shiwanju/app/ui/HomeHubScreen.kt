@@ -321,7 +321,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Box(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopStart)
-                        .padding(start = 16.dp, top = topInset + 92.dp)
+                        .padding(start = 16.dp, top = topInset + 28.dp)
                 ) {
                     Row(
                         Modifier.width(94.dp)
@@ -361,18 +361,18 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Box(
                     Modifier.align(Alignment.TopStart)
                         .padding(start = 16.dp)
-                        .offset(y = bannerHeight - 22.dp)
+                        .offset(y = bannerHeight - 26.dp)
                         .width(40.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.30f))
+                        .background(Color.White.copy(alpha = 0.24f))
                 ) {
                     Box(
                         Modifier.offset(x = indicatorOffset)
                             .width(indicatorSegmentWidth)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(Color.White)
+                            .background(Color.White.copy(alpha = 0.90f))
                     )
                 }
 
@@ -492,7 +492,7 @@ private fun HomePrimaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(24.dp))
+        modifier.clip(RoundedCornerShape(18.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick)
     ) {
@@ -513,7 +513,7 @@ private fun HomeSecondaryEntry(
     startColor: Color, endColor: Color, onClick: () -> Unit
 ) {
     Column(
-        modifier.height(76.dp).clip(RoundedCornerShape(22.dp))
+        modifier.height(76.dp).clip(RoundedCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
