@@ -34,6 +34,11 @@ object ConversionEngine {
             "word_md" -> markdownOutput(docxStructuredDocument(base, input))
             "excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))
             "ppt_md" -> markdownOutput(pptStructuredDocument(base, input))
+            "txt_md" -> markdownOutput(textStructuredDocument(base, input))
+            "csv_md" -> markdownOutput(csvStructuredDocument(base, input))
+            "html_md" -> markdownOutput(htmlStructuredDocument(base, input))
+            "json_md" -> markdownOutput(codeStructuredDocument(base, "json", input))
+            "xml_md" -> markdownOutput(codeStructuredDocument(base, "xml", input))
             "word_pdf" -> docxToPdf(input)
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(xlsxSheets(input))
@@ -195,6 +200,115 @@ object ConversionEngine {
             if (index < slides.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
         }
         return StructuredDocument(title, "pptx", blocks)
+    }
+
+    private fun textStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        val text = decodeText(bytes).replace("\r\n", "\n").replace('\r', '\n')
+        val blocks = mutableListOf<DocumentBlock>()
+        val paragraph = mutableListOf<String>()
+        fun flush() {
+            val value = paragraph.joinToString("\n").trim()
+            if (value.isNotEmpty()) {
+                val heading = Regex("^#{1,6}\\s+(.+)$").matchEntire(value)
+                val list = Regex("^([*+-]|\\d+[.)])\\s+(.+)$").matchEntire(value)
+                when {
+                    heading != null -> blocks.add(DocumentBlock.Heading(heading.groupValues[1], value.takeWhile { it == '#' }.length))
+                    list != null -> blocks.add(DocumentBlock.ListItem(list.groupValues[2], ordered = list.groupValues[1].firstOrNull()?.isDigit() == true))
+                    else -> blocks.add(DocumentBlock.Paragraph(value))
+                }
+            }
+            paragraph.clear()
+        }
+        text.lineSequence().forEach { line ->
+            if (line.isBlank()) flush() else paragraph.add(line)
+        }
+        flush()
+        return StructuredDocument(title, "txt", blocks)
+    }
+
+    private fun csvStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        val rows = parseCsv(decodeText(bytes))
+        return StructuredDocument(title, "csv", if (rows.isEmpty()) emptyList() else listOf(DocumentBlock.Table(rows, headerRow = true)))
+    }
+
+    private fun parseCsv(source: String): List<List<String>> {
+        val rows = mutableListOf<List<String>>()
+        val row = mutableListOf<String>()
+        val cell = StringBuilder()
+        var quoted = false
+        var index = 0
+        while (index < source.length) {
+            val ch = source[index]
+            when {
+                ch == '"' && quoted && index + 1 < source.length && source[index + 1] == '"' -> {
+                    cell.append('"'); index++
+                }
+                ch == '"' -> quoted = !quoted
+                (ch == ',' || ch == ';' || ch == '\t') && !quoted -> {
+                    row.add(cell.toString()); cell.setLength(0)
+                }
+                (ch == '\n' || ch == '\r') && !quoted -> {
+                    if (ch == '\r' && index + 1 < source.length && source[index + 1] == '\n') index++
+                    row.add(cell.toString()); cell.setLength(0)
+                    if (row.any { it.isNotBlank() }) rows.add(row.toList())
+                    row.clear()
+                }
+                else -> cell.append(ch)
+            }
+            index++
+        }
+        row.add(cell.toString())
+        if (row.any { it.isNotBlank() }) rows.add(row.toList())
+        return rows
+    }
+
+    private fun htmlStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        var html = decodeText(bytes)
+        html = html.replace(Regex("(?is)<script\\b[^>]*>.*?</script>"), "")
+            .replace(Regex("(?is)<style\\b[^>]*>.*?</style>"), "")
+        val blocks = mutableListOf<DocumentBlock>()
+        val token = Regex("(?is)<(h[1-6]|p|li|blockquote|pre|table)\\b[^>]*>.*?</\\1\\s*>")
+        var cursor = 0
+        token.findAll(html).forEach { match ->
+            val gap = html.substring(cursor, match.range.first)
+            if (gap.isNotBlank()) htmlText(gap)?.let { blocks.add(DocumentBlock.Paragraph(it)) }
+            val fragment = match.value
+            when (match.groupValues[1].lowercase()) {
+                "table" -> {
+                    val rows = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>").findAll(fragment).map { tr ->
+                        Regex("(?is)<t[hd]\\b[^>]*>(.*?)</t[hd]>").findAll(tr.groupValues[1]).map { htmlText(it.groupValues[1]).orEmpty() }.toList()
+                    }.filter { it.isNotEmpty() }.toList()
+                    if (rows.isNotEmpty()) blocks.add(DocumentBlock.Table(rows, headerRow = true))
+                }
+                "li" -> htmlText(fragment)?.let { blocks.add(DocumentBlock.ListItem(it)) }
+                "pre" -> htmlText(fragment)?.let { blocks.add(DocumentBlock.Code(it, "text")) }
+                "blockquote" -> htmlText(fragment)?.let { blocks.add(DocumentBlock.Paragraph("> $it")) }
+                else -> htmlText(fragment)?.let { text ->
+                    val level = match.groupValues[1].drop(1).toIntOrNull()
+                    if (level != null) blocks.add(DocumentBlock.Heading(text, level)) else blocks.add(DocumentBlock.Paragraph(text))
+                }
+            }
+            cursor = match.range.last + 1
+        }
+        if (cursor < html.length) htmlText(html.substring(cursor))?.let { blocks.add(DocumentBlock.Paragraph(it)) }
+        return StructuredDocument(title, "html", blocks)
+    }
+
+    private fun htmlText(fragment: String): String? {
+        val withLinks = Regex("(?is)<a\\b[^>]*href\\s*=\\s*['\"]([^'\"]+)['\"][^>]*>(.*?)</a>").replace(fragment) { match ->
+            "[\${match.groupValues[2].replace(Regex("(?is)<[^>]+>"), "").trim()}](\${match.groupValues[1]})"
+        }
+        val plain = android.text.Html.fromHtml(withLinks, android.text.Html.FROM_HTML_MODE_LEGACY)
+            .toString().replace('\u00a0', ' ').trim()
+        return plain.takeIf { it.isNotBlank() }
+    }
+
+    private fun codeStructuredDocument(title: String, language: String, bytes: ByteArray): StructuredDocument =
+        StructuredDocument(title, language, listOf(DocumentBlock.Code(decodeText(bytes).trimEnd(), language)))
+
+    private fun decodeText(bytes: ByteArray): String {
+        val start = if (bytes.size >= 3 && bytes[0] == 0xef.toByte() && bytes[1] == 0xbb.toByte() && bytes[2] == 0xbf.toByte()) 3 else 0
+        return String(bytes, start, bytes.size - start, Charsets.UTF_8)
     }
 
     private fun imageMimeType(bytes: ByteArray): String? = when {
