@@ -259,23 +259,22 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变范围收紧至轮播图底部与卡片衔接处；多段低幅度色阶让明暗变化更平缓。
+                // 渐变覆盖完整轮播图底部并延伸到卡片衔接区；使用连续色阶，避免中途突然变色。
+                val gradientBase = if (AppColors.IsDark) Color.Black else AppColors.MyBg
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 8.dp)
+                        .height(bannerHeight + 36.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.50f to Color.Transparent,
-                                0.56f to Color(0x08000000),
-                                0.62f to Color(0x1C000000),
-                                0.64f to Color(0x38000000),
-                                0.66f to Color(0x70000000),
-                                0.67f to Color(0xA0000000),
-                                0.68f to if (AppColors.IsDark) Color(0xCC000000) else Color(0xCCF7F8F9),
-                                0.78f to if (AppColors.IsDark) Color(0xD9000000) else Color(0xD9F7F8F9),
-                                0.88f to if (AppColors.IsDark) Color(0xF5000000) else Color(0xF5F7F8F9),
-                                0.96f to if (AppColors.IsDark) Color(0xFA000000) else Color(0xFAF7F8F9),
+                                0.42f to Color.Transparent,
+                                0.50f to gradientBase.copy(alpha = 0.025f),
+                                0.58f to gradientBase.copy(alpha = 0.07f),
+                                0.66f to gradientBase.copy(alpha = 0.16f),
+                                0.74f to gradientBase.copy(alpha = 0.32f),
+                                0.82f to gradientBase.copy(alpha = 0.55f),
+                                0.90f to gradientBase.copy(alpha = 0.78f),
+                                0.96f to gradientBase.copy(alpha = 0.94f),
                                 1f to AppColors.MyBg
                             )
                         )
