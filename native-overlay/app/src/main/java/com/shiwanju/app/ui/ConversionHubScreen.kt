@@ -54,6 +54,7 @@ private val conversionCategories = listOf(
             ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "article"),
             ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "grid"),
             ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "image"),
+            ConversionTool("pdf_md", "PDF 转 Markdown", "PDF", "MD", "article"),
             ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "layers")
         )
     ),
@@ -63,7 +64,10 @@ private val conversionCategories = listOf(
         listOf(
             ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "article"),
             ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "grid"),
-            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "apps")
+            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "apps"),
+            ConversionTool("word_md", "Word 转 Markdown", "DOCX", "MD", "article"),
+            ConversionTool("excel_md", "Excel 转 Markdown", "XLSX", "MD", "grid"),
+            ConversionTool("ppt_md", "PPT 转 Markdown", "PPTX", "MD", "apps")
         )
     ),
     ConversionCategory(
@@ -184,6 +188,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         "pdf_excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         "pdf_image" -> "application/zip"
+        "pdf_md", "word_md", "excel_md", "ppt_md" -> "text/markdown"
         "word_txt" -> "text/plain"
         else -> "application/pdf"
     }
