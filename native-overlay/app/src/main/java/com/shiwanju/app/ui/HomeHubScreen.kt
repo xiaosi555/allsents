@@ -259,17 +259,16 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 渐变覆盖图片下部，并延伸至第一排卡片背后；不遮挡前景交互。
+                // 渐变层暂时恢复到上一个可被构建脚本识别的版本；本次只验收搜索框。
                 Box(
                     Modifier.fillMaxWidth()
-                        .height(bannerHeight + 24.dp)
+                        .height(bannerHeight + 56.dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.42f to Color.Transparent,
-                                0.60f to Color(0x26000000),
-                                0.74f to Color(0x59000000),
-                                0.88f to Color(0xA6000000),
+                                0.48f to Color.Transparent,
+                                0.68f to Color(0xCC000000),
+                                0.88f to Color(0xF5000000),
                                 1f to Color(0xFF000000)
                             )
                         )
