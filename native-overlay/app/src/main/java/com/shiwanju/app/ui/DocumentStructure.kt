@@ -3,8 +3,7 @@ package com.shiwanju.app.ui
 /**
  * Shared, format-neutral document representation.
  *
- * Parsers should preserve semantic structure here; exporters decide whether to
- * render that structure as Markdown/text or as a paginated office document.
+ * Parsers preserve semantic structure here; exporters decide how to render it.
  */
 data class StructuredDocument(
     val title: String,
@@ -78,32 +77,70 @@ object DocumentMarkdownWriter {
                     append(block.text.trim()).append('\n')
                     if (index == document.blocks.lastIndex || document.blocks.getOrNull(index + 1) !is DocumentBlock.ListItem) append('\n')
                 }
-                is DocumentBlock.Table -> appendTable(block.rows)
+                is DocumentBlock.Table -> appendTable(block)
                 is DocumentBlock.Image -> {
-                    append("**[图片：").append(block.altText.replace("]", "）")).append("]**\n\n")
+                    // Image bytes are retained in the model but this single-file Markdown
+                    // exporter does not yet emit companion image assets.
+                    append("**[图片资源未随 Markdown 导出：")
+                        .append(block.altText.replace("]", "）"))
+                        .append("]**\n\n")
                 }
                 is DocumentBlock.Link -> {
-                    append('[').append(block.text.replace("]", "\\\\]")).append("](")
-                    append(block.target.replace(")", "%29")).append(")\n\n")
+                    append('[').append(block.text.replace("]", "\\]")).append("](")
+                    append(block.target.replace("(", "%28").replace(")", "%29")).append(")\n\n")
                 }
                 is DocumentBlock.Code -> {
-                    append("```").append(block.language).append('\n')
-                    append(block.text).append("\n```\n\n")
+                    val fenceLength = maxOf(3, longestBacktickRun(block.text) + 1)
+                    val fence = "`".repeat(fenceLength)
+                    append(fence).append(block.language).append('\n')
+                    append(block.text)
+                    if (!block.text.endsWith('\n')) append('\n')
+                    append(fence).append("\n\n")
                 }
                 is DocumentBlock.PageBreak -> append("\n---\n\n")
             }
         }
     }.trimEnd() + "\n"
 
-    private fun StringBuilder.appendTable(rows: List<List<String>>) {
-        val normalized = rows.filter { it.isNotEmpty() }
-        if (normalized.isEmpty()) return
-        val columns = normalized.maxOfOrNull { it.size } ?: return
-        normalized.forEachIndexed { rowIndex, row ->
+    private fun longestBacktickRun(value: String): Int {
+        var longest = 0
+        var current = 0
+        value.forEach { char ->
+            if (char == '`') {
+                current++
+                if (current > longest) longest = current
+            } else {
+                current = 0
+            }
+        }
+        return longest
+    }
+
+    private fun StringBuilder.appendTable(table: DocumentBlock.Table) {
+        val rows = table.rows.filter { it.isNotEmpty() }
+        if (rows.isEmpty()) return
+        val columns = rows.maxOfOrNull { it.size } ?: return
+
+        if (!table.headerRow) {
+            // Markdown pipe tables always interpret the first row as a header.
+            // Use a simple HTML table when the source explicitly has no header row.
+            append("<table>\n<tbody>\n")
+            rows.forEach { row ->
+                append("<tr>")
+                (0 until columns).forEach { column ->
+                    append("<td>").append(escapeHtml(row.getOrNull(column).orEmpty())).append("</td>")
+                }
+                append("</tr>\n")
+            }
+            append("</tbody>\n</table>\n\n")
+            return
+        }
+
+        rows.forEachIndexed { rowIndex, row ->
             append("| ")
             (0 until columns).forEach { column ->
                 if (column > 0) append(" | ")
-                append(row.getOrNull(column).orEmpty().replace("|", "\\\\|").replace("\n", " "))
+                append(row.getOrNull(column).orEmpty().replace("|", "\\|").replace("\n", " "))
             }
             append(" |\n")
             if (rowIndex == 0) {
@@ -114,4 +151,10 @@ object DocumentMarkdownWriter {
         }
         append('\n')
     }
+
+    private fun escapeHtml(value: String): String = value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
 }
