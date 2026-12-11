@@ -108,14 +108,16 @@ private suspend fun extractHomeImageColor(
         val hsv = FloatArray(3)
 
         // Use the lower 35% of the banner image for the accent that feeds the fade.
-        pixels.forEachIndexed { index, pixel ->
-            if (index / bitmap.width < (bitmap.height * 0.65f).toInt()) return@forEachIndexed
-            if (AndroidColor.alpha(pixel) < 180) return@forEachIndexed
+        for (index in pixels.indices) {
+            val pixel = pixels[index]
+            val y = index / bitmap.width
+            if (y < (bitmap.height * 0.65f).toInt()) continue
+            if (AndroidColor.alpha(pixel) < 180) continue
             val red = AndroidColor.red(pixel)
             val green = AndroidColor.green(pixel)
             val blue = AndroidColor.blue(pixel)
             AndroidColor.RGBToHSV(red, green, blue, hsv)
-            if (hsv[2] < 0.10f || hsv[2] > 0.98f) return@forEach
+            if (hsv[2] < 0.10f || hsv[2] > 0.98f) continue
 
             val bucket = ((red shr 4) shl 8) or ((green shr 4) shl 4) or (blue shr 4)
             counts[bucket]++
