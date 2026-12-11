@@ -33,7 +33,7 @@ object ConversionEngine {
             "word_pdf" -> docxToPdf(input)
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(xlsxRows(input))
-            "ppt_pdf" -> linesToPdf(pptSlides(input).flatten())
+            "ppt_pdf" -> pptToPdf(input)
             "image_pdf" -> imageToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
         }
@@ -410,6 +410,103 @@ object ConversionEngine {
                 val nodes = parseXml(e.getValue(path)).getElementsByTagNameNS("*","t")
                 (0 until nodes.length).map { nodes.item(it).textContent ?: "" }
             }
+    }
+
+    /**
+     * Render PPTX text boxes and pictures at their original slide coordinates.
+     * PowerPoint uses EMUs; coordinates are scaled proportionally onto a PDF slide.
+     */
+    private fun pptToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
+        val files = entries(bytes)
+        val presentation = files["ppt/presentation.xml"] ?: error("文件不是有效的 PPTX")
+        val sizeNode = parseXml(presentation).getElementsByTagNameNS("*", "sldSz").item(0) as? org.w3c.dom.Element
+        val sourceWidth = sizeNode?.getAttribute("cx")?.toFloatOrNull() ?: 9144000f
+        val sourceHeight = sizeNode?.getAttribute("cy")?.toFloatOrNull() ?: 5143500f
+        val pageWidth = 960
+        val pageHeight = (pageWidth * sourceHeight / sourceWidth).toInt().coerceIn(300, 1800)
+        val scale = pageWidth / sourceWidth
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
+        val pdf = PdfDocument()
+        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
+            .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
+        if (slidePaths.isEmpty()) error("PPTX 中没有可识别的幻灯片")
+        slidePaths.forEachIndexed { index, slidePath ->
+            val page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create())
+            val slide = parseXml(files.getValue(slidePath))
+            val shapes = slide.getElementsByTagNameNS("*", "sp")
+            for (shapeIndex in 0 until shapes.length) {
+                val shape = shapes.item(shapeIndex) as org.w3c.dom.Element
+                val transform = shape.getElementsByTagNameNS("*", "xfrm").item(0) as? org.w3c.dom.Element ?: continue
+                val offset = transform.getElementsByTagNameNS("*", "off").item(0) as? org.w3c.dom.Element ?: continue
+                val extent = transform.getElementsByTagNameNS("*", "ext").item(0) as? org.w3c.dom.Element ?: continue
+                val x = (offset.getAttribute("x").toFloatOrNull() ?: 0f) * scale
+                val y = (offset.getAttribute("y").toFloatOrNull() ?: 0f) * scale
+                val w = (extent.getAttribute("cx").toFloatOrNull() ?: 0f) * scale
+                val h = (extent.getAttribute("cy").toFloatOrNull() ?: 0f) * scale
+                if (w <= 0f || h <= 0f) continue
+                val paragraphs = shape.getElementsByTagNameNS("*", "p")
+                var textY = y + 20f
+                for (pIndex in 0 until paragraphs.length) {
+                    val paragraph = paragraphs.item(pIndex)
+                    val texts = (paragraph as org.w3c.dom.Element).getElementsByTagNameNS("*", "t")
+                    val line = (0 until texts.length).joinToString("") { texts.item(it).textContent.orEmpty() }
+                    if (line.isNotBlank()) {
+                        val lines = mutableListOf<String>()
+                        var current = StringBuilder()
+                        line.forEach { ch ->
+                            if (current.isNotEmpty() && paint.measureText(current.toString() + ch) > (w - 12f).coerceAtLeast(20f)) {
+                                lines.add(current.toString()); current = StringBuilder()
+                            }
+                            current.append(ch)
+                        }
+                        if (current.isNotEmpty()) lines.add(current.toString())
+                        lines.forEach { value ->
+                            if (textY < y + h) page.canvas.drawText(value, x + 6f, textY, paint)
+                            textY += paint.textSize * 1.25f
+                        }
+                    }
+                }
+            }
+
+            // Place embedded pictures using each slide's relationship map.
+            val relPath = slidePath.substringBeforeLast("/") + "/_rels/" + slidePath.substringAfterLast("/") + ".rels"
+            val relBytes = files[relPath]
+            val relationships = mutableMapOf<String, String>()
+            if (relBytes != null) {
+                val rels = parseXml(relBytes).getElementsByTagNameNS("*", "Relationship")
+                for (r in 0 until rels.length) {
+                    val rel = rels.item(r) as org.w3c.dom.Element
+                    relationships[rel.getAttribute("Id")] = rel.getAttribute("Target")
+                }
+            }
+            val pictures = slide.getElementsByTagNameNS("*", "pic")
+            for (picIndex in 0 until pictures.length) {
+                val picture = pictures.item(picIndex) as org.w3c.dom.Element
+                val blip = picture.getElementsByTagNameNS("*", "blip").item(0) as? org.w3c.dom.Element ?: continue
+                val relationId = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
+                    .ifBlank { blip.getAttribute("r:embed") }
+                val target = relationships[relationId] ?: continue
+                val mediaPath = if (target.startsWith("../")) "ppt/" + target.removePrefix("../") else "ppt/slides/" + target
+                val imageBytes = files[mediaPath] ?: files[target.removePrefix("../").let { if (it.startsWith("ppt/")) it else "ppt/$it" }] ?: continue
+                val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size) ?: continue
+                val transform = picture.getElementsByTagNameNS("*", "xfrm").item(0) as? org.w3c.dom.Element
+                val offset = transform?.getElementsByTagNameNS("*", "off")?.item(0) as? org.w3c.dom.Element
+                val extent = transform?.getElementsByTagNameNS("*", "ext")?.item(0) as? org.w3c.dom.Element
+                if (offset != null && extent != null) {
+                    val left = offset.getAttribute("x").toFloatOrNull()?.times(scale) ?: 0f
+                    val top = offset.getAttribute("y").toFloatOrNull()?.times(scale) ?: 0f
+                    val right = left + (extent.getAttribute("cx").toFloatOrNull()?.times(scale) ?: bitmap.width.toFloat())
+                    val bottom = top + (extent.getAttribute("cy").toFloatOrNull()?.times(scale) ?: bitmap.height.toFloat())
+                    page.canvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, right, bottom), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                }
+                bitmap.recycle()
+            }
+            pdf.finishPage(page)
+        }
+        val out = ByteArrayOutputStream()
+        pdf.writeTo(out)
+        pdf.close()
+        return Triple(out.toByteArray(), "pdf", "application/pdf")
     }
     private fun makeDocx(lines: List<String>): ByteArray = zip(mapOf(
         "[Content_Types].xml" to """<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""",
