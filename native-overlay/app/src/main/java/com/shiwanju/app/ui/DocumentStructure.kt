@@ -78,7 +78,7 @@ object DocumentMarkdownWriter {
                 }
                 is DocumentBlock.Table -> appendTable(block.rows)
                 is DocumentBlock.Image -> {
-                    append("**[图片：").append(block.altText.replace("]", "）")).append("]**\\n\\n")
+                    append("**[图片：").append(block.altText.replace("]", "）")).append("]**\n\n")
                 }
                 is DocumentBlock.Link -> {
                     append('[').append(block.text.replace("]", "\\\\]")).append("](")
