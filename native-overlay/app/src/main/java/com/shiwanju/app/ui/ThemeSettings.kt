@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -45,8 +46,6 @@ internal object HomeGradientStyle {
             .edit().putInt(KEY_MODE, safeValue).apply()
     }
 }
-
-private data class GradientOption(val label: String, val mode: Int, val alpha: Float)
 
 private data class ThemeOption(val name: String, val hex: String)
 
