@@ -106,7 +106,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         vm.data.files.text.flatMap { module ->
             val tag = module.name.ifBlank { module.category.ifBlank { "未分类" } }
             quoteEntries(module.content).mapIndexed { index, raw ->
-                val image = imagePool.getOrNull((sequence.toInt() + index) % imagePool.size.coerceAtLeast(1)).orEmpty()
+                val image = imagePool.randomOrNull().orEmpty()
                 parseQuoteEntry("${module.id}:$index", tag, raw, image, sequence++)
             }
         }
@@ -115,8 +115,10 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         listOf("全部") + vm.data.files.text.map { it.name.ifBlank { it.category } }.filter(String::isNotBlank).distinct()
     }
     val visible = remember(entries, section, selectedTag) {
-        val filtered = if (section == QuoteSection.LATEST || selectedTag == "全部") entries else entries.filter { it.tag == selectedTag }
-        // 现有文案模块没有独立的逐条发布时间字段时，保持源模块顺序作为时间顺序兜底。
+        val recent = entries.sortedByDescending { it.order }.take(30)
+        val base = if (section == QuoteSection.POPULAR) recent else entries
+        val filtered = if (section == QuoteSection.LATEST || selectedTag == "全部") base else base.filter { it.tag == selectedTag }
+        // 文案模块未提供逐条发布时间时，按源模块与条目顺序作为时间顺序兜底。
         filtered.sortedByDescending { it.order }
     }
 
@@ -229,8 +231,6 @@ private fun QuoteDetailCard(
     onCopy: () -> Unit,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    var showSource by remember(item.id) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Color.White)) {
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = 375.dp).fillMaxWidth()
