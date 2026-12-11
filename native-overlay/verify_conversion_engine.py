@@ -33,15 +33,22 @@ for marker in ['"merge" ->', '"split" ->', '"extract" ->', '"delete" ->', '"rota
     if marker not in engine:
         raise SystemExit("PDF page operation missing: " + marker)
 model = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/DocumentStructure.kt").read_text(encoding="utf-8")
-for marker in ["data class StructuredDocument(", "sealed class DocumentBlock", "data class Heading(", "data class Paragraph(", "data class ListItem(", "data class Table(", "data class Image(", "data class Link(", "object DocumentMarkdownWriter", "appendTable("]:
+for marker in ["data class StructuredDocument(", "sealed class DocumentBlock", "data class Heading(", "data class Paragraph(", "data class ListItem(", "data class Table(", "data class Image(", "data class Link(", "data class Code(", "object DocumentMarkdownWriter", "appendTable("]:
     if marker not in model:
         raise SystemExit("Shared document model verification failed: " + marker)
-for marker in ['headingLevel = headingLevel', 'listLevel = listLevel', '"pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))', '"word_md" -> markdownOutput(docxStructuredDocument(base, input))', '"excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))', '"ppt_md" -> markdownOutput(pptStructuredDocument(base, input))']:
+for marker in ['headingLevel = headingLevel', 'listLevel = listLevel', 'private fun parseCsv(', 'private fun htmlStructuredDocument(', 'private fun textStructuredDocument(', 'private fun codeStructuredDocument(', '"pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))', '"word_md" -> markdownOutput(docxStructuredDocument(base, input))', '"excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))', '"ppt_md" -> markdownOutput(pptStructuredDocument(base, input))', '"txt_md" -> markdownOutput(textStructuredDocument(base, input))', '"csv_md" -> markdownOutput(csvStructuredDocument(base, input))', '"html_md" -> markdownOutput(htmlStructuredDocument(base, input))', '"json_md" -> markdownOutput(codeStructuredDocument(base, "json", input))', '"xml_md" -> markdownOutput(codeStructuredDocument(base, "xml", input))']:
     if marker not in engine:
         raise SystemExit("Markdown adapter is not connected: " + marker)
-for task in ["pdf_md", "word_md", "excel_md", "ppt_md"]:
+for task in ["pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "html_md", "json_md", "xml_md"]:
     if task not in ids:
         raise SystemExit("Markdown export tool is missing from conversion hub: " + task)
 if "text/markdown" not in hub:
     raise SystemExit("Markdown output MIME type is missing")
-print("Conversion verification passed: shared document model, PDF/Word/Excel/PPT Markdown exports, Office conversions and PDF page operations are wired.")
+installer = Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8")
+for marker in ['"DocumentStructure.kt"', '"ConversionEngine.kt"', '"ConversionHubScreen.kt"']:
+    if marker not in installer:
+        raise SystemExit("Conversion source installer is missing: " + marker)
+for workflow in [".github/workflows/android.yml", ".github/workflows/android-compile-check.yml"]:
+    if "install_conversion_sources.py" not in Path(workflow).read_text(encoding="utf-8"):
+        raise SystemExit("Android workflow does not install conversion sources: " + workflow)
+print("Conversion verification passed: shared document model, PDF/Office/TXT/CSV/HTML/JSON/XML Markdown exports, source installation, Office conversions and PDF page operations are wired.")
