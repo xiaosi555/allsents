@@ -55,6 +55,8 @@ sealed class DocumentBlock {
         override val page: Int? = null
     ) : DocumentBlock()
 
+    data class Code(val text: String, val language: String = "", override val page: Int? = null) : DocumentBlock()
+
     data class PageBreak(override val page: Int? = null) : DocumentBlock()
 }
 
@@ -83,6 +85,10 @@ object DocumentMarkdownWriter {
                 is DocumentBlock.Link -> {
                     append('[').append(block.text.replace("]", "\\\\]")).append("](")
                     append(block.target.replace(")", "%29")).append(")\n\n")
+                }
+                is DocumentBlock.Code -> {
+                    append("```").append(block.language).append('\n')
+                    append(block.text).append("\n```\n\n")
                 }
                 is DocumentBlock.PageBreak -> append("\n---\n\n")
             }
