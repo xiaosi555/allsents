@@ -592,9 +592,9 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                             )
                             Box(
                                 Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
-                                    .clip(CutCornerShape(28.dp))
-                                    .background(cardBrush)
                                     .fillMaxSize()
+                                    .background(cardBrush, CutCornerShape(28.dp))
+                                    .clip(CutCornerShape(28.dp))
                             ) {
                                 Image(
                                     painter = painterResource(R.drawable.quotation),
