@@ -597,5 +597,5 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-    }}
+      }
 }
