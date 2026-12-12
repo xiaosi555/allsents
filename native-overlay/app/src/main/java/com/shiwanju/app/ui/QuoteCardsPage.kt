@@ -7,11 +7,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
@@ -97,10 +101,28 @@ private fun quoteShareText(item: QuoteCardItem): String = buildString {
 
 @Composable
 private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
+    var isAnimating by remember { mutableStateOf(false) }
+    var wasLiked by remember { mutableStateOf(isLiked) }
+    if (wasLiked != isLiked) {
+        isAnimating = true
+        wasLiked = isLiked
+    }
+    val scaleValue by animateFloatAsState(
+        targetValue = if (isAnimating) 1.4f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 400f),
+        finishedListener = { isAnimating = false }
+    )
+    val rotation by animateFloatAsState(
+        targetValue = if (isAnimating && isLiked) 15f else 0f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f)
+    )
     Image(
         painter = painterResource(if (isLiked) R.drawable.heart_filled else R.drawable.heart_unfilled),
         contentDescription = "收藏",
-        modifier = Modifier.size(35.dp).clickable(onClick = onClick)
+        modifier = Modifier.size(35.dp).scale(scaleValue).rotate(rotation).clickable {
+            isAnimating = true
+            onClick()
+        }
     )
 }
 
