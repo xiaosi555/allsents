@@ -619,9 +619,8 @@ private fun HomeBottomItem(title: String, selected: Boolean, modifier: Modifier 
     ) {
         Text(
             title,
-            color = if (selected) AppColors.Theme else AppColors.MyDim,
-            fontSize = 14.sp,
             color = AppColors.MyText,
+            fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }
