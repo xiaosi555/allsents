@@ -19,6 +19,8 @@ import android.graphics.Color as AndroidColor
 import android.graphics.Bitmap
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.app.Activity
 
 import com.shiwanju.app.R
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -39,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -57,6 +60,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +76,12 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.floor
 
 private const val HOME_ENTRY_HEIGHT = 72
+
+private tailrec fun Context.findHomeActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHomeActivity()
+    else -> null
+}
 
 private val HOME_BANNER_URLS = listOf(
     "https://res.cloudinary.com/divete82s/image/upload/v1796194883/njufrpbsnwm7na4jxgbv.jpg",
@@ -199,6 +210,13 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     )
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val hostView = LocalView.current
+    SideEffect {
+        context.findHomeActivity()?.window?.let { window ->
+            // Keep homepage status-bar icons white over every carousel image.
+            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = false
+        }
+    }
     val imageLoader = remember(context) { context.imageLoader }
     val bannerAccents = remember(banners) { mutableStateOf(List(banners.size) { Color(0xFF40549A) }) }
     LaunchedEffect(banners, imageLoader) {
@@ -362,7 +380,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
-                // 固定 40×4dp 轨道；内部白色进度块按轮播总页数等分并平滑移动。
+                // 固定 40×3dp 轨道；内部白色进度块按轮播总页数等分并平滑移动。
                 val indicatorSegmentWidth = 40.dp / banners.size.toFloat()
                 // Include the live drag fraction so the indicator follows the finger continuously,
                 // rather than jumping only after the pager settles on the next page.
@@ -379,14 +397,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         .padding(start = 16.dp)
                         .offset(y = bannerHeight - 26.dp)
                         .width(40.dp)
-                        .height(4.dp)
+                        .height(3.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(Color.White.copy(alpha = 0.24f))
                 ) {
                     Box(
                         Modifier.offset(x = indicatorOffset)
                             .width(indicatorSegmentWidth)
-                            .height(4.dp)
+                            .height(3.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .background(Color.White.copy(alpha = 0.90f))
                     )
@@ -535,7 +553,7 @@ private fun HomeSecondaryEntry(
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
         Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
