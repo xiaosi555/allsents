@@ -2,8 +2,6 @@ name: Android APK Build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [allsents_1.0]
   workflow_run:
     workflows: ["Android Kotlin Compile Check"]
     types: [completed]
@@ -14,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
