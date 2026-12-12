@@ -140,8 +140,8 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { 
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
                         vm.screen == "layout" -> LayoutScreen(vm)
-                        vm.screen == "my" -> MyScreen(vm)
-                        vm.screen.startsWith("my:") -> MyScreen(vm, vm.screen.substringAfter("my:"))
+                        vm.screen == "my" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
+                        vm.screen.startsWith("my:") -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         else -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                     }
 '''
