@@ -110,7 +110,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     var section by remember { mutableStateOf(QuoteSection.DISCOVER) }
     var selectedTag by remember { mutableStateOf("全部") }
     var searchText by remember { mutableStateOf("") }
-    var refreshKey by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     val entries = remember(vm.data.files.text) {
@@ -125,7 +124,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val tags = remember(entries) {
         listOf("全部") + entries.map { it.tag }.distinct().filter(String::isNotBlank)
     }
-    val filtered = remember(entries, section, selectedTag, searchText, favoriteIds, refreshKey) {
+    val filtered = remember(entries, section, selectedTag, searchText, favoriteIds) {
         val keyword = searchText.trim().lowercase(Locale.ROOT)
         entries.filter { item ->
             val matchesFavorite = section != QuoteSection.FAVORITES || item.id in favoriteIds
@@ -142,7 +141,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val activeItem = filtered.getOrNull(pagerState.currentPage)
     val activeFavorite = activeItem?.id?.let { it in favoriteIds } == true
 
-    LaunchedEffect(section, selectedTag, searchText, favoriteIds) {
+    LaunchedEffect(section, selectedTag, searchText) {
         pagerState.scrollToPage(0)
     }
     BackHandler { onBack() }
