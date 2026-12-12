@@ -103,7 +103,6 @@ private fun renderQuoteImage(item: QuoteCardItem, style: QuoteImageStyle): Bitma
         textSize = 31f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
-        letterSpacing = 0.08f
     }
     canvas.drawText(item.tag.take(22), width / 2f, 205f, labelPaint)
 
@@ -163,7 +162,6 @@ private fun renderQuoteImage(item: QuoteCardItem, style: QuoteImageStyle): Bitma
         textSize = 24f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
-        letterSpacing = 0.12f
     }
     canvas.drawText("拾 万 句   ·   ALLSENTS", width / 2f, 1330f, footerPaint)
     return bitmap
@@ -287,21 +285,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         }
         pendingImageQuote = null
     }
-    val exportQuoteImage: (Boolean) -> Unit = { share ->
-        val quote = activeItem
-        if (quote != null) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-            ) {
-                pendingImageQuote = quote
-                pendingImageShare = share
-                imagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            } else {
-                runCatching { saveQuoteImage(context, quote, QuoteImageStyles[selectedImageStyle], share, vm) }
-                    .onFailure { vm.toast("图片生成失败：" + (it.message ?: "未知错误")) }
-            }
-        }
-    }
 
     val entries = remember(vm.data.files.text) {
         var order = 0L
@@ -331,6 +314,21 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val pagerState = rememberPagerState(pageCount = { filtered.size.coerceAtLeast(1) })
     val activeItem = filtered.getOrNull(pagerState.currentPage)
     val activeFavorite = activeItem?.id?.let { it in favoriteIds } == true
+    val exportQuoteImage: (Boolean) -> Unit = { share ->
+        val quote = activeItem
+        if (quote != null) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+            ) {
+                pendingImageQuote = quote
+                pendingImageShare = share
+                imagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            } else {
+                runCatching { saveQuoteImage(context, quote, QuoteImageStyles[selectedImageStyle], share, vm) }
+                    .onFailure { vm.toast("图片生成失败：" + (it.message ?: "未知错误")) }
+            }
+        }
+    }
 
     LaunchedEffect(section, selectedTag, searchText) {
         pagerState.scrollToPage(0)
