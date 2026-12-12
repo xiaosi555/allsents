@@ -1981,7 +1981,7 @@ for line in home_lines:
     elif 'ListRow("账号",' in line:
         new_home_lines.append('    ListRow("账号", "已配置 " + d.accounts.size + " 个账号") { go("accounts") }')
         seen["account"] += 1
-    elif 'HomeGroupRow("文章",' in line or 'ListRow("文案",' in line:
+    elif 'HomeGroupRow("文章",' in line or 'HomeGroupRow("文案",' in line or 'ListRow("文案",' in line:
         new_home_lines.append(line)
         seen["text"] += 1
     elif 'HomeGroupRow("版式",' in line or 'ListRow("版式",' in line:
