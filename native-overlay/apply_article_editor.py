@@ -327,7 +327,7 @@ if 'HomeGroupRow("样式"' not in s:
     s = s.replace('''        HomeGroupRow("文章", "共 ${d.files.text.size} 个文案模块") { go("texts") }
         Spacer(Modifier.height(8.dp))
         HomeGroupRow("版式"''',
-'''        HomeGroupRow("文章", "共 ${d.files.text.size} 个文案模块") { go("texts") }
+'''        HomeGroupRow("文案", "共 ${d.files.text.size} 个文案模块") { go("texts") }
         Spacer(Modifier.height(8.dp))
         HomeGroupRow("样式", "共 ${d.styles.size} 个样式模块") { go("styles") }
         Spacer(Modifier.height(8.dp))
