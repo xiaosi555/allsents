@@ -36,6 +36,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
@@ -321,6 +322,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     var currentIndex by remember { mutableIntStateOf(0) }
     val dragX = remember { Animatable(0f) }
+    // 下一张卡片在当前卡片滑出期间同步上移，尺寸始终不变。
+    val stackShift = remember { Animatable(0f) }
     val activeItem = entries.getOrNull(currentIndex)
     val activeFavorite = activeItem?.id?.let { it in favoriteIds } == true
     val exportQuoteImage: (Boolean) -> Unit = { share ->
@@ -342,6 +345,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     LaunchedEffect(entries.size) {
         currentIndex = 0
         dragX.snapTo(0f)
+        stackShift.snapTo(0f)
     }
     BackHandler { onBack() }
 
@@ -458,13 +462,13 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                         Modifier
                             .padding(horizontal = 10.dp, vertical = 10.dp)
                             .graphicsLayer {
-                                translationY = depth * 8.dp.toPx()
+                                translationY = (depth * 8f - stackShift.value).dp.toPx()
                                 if (isTop) {
                                     translationX = dragX.value
                                     rotationZ = (dragX.value / 32f).coerceIn(-13f, 13f)
                                 }
                             }
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(CutCornerShape(20.dp))
                             .background(cardBrush)
                             .fillMaxSize()
                             .then(
@@ -474,9 +478,19 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                             scope.launch {
                                                 if (kotlin.math.abs(dragX.value) > cardWidthPx * 0.3f) {
                                                     val direction = if (dragX.value >= 0f) 1f else -1f
-                                                    dragX.animateTo(direction * cardWidthPx * 1.25f, tween(180))
+                                                    // 当前卡片滑出时，下一张同步补到顶层位置；
+                                                    // 不改变卡片宽高，也不使用缩放动画。
+                                                    val outgoing = launch {
+                                                        dragX.animateTo(direction * cardWidthPx * 1.25f, tween(180))
+                                                    }
+                                                    val promote = launch {
+                                                        stackShift.animateTo(8f, tween(180))
+                                                    }
+                                                    outgoing.join()
+                                                    promote.join()
                                                     currentIndex = (currentIndex + 1) % entries.size
                                                     dragX.snapTo(0f)
+                                                    stackShift.snapTo(0f)
                                                 } else {
                                                     dragX.animateTo(0f, tween(220))
                                                 }
