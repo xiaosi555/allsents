@@ -40,8 +40,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.absoluteValue
 
 private enum class QuoteSection { DISCOVER, FAVORITES }
 
@@ -424,6 +427,33 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             )
         }
 
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                "让每一句，都有回响",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 25.sp,
+                lineHeight = 32.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "滑动卡片，遇见打动你的文字",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${entries.size} 句灵感",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
         OutlinedTextField(
             value = searchText,
             onValueChange = { searchText = it },
@@ -534,8 +564,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                pageSpacing = 14.dp
+                contentPadding = PaddingValues(horizontal = 25.dp, vertical = 12.dp),
+                pageSpacing = 12.dp
             ) { page ->
                 val item = filtered[page]
                 val cardColor = if (MaterialTheme.colorScheme.background.luminance() < 0.35f) {
@@ -543,18 +573,37 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 } else {
                     QuoteCardPalette[(item.id.hashCode().ushr(1)) % QuoteCardPalette.size]
                 }
+                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
                 Column(
-                    Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(cardColor)
-                        .padding(horizontal = 26.dp, vertical = 24.dp),
+                    Modifier.fillMaxSize()
+                        .graphicsLayer {
+                            val distance = pageOffset.coerceIn(0f, 1f)
+                            val scale = 1f - distance * 0.055f
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - distance * 0.20f
+                            rotationZ = (pagerState.currentPageOffsetFraction * 2.2f).coerceIn(-2.2f, 2.2f)
+                            translationY = distance * 10.dp.toPx()
+                        }
+                        .shadow(18.dp, RoundedCornerShape(26.dp))
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(cardColor)
+                        .padding(horizontal = 28.dp, vertical = 26.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        item.tag,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Box(
+                        Modifier.clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                            .padding(horizontal = 13.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            item.tag,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     Text(
                         "“",
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
@@ -579,7 +628,12 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     )
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(26.dp))
+                    Box(
+                        Modifier.width(34.dp).height(2.dp).clip(RoundedCornerShape(2.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                    )
+                    Spacer(Modifier.height(18.dp))
                     Text(
                         item.author,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -605,7 +659,13 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 (pagerState.currentPage + 1).toString() + " / " + filtered.size,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 10.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 3.dp)
+            )
+            Text(
+                "左右滑动，切换下一句",
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 9.dp)
             )
 
             Row(
