@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -139,7 +140,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     val pagerState = rememberPagerState(pageCount = { filtered.size.coerceAtLeast(1) })
     val activeItem = filtered.getOrNull(pagerState.currentPage)
-    val activeFavorite = activeItem?.id in favoriteIds
+    val activeFavorite = activeItem?.id?.let { it in favoriteIds } == true
 
     LaunchedEffect(section, selectedTag, searchText, favoriteIds) {
         pagerState.scrollToPage(0)
