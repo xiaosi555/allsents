@@ -321,7 +321,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     var currentIndex by remember { mutableIntStateOf(0) }
     val dragX = remember { Animatable(0f) }
-    val activeItem = filtered.getOrNull(currentIndex)
+    val activeItem = entries.getOrNull(currentIndex)
     val activeFavorite = activeItem?.id?.let { it in favoriteIds } == true
     val exportQuoteImage: (Boolean) -> Unit = { share ->
         val quote = activeItem
@@ -339,7 +339,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(section, selectedTag, searchText, filtered.size) {
+    LaunchedEffect(entries.size) {
         currentIndex = 0
         dragX.snapTo(0f)
     }
@@ -408,32 +408,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding().padding(horizontal = 20.dp)
+            .statusBarsPadding() .padding(horizontal = 20.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(54.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AppLineIcon(
-                "back", "返回",
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(24.dp).clickable(onClick = onBack)
-            )
-            Text(
-                "文案",
-                Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            )
-            AppLineIcon(
-                "edit", "管理文案",
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(22.dp).clickable { vm.navigateScreen("my:texts") }
-            )
-        }
-
         Column(
             Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 12.dp)
                 .clip(RoundedCornerShape(16.dp))
@@ -450,93 +426,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
 
-        OutlinedTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            singleLine = true,
-            placeholder = { Text("搜索文案、作者或出处", fontSize = 14.sp) },
-            leadingIcon = {
-                AppLineIcon("search", "搜索", tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
-            },
-            trailingIcon = {
-                if (searchText.isNotEmpty()) {
-                    AppLineIcon(
-                        "close", "清除",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clickable { searchText = "" },
-                        size = 18.dp
-                    )
-                }
-            },
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.outline,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface
-            )
-        )
-
-        Row(
-            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            listOf("发现" to QuoteSection.DISCOVER, "我的收藏" to QuoteSection.FAVORITES).forEach { pair ->
-                val selected = section == pair.second
-                Column(
-                    Modifier.clickable {
-                        section = pair.second
-                        selectedTag = "全部"
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        pair.first,
-                        color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 15.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Box(
-                        Modifier.width(20.dp).height(2.dp).clip(RoundedCornerShape(2.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    )
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Text(
-                filtered.size.toString() + " 条",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp
-            )
-        }
-
-        if (tags.size > 1) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                tags.forEach { tag ->
-                    val selected = selectedTag == tag
-                    Box(
-                        Modifier.clip(RoundedCornerShape(18.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { selectedTag = tag }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            tag,
-                            color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        if (filtered.isEmpty()) {
+        if (entries.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppLineIcon("note", tint = MaterialTheme.colorScheme.outline, size = 34.dp)
@@ -560,7 +450,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)) {
                 val cardWidthPx = constraints.maxWidth.toFloat()
                 for (depth in 2 downTo 0) {
-                    val item = filtered[(currentIndex + depth) % filtered.size]
+                    val item = entries[(currentIndex + depth) % entries.size]
                     val isTop = depth == 0
                     val cardBrush = Brush.radialGradient(
                         colors = listOf(Color(0xFF343936), Color(0xFF242927), Color(0xFF111513)),
@@ -573,7 +463,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                 val scale = 1f - depth * 0.045f
                                 scaleX = scale
                                 scaleY = scale
-                                translationY = depth * 13.dp.toPx()
+                                translationY = depth * 8.dp.toPx()
                                 if (isTop) {
                                     translationX = dragX.value
                                     rotationZ = (dragX.value / 32f).coerceIn(-13f, 13f)
@@ -583,14 +473,14 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                             .shadow(if (isTop) 16.dp else 5.dp, RoundedCornerShape(20.dp))
                             .clip(RoundedCornerShape(20.dp))
                             .background(cardBrush)
-                            .then(if (isTop) Modifier.pointerInput(currentIndex, filtered.size) {
+                            .then(if (isTop) Modifier.pointerInput(currentIndex, entries.size) {
                                 detectDragGestures(
                                     onDragEnd = {
                                         scope.launch {
                                             if (kotlin.math.abs(dragX.value) > cardWidthPx * 0.22f) {
                                                 val direction = if (dragX.value >= 0f) 1f else -1f
                                                 dragX.animateTo(direction * cardWidthPx * 1.25f, tween(180))
-                                                currentIndex = (currentIndex + 1) % filtered.size
+                                                currentIndex = (currentIndex + 1) % entries.size
                                                 dragX.snapTo(0f)
                                             } else dragX.animateTo(0f, tween(220))
                                         }
@@ -604,15 +494,15 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                             } else Modifier)
                             .padding(horizontal = 22.dp, vertical = 24.dp)
                     ) {
-                        Text("“", color = Color.White.copy(alpha = 0.78f), fontSize = 36.sp,
-                            lineHeight = 36.sp, modifier = Modifier.align(Alignment.TopStart))
+                        Text("“", color = Color.White.copy(alpha = 0.78f), fontSize = 30.sp,
+                            lineHeight = 30.sp, modifier = Modifier.align(Alignment.TopStart))
                         Column(
                             Modifier.fillMaxWidth().align(Alignment.Center).padding(horizontal = 2.dp),
-                            horizontalAlignment = Alignment.Start
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 item.text, color = Color.White, fontSize = 19.sp, lineHeight = 40.sp,
-                                fontWeight = FontWeight.Normal, textAlign = TextAlign.Start,
+                                fontWeight = FontWeight.Normal, textAlign = TextAlign.Center,
                                 maxLines = 8, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -650,47 +540,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
 
-            Text(
-                (currentIndex + 1).toString() + " / " + filtered.size,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 3.dp)
-            )
-            Text(
-                "左右滑动，切换下一句",
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 9.dp)
-            )
-
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                Column(Modifier.clickable {
-                    val item = activeItem ?: return@clickable
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("文案", quoteShareText(item)))
-                    vm.message = "已复制"
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    AppLineIcon("article", "复制", tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 24.dp)
-                    Text("复制", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                }
-                Column(Modifier.clickable {
-                    if (filtered.isNotEmpty()) {
-                        currentIndex = (0 until filtered.size).filter { it != currentIndex }.randomOrNull() ?: currentIndex
-                        scope.launch { dragX.snapTo(0f) }
-                    }
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    AppLineIcon("refresh", "随机", tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 24.dp)
-                    Text("随机", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                }
-                Column(Modifier.clickable { showImageDialog = true }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    AppLineIcon("image", "生成图片", tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 24.dp)
-                    Text("图片", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                }
-            }
         }
     }
 }
