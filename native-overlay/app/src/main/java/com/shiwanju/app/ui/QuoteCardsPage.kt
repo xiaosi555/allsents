@@ -22,10 +22,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.foundation.background
@@ -33,7 +32,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.items as lazyColumnItems
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -49,21 +48,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import com.aghajari.compose.lazyswipecards.LazySwipeCards
+import com.shiwanju.app.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.math.absoluteValue
 
 private enum class QuoteSection { DISCOVER, FAVORITES }
 
@@ -282,6 +284,39 @@ private fun quoteShareText(item: QuoteCardItem): String = buildString {
     }
 }
 
+private val QuotesAppFont = FontFamily(
+    Font(R.font.glaciaiindifference_bold, FontWeight.Bold),
+    Font(R.font.glaciaiindifference_regular, FontWeight.Medium),
+    Font(R.font.glaciaiindifference_itallic, FontWeight.Thin)
+)
+
+@Composable
+private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
+    var isAnimating by remember { mutableStateOf(false) }
+    var wasLiked by remember { mutableStateOf(isLiked) }
+    if (wasLiked != isLiked) {
+        isAnimating = true
+        wasLiked = isLiked
+    }
+    val scaleValue by animateFloatAsState(
+        targetValue = if (isAnimating) 1.4f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 400f),
+        finishedListener = { isAnimating = false }
+    )
+    val rotation by animateFloatAsState(
+        targetValue = if (isAnimating && isLiked) 15f else 0f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f)
+    )
+    Image(
+        painter = painterResource(if (isLiked) R.drawable.heart_filled else R.drawable.heart_unfilled),
+        contentDescription = "收藏",
+        modifier = Modifier.size(35.dp).scale(scaleValue).rotate(rotation).clickable {
+            isAnimating = true
+            onClick()
+        }
+    )
+}
+
 @Composable
 fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -297,7 +332,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     var selectedImageStyle by remember { mutableIntStateOf(0) }
     var pendingImageQuote by remember { mutableStateOf<QuoteCardItem?>(null) }
     var pendingImageShare by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val imagePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -336,11 +370,20 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             matchesFavorite && matchesTag && matchesSearch
         }
     }
-    var currentIndex by remember { mutableIntStateOf(0) }
-    val dragX = remember { Animatable(0f) }
-    // 下一张卡片在当前卡片滑出期间同步上移，尺寸始终不变。
-    val stackShift = remember { Animatable(0f) }
-    val activeItem = entries.getOrNull(currentIndex)
+    val dailyQuoteIndex = remember(entries) {
+        if (entries.isEmpty()) -1
+        else (java.time.LocalDate.now().dayOfYear - 1) % entries.size
+    }
+    val dailyQuote = entries.getOrNull(dailyQuoteIndex)
+    val initialDeck = remember(entries, dailyQuoteIndex) {
+        if (entries.isEmpty()) emptyList()
+        else {
+            val firstIndex = (dailyQuoteIndex + 1) % entries.size
+            entries.drop(firstIndex) + entries.take(firstIndex)
+        }
+    }
+    var deckItems by remember(initialDeck) { mutableStateOf(initialDeck.toMutableList()) }
+    val activeItem = deckItems.firstOrNull()
     val activeFavorite = activeItem?.id?.let { it in favoriteIds } == true
     val exportQuoteImage: (Boolean) -> Unit = { share ->
         val quote = activeItem
@@ -358,11 +401,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(entries.size) {
-        currentIndex = 0
-        dragX.snapTo(0f)
-        stackShift.snapTo(0f)
-    }
     BackHandler {
         if (showFavoritesPage) showFavoritesPage = false else onBack()
     }
@@ -468,7 +506,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 }
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
-                    items(visibleFavorites, key = { it.id }) { item ->
+                    lazyColumnItems(visibleFavorites, key = { it.id }) { item ->
                         val favoriteBrush = Brush.radialGradient(
                             0.0f to Color(0xFF000000), 1.0f to Color(0xFF4D4D4D),
                             radius = 600f, tileMode = TileMode.Repeated
@@ -508,109 +546,115 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Quote of the day", color = Color.White, fontSize = 30.sp,
-                        fontWeight = FontWeight.Normal, modifier = Modifier.padding(start = 15.dp, top = 15.dp),
-                        lineHeight = 40.sp)
-                    Text(entries.firstOrNull()?.text.orEmpty(), color = Color.White, fontSize = 16.sp,
-                        fontWeight = FontWeight.Thin, modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp))
+        Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
+            Image(
+                painter = painterResource(R.drawable.rainbow_2),
+                contentDescription = null,
+                modifier = Modifier.size(200.dp).align(Alignment.TopEnd)
+            )
+            Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Quote of the day",
+                        fontFamily = QuotesAppFont,
+                        fontSize = 30.sp,
+                        color = Color.White,
+                        lineHeight = 40.sp,
+                        modifier = Modifier.padding(start = 15.dp, top = 15.dp)
+                    )
+                    Text(
+                        text = dailyQuote?.text.orEmpty(),
+                        fontFamily = QuotesAppFont,
+                        fontWeight = FontWeight.Thin,
+                        fontSize = 16.sp,
+                        color = Color.White,
+                        modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
+                    )
                 }
-                AppLineIcon("heart", "收藏的文案", Color.White,
-                    Modifier.padding(top = 8.dp).size(38.dp).clickable {
-                        searchText = ""
-                        showFavoritesPage = true
-                    })
-            }
-            if (entries.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text("暂无文案", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
-                }
-            } else {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val density = LocalDensity.current
-                    val cardWidthPx = with(density) { constraints.maxWidth.toFloat() - 30.dp.toPx() }
-                    for (depth in 2 downTo 0) {
-                        val item = entries[(currentIndex + depth) % entries.size]
-                        val isTop = depth == 0
-                        val cardBrush = Brush.radialGradient(
-                            0.0f to Color(0xFF202020), 1.0f to Color(0xFF4D4D4D),
-                            radius = 1000.0f, tileMode = TileMode.Repeated
-                        )
-                        Box(
-                            Modifier.fillMaxWidth().fillMaxHeight()
-                                .padding(horizontal = 15.dp, vertical = 10.dp)
-                                .graphicsLayer {
-                                    translationY = (depth * 8f - stackShift.value).dp.toPx()
-                                    if (isTop) {
-                                        translationX = dragX.value
-                                        rotationZ = (dragX.value / 32f).coerceIn(-13f, 13f)
-                                    }
-                                }
-                                .clip(CutCornerShape(28.dp)).background(cardBrush)
-                                .then(if (isTop) Modifier.pointerInput(currentIndex, entries.size) {
-                                    detectDragGestures(
-                                        onDragEnd = {
-                                            scope.launch {
-                                                if (kotlin.math.abs(dragX.value) > cardWidthPx * 0.3f) {
-                                                    val direction = if (dragX.value >= 0f) 1f else -1f
-                                                    val outgoing = launch {
-                                                        dragX.animateTo(direction * cardWidthPx * 1.25f, tween(180))
-                                                    }
-                                                    val promote = launch { stackShift.animateTo(8f, tween(180)) }
-                                                    outgoing.join()
-                                                    promote.join()
-                                                    currentIndex = (currentIndex + 1) % entries.size
-                                                    dragX.snapTo(0f)
-                                                    stackShift.snapTo(0f)
-                                                } else dragX.animateTo(0f, tween(220))
-                                            }
-                                        },
-                                        onDragCancel = { scope.launch { dragX.animateTo(0f, tween(180)) } },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            scope.launch { dragX.snapTo(dragX.value + amount.x) }
-                                        }
+                if (deckItems.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("暂无文案", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                    }
+                } else {
+                    LazySwipeCards(
+                        cardColor = Color.Transparent,
+                        cardShadowElevation = 0.dp,
+                        translateSize = 8.dp,
+                        swipeThreshold = 0.3f
+                    ) {
+                        items(deckItems) { item ->
+                            val cardBrush = Brush.radialGradient(
+                                0.0f to Color(0xFF000000),
+                                1.0f to Color(0xFF4D4D4D),
+                                radius = 1000.0f,
+                                tileMode = TileMode.Repeated
+                            )
+                            Box(
+                                Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
+                                    .clip(CutCornerShape(28.dp))
+                                    .background(cardBrush)
+                                    .fillMaxSize()
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.quotation),
+                                    contentDescription = null,
+                                    modifier = Modifier.align(Alignment.TopStart)
+                                        .padding(start = 12.dp, top = 15.dp)
+                                        .size(30.dp)
+                                )
+                                Column(
+                                    Modifier.wrapContentSize()
+                                        .background(Color.Transparent)
+                                        .align(Alignment.Center)
+                                ) {
+                                    Text(
+                                        text = item.text,
+                                        fontFamily = QuotesAppFont,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 19.sp,
+                                        color = Color.White,
+                                        lineHeight = 40.sp,
+                                        modifier = Modifier.padding(horizontal = 15.dp).fillMaxWidth()
                                     )
-                                } else Modifier)
-                        ) {
-                            Text("“", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp,
-                                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 15.dp))
-                            Column(Modifier.fillMaxWidth().align(Alignment.Center)
-                                .padding(horizontal = 15.dp).offset(y = (-24).dp)) {
-                                Text(item.text, color = Color.White, fontSize = 24.sp,
-                                    fontWeight = FontWeight.Normal, lineHeight = 40.sp,
-                                    modifier = Modifier.fillMaxWidth())
-                                if (item.author.isNotBlank()) {
-                                    Spacer(Modifier.height(28.dp))
-                                    Text(item.author, color = Color.Gray, fontSize = 14.sp)
+                                    Spacer(Modifier.height(50.dp))
+                                    Text(
+                                        text = item.author,
+                                        color = Color.Gray,
+                                        modifier = Modifier.padding(horizontal = 15.dp)
+                                    )
                                 }
-                            }
-                            if (isTop) {
-                                Column(Modifier.align(Alignment.BottomEnd).padding(horizontal = 20.dp, vertical = 28.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally) {
-                                    AppLineIcon("heart", "收藏",
-                                        tint = if (item.id in favoriteIds) Color(0xFFE45B68) else Color.White,
-                                        modifier = Modifier.size(35.dp).clickable {
-                                            val updated = favoriteIds.toMutableSet()
-                                            if (item.id in updated) updated.remove(item.id) else updated.add(item.id)
-                                            favoriteIds = updated
-                                            prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
-                                        })
+                                Column(
+                                    Modifier.wrapContentSize()
+                                        .align(Alignment.BottomEnd)
+                                        .padding(horizontal = 20.dp, vertical = 28.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    QuoteAppHeartButton(isLiked = item.id in favoriteIds) {
+                                        val updated = favoriteIds.toMutableSet()
+                                        if (item.id in updated) updated.remove(item.id) else updated.add(item.id)
+                                        favoriteIds = updated
+                                        prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
+                                    }
                                     Spacer(Modifier.height(25.dp))
-                                    AppLineIcon("share", "分享", Color.White,
-                                        Modifier.size(35.dp).clickable {
+                                    Image(
+                                        painter = painterResource(R.drawable.send),
+                                        contentDescription = "分享",
+                                        modifier = Modifier.size(35.dp).clickable {
                                             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                                                 .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
                                             context.startActivity(Intent.createChooser(send, "分享文案"))
-                                        })
+                                        }
+                                    )
                                 }
                             }
+                        }
+                        onSwiped { swipedItem, _ ->
+                            val swipedQuote = swipedItem as QuoteCardItem
+                            deckItems = (deckItems.filterNot { it.id == swipedQuote.id } + swipedQuote).toMutableList()
                         }
                     }
                 }
             }
         }
-      }
+    }
 }
