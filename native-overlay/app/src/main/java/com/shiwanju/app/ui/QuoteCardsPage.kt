@@ -48,6 +48,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
@@ -590,11 +591,17 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                 radius = 1000.0f,
                                 tileMode = TileMode.Repeated
                             )
+                            val cardShape = CutCornerShape(28.dp)
                             Box(
                                 Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
                                     .fillMaxSize()
-                                    .background(cardBrush, CutCornerShape(28.dp))
-                                    .clip(CutCornerShape(28.dp))
+                                    .clip(cardShape)
+                                    .drawWithCache {
+                                        val cardOutline = cardShape.createOutline(size, layoutDirection, this)
+                                        onDrawBehind {
+                                            drawOutline(cardOutline, cardBrush)
+                                        }
+                                    }
                             ) {
                                 Image(
                                     painter = painterResource(R.drawable.quotation),
