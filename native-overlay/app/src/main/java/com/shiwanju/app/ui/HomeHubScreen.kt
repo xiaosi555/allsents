@@ -210,7 +210,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         initialFirstVisibleItemScrollOffset = vm.homeLayoutScrollOffset
     )
     val scope = rememberCoroutineScope()
-    val selectedBottomTab = remember { mutableStateOf(0) }
+    val isMySection = vm.screen == "my" || vm.screen.startsWith("my:")
     val context = LocalContext.current
     val hostView = LocalView.current
     SideEffect {
@@ -287,6 +287,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         // 首页内容整体滚动；底部导航继续固定。轮播图、渐变与第一排入口采用叠层布局。
+        if (isMySection) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                MyScreen(vm, initialRoute = if (vm.screen.startsWith("my:")) vm.screen.substringAfter("my:") else "home")
+            }
+        } else {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
         ) {
@@ -513,13 +518,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 }
             }
         }
+        }
 
         BoxWithConstraints(
             Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(52.dp)
         ) {
             val tabWidth = maxWidth / 2
             val indicatorWidth = 16.dp
-            val indicatorOffsetTarget = (tabWidth - indicatorWidth) / 2 + tabWidth * selectedBottomTab.value
+            val indicatorOffsetTarget = (tabWidth - indicatorWidth) / 2 + tabWidth * if (isMySection) 1 else 0
             val indicatorOffset = androidx.compose.animation.core.animateDpAsState(
                 targetValue = indicatorOffsetTarget,
                 animationSpec = tween(durationMillis = 280),
@@ -527,12 +533,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             ).value
 
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                HomeBottomItem("首页", selectedBottomTab.value == 0, Modifier.weight(1f)) {
-                    selectedBottomTab.value = 0
+                HomeBottomItem("首页", !isMySection, Modifier.weight(1f)) {
+                    while (vm.screen != "home" && vm.goBackScreen()) { }
                 }
-                HomeBottomItem("我的", selectedBottomTab.value == 1, Modifier.weight(1f)) {
-                    selectedBottomTab.value = 1
-                    onNavigate("my")
+                HomeBottomItem("我的", isMySection, Modifier.weight(1f)) {
+                    if (!isMySection) onNavigate("my")
                 }
             }
 
