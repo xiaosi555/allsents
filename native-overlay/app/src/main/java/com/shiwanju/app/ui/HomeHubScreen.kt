@@ -429,7 +429,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeSecondaryEntry("拾万句", homeLineIcon("wechat"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("my:official") }
+                        HomeSecondaryEntry("拾万句", homeLineIcon("wechat"), Modifier.weight(1f), activeTheme, cardEnd, emphasize = true) { onNavigate("my:official") }
                         HomeSecondaryEntry("文案", homeLineIcon("note"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("quote_cards") }
                         HomeSecondaryEntry("阅读", homeLineIcon("book"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("readest_library") }
                         HomeSecondaryEntry("转换", homeLineIcon("swap"), Modifier.weight(1f), activeTheme, cardEnd) { onNavigate("conversion") }
@@ -535,8 +535,8 @@ private fun HomePrimaryEntry(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(34.dp))
-            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(28.dp))
+            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -544,7 +544,7 @@ private fun HomePrimaryEntry(
 @Composable
 private fun HomeSecondaryEntry(
     title: String, icon: ImageVector, modifier: Modifier = Modifier,
-    startColor: Color, endColor: Color, onClick: () -> Unit
+    startColor: Color, endColor: Color, emphasize: Boolean = false, onClick: () -> Unit
 ) {
     Column(
         modifier.height(74.dp).clip(RoundedCornerShape(8.dp))
@@ -552,9 +552,9 @@ private fun HomeSecondaryEntry(
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
+        Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp))
         Spacer(Modifier.height(3.dp))
-        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+        Text(title, color = Color.White, fontSize = if (emphasize) 13.sp else 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
