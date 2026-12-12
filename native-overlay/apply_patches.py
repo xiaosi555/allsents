@@ -14,7 +14,7 @@ if manifest.is_file():
     if "android.permission.WRITE_EXTERNAL_STORAGE" not in xml:
         xml=xml.replace(
             "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">",
-            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\\n    <uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"28\" />",
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"28\" />",
             1
         )
         print("Added legacy storage permission for quote image export.")
