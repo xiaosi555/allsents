@@ -26,8 +26,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -587,30 +585,13 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     ) {
                         items(deckItems) { item ->
                             val cardShape = CutCornerShape(28.dp)
+                            val cardGradient = Brush.verticalGradient(
+                                colors = listOf(Color(0xFF000000), Color(0xFF4D4D4D))
+                            )
                             Box(
                                 Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
                                     .fillMaxSize()
-                                    .clip(cardShape)
-                                    .drawBehind {
-                                        val cut = 28.dp.toPx().coerceAtMost(size.minDimension / 2f)
-                                        val cardPath = Path().apply {
-                                            moveTo(cut, 0f)
-                                            lineTo(size.width - cut, 0f)
-                                            lineTo(size.width, cut)
-                                            lineTo(size.width, size.height - cut)
-                                            lineTo(size.width - cut, size.height)
-                                            lineTo(cut, size.height)
-                                            lineTo(0f, size.height - cut)
-                                            lineTo(0f, cut)
-                                            close()
-                                        }
-                                        val cardGradient = Brush.verticalGradient(
-                                            colors = listOf(Color(0xFF000000), Color(0xFF4D4D4D)),
-                                            startY = 0f,
-                                            endY = size.height
-                                        )
-                                        drawPath(path = cardPath, brush = cardGradient)
-                                    }
+                                    .background(cardGradient, cardShape)
                             ) {
                                 Image(
                                     painter = painterResource(R.drawable.quotation),
