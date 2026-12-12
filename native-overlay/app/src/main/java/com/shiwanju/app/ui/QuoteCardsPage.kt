@@ -27,7 +27,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.drawBehind
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
