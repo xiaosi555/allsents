@@ -244,8 +244,20 @@ private fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): Q
             line.startsWith("出处：") || line.startsWith("出处:") ||
                 line.startsWith("来源：") || line.startsWith("来源:") ->
                 source = line.substringAfter(if ("：" in line) "：" else ":").trim()
-            (line.startsWith("——") || line.startsWith("—")) && author.isBlank() ->
-                author = line.trimStart('—', ' ', '　')
+            (line.startsWith("——") || line.startsWith("—")) -> {
+                val attribution = line.trimStart('—', ' ', '　', '：', ':').trim()
+                val looksLikeSource = attribution.contains('《') || attribution.contains('〈') ||
+                    attribution.contains("出处") || attribution.contains("来源") ||
+                    attribution.contains("选自") || attribution.contains("摘自") ||
+                    attribution.contains("《") || attribution.contains("》")
+                if (looksLikeSource) {
+                    if (source.isBlank()) source = attribution
+                } else if (author.isBlank()) {
+                    author = attribution
+                } else if (source.isBlank()) {
+                    source = attribution
+                }
+            }
             else -> body += line
         }
     }
@@ -516,7 +528,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 }
             } else {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val cardWidthPx = constraints.maxWidth.toFloat()
+                    val cardWidthPx = constraints.maxWidth.toFloat() - 30.dp.toPx()
                     for (depth in 2 downTo 0) {
                         val item = entries[(currentIndex + depth) % entries.size]
                         val isTop = depth == 0
@@ -525,7 +537,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                             radius = 1000.0f, tileMode = TileMode.Repeated
                         )
                         Box(
-                            Modifier.width(maxWidth * 0.88f).fillMaxHeight().padding(vertical = 10.dp)
+                            Modifier.fillMaxWidth().fillMaxHeight()
+                                .padding(horizontal = 15.dp, vertical = 10.dp)
                                 .graphicsLayer {
                                     translationY = (depth * 8f - stackShift.value).dp.toPx()
                                     if (isTop) {
@@ -561,7 +574,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                 } else Modifier)
                         ) {
                             Text("“", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp,
-                                modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 20.dp))
+                                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 15.dp))
                             Column(Modifier.fillMaxWidth().align(Alignment.Center)
                                 .padding(horizontal = 15.dp).offset(y = (-24).dp)) {
                                 Text(item.text, color = Color.White, fontSize = 24.sp,
@@ -573,7 +586,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                 }
                             }
                             if (isTop) {
-                                Column(Modifier.align(Alignment.BottomEnd).padding(horizontal = 20.dp, vertical = 24.dp),
+                                Column(Modifier.align(Alignment.BottomEnd).padding(horizontal = 20.dp, vertical = 28.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally) {
                                     AppLineIcon("heart", "收藏",
                                         tint = if (item.id in favoriteIds) Color(0xFFE45B68) else Color.White,
