@@ -18,8 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -132,10 +130,6 @@ private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
 @Composable
 fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
-    // Keep the radial gradient proportional to the phone's screen width.
-    val gradientRadiusPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenWidthDp.dp.toPx() * 0.78f
-    }
     val prefs = remember {
         context.getSharedPreferences("quote_card_interactions", Context.MODE_PRIVATE)
     }
@@ -219,9 +213,9 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                         val cardShape = CutCornerShape(28.dp)
                         val cardGradient = Brush.radialGradient(
                             0.0f to Color(0xFF000000),
-                            1.0f to Color(0xFF4D4D4D),
-                            radius = gradientRadiusPx,
-                            tileMode = androidx.compose.ui.graphics.TileMode.Repeated
+                            1.0f to Color(0xFFFFFFFF),
+                            radius = 100000f,
+                            tileMode = androidx.compose.ui.graphics.TileMode.Clamp
                         )
                         Box(
                             Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
