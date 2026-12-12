@@ -11,6 +11,13 @@ java=base/"java/com/shiwanju/app"
 manifest=base/"AndroidManifest.xml"
 if manifest.is_file():
     xml=manifest.read_text(encoding="utf-8")
+    if "android.permission.WRITE_EXTERNAL_STORAGE" not in xml:
+        xml=xml.replace(
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">",
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\\n    <uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"28\" />",
+            1
+        )
+        print("Added legacy storage permission for quote image export.")
     if "android.intent.action.TTS_SERVICE" not in xml:
         query='''    <queries>
         <intent>
