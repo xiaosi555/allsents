@@ -1,24 +1,19 @@
 name: Android APK Build
 
 on:
-  workflow_dispatch:
-  workflow_run:
-    workflows: ["Android Kotlin Compile Check"]
-    types: [completed]
+  push:
     branches: [main, allsents_1.0]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 
       - name: Check source archive
@@ -344,6 +339,22 @@ jobs:
       - name: Remove retired editor pages from APK only
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/exclude_retired_editor_pages.py
+
+      - name: Compile Kotlin sources only
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon -p source/ShiWanJu-Android :app:compileDebugKotlin 2>&1 | tee kotlin-compile.log
+
+      - name: Upload Kotlin compile log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-compile-log-${{ github.run_number }}
+          path: kotlin-compile.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Build debug APK
         if: steps.source.outputs.present == 'true'
