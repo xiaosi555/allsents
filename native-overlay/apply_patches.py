@@ -28,8 +28,8 @@ if manifest.is_file():
         if "<application" not in xml:
             raise SystemExit("AndroidManifest.xml is missing its application element")
         xml=xml.replace("<application", query+"    <application", 1)
-        manifest.write_text(xml, encoding="utf-8")
         print("Added Android package visibility query for installed TTS engines.")
+    manifest.write_text(xml, encoding="utf-8")
 shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt", java/"ui/OfficialAccountPage.kt")
 shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteCardsPage.kt", java/"ui/QuoteCardsPage.kt")
 print("Installed the refreshed quote-card browsing page.")
