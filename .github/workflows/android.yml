@@ -148,7 +148,7 @@ jobs:
               "glaciaiindifference_itallic.otf": (fonts, b"OTTO"),
           }
           for name, (destination, signature) in assets.items():
-              encoded = (source_assets / (name + ".b64")).read_text(encoding="ascii").strip()
+              encoded = "".join((source_assets / (name + ".b64")).read_text(encoding="ascii").split())
               data = base64.b64decode(encoded, validate=True)
               if not data.startswith(signature):
                   raise SystemExit(f"Invalid original Quotes-app resource: {name}")
