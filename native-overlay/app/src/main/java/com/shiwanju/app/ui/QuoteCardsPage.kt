@@ -26,6 +26,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
