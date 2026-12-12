@@ -304,7 +304,21 @@ jobs:
 
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
-        run: python3 native-overlay/verify_conversion_engine.py
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
+          OVERLAY="native-overlay/app/src/main/java/com/shiwanju/app/ui"
+          for file in DocumentStructure.kt ConversionEngine.kt ConversionHubScreen.kt; do
+            test -s "$OVERLAY/$file"
+            test -s "$PROJECT/$file"
+            cmp -s "$OVERLAY/$file" "$PROJECT/$file"
+          done
+          grep -q "install_conversion_sources.py" .github/workflows/android.yml
+          grep -q "fun managePdf(" "$PROJECT/ConversionEngine.kt"
+          grep -q 'ConversionTool("pdf_md"' "$PROJECT/ConversionHubScreen.kt"
+          grep -q 'ConversionTool("csv_md"' "$PROJECT/ConversionHubScreen.kt"
+          echo "Conversion sources, workflow installation and PDF/Markdown tool wiring verified."
 
 
 
