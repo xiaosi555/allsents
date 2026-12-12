@@ -171,6 +171,16 @@ my = my.replace('if (route == "official") { OfficialAccountPage { route = "home"
                 'if (route == "official") { OfficialAccountPage { popRoute() } }')
 my = my.replace('IconButton(onClick = { if (route == "home") { vm.screen = "layout" } else route = "home" })',
                 'IconButton(onClick = { popRoute() })')
+# The My page is now hosted inside the shared homepage shell with its persistent
+# bottom TabBar, so do not show a redundant top-left Back button on its root page.
+my = my.replace(
+    'IconButton(onClick = { popRoute() })',
+    'if (route != "home") IconButton(onClick = { popRoute() })',
+    1,
+)
+if 'if (route != "home") IconButton(onClick = { popRoute() })' not in my:
+    raise SystemExit("MyScreen root back-button visibility patch failed")
+
 my = my.replace('"official" -> OfficialAccountPage { route = "home" }',
                 '"official" -> OfficialAccountPage { popRoute() }')
 my = my.replace('else -> HomePage(vm) { route = it }',
