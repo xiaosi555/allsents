@@ -563,7 +563,7 @@ private fun HomePrimaryEntry(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
             Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
@@ -582,7 +582,7 @@ private fun HomeSecondaryEntry(
     ) {
         Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp))
         Spacer(Modifier.height(3.dp))
-        Text(title, color = Color.White, fontSize = if (emphasize) 13.sp else 12.sp, fontWeight = FontWeight.Medium,
+        Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
