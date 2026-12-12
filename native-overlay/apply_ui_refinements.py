@@ -170,9 +170,15 @@ private fun ImagePanel(vm: AppViewModel) {
     val selected = vm.ui.selectedImgPool ?: defaultSelected
     val listState = rememberLazyListState()
     var showFolderName by remember { mutableStateOf(true) }
+    var refreshVersion by remember { mutableIntStateOf(0) }
+    // Refresh is an explicit event, even when the randomly selected pool is unchanged.
+    LaunchedEffect(refreshVersion) {
+        showFolderName = true
+    }
+    // Hide the source name for every horizontal scroll direction.
     LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress to listState.lastScrolledForward }.collect { (scrolling, forward) ->
-            if (scrolling) showFolderName = !forward
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) showFolderName = false
         }
     }
     Row(
@@ -180,7 +186,13 @@ private fun ImagePanel(vm: AppViewModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        IconButton(onClick = { vm.rerollImages() }, modifier = Modifier.size(38.dp)) {
+        IconButton(
+            onClick = {
+                vm.rerollImages()
+                refreshVersion += 1
+            },
+            modifier = Modifier.size(38.dp)
+        ) {
             Icon(Icons.Outlined.Refresh, contentDescription = "重新选择", tint = AppColors.TextDim, modifier = Modifier.size(22.dp))
         }
         if (showFolderName) {
