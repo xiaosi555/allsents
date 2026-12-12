@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -209,6 +210,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         initialFirstVisibleItemScrollOffset = vm.homeLayoutScrollOffset
     )
     val scope = rememberCoroutineScope()
+    val selectedBottomTab = remember { mutableStateOf(0) }
     val context = LocalContext.current
     val hostView = LocalView.current
     SideEffect {
@@ -512,10 +514,36 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
         }
 
-        Row(Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            HomeBottomItem("首页", homeLineIcon("house"), homeLineIcon("house-selected"), true, Modifier.weight(1f)) { }
-            HomeBottomItem("我的", homeLineIcon("account"), homeLineIcon("account-selected"), false, Modifier.weight(1f)) { onNavigate("my") }
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp)
+        ) {
+            val tabWidth = maxWidth / 2
+            val indicatorWidth = 28.dp
+            val indicatorOffsetTarget = (tabWidth - indicatorWidth) / 2 + tabWidth * selectedBottomTab.value
+            val indicatorOffset = androidx.compose.animation.core.animateDpAsState(
+                targetValue = indicatorOffsetTarget,
+                animationSpec = tween(durationMillis = 280),
+                label = "homeTabIndicator"
+            ).value
+
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                HomeBottomItem("首页", selectedBottomTab.value == 0, Modifier.weight(1f)) {
+                    selectedBottomTab.value = 0
+                }
+                HomeBottomItem("我的", selectedBottomTab.value == 1, Modifier.weight(1f)) {
+                    selectedBottomTab.value = 1
+                    onNavigate("my")
+                }
+            }
+
+            Box(
+                Modifier.align(Alignment.BottomStart)
+                    .offset(x = indicatorOffset, y = (-7).dp)
+                    .width(indicatorWidth)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(AppColors.Theme)
+            )
         }
     }
 }
@@ -583,13 +611,17 @@ private fun HomeRecommendationCard(title: String, imageRes: Int, modifier: Modif
 }
 
 @Composable
-private fun HomeBottomItem(title: String, icon: ImageVector, selectedIcon: ImageVector, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.fillMaxHeight().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        Icon(if (selected) selectedIcon else icon, contentDescription = title, tint = if (selected) AppColors.Theme else AppColors.MyDim,
-            modifier = Modifier.size(19.dp))
-        Spacer(Modifier.height(2.dp))
-        Text(title, color = if (selected) AppColors.Theme else AppColors.MyDim, fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+private fun HomeBottomItem(title: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.fillMaxHeight().clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            title,
+            color = if (selected) AppColors.Theme else AppColors.MyDim,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+        )
     }
 }
