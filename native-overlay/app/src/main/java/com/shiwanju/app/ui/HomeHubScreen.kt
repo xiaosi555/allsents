@@ -515,10 +515,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         }
 
         BoxWithConstraints(
-            Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(54.dp)
+            Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(52.dp)
         ) {
             val tabWidth = maxWidth / 2
-            val indicatorWidth = 28.dp
+            val indicatorWidth = 16.dp
             val indicatorOffsetTarget = (tabWidth - indicatorWidth) / 2 + tabWidth * selectedBottomTab.value
             val indicatorOffset = androidx.compose.animation.core.animateDpAsState(
                 targetValue = indicatorOffsetTarget,
@@ -620,7 +620,8 @@ private fun HomeBottomItem(title: String, selected: Boolean, modifier: Modifier 
         Text(
             title,
             color = if (selected) AppColors.Theme else AppColors.MyDim,
-            fontSize = 12.sp,
+            fontSize = 14.sp,
+            color = AppColors.MyText,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
     }
