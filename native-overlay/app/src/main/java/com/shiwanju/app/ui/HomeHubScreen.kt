@@ -267,7 +267,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // The image itself remains full-width and extends behind the first row via `overlap`.
     // Reference screenshot dimensions are pixels, not dp; use a compact dp-scaled hero.
     // Keep the carousel around 30% of the app window, with a firm cap to prevent tall screens expanding it.
-    val bannerHeight = (screenHeight * 0.30f).coerceIn(200.dp, 300.dp) + topInset
+    val bannerHeight = (screenHeight * 0.30f).coerceIn(200.dp, 300.dp) + topInset - 40.dp
     // Entry cards overlap the carousel only slightly, matching the reference composition.
     val overlap = 16.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
