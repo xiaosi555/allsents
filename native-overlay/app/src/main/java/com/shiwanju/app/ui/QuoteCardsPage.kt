@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -528,7 +529,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 }
             } else {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val cardWidthPx = constraints.maxWidth.toFloat() - 30.dp.toPx()
+                    val density = LocalDensity.current
+                    val cardWidthPx = with(density) { constraints.maxWidth.toFloat() - 30.dp.toPx() }
                     for (depth in 2 downTo 0) {
                         val item = entries[(currentIndex + depth) % entries.size]
                         val isTop = depth == 0
