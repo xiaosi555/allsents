@@ -50,15 +50,15 @@ private val QuoteCardPalette = listOf(
 )
 
 private fun quoteEntries(raw: String): List<String> {
-    val normalized = raw.replace("\\r\\n", "\\n").replace('\\r', '\\n').trim()
+    val normalized = raw.replace("\r\n", "\n").replace('\r', '\n').trim()
     if (normalized.isBlank()) return emptyList()
-    val blocks = if (normalized.contains("\\n\\n")) {
+    val blocks = if (normalized.contains("\n\n")) {
         normalized.split(Regex("\\n(?:[ \\t]*\\n)+"))
     } else {
         normalized.lines()
     }
     return blocks.map { block ->
-        block.lines().map(String::trim).filter(String::isNotBlank).joinToString("\\n")
+        block.lines().map(String::trim).filter(String::isNotBlank).joinToString("\n")
     }.filter(String::isNotBlank)
 }
 
@@ -82,7 +82,7 @@ private fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): Q
     return QuoteCardItem(
         id = id,
         tag = tag,
-        text = body.joinToString("\\n").ifBlank { raw.trim() },
+        text = body.joinToString("\n").ifBlank { raw.trim() },
         author = author.ifBlank { "佚名" },
         source = source,
         order = order
@@ -91,10 +91,10 @@ private fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): Q
 
 private fun quoteShareText(item: QuoteCardItem): String = buildString {
     append(item.text)
-    append("\\n——")
+    append("\n——")
     append(item.author)
     if (item.source.isNotBlank()) {
-        append("\\n出处：")
+        append("\n出处：")
         append(item.source)
     }
 }
