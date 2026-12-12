@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -211,10 +213,17 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                         // The eight-cut card is retained as the requested AllSents adaptation;
                         // the gradient itself is the card background, not a separate overlay.
                         val cardShape = CutCornerShape(28.dp)
+                        // Enlarge the radial radius while keeping the original color endpoint
+                        // at the same physical distance from the center.
+                        val originalRadiusPx = with(LocalDensity.current) {
+                            LocalConfiguration.current.screenWidthDp.dp.toPx() * 0.78f
+                        }
+                        val expandedRadiusPx = originalRadiusPx * 4f
+                        val originalEndPosition = originalRadiusPx / expandedRadiusPx
                         val cardGradient = Brush.radialGradient(
                             0.0f to Color(0xFF000000),
-                            1.0f to Color(0xFFFFFFFF),
-                            radius = 100000f,
+                            originalEndPosition to Color(0xFF4D4D4D),
+                            radius = expandedRadiusPx,
                             tileMode = androidx.compose.ui.graphics.TileMode.Clamp
                         )
                         Box(
