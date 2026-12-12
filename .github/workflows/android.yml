@@ -107,6 +107,59 @@ jobs:
           python3 native-overlay/install_readest_models.py
           python3 native-overlay/install_conversion_sources.py
 
+      - name: Install Quotes-app original homepage resources and swipe dependency
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import re
+          from pathlib import Path
+
+          project = Path("source/ShiWanJu-Android/app")
+          gradle = project / "build.gradle.kts"
+          gradle_text = gradle.read_text(encoding="utf-8")
+          dependency = 'implementation("io.github.aghajari:LazySwipeCards:1.0.1")'
+          if dependency not in gradle_text:
+              gradle_text, count = re.subn(
+                  r'(?m)^dependencies\s*\{',
+                  lambda match: match.group(0) + '\n    ' + dependency,
+                  gradle_text,
+                  count=1
+              )
+              if count != 1:
+                  raise SystemExit("Could not locate app dependencies block for LazySwipeCards")
+              gradle.write_text(gradle_text, encoding="utf-8")
+
+          source_assets = Path("native-overlay/assets/quotes-app")
+          drawable = project / "src/main/res/drawable"
+          fonts = project / "src/main/res/font"
+          drawable.mkdir(parents=True, exist_ok=True)
+          fonts.mkdir(parents=True, exist_ok=True)
+
+          assets = {
+              "quotation.webp": (drawable, b"RIFF"),
+              "heart_filled.webp": (drawable, b"RIFF"),
+              "heart_unfilled.webp": (drawable, b"RIFF"),
+              "send.webp": (drawable, b"RIFF"),
+              "rainbow_2.png": (drawable, b"\x89PNG\r\n\x1a\n"),
+              "glaciaiindifference_bold.otf": (fonts, b"OTTO"),
+              "glaciaiindifference_regular.otf": (fonts, b"OTTO"),
+              "glaciaiindifference_itallic.otf": (fonts, b"OTTO"),
+          }
+          for name, (destination, signature) in assets.items():
+              encoded = (source_assets / (name + ".b64")).read_text(encoding="ascii").strip()
+              data = base64.b64decode(encoded, validate=True)
+              if not data.startswith(signature):
+                  raise SystemExit(f"Invalid original Quotes-app resource: {name}")
+              if name.endswith(".webp") and data[8:12] != b"WEBP":
+                  raise SystemExit(f"Invalid WebP container: {name}")
+              (destination / name).write_bytes(data)
+              print(f"Installed {name}: {len(data)} bytes")
+
+          print("Quotes-app original home assets and LazySwipeCards 1.0.1 installed.")
+          PY
+
       - name: Add article editor and custom style modules
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_article_editor.py
