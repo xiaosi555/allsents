@@ -32,6 +32,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -251,7 +253,7 @@ private fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): Q
         id = id,
         tag = tag,
         text = body.joinToString("\n").ifBlank { raw.trim() },
-        author = author.ifBlank { "佚名" },
+        author = author.trim(),
         source = source,
         order = order
     )
@@ -275,6 +277,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         mutableStateOf(prefs.getStringSet("favorite_ids", emptySet())?.toSet().orEmpty())
     }
     var section by remember { mutableStateOf(QuoteSection.DISCOVER) }
+    var showFavoritesPage by remember { mutableStateOf(false) }
     var selectedTag by remember { mutableStateOf("全部") }
     var searchText by remember { mutableStateOf("") }
     var showImageDialog by remember { mutableStateOf(false) }
@@ -347,7 +350,9 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         dragX.snapTo(0f)
         stackShift.snapTo(0f)
     }
-    BackHandler { onBack() }
+    BackHandler {
+        if (showFavoritesPage) showFavoritesPage = false else onBack()
+    }
 
     if (showImageDialog) {
         AlertDialog(
@@ -410,169 +415,187 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         )
     }
 
-    Column(
-        Modifier.fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-    ) {
-        // 对照 Quotes-app QuoteOfTheDaySection：透明背景、左侧 15dp、
-        // 标题 30sp / 行高 40sp，正文 16sp。
-        Column(
-            Modifier.fillMaxWidth()
-                .wrapContentHeight()
-        ) {
-            Text(
-                text = "Quote of the day",
-                color = Color.White,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Normal,
-                modifier = Modifier.padding(start = 15.dp, top = 15.dp),
-                lineHeight = 40.sp
-            )
-            Text(
-                text = entries.firstOrNull()?.text.orEmpty(),
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Thin,
-                modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
-            )
+    if (showFavoritesPage) {
+        val favoriteEntries = entries.filter { it.id in favoriteIds }
+        val visibleFavorites = favoriteEntries.filter { item ->
+            val query = searchText.trim()
+            query.isBlank() || item.text.contains(query, ignoreCase = true) ||
+                item.author.contains(query, ignoreCase = true)
         }
-
-        if (entries.isEmpty()) {
-            Box(
-                Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center
+        Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 14.dp, end = 18.dp, top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("暂无文案", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                AppLineIcon("back", "返回", Color.White,
+                    Modifier.size(42.dp).clickable { showFavoritesPage = false })
+                Text("Favorites", color = Color.White, fontSize = 30.sp,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 8.dp))
             }
-        } else {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val cardWidthPx = constraints.maxWidth.toFloat()
-                // Quotes-app 的卡片堆叠间距为 8dp；手势阈值按原版 0.3f。
-                for (depth in 2 downTo 0) {
-                    val item = entries[(currentIndex + depth) % entries.size]
-                    val isTop = depth == 0
-                    val cardBrush = Brush.radialGradient(
-                        0.0f to Color(0xFF000000),
-                        1.0f to Color(0xFF4D4D4D),
-                        radius = 1000.0f,
-                        tileMode = TileMode.Repeated
-                    )
-                    Box(
-                        Modifier
-                            .padding(horizontal = 10.dp, vertical = 10.dp)
-                            .graphicsLayer {
-                                translationY = (depth * 8f - stackShift.value).dp.toPx()
-                                if (isTop) {
-                                    translationX = dragX.value
-                                    rotationZ = (dragX.value / 32f).coerceIn(-13f, 13f)
-                                }
-                            }
-                            .clip(CutCornerShape(20.dp))
-                            .background(cardBrush)
-                            .fillMaxSize()
-                            .then(
-                                if (isTop) Modifier.pointerInput(currentIndex, entries.size) {
-                                    detectDragGestures(
-                                        onDragEnd = {
-                                            scope.launch {
-                                                if (kotlin.math.abs(dragX.value) > cardWidthPx * 0.3f) {
-                                                    val direction = if (dragX.value >= 0f) 1f else -1f
-                                                    // 当前卡片滑出时，下一张同步补到顶层位置；
-                                                    // 不改变卡片宽高，也不使用缩放动画。
-                                                    val outgoing = launch {
-                                                        dragX.animateTo(direction * cardWidthPx * 1.25f, tween(180))
-                                                    }
-                                                    val promote = launch {
-                                                        stackShift.animateTo(8f, tween(180))
-                                                    }
-                                                    outgoing.join()
-                                                    promote.join()
-                                                    currentIndex = (currentIndex + 1) % entries.size
-                                                    dragX.snapTo(0f)
-                                                    stackShift.snapTo(0f)
-                                                } else {
-                                                    dragX.animateTo(0f, tween(220))
-                                                }
-                                            }
-                                        },
-                                        onDragCancel = {
-                                            scope.launch { dragX.animateTo(0f, tween(180)) }
-                                        },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            scope.launch { dragX.snapTo(dragX.value + amount.x) }
-                                        }
-                                    )
-                                } else Modifier
-                            )
-                    ) {
-                        // 原版左上角 30dp 引号装饰，距离左侧 12dp、顶部 15dp。
-                        Text(
-                            text = "“",
-                            color = Color.White,
-                            fontSize = 30.sp,
-                            lineHeight = 30.sp,
-                            modifier = Modifier.align(Alignment.TopStart)
-                                .padding(start = 12.dp, top = 15.dp)
+            OutlinedTextField(
+                value = searchText, onValueChange = { searchText = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                singleLine = true,
+                placeholder = { Text("Search your favorite quotes...", color = Color.Gray) },
+                leadingIcon = { AppLineIcon("search", "搜索", Color.Gray) },
+                trailingIcon = {
+                    if (searchText.isNotEmpty()) AppLineIcon("close", "清除", Color.White,
+                        Modifier.clickable { searchText = "" })
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedBorderColor = Color.White, unfocusedBorderColor = Color.Gray,
+                    cursorColor = Color.White
+                )
+            )
+            if (visibleFavorites.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(if (favoriteEntries.isEmpty()) "Looks empty..." else "没有找到相关文案",
+                        color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
+                }
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+                    items(visibleFavorites, key = { it.id }) { item ->
+                        val favoriteBrush = Brush.radialGradient(
+                            0.0f to Color(0xFF000000), 1.0f to Color(0xFF4D4D4D),
+                            radius = 600f, tileMode = TileMode.Repeated
                         )
-
-                        // 原版正文左对齐：19sp，40sp 行距，左右 15dp。
-                        Column(
-                            Modifier.wrapContentSize()
-                                .background(Color.Transparent)
-                                .align(Alignment.Center)
-                        ) {
-                            Text(
-                                text = item.text,
-                                color = Color.White,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Normal,
-                                lineHeight = 40.sp,
-                                modifier = Modifier.padding(horizontal = 15.dp).fillMaxWidth()
-                            )
-                            Spacer(Modifier.height(50.dp))
-                            Text(
-                                text = item.author,
-                                color = Color.Gray,
-                                modifier = Modifier.padding(horizontal = 15.dp)
-                            )
-                        }
-
-                        if (isTop) {
-                            Column(
-                                Modifier.wrapContentSize()
-                                    .align(Alignment.BottomEnd)
-                                    .padding(horizontal = 20.dp, vertical = 28.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                AppLineIcon(
-                                    "heart",
-                                    "收藏",
-                                    tint = if (item.id in favoriteIds) Color(0xFFE45B68) else Color.White,
-                                    modifier = Modifier.size(35.dp).clickable {
-                                        val updated = favoriteIds.toMutableSet()
-                                        if (item.id in updated) updated.remove(item.id) else updated.add(item.id)
-                                        favoriteIds = updated
-                                        prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
-                                    }
-                                )
-                                Spacer(Modifier.height(25.dp))
-                                AppLineIcon(
-                                    "share",
-                                    "分享",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(35.dp).clickable {
-                                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                            .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
-                                        context.startActivity(Intent.createChooser(send, "分享文案"))
-                                    }
-                                )
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
+                            .clip(RoundedCornerShape(20.dp)).background(favoriteBrush)) {
+                            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                Text("“", color = Color.White, fontSize = 30.sp,
+                                    modifier = Modifier.padding(start = 12.dp))
+                                Text(item.text, color = Color.White, fontSize = 18.sp, lineHeight = 40.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 10.dp))
+                                if (item.author.isNotBlank()) {
+                                    Spacer(Modifier.height(20.dp))
+                                    Text(item.author, color = Color.Gray, modifier = Modifier.padding(horizontal = 15.dp))
+                                }
+                                Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp, top = 12.dp),
+                                    horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                                    AppLineIcon("share", "分享", Color.White,
+                                        Modifier.size(35.dp).clickable {
+                                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                                .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
+                                            context.startActivity(Intent.createChooser(send, "分享文案"))
+                                        })
+                                    Spacer(Modifier.width(15.dp))
+                                    AppLineIcon("heart", "取消收藏", Color(0xFFE45B68),
+                                        Modifier.size(35.dp).clickable {
+                                            val updated = favoriteIds.toMutableSet().apply { remove(item.id) }
+                                            favoriteIds = updated
+                                            prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
+                                        })
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
+    } else {
+        Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Quote of the day", color = Color.White, fontSize = 30.sp,
+                        fontWeight = FontWeight.Normal, modifier = Modifier.padding(start = 15.dp, top = 15.dp),
+                        lineHeight = 40.sp)
+                    Text(entries.firstOrNull()?.text.orEmpty(), color = Color.White, fontSize = 16.sp,
+                        fontWeight = FontWeight.Thin, modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp))
+                }
+                AppLineIcon("heart", "收藏的文案", Color.White,
+                    Modifier.padding(top = 8.dp).size(38.dp).clickable {
+                        searchText = ""
+                        showFavoritesPage = true
+                    })
+            }
+            if (entries.isEmpty()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("暂无文案", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                }
+            } else {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val cardWidthPx = constraints.maxWidth.toFloat()
+                    for (depth in 2 downTo 0) {
+                        val item = entries[(currentIndex + depth) % entries.size]
+                        val isTop = depth == 0
+                        val cardBrush = Brush.radialGradient(
+                            0.0f to Color(0xFF202020), 1.0f to Color(0xFF4D4D4D),
+                            radius = 1000.0f, tileMode = TileMode.Repeated
+                        )
+                        Box(
+                            Modifier.width(maxWidth * 0.88f).fillMaxHeight().padding(vertical = 10.dp)
+                                .graphicsLayer {
+                                    translationY = (depth * 8f - stackShift.value).dp.toPx()
+                                    if (isTop) {
+                                        translationX = dragX.value
+                                        rotationZ = (dragX.value / 32f).coerceIn(-13f, 13f)
+                                    }
+                                }
+                                .clip(CutCornerShape(28.dp)).background(cardBrush)
+                                .then(if (isTop) Modifier.pointerInput(currentIndex, entries.size) {
+                                    detectDragGestures(
+                                        onDragEnd = {
+                                            scope.launch {
+                                                if (kotlin.math.abs(dragX.value) > cardWidthPx * 0.3f) {
+                                                    val direction = if (dragX.value >= 0f) 1f else -1f
+                                                    val outgoing = launch {
+                                                        dragX.animateTo(direction * cardWidthPx * 1.25f, tween(180))
+                                                    }
+                                                    val promote = launch { stackShift.animateTo(8f, tween(180)) }
+                                                    outgoing.join()
+                                                    promote.join()
+                                                    currentIndex = (currentIndex + 1) % entries.size
+                                                    dragX.snapTo(0f)
+                                                    stackShift.snapTo(0f)
+                                                } else dragX.animateTo(0f, tween(220))
+                                            }
+                                        },
+                                        onDragCancel = { scope.launch { dragX.animateTo(0f, tween(180)) } },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            scope.launch { dragX.snapTo(dragX.value + amount.x) }
+                                        }
+                                    )
+                                } else Modifier)
+                        ) {
+                            Text("“", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp,
+                                modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 20.dp))
+                            Column(Modifier.fillMaxWidth().align(Alignment.Center)
+                                .padding(horizontal = 15.dp).offset(y = (-24).dp)) {
+                                Text(item.text, color = Color.White, fontSize = 24.sp,
+                                    fontWeight = FontWeight.Normal, lineHeight = 40.sp,
+                                    modifier = Modifier.fillMaxWidth())
+                                if (item.author.isNotBlank()) {
+                                    Spacer(Modifier.height(28.dp))
+                                    Text(item.author, color = Color.Gray, fontSize = 14.sp)
+                                }
+                            }
+                            if (isTop) {
+                                Column(Modifier.align(Alignment.BottomEnd).padding(horizontal = 20.dp, vertical = 24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    AppLineIcon("heart", "收藏",
+                                        tint = if (item.id in favoriteIds) Color(0xFFE45B68) else Color.White,
+                                        modifier = Modifier.size(35.dp).clickable {
+                                            val updated = favoriteIds.toMutableSet()
+                                            if (item.id in updated) updated.remove(item.id) else updated.add(item.id)
+                                            favoriteIds = updated
+                                            prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
+                                        })
+                                    Spacer(Modifier.height(25.dp))
+                                    AppLineIcon("share", "分享", Color.White,
+                                        Modifier.size(35.dp).clickable {
+                                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                                .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
+                                            context.startActivity(Intent.createChooser(send, "分享文案"))
+                                        })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }}
 }
