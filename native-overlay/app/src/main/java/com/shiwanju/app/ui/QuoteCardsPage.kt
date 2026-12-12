@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import java.util.Calendar
 
 private enum class QuoteSection { DISCOVER, FAVORITES }
 
@@ -372,7 +373,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     val dailyQuoteIndex = remember(entries) {
         if (entries.isEmpty()) -1
-        else (java.time.LocalDate.now().dayOfYear - 1) % entries.size
+        else (Calendar.getInstance().get(Calendar.DAY_OF_YEAR) - 1) % entries.size
     }
     val dailyQuote = entries.getOrNull(dailyQuoteIndex)
     val initialDeck = remember(entries, dailyQuoteIndex) {
