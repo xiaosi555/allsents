@@ -884,7 +884,7 @@ import androidx.compose.ui.draw.shadow'''),
     ListRow("备份", "导出 / 导入全部数据") { go("backup") }''',
      '''    ListRow("账号", "已配置 ${d.accounts.size} 个账号") { go("accounts") }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.MyCard).padding(horizontal = 16.dp, vertical = 5.dp)) {
-        HomeGroupRow("文章", "共 ${d.files.text.size} 个文案模块") { go("texts") }
+        HomeGroupRow("文案", "共 ${d.files.text.size} 个文案模块") { go("texts") }
         Spacer(Modifier.height(8.dp))
         HomeGroupRow("版式", "已保存 ${d.layout.size} 个版式") { go("layouts") }
         Spacer(Modifier.height(8.dp))
