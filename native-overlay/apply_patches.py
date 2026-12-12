@@ -24,6 +24,7 @@ if manifest.is_file():
         manifest.write_text(xml, encoding="utf-8")
         print("Added Android package visibility query for installed TTS engines.")
 shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt", java/"ui/OfficialAccountPage.kt")
+shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteCardsPage.kt", java/"ui/QuoteCardsPage.kt")
 def patch(rel,pairs):
  p=java/rel;s=p.read_text(encoding="utf-8")
  for a,b in pairs:
