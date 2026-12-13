@@ -18,6 +18,8 @@ import android.provider.MediaStore
 import android.view.PixelCopy
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,6 +35,10 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -78,6 +84,10 @@ internal fun QuoteSharePage(
         }.filter { it.startsWith("https://") || it.startsWith("http://") }.distinct()
     }
     var imageUrl by remember(item.id, imagePool) { mutableStateOf(imagePool.randomOrNull()) }
+    var localImageUri by remember(item.id) { mutableStateOf<Uri?>(null) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) localImageUri = uri
+    }
     var selectedStyle by remember(item.id) { mutableStateOf(QuoteShareTemplate.GOOD_MEMORIES) }
     var previewCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -109,7 +119,7 @@ internal fun QuoteSharePage(
                         .onGloballyPositioned { previewCoordinates = it }
                         .clip(RoundedCornerShape(2.dp))
                 ) {
-                    QuoteShareOriginalTemplate(selectedStyle, item, imageUrl, Modifier.fillMaxSize())
+                    QuoteShareOriginalTemplate(selectedStyle, item, localImageUri ?: imageUrl, Modifier.fillMaxSize())
                 }
             }
 
@@ -139,7 +149,7 @@ internal fun QuoteSharePage(
                             .clickable { selectedStyle = template }.padding(6.dp)
                     ) {
                         Box(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(5.dp))) {
-                            QuoteShareOriginalTemplate(template, item, imageUrl, Modifier.fillMaxSize())
+                            QuoteShareOriginalTemplate(template, item, localImageUri ?: imageUrl, Modifier.fillMaxSize())
                             if (selected) {
                                 Box(
                                     Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp)
@@ -161,18 +171,18 @@ internal fun QuoteSharePage(
 
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                ShareAction("换图", Icons.Default.Refresh, Modifier.weight(1f), imagePool.isNotEmpty()) {
-                    val alternatives = imagePool.filterNot { it == imageUrl }
-                    imageUrl = (alternatives.ifEmpty { imagePool }).randomOrNull() ?: imageUrl
+                ShareAction("从手机相册选择图片", Icons.Outlined.AddPhotoAlternate, Modifier.weight(1f), !working) {
+                    imagePicker.launch("image/*")
                 }
-                ShareAction("复制", Icons.Default.ContentCopy, Modifier.weight(1f), !working) {
+                ShareAction("复制文案", Icons.Outlined.ContentCopy, Modifier.weight(1f), !working) {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("文案", quoteShareText(item)))
                     Toast.makeText(context, "文案已复制", Toast.LENGTH_SHORT).show()
                 }
-                ShareAction("保存", Icons.Default.Download, Modifier.weight(1f), !working) {
+                ShareAction("保存图片", Icons.Outlined.Download, Modifier.weight(1f), !working) {
                     scope.launch {
                         working = true
                         val result = runCatching {
@@ -183,7 +193,7 @@ internal fun QuoteSharePage(
                         working = false
                     }
                 }
-                ShareAction("分享", Icons.Default.Share, Modifier.weight(1f), !working) {
+                ShareAction("分享图片", Icons.Outlined.Share, Modifier.weight(1f), !working) {
                     scope.launch {
                         working = true
                         val result = runCatching {
@@ -246,20 +256,23 @@ private fun QuoteShareOriginalTemplate(
 
 @Composable
 private fun ShareAction(
-    label: String,
+    description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (enabled) Color(0xFF252525) else Color(0xFF555555))
-            .clickable(enabled = enabled, onClick = onClick).padding(vertical = 9.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = modifier.height(44.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
-        Text(label, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = if (enabled) Color.White else Color(0xFF777777),
+            modifier = Modifier.size(23.dp)
+        )
     }
 }
 
