@@ -241,7 +241,8 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF0F0F0)).systemBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(Color.White)) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().background(Color(0xFFF0F0F0))) {
         Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
             Text("公众号", Modifier.weight(1f), fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -336,6 +337,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
             }
             }
             CompactProfileVisibility(showCompactProfile, Modifier.align(Alignment.TopCenter))
+        }
         }
     }
     if (showArticleInfo) {
