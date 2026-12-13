@@ -12,14 +12,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -132,13 +129,6 @@ private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
 @Composable
 fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
-    // Keep the original black-to-gray transition at its original screen-proportional radius,
-    // then extend the same gray smoothly to the new 1000px outer radius.
-    val originalGradientRadiusPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenWidthDp.dp.toPx() * 0.78f
-    }
-    val extendedGradientRadiusPx = 1000f
-    val originalGrayStop = originalGradientRadiusPx / extendedGradientRadiusPx
     val prefs = remember {
         context.getSharedPreferences("quote_card_interactions", Context.MODE_PRIVATE)
     }
@@ -170,7 +160,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     var deckItems by remember(initialDeck) { mutableStateOf(initialDeck.toMutableList()) }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Use the same appearance-aware surface palette as the homepage; keep all layout metrics intact.
+    Box(Modifier.fillMaxSize().background(AppColors.MyBg)) {
         Image(
             painter = painterResource(R.drawable.rainbow_2),
             contentDescription = null,
@@ -184,7 +175,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     text = "Quote of the day",
                     fontFamily = QuotesAppFont,
                     fontSize = 30.sp,
-                    color = Color.White,
+                    color = AppColors.MyText,
                     lineHeight = 40.sp,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp)
                 )
@@ -193,7 +184,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     fontFamily = QuotesAppFont,
                     fontWeight = FontWeight.Thin,
                     fontSize = 16.sp,
-                    color = Color.White,
+                    color = AppColors.MyText,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
                 )
             }
@@ -205,7 +196,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 ) {
                     androidx.compose.material3.Text(
                         "暂无文案",
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = AppColors.MyDim,
                         fontSize = 14.sp
                     )
                 }
@@ -217,20 +208,12 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     swipeThreshold = 0.3f
                 ) {
                     items(deckItems) { item ->
-                        // The eight-cut card is retained as the requested AllSents adaptation;
-                        // the gradient itself is the card background, not a separate overlay.
-                        val cardShape = CutCornerShape(28.dp)
-                        val cardGradient = Brush.radialGradient(
-                            0.0f to Color(0xFF000000),
-                            originalGrayStop to Color(0xFF4D4D4D),
-                            1.0f to Color(0xFF4D4D4D),
-                            radius = extendedGradientRadiusPx,
-                            tileMode = androidx.compose.ui.graphics.TileMode.Repeated
-                        )
+                        // Keep the existing cut-corner card; remove the gradient entirely.
+                        val cardSurface = AppColors.MyCard
                         Box(
                             Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
                                 .clip(cardShape)
-                                .background(cardGradient)
+                                .background(cardSurface)
                                 .fillMaxSize()
                         ) {
                             Image(
@@ -251,14 +234,14 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                     fontFamily = QuotesAppFont,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 19.sp,
-                                    color = Color.White,
+                                    color = AppColors.MyText,
                                     lineHeight = 40.sp,
                                     modifier = Modifier.padding(horizontal = 15.dp).fillMaxWidth()
                                 )
                                 Spacer(Modifier.height(50.dp))
                                 androidx.compose.material3.Text(
                                     text = item.author,
-                                    color = Color.Gray,
+                                    color = AppColors.MyDim,
                                     modifier = Modifier.padding(horizontal = 15.dp)
                                 )
                             }
