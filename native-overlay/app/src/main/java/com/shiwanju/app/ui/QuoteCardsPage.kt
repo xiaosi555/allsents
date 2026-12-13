@@ -457,12 +457,12 @@ private fun QuoteFavoritesPage(
                                 contentDescription = null,
                                 colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.52f)),
                                 modifier = Modifier.align(Alignment.TopStart)
-                                    .padding(start = 14.dp, top = 14.dp)
+                                    .padding(start = 20.dp, top = 14.dp)
                                     .size(24.dp)
                             )
                             Row(
                                 modifier = Modifier.align(Alignment.TopEnd)
-                                    .padding(top = 9.dp, end = 10.dp),
+                                    .padding(top = 9.dp, end = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -482,7 +482,7 @@ private fun QuoteFavoritesPage(
                             }
                             Column(
                                 Modifier.fillMaxWidth().padding(
-                                    start = 16.dp, end = 16.dp, top = 52.dp, bottom = 17.dp
+                                    start = 22.dp, end = 16.dp, top = 52.dp, bottom = 17.dp
                                 )
                             ) {
                                 Text(
