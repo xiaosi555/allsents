@@ -243,7 +243,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         context.findHomeActivity()?.window?.let { window ->
             // The expanded hero uses white icons; the sticky surface switches to
             // theme-aware status-bar contrast as it fades in below the safe area.
-            val useDarkIcons = collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
+            val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
             WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
         }
     }
