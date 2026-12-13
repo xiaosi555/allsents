@@ -463,11 +463,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
                             "文案页", homeLineIcon("text"),
-                            Modifier.weight(1f).height(60.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", homeLineIcon("article"),
-                            Modifier.weight(1f).height(60.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
@@ -707,7 +707,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        Modifier.weight(1f).height(38.dp)
+                        Modifier.weight(1f).height(45.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable { onNavigate("layout") }
