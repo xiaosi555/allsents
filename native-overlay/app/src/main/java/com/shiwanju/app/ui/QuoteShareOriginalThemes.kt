@@ -117,7 +117,7 @@ internal fun OriginalGoodMemoriesTheme(
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val imageHeight = (maxHeight * (0.57f - (quote.length / 1000f).coerceAtMost(0.30f)))
-                    .coerceIn(78.dp, maxHeight * 0.68f)
+                    .coerceIn(minOf(78.dp, (maxHeight * 0.68f).coerceAtLeast(1.dp)), (maxHeight * 0.68f).coerceAtLeast(1.dp))
                 Column(Modifier.fillMaxSize()) {
                     AsyncImage(
                         model = imageModel ?: R.drawable.quote_share_good_memories,
@@ -166,7 +166,7 @@ internal fun OriginalArtisanCardTheme(
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val imageHeight = (maxHeight * (0.37f - (quote.length / 1300f).coerceAtMost(0.20f)))
-                    .coerceIn(66.dp, maxHeight * 0.43f)
+                    .coerceIn(minOf(66.dp, (maxHeight * 0.43f).coerceAtLeast(1.dp)), (maxHeight * 0.43f).coerceAtLeast(1.dp))
                 Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
                     AsyncImage(
                         model = imageModel ?: R.drawable.quote_share_artisan_default,
@@ -175,7 +175,7 @@ internal fun OriginalArtisanCardTheme(
                             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
                         contentScale = ContentScale.Crop
                     )
-                    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
                         AdaptiveQuoteText(
                             text = quote.uppercase(), color = Color.White, baseSize = 14f, minSize = 9f,
                             fontFamily = ShareRegularFont, lineHeightFactor = 1.28f,
@@ -226,7 +226,7 @@ internal fun OriginalTwitterCardTheme(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
-                    model = R.mipmap.ic_launcher,
+                    model = R.drawable.quote_share_app_icon,
                     contentDescription = "拾万句应用图标",
                     modifier = Modifier.size(42.dp).clip(CircleShape)
                         .border(1.dp, Color.LightGray, CircleShape),
