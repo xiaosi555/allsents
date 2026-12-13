@@ -34,6 +34,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
@@ -246,7 +247,7 @@ private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Bool
 }
 
 @Composable
-private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
+private fun QuoteAppHeartButton(isLiked: Boolean, tint: Color, onClick: () -> Unit) {
     var isAnimating by remember { mutableStateOf(false) }
     var wasLiked by remember { mutableStateOf(isLiked) }
     if (wasLiked != isLiked) {
@@ -265,6 +266,7 @@ private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
     Image(
         painter = painterResource(if (isLiked) R.drawable.heart_filled else R.drawable.heart_unfilled),
         contentDescription = "收藏",
+        colorFilter = ColorFilter.tint(tint),
         modifier = Modifier.size(35.dp).scale(scaleValue).rotate(rotation).clickable {
             isAnimating = true
             onClick()
@@ -347,7 +349,8 @@ private fun QuoteFavoritesPage(
                                 Image(
                                     painter = painterResource(R.drawable.quotation),
                                     contentDescription = null,
-                                    modifier = Modifier.padding(start = 12.dp, top = 10.dp).size(30.dp)
+                                    colorFilter = ColorFilter.tint(Color(0xFFB8B8B8)),
+                                modifier = Modifier.padding(start = 12.dp, top = 10.dp).size(30.dp)
                                 )
                                 Text(
                                     text = item.text,
@@ -372,10 +375,11 @@ private fun QuoteFavoritesPage(
                                     Image(
                                         painter = painterResource(R.drawable.send),
                                         contentDescription = "分享",
+                                        colorFilter = ColorFilter.tint(Color.White),
                                         modifier = Modifier.size(35.dp).clickable { onShare(item) }
                                     )
                                     Spacer(Modifier.width(15.dp))
-                                    QuoteAppHeartButton(isLiked = true) { onToggleFavorite(item) }
+                                    QuoteAppHeartButton(isLiked = true, tint = Color(0xFFE56B83)) { onToggleFavorite(item) }
                                 }
                             }
                         }
@@ -448,12 +452,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
 
     // Style selection affects only colors and surfaces; geometry and typography remain unchanged.
     Box(Modifier.fillMaxSize().background(pageBackground)) {
-        Image(
-            painter = painterResource(R.drawable.rainbow_2),
-            contentDescription = null,
-            modifier = Modifier.size(200.dp).align(Alignment.TopEnd)
-        )
-
         // Keep the page background full-bleed, but place all interactive content below system bars.
         Box(Modifier.fillMaxSize().statusBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -526,6 +524,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                             Image(
                                 painter = painterResource(R.drawable.quotation),
                                 contentDescription = null,
+                                colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.52f)),
                                 modifier = Modifier.align(Alignment.TopStart)
                                     .padding(start = 12.dp, top = 15.dp)
                                     .size(30.dp)
@@ -559,7 +558,10 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                     .padding(horizontal = 20.dp, vertical = 28.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                QuoteAppHeartButton(isLiked = item.id in favoriteIds) {
+                                QuoteAppHeartButton(
+                                    isLiked = item.id in favoriteIds,
+                                    tint = if (item.id in favoriteIds) styleAccent else primaryText
+                                ) {
                                     val updated = favoriteIds.toMutableSet()
                                     if (item.id in updated) updated.remove(item.id) else updated.add(item.id)
                                     favoriteIds = updated
@@ -569,6 +571,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                 Image(
                                     painter = painterResource(R.drawable.send),
                                     contentDescription = "分享",
+                                    colorFilter = ColorFilter.tint(primaryText),
                                     modifier = Modifier.size(35.dp).clickable {
                                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                                             .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
