@@ -197,9 +197,12 @@ internal fun QuoteSharePage(
                     scope.launch {
                         working = true
                         val result = runCatching {
-                            val bitmap = makeQuoteShareBackgroundTransparent(
-                                captureQuoteSharePreview(activity, rootView, previewCoordinates), selectedStyle
-                            ).also { storeQuoteShareBitmap(context, it) }
+                            storeQuoteShareBitmap(
+                                context,
+                                makeQuoteShareBackgroundTransparent(
+                                    captureQuoteSharePreview(activity, rootView, previewCoordinates), selectedStyle
+                                )
+                            )
                         }.getOrNull()
                         if (result != null) {
                             val send = Intent(Intent.ACTION_SEND).apply {
