@@ -224,7 +224,7 @@ internal fun QuoteSharePage(
 private fun QuoteShareOriginalTemplate(
     template: QuoteShareTemplate,
     item: QuoteCardItem,
-    imageUrl: String?,
+    imageUrl: Any?,
     modifier: Modifier = Modifier
 ) {
     when (template) {
