@@ -16,10 +16,11 @@ CONVERSION_ENGINE = ROOT / "ui/ConversionEngine.kt"
 CONVERSION_ENGINE_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/ConversionEngine.kt")
 QUOTE_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteCardsPage.kt")
 QUOTE_SHARE_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteSharePage.kt")
+QUOTE_SHARE_THEMES = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteShareOriginalThemes.kt")
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
 OFFICIAL_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, QUOTE_SHARE_PAGE, GRADLE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, QUOTE_SHARE_PAGE, QUOTE_SHARE_THEMES, GRADLE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
@@ -28,6 +29,7 @@ shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
 shutil.copy2(OFFICIAL_PAGE, ROOT / "ui/OfficialAccountPage.kt")
 shutil.copy2(QUOTE_PAGE, ROOT / "ui/QuoteCardsPage.kt")
 shutil.copy2(QUOTE_SHARE_PAGE, ROOT / "ui/QuoteSharePage.kt")
+shutil.copy2(QUOTE_SHARE_THEMES, ROOT / "ui/QuoteShareOriginalThemes.kt")
 shutil.copy2(CONVERSION_SOURCE, CONVERSION)
 shutil.copy2(CONVERSION_ENGINE_SOURCE, CONVERSION_ENGINE)
 # PDFBox Android provides real PDF text extraction and page rendering for local conversion.
