@@ -326,6 +326,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # My root title visibility and My child-page tab-bar visibility are route-scoped in this step.
       - name: Restore default homepage and hierarchical navigation
         if: steps.source.outputs.present == 'true'
         run: python3 apply_home_navigation.py
