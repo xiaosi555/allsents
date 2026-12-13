@@ -99,7 +99,7 @@ internal fun QuoteSharePage(
                     "分享文案", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
-                Text("Quotes.app", color = Color(0xFFB8B8B8), fontSize = 11.sp)
+                QuoteShareLogo(Modifier.width(70.dp).height(16.dp), Color.White)
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth().weight(0.56f), contentAlignment = Alignment.Center) {
