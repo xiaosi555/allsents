@@ -12,12 +12,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
@@ -225,9 +225,10 @@ private fun QuoteFavoritesPage(
                 LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp)) {
                     items(filteredItems, key = { it.id }) { item ->
                         val gradient = Brush.radialGradient(
-                            0.0f to Color(0xFF101010),
-                            1.0f to Color(0xFF383838),
-                            radius = 600.0f
+                            0.0f to Color(0xFF000000),
+                            1.0f to Color(0xFF4D4D4D),
+                            radius = 600.0f,
+                            tileMode = TileMode.Repeated
                         )
                         Box(
                             Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
