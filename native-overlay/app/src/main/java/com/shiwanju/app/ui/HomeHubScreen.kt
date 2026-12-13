@@ -707,7 +707,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        Modifier.weight(1f).height(45.dp)
+                        Modifier.weight(1f).height(48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable { onNavigate("layout") }
@@ -720,7 +720,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         }
                     }
                     Box(
-                        Modifier.weight(1f).height(38.dp)
+                        Modifier.weight(1f).height(48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable { onNavigate("xingtu_article_editor_v4") }
