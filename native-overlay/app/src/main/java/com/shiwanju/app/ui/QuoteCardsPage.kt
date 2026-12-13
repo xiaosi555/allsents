@@ -623,7 +623,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     fontFamily = QuotesAppFont,
                     fontWeight = FontWeight.Thin,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Thin,
                     color = primaryText,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
                 )
