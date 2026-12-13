@@ -201,7 +201,7 @@ MY.write_text(my, encoding="utf-8")
 my = MY.read_text(encoding="utf-8")
 if "Text(title" in my and 'if (route != "home") {' not in my:
     title_pos = my.find("Text(title")
-    candidates = list(re.finditer(r'(?m)^[ \\t]*(?:Row|Column)\\s*\\(', my[:title_pos]))
+    candidates = list(re.finditer(r'(?m)^[ \t]*(?:Row|Column)\s*\(', my[:title_pos]))
     if not candidates:
         raise SystemExit("My root title container not found; refusing to alter an unknown layout")
     container_start = candidates[-1].start()
@@ -220,10 +220,10 @@ if "Text(title" in my and 'if (route != "home") {' not in my:
                 break
     if container_end < 0:
         raise SystemExit("My root title container is unbalanced")
-    line_start = my.rfind("\\n", 0, container_start) + 1
+    line_start = my.rfind("\n", 0, container_start) + 1
     indent = my[line_start:container_start]
     block = my[container_start:container_end]
-    guarded = indent + 'if (route != "home") {\\n' + indent + "    " + block.replace("\\n", "\\n" + indent + "    ") + "\\n" + indent + "}"
+    guarded = indent + 'if (route != "home") {\n' + indent + "    " + block.replace("\n", "\n" + indent + "    ") + "\n" + indent + "}"
     my = my[:line_start] + guarded + my[container_end:]
     if 'if (route != "home") {' not in my[:my.find("Text(title")]:
         raise SystemExit("My root title route guard verification failed")
