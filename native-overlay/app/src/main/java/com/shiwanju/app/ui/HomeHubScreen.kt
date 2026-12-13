@@ -463,7 +463,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         HomePrimaryEntry(
                             "文案页", homeLineIcon("text"),
-                            Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(60.dp), activeTheme, cardEnd
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", homeLineIcon("article"),
@@ -707,7 +707,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        Modifier.weight(1f).height(44.dp)
+                        Modifier.weight(1f).height(38.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable { onNavigate("layout") }
@@ -733,7 +733,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         }
                     }
                     Box(
-                        Modifier.size(44.dp)
+                        Modifier.width(38.dp).height(38.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable {
@@ -746,7 +746,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(homeLineIcon("chevron-down"), contentDescription = "回到顶部", tint = Color.White, modifier = Modifier.size(22.dp))
+                        Icon(homeLineIcon("chevron-down"), contentDescription = "回到顶部", tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -803,7 +803,7 @@ private fun HomePrimaryEntry(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(22.dp))
             Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
