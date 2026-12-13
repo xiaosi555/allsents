@@ -754,6 +754,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         }
         }
 
+        // The My root page keeps the shared tab bar; My child pages do not.
+        if (!vm.screen.startsWith("my:")) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(52.dp)
         ) {
@@ -783,6 +785,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .clip(RoundedCornerShape(2.dp))
                     .background(AppColors.Theme)
             )
+        }
         }
     }
 }
