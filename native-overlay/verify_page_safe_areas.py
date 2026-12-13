@@ -5,7 +5,7 @@ UI = ROOT / "ui"
 checks = {
     "文案页": (UI / "LayoutScreen.kt", [".background(AppColors.Bg).systemBarsPadding().imePadding()"]),
     "我的/设置页容器": (UI / "MyScreens.kt", [".background(AppColors.MyBg).systemBarsPadding()"]),
-    "公众号页": (UI / "OfficialAccountPage.kt", [".systemBarsPadding()", ".statusBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
+    "公众号页": (UI / "OfficialAccountPage.kt", [".systemBarsPadding().background(Color(0xFFF0F0F0))"]),
     "历史文章页（仅用于验证，随后从 APK 排除）": (UI / "HistoryArticlesPage.kt", [".systemBarsPadding()", ".statusBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
     "旧醒图源码（仅用于验证，随后从 APK 排除）": (UI / "ArticleEditorScreen.kt", [".background(pageBg).systemBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
     "秀米源码（仅用于验证，随后从 APK 排除）": (UI / "XiumiArticleLayoutScreen.kt", [".systemBarsPadding()", ".statusBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
