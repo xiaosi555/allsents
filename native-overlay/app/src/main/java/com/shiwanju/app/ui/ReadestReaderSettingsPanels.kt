@@ -577,7 +577,7 @@ internal fun ReadestSpeakSettingsPanel(
     onPlayFromCurrent: () -> Unit, onPlayFromSelection: () -> Unit,
     selectionAvailable: Boolean, selectionLabel: String,
     onPause: () -> Unit, onResume: () -> Unit, onStop: () -> Unit,
-    timerLabel: String, onOpenTimer: () -> Unit
+    onRetry: () -> Unit, timerLabel: String, onOpenTimer: () -> Unit
 ) {
     var engineMenu by remember { mutableStateOf(false) }
     var voiceMenu by remember { mutableStateOf(false) }
@@ -591,9 +591,9 @@ internal fun ReadestSpeakSettingsPanel(
                 Text(status, Modifier.padding(top = 3.dp), fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Text("TTS", Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = onRetry, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "重新连接朗读引擎",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
