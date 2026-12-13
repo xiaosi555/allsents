@@ -195,6 +195,42 @@ if 'var route by remember' in my or 'vm.screen = "layout"' in my:
     raise SystemExit("Legacy MyScreen single-route back logic remains")
 MY.write_text(my, encoding="utf-8")
 
+# Remove only the My root page heading. Child-page headers remain untouched.
+# Locate the container holding Text(title) and omit that complete container
+# on route=home, which also removes its vertical spacing.
+my = MY.read_text(encoding="utf-8")
+if "Text(title" in my and 'if (route != "home") {' not in my:
+    title_pos = my.find("Text(title")
+    candidates = list(re.finditer(r'(?m)^[ \\t]*(?:Row|Column)\\s*\\(', my[:title_pos]))
+    if not candidates:
+        raise SystemExit("My root title container not found; refusing to alter an unknown layout")
+    container_start = candidates[-1].start()
+    brace_open = my.find("{", candidates[-1].end(), title_pos + 1)
+    if brace_open < 0:
+        raise SystemExit("My root title container body not found")
+    depth = 0
+    container_end = -1
+    for pos in range(brace_open, len(my)):
+        if my[pos] == "{":
+            depth += 1
+        elif my[pos] == "}":
+            depth -= 1
+            if depth == 0:
+                container_end = pos + 1
+                break
+    if container_end < 0:
+        raise SystemExit("My root title container is unbalanced")
+    line_start = my.rfind("\\n", 0, container_start) + 1
+    indent = my[line_start:container_start]
+    block = my[container_start:container_end]
+    guarded = indent + 'if (route != "home") {\\n' + indent + "    " + block.replace("\\n", "\\n" + indent + "    ") + "\\n" + indent + "}"
+    my = my[:line_start] + guarded + my[container_end:]
+    if 'if (route != "home") {' not in my[:my.find("Text(title")]:
+        raise SystemExit("My root title route guard verification failed")
+    MY.write_text(my, encoding="utf-8")
+elif "Text(title" not in my:
+    raise SystemExit("MyScreen title binding not found; refusing to remove an unrelated element")
+
 # Keep the existing LayoutScreen UI. Add hierarchical back for its edit overlay:
 # close the topmost floating window first, then the remaining window, then edit mode.
 layout = LAYOUT.read_text(encoding="utf-8")
