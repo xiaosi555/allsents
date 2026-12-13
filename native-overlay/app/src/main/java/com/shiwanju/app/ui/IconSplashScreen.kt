@@ -45,15 +45,15 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
 
     var finished by remember(style) { mutableStateOf(false) }
     val currentOnFinished by rememberUpdatedState(onFinished)
-    val logoAlpha = remember(style) { Animatable(0f) }
-    val logoScale = remember(style) { Animatable(0.88f) }
+    val markAlpha = remember(style) { Animatable(0f) }
+    val logo2Scale = remember(style) { Animatable(0.88f) }
 
     LaunchedEffect(style) {
         launch {
-            logoAlpha.animateTo(1f, animationSpec = tween(700, easing = FastOutSlowInEasing))
+            markAlpha.animateTo(1f, animationSpec = tween(700, easing = FastOutSlowInEasing))
         }
         launch {
-            logoScale.animateTo(1f, animationSpec = tween(820, easing = FastOutSlowInEasing))
+            logo2Scale.animateTo(1f, animationSpec = tween(820, easing = FastOutSlowInEasing))
         }
         delay(1550)
         if (!finished) {
@@ -77,7 +77,9 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
                 painter = painterResource(spec.icon),
                 contentDescription = "拾万句",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(104.dp).clip(RoundedCornerShape(20.dp))
+                modifier = Modifier.size(104.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .graphicsLayer { alpha = markAlpha.value }
             )
             Spacer(Modifier.height(22.dp))
             Image(
@@ -88,9 +90,8 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
                     .width(132.dp)
                     .height(32.dp)
                     .graphicsLayer {
-                        alpha = logoAlpha.value
-                        scaleX = logoScale.value
-                        scaleY = logoScale.value
+                        scaleX = logo2Scale.value
+                        scaleY = logo2Scale.value
                     },
                 colorFilter = ColorFilter.tint(spec.foreground)
             )
