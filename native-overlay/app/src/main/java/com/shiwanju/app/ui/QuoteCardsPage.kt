@@ -209,6 +209,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 ) {
                     items(deckItems) { item ->
                         // Keep the existing cut-corner card; remove the gradient entirely.
+                        val cardShape = CutCornerShape(28.dp)
                         val cardSurface = AppColors.MyCard
                         Box(
                             Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
