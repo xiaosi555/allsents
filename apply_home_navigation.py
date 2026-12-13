@@ -161,11 +161,11 @@ MAIN.write_text(main, encoding="utf-8")
 
 # MyScreen stays visually unchanged; nested destinations now pop in entry order.
 my = MY.read_text(encoding="utf-8")
-my = my.replace('fun MyScreen(vm: AppViewModel) {', 'fun MyScreen(vm: AppViewModel, initialRoute: String = "home") {', 1)
+my = my.replace('fun MyScreen(vm: AppViewModel) {', 'fun MyScreen(vm: AppViewModel, initialRoute: String = "home", onChildRouteChanged: (Boolean) -> Unit = {}) {', 1)
 # Normalize the nested MyScreen route/back stack against the generated source.
 my, route_decl_count = re.subn(
     r'var route by remember\s*\{\s*mutableStateOf\("home"\)\s*\}',
-    'val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }\n    val route = routeStack.last()\n    fun pushRoute(destination: String) { if (destination != route) routeStack.add(destination) }\n    fun popRoute() { if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex) else vm.goBackScreen() }',
+    'val routeStack = remember(initialRoute) { mutableStateListOf(initialRoute) }\n    val route = routeStack.last()\n    fun pushRoute(destination: String) { if (destination != route) { routeStack.add(destination); onChildRouteChanged(true) } }\n    fun popRoute() { if (routeStack.size > 1) { routeStack.removeAt(routeStack.lastIndex); onChildRouteChanged(routeStack.last() != "home") } else { onChildRouteChanged(false); vm.goBackScreen() } }',
     my, count=1,
 )
 if route_decl_count == 1:
