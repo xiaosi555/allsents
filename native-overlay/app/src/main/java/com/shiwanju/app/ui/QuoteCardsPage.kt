@@ -462,21 +462,19 @@ private fun QuoteFavoritesPage(
                             )
                             Row(
                                 modifier = Modifier.align(Alignment.TopEnd)
-                                    .padding(top = 9.dp, end = 16.dp),
+                                    .padding(top = 15.dp, end = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Image(
                                     painter = painterResource(R.drawable.send),
                                     contentDescription = "分享",
-                                    colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.82f)),
+                                    colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.52f)),
                                     modifier = Modifier.size(21.dp).clickable { onShare(item) }
                                 )
                                 QuoteAppHeartButton(
                                     isLiked = true,
-                                    tint = if (styleIndex == 3) {
-                                        if (isDarkAppearance) Color(0xFFD0AD7B) else Color(0xFF94704A)
-                                    } else primaryText,
+                                    tint = primaryText.copy(alpha = 0.52f),
                                     size = 22.dp
                                 ) { onToggleFavorite(item) }
                             }
