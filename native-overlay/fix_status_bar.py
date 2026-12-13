@@ -30,11 +30,22 @@ if "isAppearanceLightStatusBars" not in s:
     if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
     s = s.replace(anchor, anchor + """
                 SideEffect {
-                    val systemBarSurface = if (vm.screen == "layout") AppColors.Bg else AppColors.MyBg
-                    val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
-                    val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                    insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
-                    insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
+                    // All system bars are transparent: the page surface is drawn behind them.
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    // HomeHubScreen owns home + My routes because its expanded hero and sticky
+                    // header have different surfaces. Do not race its route-aware SideEffect.
+                    if (vm.screen != "home" && !vm.screen.startsWith("my")) {
+                        val systemBarSurface = when (vm.screen) {
+                            "layout" -> AppColors.Bg
+                            "xingtu_article_editor_v4" -> androidx.compose.ui.graphics.Color(0xFF101010)
+                            else -> AppColors.MyBg
+                        }
+                        val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
+                        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                        insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
+                        insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
+                    }
                 }""", 1)
 
 if "enableEdgeToEdge()" not in s:
