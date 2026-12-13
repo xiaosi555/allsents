@@ -1,8 +1,8 @@
 package com.shiwanju.app.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class SplashStyle(val background: Color, val foreground: Color, val icon: Int)
 
@@ -43,18 +45,16 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
 
     var finished by remember(style) { mutableStateOf(false) }
     val currentOnFinished by rememberUpdatedState(onFinished)
-    val logoAlpha by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
-        label = "splashLogoAlpha"
-    )
-    val logoScale by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 820, easing = FastOutSlowInEasing),
-        label = "splashLogoScale"
-    )
+    val logoAlpha = remember(style) { Animatable(0f) }
+    val logoScale = remember(style) { Animatable(0.88f) }
 
     LaunchedEffect(style) {
+        launch {
+            logoAlpha.animateTo(1f, animationSpec = tween(700, easing = FastOutSlowInEasing))
+        }
+        launch {
+            logoScale.animateTo(1f, animationSpec = tween(820, easing = FastOutSlowInEasing))
+        }
         delay(1550)
         if (!finished) {
             finished = true
