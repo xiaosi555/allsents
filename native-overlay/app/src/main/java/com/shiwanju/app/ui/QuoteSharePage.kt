@@ -182,8 +182,9 @@ internal fun QuoteSharePage(
                     scope.launch {
                         working = true
                         val result = runCatching {
-                            val bitmap = captureQuoteSharePreview(activity, rootView, previewCoordinates)
-                            storeQuoteShareBitmap(context, bitmap)
+                            val bitmap = makeQuoteShareBackgroundTransparent(
+                                captureQuoteSharePreview(activity, rootView, previewCoordinates), selectedStyle
+                            ).also { storeQuoteShareBitmap(context, it) }
                         }.getOrNull()
                         Toast.makeText(context, if (result != null) "已保存到图片/Quotes" else "保存失败，请稍后重试", Toast.LENGTH_SHORT).show()
                         working = false
@@ -193,8 +194,9 @@ internal fun QuoteSharePage(
                     scope.launch {
                         working = true
                         val result = runCatching {
-                            val bitmap = captureQuoteSharePreview(activity, rootView, previewCoordinates)
-                            storeQuoteShareBitmap(context, bitmap)
+                            val bitmap = makeQuoteShareBackgroundTransparent(
+                                captureQuoteSharePreview(activity, rootView, previewCoordinates), selectedStyle
+                            ).also { storeQuoteShareBitmap(context, it) }
                         }.getOrNull()
                         if (result != null) {
                             val send = Intent(Intent.ACTION_SEND).apply {
@@ -341,9 +343,45 @@ private suspend fun captureQuoteSharePreview(
     }
 }
 
+
+private fun makeQuoteShareBackgroundTransparent(bitmap: Bitmap, template: Any): Bitmap {
+    val background = when (template.toString()) {
+        "GOOD_MEMORIES" -> android.graphics.Color.WHITE
+        "ARTISAN_CARD" -> android.graphics.Color.rgb(0xE9, 0xE9, 0xEA)
+        "TWITTER_CARD" -> android.graphics.Color.rgb(0xE1, 0xE1, 0xE1)
+        "CODE_SNIPPET" -> android.graphics.Color.LTGRAY
+        else -> return bitmap
+    }
+    val br = android.graphics.Color.red(background)
+    val bg = android.graphics.Color.green(background)
+    val bb = android.graphics.Color.blue(background)
+    for (y in 0 until bitmap.height) {
+        for (x in 0 until bitmap.width) {
+            val pixel = bitmap.getPixel(x, y)
+            val distance = maxOf(
+                kotlin.math.abs(android.graphics.Color.red(pixel) - br),
+                kotlin.math.abs(android.graphics.Color.green(pixel) - bg),
+                kotlin.math.abs(android.graphics.Color.blue(pixel) - bb)
+            )
+            if (distance <= 8) {
+                bitmap.setPixel(x, y, android.graphics.Color.TRANSPARENT)
+            } else if (distance <= 32) {
+                val alpha = ((distance - 8) * 255 / 24).coerceIn(0, 255)
+                bitmap.setPixel(x, y, android.graphics.Color.argb(
+                    alpha,
+                    android.graphics.Color.red(pixel),
+                    android.graphics.Color.green(pixel),
+                    android.graphics.Color.blue(pixel)
+                ))
+            }
+        }
+    }
+    return bitmap
+}
+
 private suspend fun storeQuoteShareBitmap(context: Context, bitmap: Bitmap): Uri? {
     return try {
-        val filename = "ShiWanJu_Quote_" + System.currentTimeMillis() + ".png"
+        val filename = "AllSents_Quote_" + System.currentTimeMillis() + ".png"
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, filename)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
