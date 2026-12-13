@@ -350,12 +350,12 @@ private suspend fun captureQuoteSharePreview(
 }
 
 
-private fun makeQuoteShareBackgroundTransparent(bitmap: Bitmap, template: Any): Bitmap {
-    val background = when (template.toString()) {
-        "GOOD_MEMORIES" -> android.graphics.Color.WHITE
-        "ARTISAN_CARD" -> android.graphics.Color.rgb(0xE9, 0xE9, 0xEA)
-        "TWITTER_CARD" -> android.graphics.Color.rgb(0xE1, 0xE1, 0xE1)
-        "CODE_SNIPPET" -> android.graphics.Color.LTGRAY
+private fun makeQuoteShareBackgroundTransparent(bitmap: Bitmap, template: QuoteShareTemplate): Bitmap {
+    val background = when (template) {
+        QuoteShareTemplate.GOOD_MEMORIES -> android.graphics.Color.WHITE
+        QuoteShareTemplate.ARTISAN_CARD -> android.graphics.Color.rgb(0xE9, 0xE9, 0xEA)
+        QuoteShareTemplate.TWITTER_CARD -> android.graphics.Color.rgb(0xE1, 0xE1, 0xE1)
+        QuoteShareTemplate.CODE_SNIPPET -> android.graphics.Color.LTGRAY
         else -> return bitmap
     }
     val br = android.graphics.Color.red(background)
