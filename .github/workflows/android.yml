@@ -343,6 +343,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/install_reader_ui.py
 
+      - name: Enable system TTS provider discovery for Readest
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/fix_readest_tts.py
+
       - name: Unify icon-only back buttons across pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/normalize_back_buttons.py
