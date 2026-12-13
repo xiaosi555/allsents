@@ -238,7 +238,8 @@ private fun QuoteShareOriginalTemplate(
             modifier = modifier, quote = item.text, author = item.author
         )
         QuoteShareTemplate.BOOK_LOOK -> OriginalBookLookTheme(
-            modifier = modifier, quote = item.text
+            modifier = modifier, quote = item.text,
+            author = listOf(item.author, item.source).filter { it.isNotBlank() }.joinToString(" · ")
         )
     }
 }
