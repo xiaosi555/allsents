@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
@@ -86,7 +86,7 @@ internal fun QuoteSharePage(vm: AppViewModel, item: QuoteCardItem, isDarkAppeara
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { onBack() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", tint = mainText)
+                    Icon(Icons.Default.ArrowBack, "返回", tint = mainText)
                 }
                 Text("分享文案", color = mainText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f).padding(start = 8.dp))
@@ -251,7 +251,14 @@ private suspend fun createQuoteShareBitmap(item: QuoteCardItem, styleIndex: Int,
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val bg = imageUrl?.let { url -> runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) } }.getOrNull() }
-        canvas.drawColor(quoteShareStyles[styleIndex].preview.value.toLong().toInt())
+        canvas.drawColor(when (styleIndex) {
+            0 -> android.graphics.Color.rgb(91, 73, 60)
+            1 -> android.graphics.Color.rgb(233, 220, 200)
+            2 -> android.graphics.Color.rgb(245, 248, 250)
+            3 -> android.graphics.Color.rgb(17, 24, 39)
+            4 -> android.graphics.Color.rgb(82, 97, 107)
+            else -> android.graphics.Color.rgb(231, 217, 189)
+        })
         if (bg != null && styleIndex != 2 && styleIndex != 3 && styleIndex != 5) {
             val scale = maxOf(width.toFloat() / bg.width, height.toFloat() / bg.height)
             val cw = (width / scale).toInt().coerceAtLeast(1)
