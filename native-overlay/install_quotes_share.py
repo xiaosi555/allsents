@@ -30,4 +30,25 @@ for dependency in dependencies:
             raise SystemExit("App Gradle dependencies block is missing")
         gradle = gradle.replace(anchor, anchor + "\n    " + dependency, 1)
 GRADLE.write_text(gradle, encoding="utf-8")
-print("Quotes-app Liquid Glass dependencies installed.")
+
+# The upstream Liquid Glass stack is built against Compose 1.8.x, which requires
+# compileSdk 35 and AGP 8.6+. Keep targetSdk unchanged; only raise compileSdk.
+import re
+app_gradle = GRADLE.read_text(encoding="utf-8")
+app_gradle, compile_count = re.subn(r"(?m)(compileSdk\s*=\s*)34\b", r"\g<1>35", app_gradle, count=1)
+if compile_count != 1 and not re.search(r"(?m)compileSdk\s*=\s*35\b", app_gradle):
+    raise SystemExit("Could not upgrade app compileSdk to 35")
+GRADLE.write_text(app_gradle, encoding="utf-8")
+
+project = ROOT.parent
+plugin_files = list(project.rglob("*.gradle")) + list(project.rglob("*.gradle.kts")) + list(project.rglob("*.toml"))
+plugin_updated = False
+for path in plugin_files:
+    content = path.read_text(encoding="utf-8")
+    if "8.5.2" in content:
+        path.write_text(content.replace("8.5.2", "8.6.1"), encoding="utf-8")
+        plugin_updated = True
+if not plugin_updated:
+    if not any("8.6.1" in path.read_text(encoding="utf-8") for path in plugin_files):
+        raise SystemExit("Could not locate Android Gradle Plugin version 8.5.2/8.6.1")
+print("Quotes-app Liquid Glass dependencies installed; compileSdk 35 / AGP 8.6.1 configured.")
