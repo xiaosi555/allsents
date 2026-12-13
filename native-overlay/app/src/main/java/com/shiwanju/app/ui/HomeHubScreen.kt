@@ -708,26 +708,34 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 ) {
                     Box(
                         Modifier.weight(1f).height(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(AppColors.MyCard)
-                            .clickable { onNavigate("layout") },
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
+                            .clickable { onNavigate("layout") }
+                            .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("文案页", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(homeLineIcon("text"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(21.dp))
+                            Text("文案页", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                        }
                     }
                     Box(
                         Modifier.weight(1f).height(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(AppColors.MyCard)
-                            .clickable { onNavigate("xingtu_article_editor_v4") },
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
+                            .clickable { onNavigate("xingtu_article_editor_v4") }
+                            .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("文章页", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(homeLineIcon("article"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(21.dp))
+                            Text("文章页", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                        }
                     }
                     Box(
                         Modifier.size(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(AppColors.MyCard)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable {
                                 scope.launch {
                                     homeScrollState.animateScrollTo(
@@ -738,7 +746,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("⌄", color = AppColors.MyText, fontSize = 25.sp, fontWeight = FontWeight.Normal)
+                        Icon(homeLineIcon("chevron-down"), contentDescription = "回到顶部", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
             }
@@ -788,14 +796,15 @@ private fun HomePrimaryEntry(
         modifier.clip(RoundedCornerShape(8.dp))
             .background(Brush.verticalGradient(listOf(startColor, endColor)))
             .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp)
     ) {
-        Column(
+        Row(
             Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
-            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(24.dp))
+            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
