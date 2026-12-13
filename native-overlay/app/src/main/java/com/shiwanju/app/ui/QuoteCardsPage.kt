@@ -404,9 +404,8 @@ private fun QuoteFavoritesPage(
                         Box(
                             Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                 .clip(RoundedCornerShape(20.dp))
-                                .background(if (styleIndex == 3) cardBackground else gradient)
-                                .then(if (styleIndex == 3) Modifier.quoteMaterialTexture(3, isDarkAppearance) else Modifier)
                                 .fillMaxWidth()
+                                .then(if (styleIndex == 3) Modifier.background(cardBackground).quoteMaterialTexture(3, isDarkAppearance) else Modifier.background(gradient))
                         ) {
                             Column(Modifier.fillMaxWidth()) {
                                 Image(
