@@ -215,6 +215,18 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val isMySection = vm.screen == "my" || vm.screen.startsWith("my:")
     val context = LocalContext.current
+    val homeScrollPrefs = remember(context) {
+        context.getSharedPreferences("home_scroll_state", Context.MODE_PRIVATE)
+    }
+    val homeScrollState = rememberScrollState(
+        initial = homeScrollPrefs.getInt("home_vertical_scroll", 0)
+    )
+    LaunchedEffect(homeScrollState) {
+        snapshotFlow { homeScrollState.value }
+            .collect { value ->
+                homeScrollPrefs.edit().putInt("home_vertical_scroll", value).apply()
+            }
+    }
     val hostView = LocalView.current
     SideEffect {
         context.findHomeActivity()?.window?.let { window ->
@@ -296,7 +308,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
         } else {
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(homeScrollState)
         ) {
             Box(
                 Modifier.fillMaxWidth()
@@ -545,7 +557,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     val savedQuotes = if (savedDate == dailyTenDate) {
                         savedIds.mapNotNull { id -> allDailyQuotes.firstOrNull { it.id == id } }
                     } else emptyList()
-                    val selected = if (savedQuotes.size == minOf(10, allDailyQuotes.size)) {
+                    val selected = if (
+                        savedQuotes.size == minOf(10, allDailyQuotes.size) &&
+                        savedQuotes.map { it.id }.distinct().size == savedQuotes.size
+                    ) {
                         savedQuotes
                     } else {
                         allDailyQuotes.shuffled().take(10)
