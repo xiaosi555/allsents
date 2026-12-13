@@ -140,7 +140,7 @@ private fun quoteShareText(item: QuoteCardItem): String = buildString {
 }
 
 @Composable
-private fun QuoteCardStyleDetails(
+private fun BoxScope.QuoteCardStyleDetails(
     styleIndex: Int,
     item: QuoteCardItem,
     secondaryText: Color,
