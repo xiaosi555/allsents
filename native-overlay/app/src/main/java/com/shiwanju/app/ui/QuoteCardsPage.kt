@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -315,8 +316,8 @@ private fun BoxScope.QuoteCardStyleDetails(
         else -> "PLUSH  /  ${item.tag.uppercase()}"
     }
     Text(
-        text = label,
-        modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 23.dp),
+        text = item.tag,
+        modifier = Modifier.align(Alignment.TopStart).padding(start = 52.dp, top = 23.dp),
         color = secondaryText.copy(alpha = if (isDark) 0.68f else 0.76f),
         fontFamily = QuotesAppFont,
         fontSize = 8.sp,
@@ -365,11 +366,15 @@ private fun QuoteAppHeartButton(isLiked: Boolean, tint: Color, size: androidx.co
         targetValue = if (isAnimating && isLiked) 15f else 0f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f)
     )
+    val heartInteraction = remember { MutableInteractionSource() }
     Image(
         painter = painterResource(if (isLiked) R.drawable.heart_filled else R.drawable.heart_unfilled),
         contentDescription = "收藏",
         colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier.size(size).scale(scaleValue).rotate(rotation).clickable {
+        modifier = Modifier.size(size).scale(scaleValue).rotate(rotation).clickable(
+            interactionSource = heartInteraction,
+            indication = null
+        ) {
             isAnimating = true
             onClick()
         }
@@ -470,7 +475,10 @@ private fun QuoteFavoritesPage(
                                     painter = painterResource(R.drawable.send),
                                     contentDescription = "分享",
                                     colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.52f)),
-                                    modifier = Modifier.size(21.dp).clickable { onShare(item) }
+                                    modifier = Modifier.size(21.dp).clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) { onShare(item) }
                                 )
                                 QuoteAppHeartButton(
                                     isLiked = true,
@@ -550,7 +558,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val primaryText = if (isDarkAppearance) visualStyle.darkText else visualStyle.lightText
     val secondaryText = if (isDarkAppearance) visualStyle.darkDim else visualStyle.lightDim
 
-    // Daily quote stays fixed for the current calendar day, matching the reference home layout.
     val entries = remember(vm.data.files.text) {
         var order = 0L
         vm.data.files.text.flatMap { module ->
@@ -558,20 +565,40 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             quoteEntries(module.content).mapIndexed { index, raw ->
                 parseQuoteCard(module.id + ":" + index, tag, raw, order++)
             }
-        }.sortedByDescending { it.order }
-    }
-    val dailyQuoteIndex = remember(entries) {
-        if (entries.isEmpty()) -1
-        else (Calendar.getInstance().get(Calendar.DAY_OF_YEAR) - 1) % entries.size
-    }
-    val dailyQuote = entries.getOrNull(dailyQuoteIndex)
-    val initialDeck = remember(entries, dailyQuoteIndex) {
-        if (entries.isEmpty()) emptyList()
-        else {
-            val firstIndex = (dailyQuoteIndex + 1) % entries.size
-            entries.drop(firstIndex) + entries.take(firstIndex)
         }
     }
+    // Shuffle across all categories and source names instead of following file/import order.
+    val randomizedEntries = remember(entries) { entries.shuffled() }
+    val todayKey = remember {
+        val calendar = Calendar.getInstance()
+        "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}"
+    }
+    // A fresh install gets a random quote immediately; the chosen ID is persisted for this date.
+    // On the next date, choose again and avoid repeating yesterday when alternatives exist.
+    val dailyQuote = remember(entries, todayKey) {
+        if (entries.isEmpty()) {
+            null
+        } else {
+            val savedDate = prefs.getString("daily_quote_date", null)
+            val savedId = prefs.getString("daily_quote_id", null)
+            val chosen = if (savedDate == todayKey) {
+                entries.firstOrNull { it.id == savedId }
+            } else null
+            val next = chosen ?: run {
+                val previousId = savedId
+                val candidates = if (entries.size > 1) entries.filterNot { it.id == previousId } else entries
+                candidates.random()
+            }
+            if (savedDate != todayKey || savedId != next.id) {
+                prefs.edit()
+                    .putString("daily_quote_date", todayKey)
+                    .putString("daily_quote_id", next.id)
+                    .apply()
+            }
+            next
+        }
+    }
+    val initialDeck = remember(randomizedEntries) { randomizedEntries }
     var deckItems by remember(initialDeck) { mutableStateOf(initialDeck.toMutableList()) }
 
     // Style selection changes palette and reusable material surface; geometry and typography remain unchanged.
@@ -596,6 +623,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     fontFamily = QuotesAppFont,
                     fontWeight = FontWeight.Thin,
                     fontSize = 16.sp,
+                    fontWeight = FontWeight.Thin,
                     color = primaryText,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
                 )
@@ -692,7 +720,10 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                     painter = painterResource(R.drawable.send),
                                     contentDescription = "分享",
                                     colorFilter = ColorFilter.tint(primaryText),
-                                    modifier = Modifier.size(35.dp).clickable {
+                                    modifier = Modifier.size(35.dp).clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
                                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                                             .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
                                         context.startActivity(Intent.createChooser(send, "分享文案"))
