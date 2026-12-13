@@ -67,7 +67,10 @@ private val quoteVisualStyles = listOf(
         Color(0xFFF4F6F8), Color(0xFFFFFFFF), Color(0xFF17212B), Color(0xFF65717D)),
     QuoteVisualStyle("暗色典藏 · 主题点缀",
         Color(0xFF11100E), Color(0xFF211E19), Color(0xFFF2EBDD), Color(0xFFB8AA91),
-        Color(0xFFF5F0E6), Color(0xFFFFFCF4), Color(0xFF29251F), Color(0xFF817565))
+        Color(0xFFF5F0E6), Color(0xFFFFFCF4), Color(0xFF29251F), Color(0xFF817565)),
+    QuoteVisualStyle("柔绒典藏 · SOFT VELVET",
+        Color(0xFF171513), Color(0xFF29231E), Color(0xFFF3E9DC), Color(0xFFB8A998),
+        Color(0xFFF2EAE0), Color(0xFFE6D5C0), Color(0xFF3B3027), Color(0xFF806F5D))
 )
 
 
@@ -88,12 +91,14 @@ private fun Modifier.quoteMaterialTexture(styleIndex: Int, isDark: Boolean): Mod
     drawWithCache {
         val random = Random(7319 + styleIndex * 97 + if (isDark) 1 else 0)
         val densityScale = density
-        val dotCount = when (styleIndex) { 0 -> 310; 1 -> 440; else -> 350 }
-        val fiberCount = when (styleIndex) { 0 -> 72; 1 -> 18; else -> 125 }
+        val dotCount = when (styleIndex) { 0 -> 310; 1 -> 440; 2 -> 350; else -> 420 }
+        val fiberCount = when (styleIndex) { 0 -> 72; 1 -> 18; 2 -> 125; else -> 1380 }
+        val velvetDirection = -0.34f
         val marks = buildList {
             repeat(dotCount + fiberCount) { index ->
                 val fiber = index >= dotCount
                 val radius = when {
+                    styleIndex == 3 && fiber -> (0.20f + random.nextFloat() * 0.26f) * densityScale
                     fiber && styleIndex == 2 -> (0.28f + random.nextFloat() * 0.42f) * densityScale
                     fiber -> (0.22f + random.nextFloat() * 0.28f) * densityScale
                     styleIndex == 1 -> (0.22f + random.nextFloat() * 0.28f) * densityScale
@@ -107,27 +112,61 @@ private fun Modifier.quoteMaterialTexture(styleIndex: Int, isDark: Boolean): Mod
                         alpha = when (styleIndex) {
                             0 -> if (fiber) 0.026f else 0.022f
                             1 -> 0.020f
-                            else -> if (fiber) 0.040f else 0.027f
+                            2 -> if (fiber) 0.040f else 0.027f
+                            else -> if (fiber) 0.035f + random.nextFloat() * 0.035f else 0.022f
                         },
                         length = if (fiber) {
-                            (if (styleIndex == 2) 1.8f else 1.1f) + random.nextFloat() *
-                                (if (styleIndex == 2) 5.0f else 3.2f)
+                            when (styleIndex) {
+                                2 -> 1.8f + random.nextFloat() * 5.0f
+                                3 -> 0.55f + random.nextFloat() * 2.35f
+                                else -> 1.1f + random.nextFloat() * 3.2f
+                            }
                         } else 0f,
-                        angle = random.nextFloat() * 6.2831853f
+                        angle = if (styleIndex == 3) {
+                            velvetDirection + (random.nextFloat() - 0.5f) * 1.05f
+                        } else random.nextFloat() * 6.2831853f
                     )
                 )
             }
         }
-        val grainColor = if (isDark) Color.White else Color(0xFF51483C)
+        val grainColor = if (isDark) Color(0xFFFFEEDC) else Color(0xFF594633)
         onDrawBehind {
+            if (styleIndex == 3) {
+                val velvetBase = if (isDark) {
+                    listOf(Color(0xFF29231E), Color(0xFF302820), Color(0xFF26211D))
+                } else {
+                    listOf(Color(0xFFE6D5C0), Color(0xFFEBDCC9), Color(0xFFDFCCB5))
+                }
+                drawRect(
+                    brush = Brush.linearGradient(velvetBase.map { it.copy(alpha = 0.24f) })
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = if (isDark) {
+                            listOf(Color(0xFFFFE5C5).copy(alpha = 0.055f), Color.Transparent)
+                        } else {
+                            listOf(Color.White.copy(alpha = 0.20f), Color.Transparent)
+                        },
+                        center = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.26f),
+                        radius = size.maxDimension * 0.82f
+                    )
+                )
+            }
             marks.forEach { mark ->
                 val x = mark.x * size.width
                 val y = mark.y * size.height
                 if (mark.length > 0f) {
                     val dx = kotlin.math.cos(mark.angle) * mark.length * densityScale
                     val dy = kotlin.math.sin(mark.angle) * mark.length * densityScale
+                    val fiberTint = if (styleIndex == 3) {
+                        if (kotlin.math.cos(mark.angle - velvetDirection) >= 0f) {
+                            if (isDark) Color(0xFFFFE9CF) else Color(0xFFFFF8EC)
+                        } else {
+                            if (isDark) Color(0xFF100D0A) else Color(0xFF6A5038)
+                        }
+                    } else grainColor
                     drawLine(
-                        color = grainColor.copy(alpha = mark.alpha),
+                        color = fiberTint.copy(alpha = mark.alpha),
                         start = androidx.compose.ui.geometry.Offset(x - dx * 0.5f, y - dy * 0.5f),
                         end = androidx.compose.ui.geometry.Offset(x + dx * 0.5f, y + dy * 0.5f),
                         strokeWidth = mark.radius
@@ -226,7 +265,8 @@ private fun BoxScope.QuoteCardStyleDetails(
     val label = when (styleIndex) {
         0 -> "QUOTE JOURNAL  /  ${item.tag.uppercase()}"
         1 -> "SWISS TYPE  /  ${item.tag.uppercase()}"
-        else -> "ARCHIVE  /  NO. ${(item.order + 1).toString().padStart(2, '0')}"
+        2 -> "ARCHIVE  /  NO. ${(item.order + 1).toString().padStart(2, '0')}"
+        else -> "SOFT VELVET  /  ${item.tag.uppercase()}"
     }
     Text(
         text = label,
@@ -244,7 +284,8 @@ private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Bool
     val label = when (styleIndex) {
         0 -> "PAPER EDITION"
         1 -> "SWISS MATTE"
-        else -> "ARCHIVE EDITION"
+        2 -> "ARCHIVE EDITION"
+        else -> "SOFT VELVET"
     }
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 1.dp),
@@ -494,7 +535,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             val styleAccent = when (selectedVisualStyle) {
                 0 -> AppColors.Theme
                 1 -> Color(0xFFE34B42)
-                else -> if (isDarkAppearance) Color(0xFFC7A875) else Color(0xFF947443)
+                2 -> if (isDarkAppearance) Color(0xFFC7A875) else Color(0xFF947443)
+                else -> if (isDarkAppearance) Color(0xFFD0AD7B) else Color(0xFF94704A)
             }
             if (deckItems.isEmpty()) {
                 Box(
@@ -619,10 +661,28 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 quoteVisualStyles.forEachIndexed { index, style ->
                     DropdownMenuItem(
                         text = {
-                            Text(
-                                text = (if (selectedVisualStyle == index) "✓  " else "") + style.name,
-                                color = if (selectedVisualStyle == index) AppColors.Theme else primaryText
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier.size(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(
+                                            if (index == 3) {
+                                                if (isDarkAppearance) Color(0xFF29231E) else Color(0xFFE6D5C0)
+                                            } else {
+                                                if (isDarkAppearance) style.darkCard else style.lightCard
+                                            }
+                                        )
+                                        .then(
+                                            if (index == 3) Modifier.quoteMaterialTexture(3, isDarkAppearance)
+                                            else Modifier
+                                        )
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = (if (selectedVisualStyle == index) "✓  " else "") + style.name,
+                                    color = if (selectedVisualStyle == index) AppColors.Theme else primaryText
+                                )
+                            }
                         },
                         onClick = {
                             selectedVisualStyle = index
