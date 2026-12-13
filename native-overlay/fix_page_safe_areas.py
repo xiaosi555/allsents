@@ -29,7 +29,7 @@ edit("ui/HistoryArticlesPage.kt",
      ".background(Color(0xFFF6F6F6)).systemBarsPadding()) {")
 edit("ui/OfficialAccountPage.kt",
      ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {",
-     ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {")
+     ".systemBarsPadding().background(Color(0xFFF0F0F0))) {")
 
 # Independent Xiumi editor was the only primary full-screen editor without a
 # root inset. Add it once; leave its internal canvas/toolbar spacing untouched.
@@ -42,7 +42,7 @@ checks = {
     "ui/LayoutScreen.kt": ".background(AppColors.Bg).systemBarsPadding().imePadding()",
     "ui/MyScreens.kt": ".background(AppColors.MyBg).systemBarsPadding()",
     "ui/HistoryArticlesPage.kt": ".background(Color(0xFFF6F6F6)).systemBarsPadding()",
-    "ui/OfficialAccountPage.kt": ".background(Color(0xFFF0F0F0)).systemBarsPadding()",
+    "ui/OfficialAccountPage.kt": ".systemBarsPadding().background(Color(0xFFF0F0F0))",
     "ui/ArticleEditorScreen.kt": ".background(pageBg).systemBarsPadding()",
     "ui/XiumiArticleLayoutScreen.kt": ".background(AppColors.MyBg).systemBarsPadding()",
 }
