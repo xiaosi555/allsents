@@ -7,6 +7,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.*
@@ -26,6 +34,25 @@ import androidx.compose.ui.unit.sp
 import com.aghajari.compose.lazyswipecards.LazySwipeCards
 import com.shiwanju.app.R
 import java.util.Calendar
+
+
+private data class QuoteVisualStyle(
+    val name: String,
+    val darkBackground: Color, val darkCard: Color, val darkText: Color, val darkDim: Color,
+    val lightBackground: Color, val lightCard: Color, val lightText: Color, val lightDim: Color
+)
+
+private val quoteVisualStyles = listOf(
+    QuoteVisualStyle("主页品牌色 · 出版物",
+        Color(0xFF111315), Color(0xFF1C2023), Color(0xFFF1F3F4), Color(0xFFA8B0B6),
+        Color(0xFFF7F8F9), Color(0xFFFFFFFF), Color(0xFF17191B), Color(0xFF737B82)),
+    QuoteVisualStyle("瑞士排版 · 极简",
+        Color(0xFF101820), Color(0xFF18232D), Color(0xFFEAF0F4), Color(0xFFA5B1BC),
+        Color(0xFFF4F6F8), Color(0xFFFFFFFF), Color(0xFF17212B), Color(0xFF65717D)),
+    QuoteVisualStyle("暗色典藏 · 主题点缀",
+        Color(0xFF11100E), Color(0xFF211E19), Color(0xFFF2EBDD), Color(0xFFB8AA91),
+        Color(0xFFF5F0E6), Color(0xFFFFFCF4), Color(0xFF29251F), Color(0xFF817565))
+)
 
 private data class QuoteCardItem(
     val id: String,
@@ -135,6 +162,20 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     var favoriteIds by remember {
         mutableStateOf(prefs.getStringSet("favorite_ids", emptySet())?.toSet().orEmpty())
     }
+    var selectedVisualStyle by remember {
+        mutableIntStateOf(prefs.getInt("visual_style", 0).coerceIn(0, quoteVisualStyles.lastIndex))
+    }
+    var styleMenuExpanded by remember { mutableStateOf(false) }
+    val isDarkAppearance = when (vm.appearanceMode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
+    val visualStyle = quoteVisualStyles[selectedVisualStyle]
+    val pageBackground = if (isDarkAppearance) visualStyle.darkBackground else visualStyle.lightBackground
+    val cardBackground = if (isDarkAppearance) visualStyle.darkCard else visualStyle.lightCard
+    val primaryText = if (isDarkAppearance) visualStyle.darkText else visualStyle.lightText
+    val secondaryText = if (isDarkAppearance) visualStyle.darkDim else visualStyle.lightDim
 
     // Daily quote stays fixed for the current calendar day, matching the reference home layout.
     val entries = remember(vm.data.files.text) {
@@ -160,8 +201,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     var deckItems by remember(initialDeck) { mutableStateOf(initialDeck.toMutableList()) }
 
-    // Use the same appearance-aware surface palette as the homepage; keep all layout metrics intact.
-    Box(Modifier.fillMaxSize().background(AppColors.MyBg)) {
+    // Style selection affects only colors and surfaces; geometry and typography remain unchanged.
+    Box(Modifier.fillMaxSize().background(pageBackground)) {
         Image(
             painter = painterResource(R.drawable.rainbow_2),
             contentDescription = null,
@@ -175,7 +216,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     text = "Quote of the day",
                     fontFamily = QuotesAppFont,
                     fontSize = 30.sp,
-                    color = AppColors.MyText,
+                    color = primaryText,
                     lineHeight = 40.sp,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp)
                 )
@@ -184,7 +225,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     fontFamily = QuotesAppFont,
                     fontWeight = FontWeight.Thin,
                     fontSize = 16.sp,
-                    color = AppColors.MyText,
+                    color = primaryText,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
                 )
             }
@@ -196,7 +237,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 ) {
                     androidx.compose.material3.Text(
                         "暂无文案",
-                        color = AppColors.MyDim,
+                        color = secondaryText,
                         fontSize = 14.sp
                     )
                 }
@@ -210,7 +251,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     items(deckItems) { item ->
                         // Keep the existing cut-corner card; remove the gradient entirely.
                         val cardShape = CutCornerShape(28.dp)
-                        val cardSurface = AppColors.MyCard
+                        val cardSurface = cardBackground
                         Box(
                             Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
                                 .clip(cardShape)
@@ -235,14 +276,14 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                     fontFamily = QuotesAppFont,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 19.sp,
-                                    color = AppColors.MyText,
+                                    color = primaryText,
                                     lineHeight = 40.sp,
                                     modifier = Modifier.padding(horizontal = 15.dp).fillMaxWidth()
                                 )
                                 Spacer(Modifier.height(50.dp))
                                 androidx.compose.material3.Text(
                                     text = item.author,
-                                    color = AppColors.MyDim,
+                                    color = secondaryText,
                                     modifier = Modifier.padding(horizontal = 15.dp)
                                 )
                             }
@@ -276,6 +317,34 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                         val swipedQuote = swipedItem as QuoteCardItem
                         deckItems = (deckItems.filterNot { it.id == swipedQuote.id } + swipedQuote).toMutableList()
                     }
+                }
+            }
+        }
+
+        // Compact style selector floating above the existing content.
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp)) {
+            IconButton(onClick = { styleMenuExpanded = true }) {
+                Icon(Icons.Default.Palette, contentDescription = "切换文案风格", tint = primaryText)
+            }
+            DropdownMenu(
+                expanded = styleMenuExpanded,
+                onDismissRequest = { styleMenuExpanded = false },
+                modifier = Modifier.background(cardBackground)
+            ) {
+                quoteVisualStyles.forEachIndexed { index, style ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = (if (selectedVisualStyle == index) "✓  " else "") + style.name,
+                                color = if (selectedVisualStyle == index) AppColors.Theme else primaryText
+                            )
+                        },
+                        onClick = {
+                            selectedVisualStyle = index
+                            prefs.edit().putInt("visual_style", index).apply()
+                            styleMenuExpanded = false
+                        }
+                    )
                 }
             }
         }
