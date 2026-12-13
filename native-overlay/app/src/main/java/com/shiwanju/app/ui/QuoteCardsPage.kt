@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CutCornerShape
@@ -136,6 +137,112 @@ private fun quoteShareText(item: QuoteCardItem): String = buildString {
     append(item.text)
     if (item.author.isNotBlank()) append("\n——").append(item.author)
     if (item.source.isNotBlank()) append("\n出处：").append(item.source)
+}
+
+@Composable
+private fun QuoteCardStyleDetails(
+    styleIndex: Int,
+    item: QuoteCardItem,
+    secondaryText: Color,
+    isDark: Boolean
+) {
+    val swissAccent = Color(0xFFE34B42)
+    val archiveAccent = if (isDark) Color(0xFFC7A875) else Color(0xFF947443)
+    when (styleIndex) {
+        0 -> {
+            Row(
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 23.dp, top = 22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.width(22.dp).height(3.dp).background(AppColors.Theme))
+                Spacer(Modifier.width(9.dp))
+                Text(
+                    text = "QUOTE JOURNAL  /  ${item.tag.uppercase()}",
+                    color = secondaryText,
+                    fontFamily = QuotesAppFont,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.1.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        1 -> {
+            Row(
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 23.dp, top = 21.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text("01", color = swissAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        "SWISS TYPE / ${item.tag.uppercase()}",
+                        color = secondaryText,
+                        fontSize = 9.sp,
+                        letterSpacing = 1.3.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(7.dp))
+                    Box(Modifier.width(34.dp).height(2.dp).background(swissAccent))
+                }
+            }
+            Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 16.dp)
+                    .width(2.dp).height(76.dp).background(swissAccent.copy(alpha = 0.8f))
+            )
+        }
+        else -> {
+            Box(
+                Modifier.fillMaxSize().padding(12.dp)
+                    .border(1.dp, archiveAccent.copy(alpha = 0.58f), CutCornerShape(20.dp))
+            )
+            Row(
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 25.dp, top = 22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(6.dp).background(archiveAccent, CutCornerShape(1.dp)))
+                Spacer(Modifier.width(9.dp))
+                Text(
+                    "ARCHIVE  /  NO. ${(item.order + 1).toString().padStart(2, '0')}",
+                    color = archiveAccent,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Boolean) {
+    val accent = when (styleIndex) {
+        0 -> AppColors.Theme
+        1 -> Color(0xFFE34B42)
+        else -> if (isDark) Color(0xFFC7A875) else Color(0xFF947443)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.width(if (styleIndex == 1) 4.dp else 18.dp).height(if (styleIndex == 1) 18.dp else 2.dp).background(accent))
+        Spacer(Modifier.width(9.dp))
+        Text(
+            text = when (styleIndex) {
+                0 -> "ALLSENTS  /  QUOTE JOURNAL"
+                1 -> "01  —  SWISS TYPOGRAPHY"
+                else -> "COLLECTED WORDS  /  ARCHIVE"
+            },
+            color = if (styleIndex == 2) accent else secondaryText,
+            fontFamily = QuotesAppFont,
+            fontSize = 9.sp,
+            letterSpacing = 1.25.sp,
+            fontWeight = FontWeight.Bold
+        )
+        if (styleIndex == 1) {
+            Spacer(Modifier.weight(1f))
+            Text("GRID 01", color = accent, fontSize = 9.sp, letterSpacing = 1.sp)
+        }
+    }
 }
 
 @Composable
@@ -350,6 +457,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         // Keep the page background full-bleed, but place all interactive content below system bars.
         Box(Modifier.fillMaxSize().statusBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
+            // Each visual direction has its own editorial identity while preserving the page layout.
+            QuoteStyleHeader(selectedVisualStyle, secondaryText, isDarkAppearance)
             // Reference home header: title and daily quote only, no search/category/tool rows.
             Column(Modifier.fillMaxWidth()) {
                 androidx.compose.material3.Text(
@@ -369,6 +478,16 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
                 )
             }
+            val styleAccent = when (selectedVisualStyle) {
+                0 -> AppColors.Theme
+                1 -> Color(0xFFE34B42)
+                else -> if (isDarkAppearance) Color(0xFFC7A875) else Color(0xFF947443)
+            }
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 9.dp)
+                    .height(if (selectedVisualStyle == 1) 1.dp else 2.dp)
+                    .background(styleAccent.copy(alpha = if (selectedVisualStyle == 2) 0.55f else 0.8f))
+            )
 
             if (deckItems.isEmpty()) {
                 Box(
@@ -398,6 +517,12 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                 .background(cardSurface)
                                 .fillMaxSize()
                         ) {
+                            QuoteCardStyleDetails(
+                                styleIndex = selectedVisualStyle,
+                                item = item,
+                                secondaryText = secondaryText,
+                                isDark = isDarkAppearance
+                            )
                             Image(
                                 painter = painterResource(R.drawable.quotation),
                                 contentDescription = null,
