@@ -565,10 +565,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     } else {
                         allDailyQuotes.shuffled().take(10)
                     }
-                    if (savedDate != dailyTenDate || savedQuotes.size != selected.size) {
+                    if (savedDate != dailyTenDate || savedIds != selected.map { it.id }) {
                         dailyTenPrefs.edit()
                             .putString("daily_ten_date", dailyTenDate)
-                            .putString("daily_ten_ids", selected.joinToString("\\n") { it.id })
+                            .putString("daily_ten_ids", selected.joinToString("\n") { it.id })
                             .apply()
                     }
                     selected
