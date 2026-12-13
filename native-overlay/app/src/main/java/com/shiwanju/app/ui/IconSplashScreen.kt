@@ -90,7 +90,7 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
                     .graphicsLayer {
                         alpha = logoAlpha
                         scaleX = logoScale
-                        scaleY = logoScale
+                        scaleY = logoScale.value
                     },
                 colorFilter = ColorFilter.tint(spec.foreground)
             )
