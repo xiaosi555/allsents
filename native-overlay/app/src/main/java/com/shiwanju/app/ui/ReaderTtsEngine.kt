@@ -41,7 +41,8 @@ internal class ReaderTtsController(
 
     private val initializationTimeout = Runnable {
         if (!disposed && !ready && !initializationFinished) {
-            publish("朗读引擎连接超时，请检查系统 TTS 服务和语音数据")
+            initializationFinished = true
+            publish("朗读引擎连接超时，可检查系统语音服务后点击重试")
         }
     }
 
@@ -57,15 +58,38 @@ internal class ReaderTtsController(
         initializationFinished = false
         mainHandler.removeCallbacks(initializationTimeout)
         mainHandler.postDelayed(initializationTimeout, 15000L)
-        tts = if (packageName.isNullOrBlank()) {
-            TextToSpeech(appContext) { status ->
-                mainHandler.post { onInitialized(generation, packageName, status) }
+        val created = runCatching {
+            if (packageName.isNullOrBlank()) {
+                TextToSpeech(appContext) { status ->
+                    mainHandler.post { onInitialized(generation, packageName, status) }
+                }
+            } else {
+                TextToSpeech(appContext, { status ->
+                    mainHandler.post { onInitialized(generation, packageName, status) }
+                }, packageName)
             }
-        } else {
-            TextToSpeech(appContext, { status ->
-                mainHandler.post { onInitialized(generation, packageName, status) }
-            }, packageName)
+        }.getOrElse { error ->
+            initializationFinished = true
+            mainHandler.removeCallbacks(initializationTimeout)
+            ready = false
+            publish("无法启动朗读引擎：${error.localizedMessage ?: "系统服务不可用"}")
+            return
         }
+        tts = created
+    }
+
+    fun retry() {
+        if (disposed) return
+        mainHandler.removeCallbacks(initializationTimeout)
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        ready = false
+        speaking = false
+        initializationFinished = false
+        fallbackAttempted = false
+        publish("正在重新连接系统朗读服务…")
+        connectEngine(enginePackage)
     }
 
     private fun publish(message: String) {
@@ -89,8 +113,7 @@ internal class ReaderTtsController(
             }
             initializationFinished = true
             mainHandler.removeCallbacks(initializationTimeout)
-            pendingText = null
-            publish("朗读引擎初始化失败，请在系统设置中启用文字转语音服务并安装语音数据")
+            publish("朗读引擎初始化失败，请检查系统文字转语音服务；可点击重试")
             return
         }
 
@@ -241,11 +264,6 @@ internal class ReaderTtsController(
         session += 1
         speaking = false
         onProgress(0, chunks.size)
-        if (!applyVoiceAndRate(chunks.first())) {
-            chunks = emptyList()
-            current = 0
-            return
-        }
         speakCurrent()
     }
 
@@ -260,7 +278,6 @@ internal class ReaderTtsController(
     fun resume() {
         if (!ready || chunks.isEmpty() || current >= chunks.size) return
         session += 1
-        if (!applyVoiceAndRate(chunks[current])) return
         speakCurrent()
     }
 
@@ -278,6 +295,13 @@ internal class ReaderTtsController(
     private fun speakCurrent() {
         val engine = tts ?: return
         if (!ready || current !in chunks.indices) return
+        if (!applyVoiceAndRate(chunks[current])) {
+            speaking = false
+            chunks = emptyList()
+            current = 0
+            onProgress(0, 0)
+            return
+        }
         val id = "reader_${session}_$current"
         val result = runCatching {
             engine.speak(chunks[current], TextToSpeech.QUEUE_FLUSH, null, id)
