@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -130,6 +132,13 @@ private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
 @Composable
 fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
+    // Keep the original black-to-gray transition at its original screen-proportional radius,
+    // then extend the same gray smoothly to the new 1000px outer radius.
+    val originalGradientRadiusPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.toPx() * 0.78f
+    }
+    val extendedGradientRadiusPx = 1000f
+    val originalGrayStop = originalGradientRadiusPx / extendedGradientRadiusPx
     val prefs = remember {
         context.getSharedPreferences("quote_card_interactions", Context.MODE_PRIVATE)
     }
@@ -213,8 +222,9 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                         val cardShape = CutCornerShape(28.dp)
                         val cardGradient = Brush.radialGradient(
                             0.0f to Color(0xFF000000),
+                            originalGrayStop to Color(0xFF4D4D4D),
                             1.0f to Color(0xFF4D4D4D),
-                            radius = 1000f,
+                            radius = extendedGradientRadiusPx,
                             tileMode = androidx.compose.ui.graphics.TileMode.Repeated
                         )
                         Box(
