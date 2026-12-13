@@ -387,7 +387,8 @@ private fun generateOriginalGradientColors(color1: Color, color2: Color, steps: 
 @Composable
 internal fun OriginalBookLookTheme(
     modifier: Modifier = Modifier,
-    quote: String
+    quote: String,
+    author: String = ""
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Image(
@@ -406,6 +407,17 @@ internal fun OriginalBookLookTheme(
                 lineHeightFactor = 1.42f, textAlign = TextAlign.Start,
                 fontFamily = FontFamily.Serif, modifier = Modifier.fillMaxWidth().weight(4f)
             )
+            if (author.isNotBlank()) {
+                Text(
+                    text = "— " + author,
+                    color = Color(0xFF625747),
+                    fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Spacer(Modifier.height(12.dp))
             QuoteShareLogo(Modifier.width(64.dp).height(15.dp), Color(0xFF40372D))
             Spacer(Modifier.weight(1f))
