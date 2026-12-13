@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,10 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -45,9 +42,62 @@ import dev.chrisbanes.haze.hazeChild
  * Adapted from Quotes-app (MIT License).
  * Original project: https://github.com/shalenMathew/Quotes-app
  * Copyright (c) 2025 Shalen Mathew.
- * Original component geometry, typography, colors and decoration are retained;
- * only the quote model and user-selected image source are adapted for ShiWanJu.
+ * The six template identities and visual structures are retained. Text fitting,
+ * logo2 branding and ShiWanJu image sources are adapted for real quote lengths.
  */
+
+private val ShareRegularFont = FontFamily(Font(R.font.glaciaiindifference_regular))
+private val ShareItalicFont = FontFamily(Font(R.font.glaciaiindifference_itallic))
+
+@Composable
+internal fun QuoteShareLogo(
+    modifier: Modifier = Modifier,
+    tint: Color = Color.White
+) {
+    Image(
+        painter = painterResource(R.drawable.quote_share_logo2),
+        contentDescription = "拾万句 Logo",
+        colorFilter = ColorFilter.tint(tint),
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+    )
+}
+
+/** Shrinks only when the actual measured text would overflow its allocated area. */
+@Composable
+private fun AdaptiveQuoteText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color,
+    baseSize: Float,
+    minSize: Float = 9.5f,
+    lineHeightFactor: Float = 1.32f,
+    textAlign: TextAlign = TextAlign.Start,
+    fontFamily: FontFamily = FontFamily.SansSerif,
+    fontWeight: FontWeight = FontWeight.Normal,
+    letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
+) {
+    var fittedSize by remember(text, baseSize, minSize) { mutableFloatStateOf(baseSize) }
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        fontSize = fittedSize.sp,
+        lineHeight = (fittedSize * lineHeightFactor).sp,
+        textAlign = textAlign,
+        fontFamily = fontFamily,
+        fontWeight = fontWeight,
+        letterSpacing = letterSpacing,
+        softWrap = true,
+        maxLines = Int.MAX_VALUE,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { layout ->
+            if ((layout.didOverflowHeight || layout.didOverflowWidth) && fittedSize > minSize) {
+                fittedSize = (fittedSize - 0.5f).coerceAtLeast(minSize)
+            }
+        }
+    )
+}
 
 @Composable
 internal fun OriginalGoodMemoriesTheme(
@@ -57,42 +107,41 @@ internal fun OriginalGoodMemoriesTheme(
     imageModel: Any?
 ) {
     Box(
-        modifier = modifier.fillMaxWidth().fillMaxHeight()
-            .background(Color.White).padding(horizontal = 16.dp, vertical = 24.dp),
+        modifier = modifier.fillMaxSize().background(Color.White).padding(horizontal = 16.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().wrapContentHeight()
-                .clip(RoundedCornerShape(24.dp)).background(Color(0xFF141414))
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF141414)).padding(horizontal = 18.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-                    .clip(RoundedCornerShape(18.dp))
-            ) {
-                AsyncImage(
-                    model = imageModel ?: R.drawable.quote_share_good_memories, contentDescription = "Selected image",
-                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val imageHeight = (maxHeight * (0.57f - (quote.length / 1000f).coerceAtMost(0.30f)))
+                    .coerceIn(78.dp, maxHeight * 0.68f)
+                Column(Modifier.fillMaxSize()) {
+                    AsyncImage(
+                        model = imageModel ?: R.drawable.quote_share_good_memories,
+                        contentDescription = "分享配图",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(18.dp))
+                    )
+                    Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(58.dp).height(2.dp).clip(CircleShape).background(Color.White))
+                    }
+                    if (author.isNotBlank()) {
+                        AdaptiveQuoteText(
+                            text = author, color = Color(0xFFB3B3E6), baseSize = 17f, minSize = 11f,
+                            fontWeight = FontWeight.Bold, fontFamily = ShareItalicFont,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                        )
+                    }
+                    AdaptiveQuoteText(
+                        text = quote, color = Color.White, baseSize = 16f, minSize = 9.5f,
+                        lineHeightFactor = 1.34f, modifier = Modifier.fillMaxWidth().weight(1f)
+                    )
+                }
             }
-            Box(
-                modifier = Modifier.padding(vertical = 20.dp).width(70.dp).height(2.dp)
-                    .clip(CircleShape).background(Color.White)
-            )
-            Text(
-                text = author.ifBlank { "Good kid M.A.A.d city" },
-                color = Color(0xFFB3B3E6), fontSize = 18.sp, lineHeight = 22.sp,
-                fontWeight = FontWeight.Bold,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-            )
-            Text(
-                text = quote.ifBlank { "This album is soo good 😭😭" },
-                color = Color.White, fontSize = 16.sp, lineHeight = 22.sp,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-            )
+            QuoteShareLogo(Modifier.width(64.dp).height(15.dp).padding(top = 2.dp), Color.White)
         }
     }
 }
@@ -105,45 +154,53 @@ internal fun OriginalArtisanCardTheme(
     imageModel: Any?
 ) {
     Box(
-        modifier = modifier.fillMaxWidth().fillMaxHeight()
-            .background(Color(0xFFE9E9EA)).padding(12.dp),
+        modifier = modifier.fillMaxSize().background(Color(0xFFE9E9EA)).padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp, vertical = 30.dp)
-                .shadow(
-                    elevation = 18.dp, shape = RoundedCornerShape(20.dp),
-                    ambientColor = Color.Black.copy(alpha = 0.5f),
-                    spotColor = Color.Black.copy(alpha = 0.5f)
-                ),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp)
+                .shadow(18.dp, RoundedCornerShape(20.dp)),
             shape = RoundedCornerShape(20.dp),
             elevation = CardDefaults.cardElevation(10.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF2077FF))
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                AsyncImage(
-                    model = imageModel ?: R.drawable.quote_share_artisan_default, contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().height(170.dp)
-                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
-                    contentScale = ContentScale.Crop
-                )
-                Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-                    Text(
-                        text = quote.uppercase(), fontSize = 14.sp, lineHeight = 20.sp,
-                        color = Color.White, fontFamily = FontFamily(Font(R.font.glaciaiindifference_regular)),
-                        modifier = Modifier.align(Alignment.Start)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val imageHeight = (maxHeight * (0.37f - (quote.length / 1300f).coerceAtMost(0.20f)))
+                    .coerceIn(66.dp, maxHeight * 0.43f)
+                Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
+                    AsyncImage(
+                        model = imageModel ?: R.drawable.quote_share_artisan_default,
+                        contentDescription = "分享配图",
+                        modifier = Modifier.fillMaxWidth().height(imageHeight)
+                            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
+                        contentScale = ContentScale.Crop
                     )
-                    Text(
-                        text = author, fontSize = 18.sp, color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 12.dp).align(Alignment.Start)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Image(
-                        painter = painterResource(id = R.drawable.quote_share_barcode),
-                        contentDescription = null, modifier = Modifier.height(28.dp).width(160.dp),
-                        alignment = Alignment.BottomStart
-                    )
+                    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        AdaptiveQuoteText(
+                            text = quote.uppercase(), color = Color.White, baseSize = 14f, minSize = 9f,
+                            fontFamily = ShareRegularFont, lineHeightFactor = 1.28f,
+                            modifier = Modifier.fillMaxWidth().weight(1f)
+                        )
+                        if (author.isNotBlank()) {
+                            AdaptiveQuoteText(
+                                text = author, color = Color.White, baseSize = 16f, minSize = 10f,
+                                fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.quote_share_barcode),
+                                contentDescription = null,
+                                modifier = Modifier.height(22.dp).width(112.dp),
+                                alignment = Alignment.BottomStart
+                            )
+                            QuoteShareLogo(Modifier.width(58.dp).height(14.dp), Color.White)
+                        }
+                    }
                 }
             }
         }
@@ -158,44 +215,54 @@ internal fun OriginalTwitterCardTheme(
     imageModel: Any?
 ) {
     Box(
-        modifier = modifier.fillMaxWidth().fillMaxHeight()
-            .background(Color(0xFFE1E1E1)).padding(horizontal = 24.dp, vertical = 40.dp),
+        modifier = modifier.fillMaxSize().background(Color(0xFFE1E1E1))
+            .padding(horizontal = 22.dp, vertical = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(16.dp))
+            modifier = Modifier.fillMaxSize().shadow(8.dp, RoundedCornerShape(16.dp))
                 .clip(RoundedCornerShape(16.dp)).background(Color.White)
-                .padding(horizontal = 24.dp, vertical = 120.dp)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
-                    model = imageModel ?: R.drawable.quote_share_twitter_default, contentDescription = "Profile Picture",
+                    model = R.mipmap.ic_launcher,
+                    contentDescription = "拾万句应用图标",
                     modifier = Modifier.size(42.dp).clip(CircleShape)
                         .border(1.dp, Color.LightGray, CircleShape),
                     contentScale = ContentScale.Crop
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = author.lowercase().replace(" ", ""),
-                    color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle, contentDescription = "Verified",
-                    tint = Color(0xFF3F85F3), modifier = Modifier.size(18.dp)
-                )
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = author.ifBlank { "拾万句" }.take(28),
+                        color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "@shiwanju",
+                        color = Color.Gray, fontSize = 11.sp, maxLines = 1
+                    )
+                }
+                Icon(Icons.Filled.CheckCircle, "Verified", tint = Color(0xFF3F85F3), modifier = Modifier.size(18.dp))
             }
-            Spacer(modifier = Modifier.height(32.dp))
-            Text(
-                text = quote, color = Color.Black, fontSize = 19.sp, lineHeight = 28.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
-                modifier = Modifier.fillMaxWidth()
+            Spacer(Modifier.height(20.dp))
+            AdaptiveQuoteText(
+                text = quote, color = Color.Black, baseSize = 19f, minSize = 10f,
+                lineHeightFactor = 1.42f, modifier = Modifier.fillMaxWidth().weight(1f)
             )
-            Text(
-                text = "@" + author.lowercase().replace(" ", ""),
-                modifier = Modifier.padding(top = 40.dp), color = Color.Gray,
-                fontSize = 14.sp, fontWeight = FontWeight.Medium
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "— " + author.ifBlank { "拾万句" },
+                    color = Color.Gray, fontSize = 12.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                QuoteShareLogo(Modifier.width(58.dp).height(14.dp), Color(0xFF202A38))
+            }
         }
     }
 }
@@ -206,36 +273,39 @@ internal fun OriginalCodeSnippetTheme(
     quote: String,
     author: String
 ) {
-    Box(modifier = modifier.fillMaxWidth().background(Color.LightGray)) {
+    Box(modifier = modifier.fillMaxSize().background(Color.LightGray).padding(horizontal = 30.dp, vertical = 28.dp)) {
         Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 50.dp)
-                .shadow(
-                    elevation = 20.dp, shape = RoundedCornerShape(8.dp),
-                    ambientColor = Color.Black.copy(alpha = 1f),
-                    spotColor = Color.Black.copy(alpha = 1f)
-                ),
-            shape = RoundedCornerShape(5.dp), elevation = CardDefaults.cardElevation(5.dp),
+            modifier = Modifier.fillMaxSize().shadow(
+                elevation = 20.dp, shape = RoundedCornerShape(8.dp),
+                ambientColor = Color.Black, spotColor = Color.Black
+            ),
+            shape = RoundedCornerShape(5.dp),
+            elevation = CardDefaults.cardElevation(5.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Black)
         ) {
-            Column(modifier = Modifier.fillMaxWidth().background(Color.Black)) {
-                Row(modifier = Modifier.padding(bottom = 28.dp, start = 20.dp, top = 24.dp)) {
+            Column(Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     OriginalCodeDot(Color(0xFFFF3B30))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(Modifier.width(7.dp))
                     OriginalCodeDot(Color(0xFFFFCC00))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(Modifier.width(7.dp))
                     OriginalCodeDot(Color(0xFF4CD964))
                 }
-                Text(
-                    text = quote, color = Color.White, fontSize = 13.sp, lineHeight = 30.sp,
-                    modifier = Modifier.padding(start = 18.dp, end = 18.dp)
+                Spacer(Modifier.height(20.dp))
+                AdaptiveQuoteText(
+                    text = quote, color = Color.White, baseSize = 13f, minSize = 9f,
+                    lineHeightFactor = 1.42f, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.fillMaxWidth().weight(1f)
                 )
-                Text(
-                    text = author, color = Color(0xFF00E0FF), fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 15.dp, start = 18.dp, end = 18.dp, bottom = 6.dp)
-                )
-                Text(
-                    text = "Quotes.app", color = Color(0xFFFF48B0), fontSize = 10.sp,
-                    modifier = Modifier.padding(top = 20.dp, bottom = 4.dp).align(Alignment.CenterHorizontally)
+                if (author.isNotBlank()) {
+                    AdaptiveQuoteText(
+                        text = author, color = Color(0xFF00E0FF), baseSize = 13f, minSize = 9f,
+                        fontFamily = FontFamily.Monospace, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                    )
+                }
+                QuoteShareLogo(
+                    Modifier.width(62.dp).height(15.dp).align(Alignment.CenterHorizontally).padding(top = 2.dp),
+                    Color(0xFFFF48B0)
                 )
             }
         }
@@ -244,7 +314,7 @@ internal fun OriginalCodeSnippetTheme(
 
 @Composable
 private fun OriginalCodeDot(color: Color) {
-    Box(modifier = Modifier.size(12.dp).background(color = color, shape = CircleShape))
+    Box(Modifier.size(11.dp).background(color, CircleShape))
 }
 
 @Composable
@@ -256,68 +326,45 @@ internal fun OriginalLiquidGlassTheme(
     color2: Color = Color(0xFF0022BB)
 ) {
     val hazeState = remember { HazeState() }
-    var contentHeight by remember { mutableStateOf(400.dp) }
-    val density = LocalDensity.current
-    val configuration = LocalWindowInfo.current
-    val screenHeight = configuration.containerSize.height.dp
-    val screenWidth = configuration.containerSize.width.dp
-    val verticalPadding = screenHeight * 0.04f
-    val cardHorizontalPadding = screenWidth * 0.06f
-    val textPadding = screenWidth * 0.04f
-
+    val gradientColors = remember(color1, color2) { generateOriginalGradientColors(color1, color2) }
     Box(
-        modifier = modifier.fillMaxWidth().wrapContentHeight()
-            .haze(
-                hazeState, backgroundColor = MaterialTheme.colorScheme.background,
-                tint = Color.Black.copy(alpha = .1f), blurRadius = 20.dp
-            )
+        modifier = modifier.fillMaxSize()
             .shaderBackground(
-                MeshGradient(colors = generateOriginalGradientColors(color1, color2).toTypedArray()),
-                fallback = { Brush.horizontalGradient(generateOriginalGradientColors(color1, color2)) }
+                MeshGradient(colors = gradientColors.toTypedArray()),
+                fallback = { Brush.horizontalGradient(gradientColors) }
+            )
+            .haze(
+                hazeState, backgroundColor = Color.Transparent,
+                tint = Color.Black.copy(alpha = .10f), blurRadius = 20.dp
+            )
+            .padding(horizontal = 18.dp, vertical = 18.dp)
+            .border(
+                Dp.Hairline,
+                Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = .3f))),
+                RoundedCornerShape(20.dp)
             )
     ) {
         Box(
-            modifier = modifier.padding(horizontal = cardHorizontalPadding, vertical = verticalPadding)
-                .fillMaxWidth().wrapContentHeight().height(contentHeight)
+            Modifier.fillMaxSize().padding(18.dp)
                 .hazeChild(state = hazeState, shape = RoundedCornerShape(20.dp))
-        )
-    }
-
-    Box(modifier = modifier.fillMaxWidth().wrapContentHeight()) {
-        Box(
-            modifier = Modifier.padding(horizontal = cardHorizontalPadding, vertical = verticalPadding)
-                .wrapContentHeight().heightIn(min = 400.dp)
-                .onSizeChanged { size -> contentHeight = with(density) { size.height.toDp() } }
-                .border(
-                    width = Dp.Hairline,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.White.copy(alpha = 1f), Color.White.copy(alpha = .3f))
-                    ),
-                    shape = RoundedCornerShape(20.dp)
-                )
         ) {
-            Column(
-                modifier = Modifier.wrapContentHeight().fillMaxWidth()
-                    .padding(textPadding, end = textPadding, bottom = 40.dp)
-                    .align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = quote, fontSize = 20.sp, lineHeight = 35.sp, color = Color.White,
-                    fontFamily = FontFamily(Font(R.font.glaciaiindifference_regular)), textAlign = TextAlign.Center
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.weight(1f))
+                AdaptiveQuoteText(
+                    text = quote, color = Color.White, baseSize = 20f, minSize = 10f,
+                    lineHeightFactor = 1.45f, textAlign = TextAlign.Center, fontFamily = ShareRegularFont,
+                    modifier = Modifier.fillMaxWidth().weight(3f)
                 )
-                Text(
-                    text = author, fontSize = 18.sp, color = Color.White,
-                    modifier = Modifier.padding(top = 30.dp),
-                    fontFamily = FontFamily(Font(R.font.glaciaiindifference_itallic)), textAlign = TextAlign.Center
-                )
+                if (author.isNotBlank()) {
+                    AdaptiveQuoteText(
+                        text = author, color = Color.White, baseSize = 17f, minSize = 10f,
+                        textAlign = TextAlign.Center, fontFamily = ShareItalicFont,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                QuoteShareLogo(Modifier.width(70.dp).height(17.dp), Color.White)
             }
-            Text(
-                text = "Quotes.app", fontSize = 16.sp, lineHeight = 32.sp, color = Color.White,
-                fontFamily = FontFamily(Font(R.font.glaciaiindifference_regular)),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
-                textAlign = TextAlign.Center
-            )
         }
     }
 }
@@ -342,26 +389,26 @@ internal fun OriginalBookLookTheme(
     modifier: Modifier = Modifier,
     quote: String
 ) {
-    Box(modifier = modifier.wrapContentSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.quote_share_paper_bg),
+            painter = painterResource(R.drawable.quote_share_paper_bg),
             contentDescription = null,
-            modifier = Modifier.wrapContentSize(),
-            contentScale = ContentScale.Fit
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
         Column(
-            modifier = Modifier.wrapContentSize().padding(horizontal = 48.dp).align(Alignment.Center),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 42.dp, vertical = 34.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = quote,
-                color = Color.Black,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-                textAlign = TextAlign.Start,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                fontWeight = FontWeight.Normal
+            Spacer(Modifier.weight(1f))
+            AdaptiveQuoteText(
+                text = quote, color = Color(0xFF28231D), baseSize = 18f, minSize = 10f,
+                lineHeightFactor = 1.42f, textAlign = TextAlign.Start,
+                fontFamily = FontFamily.Serif, modifier = Modifier.fillMaxWidth().weight(4f)
             )
+            Spacer(Modifier.height(12.dp))
+            QuoteShareLogo(Modifier.width(64.dp).height(15.dp), Color(0xFF40372D))
+            Spacer(Modifier.weight(1f))
         }
     }
 }
