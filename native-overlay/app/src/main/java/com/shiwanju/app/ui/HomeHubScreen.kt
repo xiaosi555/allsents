@@ -453,7 +453,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     )
                 }
 
-                // 功能卡片位于渐变层上方；第一排84dp、第二排76dp，控制整体首屏高度。
+                // 功能卡片位于渐变层上方；第一排60dp、第二排76dp，控制整体首屏高度。
                 Column(
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
@@ -467,7 +467,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         ) { onNavigate("layout") }
                         HomePrimaryEntry(
                             "文章页", homeLineIcon("article"),
-                            Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
+                            Modifier.weight(1f).height(60.dp), activeTheme, cardEnd
                         ) { onNavigate("xingtu_article_editor_v4") }
                     }
 
@@ -715,12 +715,12 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeLineIcon("text"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(21.dp))
-                            Text("文案页", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                            Icon(homeLineIcon("text"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(22.dp))
+                            Text("文案页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
                     Box(
-                        Modifier.weight(1f).height(44.dp)
+                        Modifier.weight(1f).height(38.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable { onNavigate("xingtu_article_editor_v4") }
