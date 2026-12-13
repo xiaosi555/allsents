@@ -238,7 +238,7 @@ internal data class QuoteCardItem(
     val order: Long
 )
 
-private val QuotesAppFont = FontFamily(
+internal val QuotesAppFont = FontFamily(
     Font(R.font.glaciaiindifference_bold, FontWeight.Bold),
     Font(R.font.glaciaiindifference_regular, FontWeight.Medium),
     Font(R.font.glaciaiindifference_itallic, FontWeight.Thin)
@@ -295,7 +295,7 @@ internal fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): 
     )
 }
 
-private fun quoteShareText(item: QuoteCardItem): String = buildString {
+internal fun quoteShareText(item: QuoteCardItem): String = buildString {
     append(item.text)
     if (item.author.isNotBlank()) append("\n——").append(item.author)
     if (item.source.isNotBlank()) append("\n出处：").append(item.source)
@@ -547,6 +547,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     var styleMenuExpanded by remember { mutableStateOf(false) }
     var showFavoritesPage by remember { mutableStateOf(false) }
+    var sharingQuote by remember { mutableStateOf<QuoteCardItem?>(null) }
     val isDarkAppearance = when (vm.appearanceMode) {
         "light" -> false
         "dark" -> true
@@ -736,9 +737,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null
                                     ) {
-                                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                            .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
-                                        context.startActivity(Intent.createChooser(send, "分享文案"))
+                                        sharingQuote = item
                                     }
                                 )
                             }
@@ -822,12 +821,13 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 favoriteIds = updated
                 prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
             },
-            onShare = { item ->
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
-                context.startActivity(Intent.createChooser(send, "分享文案"))
-            }
+            onShare = { item -> sharingQuote = item }
         )
     }
 
+    sharingQuote?.let { item ->
+        QuoteSharePage(vm = vm, item = item, isDarkAppearance = isDarkAppearance) {
+            sharingQuote = null
+        }
+    }
 }
