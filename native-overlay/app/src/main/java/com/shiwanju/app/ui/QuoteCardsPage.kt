@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.filled.Search
@@ -303,7 +302,7 @@ private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Bool
 }
 
 @Composable
-private fun QuoteAppHeartButton(isLiked: Boolean, tint: Color, onClick: () -> Unit) {
+private fun QuoteAppHeartButton(isLiked: Boolean, tint: Color, size: androidx.compose.ui.unit.Dp = 35.dp, onClick: () -> Unit) {
     var isAnimating by remember { mutableStateOf(false) }
     var wasLiked by remember { mutableStateOf(isLiked) }
     if (wasLiked != isLiked) {
@@ -323,7 +322,7 @@ private fun QuoteAppHeartButton(isLiked: Boolean, tint: Color, onClick: () -> Un
         painter = painterResource(if (isLiked) R.drawable.heart_filled else R.drawable.heart_unfilled),
         contentDescription = "收藏",
         colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier.size(35.dp).scale(scaleValue).rotate(rotation).clickable {
+        modifier = Modifier.size(size).scale(scaleValue).rotate(rotation).clickable {
             isAnimating = true
             onClick()
         }
@@ -358,26 +357,26 @@ private fun QuoteFavoritesPage(
     Box(Modifier.fillMaxSize().background(pageBackground)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Text(
-                text = "Favorites",
-                fontSize = 35.sp,
+                text = "收藏",
+                fontSize = 30.sp,
                 fontFamily = QuotesAppFont,
                 fontWeight = FontWeight.Medium,
                 color = primaryText,
-                modifier = Modifier.padding(vertical = 15.dp, horizontal = 15.dp)
+                modifier = Modifier.padding(vertical = 14.dp, horizontal = 16.dp)
             )
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 15.dp, start = 16.dp, end = 16.dp, top = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp, start = 16.dp, end = 16.dp, top = 4.dp),
                 maxLines = 1,
                 singleLine = true,
-                shape = RoundedCornerShape(32.dp),
-                placeholder = { Text("Search your favorite quotes...", color = secondaryText) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = secondaryText) },
+                shape = RoundedCornerShape(28.dp),
+                placeholder = { Text("搜索收藏的文案", color = secondaryText) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "搜索", tint = secondaryText) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = primaryText)
+                            Icon(Icons.Default.Close, contentDescription = "清除搜索", tint = primaryText)
                         }
                     }
                 },
@@ -393,60 +392,73 @@ private fun QuoteFavoritesPage(
             )
 
             if (filteredItems.isNotEmpty()) {
-                LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp)) {
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(top = 4.dp),
+                    contentPadding = PaddingValues(bottom = 18.dp)
+                ) {
                     items(filteredItems, key = { it.id }) { item ->
-                        val gradient = Brush.radialGradient(
-                            0.0f to Color(0xFF000000),
-                            1.0f to Color(0xFF4D4D4D),
-                            radius = 600.0f,
-                            tileMode = TileMode.Repeated
-                        )
+                        val favoriteCardShape = CutCornerShape(28.dp)
                         Box(
-                            Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                            Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                .clip(favoriteCardShape)
                                 .fillMaxWidth()
-                                .then(if (styleIndex == 3) Modifier.background(cardBackground).quoteMaterialTexture(3, isDarkAppearance) else Modifier.background(gradient))
+                                .background(cardBackground)
+                                .quoteMaterialTexture(styleIndex, isDarkAppearance)
                         ) {
-                            Column(Modifier.fillMaxWidth()) {
+                            Image(
+                                painter = painterResource(R.drawable.quotation),
+                                contentDescription = null,
+                                colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.52f)),
+                                modifier = Modifier.align(Alignment.TopStart)
+                                    .padding(start = 14.dp, top = 14.dp)
+                                    .size(24.dp)
+                            )
+                            Row(
+                                modifier = Modifier.align(Alignment.TopEnd)
+                                    .padding(top = 9.dp, end = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
                                 Image(
-                                    painter = painterResource(R.drawable.quotation),
-                                    contentDescription = null,
-                                    colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.58f)),
-                                modifier = Modifier.padding(start = 12.dp, top = 10.dp).size(30.dp)
+                                    painter = painterResource(R.drawable.send),
+                                    contentDescription = "分享",
+                                    colorFilter = ColorFilter.tint(primaryText.copy(alpha = 0.82f)),
+                                    modifier = Modifier.size(21.dp).clickable { onShare(item) }
                                 )
+                                QuoteAppHeartButton(
+                                    isLiked = true,
+                                    tint = if (styleIndex == 3) {
+                                        if (isDarkAppearance) Color(0xFFD0AD7B) else Color(0xFF94704A)
+                                    } else primaryText,
+                                    size = 22.dp
+                                ) { onToggleFavorite(item) }
+                            }
+                            Column(
+                                Modifier.fillMaxWidth().padding(
+                                    start = 16.dp, end = 16.dp, top = 52.dp, bottom = 17.dp
+                                )
+                            ) {
                                 Text(
                                     text = item.text,
                                     fontFamily = QuotesAppFont,
                                     fontWeight = FontWeight.Normal,
-                                    fontSize = 18.sp,
-                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
+                                    fontSize = 17.sp,
                                     color = primaryText,
-                                    lineHeight = 40.sp
+                                    lineHeight = 30.sp
                                 )
-                                Spacer(Modifier.height(20.dp))
-                                Text(
-                                    text = item.author,
-                                    color = secondaryText,
-                                    modifier = Modifier.padding(horizontal = 15.dp)
-                                )
-                                Row(
-                                    Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Image(
-                                        painter = painterResource(R.drawable.send),
-                                        contentDescription = "分享",
-                                        colorFilter = ColorFilter.tint(primaryText),
-                                        modifier = Modifier.size(35.dp).clickable { onShare(item) }
+                                if (item.author.isNotBlank() || item.source.isNotBlank()) {
+                                    Spacer(Modifier.height(14.dp))
+                                    Text(
+                                        text = buildString {
+                                            if (item.author.isNotBlank()) append("——").append(item.author)
+                                            if (item.source.isNotBlank()) {
+                                                if (isNotEmpty()) append("  ·  ")
+                                                append("出处：").append(item.source)
+                                            }
+                                        },
+                                        color = secondaryText,
+                                        fontSize = 12.sp
                                     )
-                                    Spacer(Modifier.width(15.dp))
-                                    QuoteAppHeartButton(
-                                        isLiked = true,
-                                        tint = if (styleIndex == 3) {
-                                            if (isDarkAppearance) Color(0xFFD0AD7B) else Color(0xFF94704A)
-                                        } else Color(0xFFE56B83)
-                                    ) { onToggleFavorite(item) }
                                 }
                             }
                         }
@@ -455,8 +467,8 @@ private fun QuoteFavoritesPage(
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = if (query.isBlank()) "Looks empty...\\n\\nAdd quotes to your favorites to see them here!"
-                            else "No matching quotes",
+                        text = if (query.isBlank()) "还没有收藏\n\n收藏的文案会显示在这里"
+                            else "没有找到匹配的文案",
                         color = primaryText,
                         fontFamily = QuotesAppFont,
                         textAlign = TextAlign.Center,
