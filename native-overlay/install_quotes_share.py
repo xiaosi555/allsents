@@ -9,6 +9,9 @@ BASE = "https://raw.githubusercontent.com/shalenMathew/Quotes-app/3408dd47d29dba
 assets = {
     "quote_share_paper_bg.jpg": ("theme_paper_bg.jpg", b"\xff\xd8\xff"),
     "quote_share_barcode.png": ("barcode.png", b"\x89PNG\r\n\x1a\n"),
+    "quote_share_good_memories.jpg": ("sample_good_memories_2.jpg", b"\xff\xd8\xff"),
+    "quote_share_artisan_default.jpg": ("sample_yt_2.jpeg", b"\xff\xd8\xff"),
+    "quote_share_twitter_default.png": ("quotes_logo.png", b"\x89PNG\r\n\x1a\n"),
 }
 DRAWABLE.mkdir(parents=True, exist_ok=True)
 for output, (source, signature) in assets.items():
