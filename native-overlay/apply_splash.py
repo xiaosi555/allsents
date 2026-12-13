@@ -19,8 +19,8 @@ drawable.mkdir(parents=True, exist_ok=True)
 values = res / "values"
 values.mkdir(parents=True, exist_ok=True)
 (values / "splash_window_colors.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<resources><color name="splash_window_background">#01CC7A</color></resources>\\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<resources><color name="splash_window_background">#01CC7A</color></resources>\n',
     encoding="utf-8"
 )
 manifest = project / "src/main/AndroidManifest.xml"
