@@ -34,9 +34,6 @@ import coil.compose.AsyncImage
 import com.mikepenz.hypnoticcanvas.shaderBackground
 import com.mikepenz.hypnoticcanvas.shaders.MeshGradient
 import com.shiwanju.app.R
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
-import dev.chrisbanes.haze.hazeChild
 
 /*
  * Adapted from Quotes-app (MIT License).
@@ -57,7 +54,7 @@ internal fun QuoteShareLogo(
     Image(
         painter = painterResource(R.drawable.quote_share_logo2),
         contentDescription = "拾万句 Logo",
-        colorFilter = ColorFilter.tint(tint),
+        colorFilter = ColorFilter.tint(tint.copy(alpha = tint.alpha * 0.60f)),
         contentScale = ContentScale.Fit,
         modifier = modifier
     )
@@ -198,7 +195,7 @@ internal fun OriginalArtisanCardTheme(
                                 modifier = Modifier.height(22.dp).width(112.dp),
                                 alignment = Alignment.BottomStart
                             )
-                            QuoteShareLogo(Modifier.width(58.dp).height(14.dp), Color.White)
+                            QuoteShareLogo(Modifier.width(58.dp).height(14.dp), Color.Black)
                         }
                     }
                 }
@@ -251,16 +248,7 @@ internal fun OriginalTwitterCardTheme(
                 text = quote, color = Color.Black, baseSize = 19f, minSize = 10f,
                 lineHeightFactor = 1.42f, modifier = Modifier.fillMaxWidth().weight(1f)
             )
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "— " + author.ifBlank { "拾万句" },
-                    color = Color.Gray, fontSize = 12.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                )
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.CenterEnd) {
                 QuoteShareLogo(Modifier.width(58.dp).height(14.dp), Color(0xFF202A38))
             }
         }
@@ -325,17 +313,12 @@ internal fun OriginalLiquidGlassTheme(
     color1: Color = Color(0xFFf093fb),
     color2: Color = Color(0xFF0022BB)
 ) {
-    val hazeState = remember { HazeState() }
     val gradientColors = remember(color1, color2) { generateOriginalGradientColors(color1, color2) }
     Box(
         modifier = modifier.fillMaxSize()
             .shaderBackground(
                 MeshGradient(colors = gradientColors.toTypedArray()),
                 fallback = { Brush.horizontalGradient(gradientColors) }
-            )
-            .haze(
-                hazeState, backgroundColor = Color.Transparent,
-                tint = Color.Black.copy(alpha = .10f), blurRadius = 20.dp
             )
             .padding(horizontal = 18.dp, vertical = 18.dp)
             .border(
@@ -344,10 +327,7 @@ internal fun OriginalLiquidGlassTheme(
                 RoundedCornerShape(20.dp)
             )
     ) {
-        Box(
-            Modifier.fillMaxSize().padding(18.dp)
-                .hazeChild(state = hazeState, shape = RoundedCornerShape(20.dp))
-        ) {
+        Box(Modifier.fillMaxSize().padding(18.dp)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.weight(1f))
                 AdaptiveQuoteText(
@@ -419,7 +399,7 @@ internal fun OriginalBookLookTheme(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            QuoteShareLogo(Modifier.width(64.dp).height(15.dp), Color(0xFF40372D))
+            QuoteShareLogo(Modifier.width(64.dp).height(15.dp).offset(y = 12.dp), Color(0xFF40372D))
             Spacer(Modifier.weight(1f))
         }
     }
