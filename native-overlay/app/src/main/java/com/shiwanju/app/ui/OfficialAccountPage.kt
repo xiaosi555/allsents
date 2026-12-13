@@ -120,8 +120,8 @@ internal fun preloadOfficialAccountImages(context: Context) {
         imageLoader.enqueue(request)
     }
 }
-private data class OfficialArticle(val url: String, val title: String = "", val summary: String = "", val cover: String = "", val images: List<String> = emptyList(), val publishedAt: String = "")
-private class OfficialArticleStore(context: android.content.Context) {
+internal data class OfficialArticle(val url: String, val title: String = "", val summary: String = "", val cover: String = "", val images: List<String> = emptyList(), val publishedAt: String = "")
+internal class OfficialArticleStore(context: android.content.Context) {
     private val file = File(context.filesDir, "official_articles.json")
     private val gson = Gson()
     fun load(): List<OfficialArticle> = runCatching {
@@ -129,6 +129,19 @@ private class OfficialArticleStore(context: android.content.Context) {
     }.getOrDefault(emptyList())
     fun save(items: List<OfficialArticle>) { runCatching { file.writeText(gson.toJson(items), Charsets.UTF_8) } }
 }
+
+/** 首页与公众号文章页共用同一份预设及本地导入文章数据。 */
+internal fun loadOfficialArticlesForHome(context: Context): List<OfficialArticle> {
+    val cached = OfficialArticleStore(context.applicationContext).load()
+    val byUrl = cached.associateBy { it.url }
+    val presets = PRESET_ARTICLE_URLS.mapIndexed { index, url ->
+        (byUrl[url] ?: OfficialArticle(url))
+            .copy(title = PRESET_ARTICLE_TITLES[index], cover = PRESET_ARTICLE_COVERS[index])
+    }
+    return (presets + cached.filterNot { it.url in PRESET_ARTICLE_URLS })
+        .filter { it.url.isNotBlank() && it.title.isNotBlank() && it.cover.isNotBlank() }
+}
+
 private object OfficialArticleImporter {
     fun fetch(url: String): OfficialArticle {
         require(url.startsWith("https://mp.weixin.qq.com/s/")) { "无效的微信文章链接" }
