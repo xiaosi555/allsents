@@ -9,6 +9,7 @@ import coil.request.ImageRequest
 import coil.imageLoader
 
 import coil.ImageLoader
+import coil.compose.AsyncImage
 
 import androidx.compose.runtime.mutableStateOf
 
@@ -19,6 +20,8 @@ import android.graphics.Color as AndroidColor
 import android.graphics.Bitmap
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.ContextWrapper
 import android.app.Activity
 
@@ -215,6 +218,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val isMySection = vm.screen == "my" || vm.screen.startsWith("my:")
     val context = LocalContext.current
+    val homeOfficialArticles = remember(context) { loadOfficialArticlesForHome(context) }
     val homeScrollPrefs = remember(context) {
         context.getSharedPreferences("home_scroll_state", Context.MODE_PRIVATE)
     }
@@ -603,6 +607,58 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                         lineHeight = 19.sp,
                                         textAlign = TextAlign.Center,
                                         maxLines = 5,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Text("拾万句", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (homeOfficialArticles.isNotEmpty()) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val cardWidth = (maxWidth - 32.dp) / 3.5f
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            contentPadding = PaddingValues(end = 1.dp)
+                        ) {
+                            items(homeOfficialArticles, key = { it.url }) { article ->
+                                Column(
+                                    modifier = Modifier.width(cardWidth)
+                                        .clickable {
+                                            val articleUri = Uri.parse(article.url)
+                                            val openedInWechat = runCatching {
+                                                context.startActivity(
+                                                    Intent(Intent.ACTION_VIEW, articleUri)
+                                                        .setPackage("com.tencent.mm")
+                                                )
+                                            }.isSuccess
+                                            if (!openedInWechat) {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, articleUri))
+                                                }
+                                            }
+                                        }
+                                ) {
+                                    AsyncImage(
+                                        model = article.cover,
+                                        contentDescription = article.title,
+                                        modifier = Modifier.fillMaxWidth()
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(8.dp)),
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.CenterEnd
+                                    )
+                                    Text(
+                                        text = article.title,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                                        color = AppColors.MyText,
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
