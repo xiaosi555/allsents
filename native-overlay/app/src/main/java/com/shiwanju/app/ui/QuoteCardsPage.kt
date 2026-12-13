@@ -10,6 +10,18 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -153,6 +165,130 @@ private fun QuoteAppHeartButton(isLiked: Boolean, onClick: () -> Unit) {
     )
 }
 
+
+@Composable
+private fun QuoteFavoritesPage(
+    items: List<QuoteCardItem>,
+    onBack: () -> Unit,
+    onToggleFavorite: (QuoteCardItem) -> Unit,
+    onShare: (QuoteCardItem) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val filteredItems = remember(items, query) {
+        if (query.isBlank()) items
+        else items.filter {
+            it.text.contains(query, ignoreCase = true) ||
+                it.author.contains(query, ignoreCase = true) ||
+                it.source.contains(query, ignoreCase = true)
+        }
+    }
+
+    BackHandler(onBack = onBack)
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Text(
+                text = "Favorites",
+                fontSize = 35.sp,
+                fontFamily = QuotesAppFont,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                modifier = Modifier.padding(vertical = 15.dp, horizontal = 15.dp)
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 15.dp, start = 16.dp, end = 16.dp, top = 10.dp),
+                maxLines = 1,
+                singleLine = true,
+                shape = RoundedCornerShape(32.dp),
+                placeholder = { Text("Search your favorite quotes...", color = Color.Gray) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = Color.Gray) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = Color.White)
+                        }
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color(0xFF666666),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedLeadingIconColor = Color.White,
+                    unfocusedLeadingIconColor = Color.Gray,
+                    cursorColor = Color.White
+                )
+            )
+
+            if (filteredItems.isNotEmpty()) {
+                LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp)) {
+                    items(filteredItems, key = { it.id }) { item ->
+                        val gradient = Brush.radialGradient(
+                            0.0f to Color(0xFF101010),
+                            1.0f to Color(0xFF383838),
+                            radius = 600.0f
+                        )
+                        Box(
+                            Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(gradient)
+                                .fillMaxWidth()
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Image(
+                                    painter = painterResource(R.drawable.quotation),
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(start = 12.dp, top = 10.dp).size(30.dp)
+                                )
+                                Text(
+                                    text = item.text,
+                                    fontFamily = QuotesAppFont,
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 18.sp,
+                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
+                                    color = Color.White,
+                                    lineHeight = 40.sp
+                                )
+                                Spacer(Modifier.height(20.dp))
+                                Text(
+                                    text = item.author,
+                                    color = Color.Gray,
+                                    modifier = Modifier.padding(horizontal = 15.dp)
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.send),
+                                        contentDescription = "分享",
+                                        modifier = Modifier.size(35.dp).clickable { onShare(item) }
+                                    )
+                                    Spacer(Modifier.width(15.dp))
+                                    QuoteAppHeartButton(isLiked = true) { onToggleFavorite(item) }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = if (query.isBlank()) "Looks empty...\\n\\nAdd quotes to your favorites to see them here!"
+                            else "No matching quotes",
+                        color = Color.White,
+                        fontFamily = QuotesAppFont,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -166,6 +302,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         mutableIntStateOf(prefs.getInt("visual_style", 0).coerceIn(0, quoteVisualStyles.lastIndex))
     }
     var styleMenuExpanded by remember { mutableStateOf(false) }
+    var showFavoritesPage by remember { mutableStateOf(false) }
     val isDarkAppearance = when (vm.appearanceMode) {
         "light" -> false
         "dark" -> true
@@ -323,6 +460,13 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
 
+        // Favorites entry sits beside the existing style selector.
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 52.dp)) {
+            IconButton(onClick = { showFavoritesPage = true }) {
+                Icon(Icons.Default.FavoriteBorder, contentDescription = "收藏页面", tint = primaryText)
+            }
+        }
+
         // Compact style selector floating above the existing content.
         Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp)) {
             IconButton(onClick = { styleMenuExpanded = true }) {
@@ -352,4 +496,23 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         }
         }
     }
+
+    if (showFavoritesPage) {
+        QuoteFavoritesPage(
+            items = entries.filter { it.id in favoriteIds },
+            onBack = { showFavoritesPage = false },
+            onToggleFavorite = { item ->
+                val updated = favoriteIds.toMutableSet()
+                updated.remove(item.id)
+                favoriteIds = updated
+                prefs.edit().putStringSet("favorite_ids", updated.toSet()).apply()
+            },
+            onShare = { item ->
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, quoteShareText(item))
+                context.startActivity(Intent.createChooser(send, "分享文案"))
+            }
+        )
+    }
+
 }
