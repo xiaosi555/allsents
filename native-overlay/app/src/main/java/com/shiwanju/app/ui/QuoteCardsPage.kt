@@ -772,26 +772,25 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 quoteVisualStyles.forEachIndexed { index, style ->
                     DropdownMenuItem(
                         text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier.size(28.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(
-                                            if (index == 3) {
-                                                if (isDarkAppearance) Color(0xFF29231E) else Color(0xFFE6D5C0)
-                                            } else {
-                                                if (isDarkAppearance) style.darkCard else style.lightCard
-                                            }
-                                        )
-                                        .then(
-                                            if (index == 3) Modifier.quoteMaterialTexture(3, isDarkAppearance)
-                                            else Modifier
-                                        )
-                                )
-                                Spacer(Modifier.width(10.dp))
+                            Column(
+                                modifier = Modifier.widthIn(min = 112.dp),
+                                horizontalAlignment = Alignment.Start
+                            ) {
                                 Text(
-                                    text = (if (selectedVisualStyle == index) "✓  " else "") + style.name,
-                                    color = if (selectedVisualStyle == index) AppColors.Theme else primaryText
+                                    text = style.name,
+                                    color = if (selectedVisualStyle == index) AppColors.Theme else primaryText,
+                                    fontSize = 14.sp
+                                )
+                                Spacer(Modifier.height(5.dp))
+                                Box(
+                                    Modifier
+                                        .width(22.dp)
+                                        .height(2.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(
+                                            if (selectedVisualStyle == index) AppColors.Theme
+                                            else Color.Transparent
+                                        )
                                 )
                             }
                         },
