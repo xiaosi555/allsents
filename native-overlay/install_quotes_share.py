@@ -18,12 +18,20 @@ DRAWABLE.mkdir(parents=True, exist_ok=True)
 VECTOR_SOURCE = Path("native-overlay/app/src/main/res/drawable")
 VECTOR_TARGET = ROOT / "src/main/res/drawable"
 VECTOR_TARGET.mkdir(parents=True, exist_ok=True)
-for name in ("quote_share_logo2.xml", "quote_share_app_icon.xml"):
-    source_vector = VECTOR_SOURCE / name
-    if not source_vector.is_file():
-        raise SystemExit(f"Missing share branding vector: {source_vector}")
-    (VECTOR_TARGET / name).write_bytes(source_vector.read_bytes())
-    print(f"Installed share branding vector {name}")
+logo_vector = VECTOR_SOURCE / "quote_share_logo2.xml"
+if not logo_vector.is_file():
+    raise SystemExit(f"Missing share branding vector: {logo_vector}")
+(VECTOR_TARGET / "quote_share_logo2.xml").write_bytes(logo_vector.read_bytes())
+print("Installed tintable logo2 vector")
+
+# Use the exact generated default launcher icon (green background + original logo)
+# for the Twitter Card avatar instead of a hand-drawn approximation.
+launcher_icon = ROOT / "src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+if not launcher_icon.is_file():
+    raise SystemExit(f"Missing generated default launcher icon: {launcher_icon}")
+icon_target = ROOT / "src/main/res/drawable-nodpi/quote_share_app_icon.png"
+icon_target.write_bytes(launcher_icon.read_bytes())
+print(f"Installed exact default launcher avatar: {icon_target} ({icon_target.stat().st_size} bytes)")
 for output, (source, signature) in assets.items():
     data = urlopen(BASE + source, timeout=30).read()
     if not data.startswith(signature):
