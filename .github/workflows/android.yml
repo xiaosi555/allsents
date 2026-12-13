@@ -330,6 +330,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 apply_home_navigation.py
 
+      - name: Install original Quotes-app share templates and resources
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_quotes_share.py
+
       - name: Add Markdown reader and editor page
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/add_md_viewer.py
