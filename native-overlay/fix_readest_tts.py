@@ -17,10 +17,10 @@ query = (
     "    </queries>\n"
 )
 if action not in source:
-    match = re.search(r"<manifest\\b[^>]*>", source)
+    match = re.search(r"<manifest\b[^>]*>", source)
     if not match:
         raise SystemExit("Cannot locate manifest root element.")
-    if re.search(r"<queries\\b", source):
+    if re.search(r"<queries\b", source):
         raise SystemExit("Manifest already has a queries block but does not declare the TTS service intent.")
     source = source[:match.end()] + "\n" + query + source[match.end():]
     manifest.write_text(source, encoding="utf-8")
