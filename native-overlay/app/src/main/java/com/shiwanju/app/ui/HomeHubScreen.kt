@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -66,6 +67,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.WindowInsets
@@ -75,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlin.math.floor
+import java.util.Calendar
 
 private const val HOME_ENTRY_HEIGHT = 72
 
@@ -509,6 +512,82 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                         Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
                                         color = AppColors.MyText, fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Daily ten quotes are sampled across every category/source file and kept
+                // stable for the local calendar day. Clearing app data/reinstalling reshuffles.
+                val dailyTenPrefs = remember(context) {
+                    context.getSharedPreferences("quote_card_interactions", Context.MODE_PRIVATE)
+                }
+                val allDailyQuotes = remember(vm.data.files.text) {
+                    var quoteOrder = 0L
+                    vm.data.files.text.flatMap { module ->
+                        val category = module.category.ifBlank { module.name.ifBlank { "未分类" } }
+                        quoteEntries(module.content).mapIndexed { index, raw ->
+                            parseQuoteCard(module.id + ":" + index, category, raw, quoteOrder++)
+                        }
+                    }
+                }
+                val dailyTenDate = remember {
+                    val calendar = Calendar.getInstance()
+                    "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}"
+                }
+                val dailyTenQuotes = remember(allDailyQuotes, dailyTenDate) {
+                    val savedDate = dailyTenPrefs.getString("daily_ten_date", null)
+                    val savedIds = dailyTenPrefs.getString("daily_ten_ids", null)
+                        ?.lineSequence()?.filter(String::isNotBlank)?.toList().orEmpty()
+                    val savedQuotes = if (savedDate == dailyTenDate) {
+                        savedIds.mapNotNull { id -> allDailyQuotes.firstOrNull { it.id == id } }
+                    } else emptyList()
+                    val selected = if (savedQuotes.size == minOf(10, allDailyQuotes.size)) {
+                        savedQuotes
+                    } else {
+                        allDailyQuotes.shuffled().take(10)
+                    }
+                    if (savedDate != dailyTenDate || savedQuotes.size != selected.size) {
+                        dailyTenPrefs.edit()
+                            .putString("daily_ten_date", dailyTenDate)
+                            .putString("daily_ten_ids", selected.joinToString("\\n") { it.id })
+                            .apply()
+                    }
+                    selected
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text("每日十句", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (dailyTenQuotes.isNotEmpty()) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val cardWidth = (maxWidth - 32.dp) / 3.5f
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            contentPadding = PaddingValues(end = 1.dp)
+                        ) {
+                            items(dailyTenQuotes, key = { it.id }) { quote ->
+                                Box(
+                                    modifier = Modifier.width(cardWidth).height(136.dp)
+                                        .clip(CutCornerShape(18.dp))
+                                        .background(AppColors.MyCard)
+                                        .clickable {
+                                            dailyTenPrefs.edit().putString("open_quote_id", quote.id).apply()
+                                            onNavigate("quote_cards")
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = quote.text,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 16.dp),
+                                        color = AppColors.MyText,
+                                        fontSize = 12.sp,
+                                        lineHeight = 19.sp,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 5,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
