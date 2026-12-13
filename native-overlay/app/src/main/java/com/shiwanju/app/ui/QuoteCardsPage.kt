@@ -288,7 +288,7 @@ internal fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): 
     return QuoteCardItem(
         id = id,
         tag = tag,
-        text = body.joinToString("\\n").ifBlank { raw.trim() },
+        text = body.joinToString("\n").ifBlank { raw.trim() },
         author = author,
         source = source,
         order = order
