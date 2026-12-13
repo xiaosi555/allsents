@@ -53,7 +53,7 @@ internal fun QuoteShareLogo(
 ) {
     Image(
         painter = painterResource(R.drawable.quote_share_logo2),
-        contentDescription = "拾万句 Logo",
+        contentDescription = "allsents Logo",
         colorFilter = ColorFilter.tint(tint.copy(alpha = tint.alpha * 0.60f)),
         contentScale = ContentScale.Fit,
         modifier = modifier
@@ -224,24 +224,29 @@ internal fun OriginalTwitterCardTheme(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
                     model = R.drawable.quote_share_app_icon,
-                    contentDescription = "拾万句应用图标",
-                    modifier = Modifier.size(42.dp).clip(CircleShape)
-                        .border(1.dp, Color.LightGray, CircleShape),
+                    contentDescription = "allsents 应用图标",
+                    modifier = Modifier.size(42.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop
                 )
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = author.ifBlank { "allsents" }.take(28),
+                            color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Icon(
+                            Icons.Filled.CheckCircle, "Verified",
+                            tint = Color(0xFF3F85F3), modifier = Modifier.size(15.dp)
+                        )
+                    }
                     Text(
-                        text = author.ifBlank { "拾万句" }.take(28),
-                        color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "@shiwanju",
+                        text = "@allsents",
                         color = Color.Gray, fontSize = 11.sp, maxLines = 1
                     )
                 }
-                Icon(Icons.Filled.CheckCircle, "Verified", tint = Color(0xFF3F85F3), modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.height(20.dp))
             AdaptiveQuoteText(
