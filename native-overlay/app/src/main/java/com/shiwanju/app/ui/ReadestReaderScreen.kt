@@ -1062,6 +1062,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onPause = { ttsController.pause() },
                     onResume = { ttsController.resume() },
                     onStop = { ttsController.stop(); timerRemainingSeconds = 0; timerChapterEnd = false },
+                    onRetry = { ttsController.retry() },
                     timerLabel = when {
                         timerChapterEnd -> "本章结束后关闭"
                         timerRemainingSeconds > 0 -> "剩余 " + (timerRemainingSeconds / 60) + ":" + (timerRemainingSeconds % 60).toString().padStart(2, '0')
