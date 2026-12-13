@@ -14,6 +14,16 @@ assets = {
     "quote_share_twitter_default.png": ("quotes_logo.png", b"\x89PNG\r\n\x1a\n"),
 }
 DRAWABLE.mkdir(parents=True, exist_ok=True)
+# Copy tintable logo2 and the ShiWanJu launcher artwork into Android resources.
+VECTOR_SOURCE = Path("native-overlay/app/src/main/res/drawable")
+VECTOR_TARGET = ROOT / "src/main/res/drawable"
+VECTOR_TARGET.mkdir(parents=True, exist_ok=True)
+for name in ("quote_share_logo2.xml", "quote_share_app_icon.xml"):
+    source_vector = VECTOR_SOURCE / name
+    if not source_vector.is_file():
+        raise SystemExit(f"Missing share branding vector: {source_vector}")
+    (VECTOR_TARGET / name).write_bytes(source_vector.read_bytes())
+    print(f"Installed share branding vector {name}")
 for output, (source, signature) in assets.items():
     data = urlopen(BASE + source, timeout=30).read()
     if not data.startswith(signature):
