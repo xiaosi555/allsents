@@ -219,6 +219,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     )
     val scope = rememberCoroutineScope()
     val isMySection = vm.screen == "my" || vm.screen.startsWith("my:")
+    // MyScreen owns its nested route stack; mirror that state so every nested page hides the shared TabBar.
+    val isMyChildPage = remember(vm.screen) { mutableStateOf(vm.screen.startsWith("my:")) }
     val context = LocalContext.current
     val homeOfficialArticles = remember(context) { loadOfficialArticlesForHome(context) }
     val homeScrollPrefs = remember(context) {
@@ -323,7 +325,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         // 首页内容整体滚动；底部导航继续固定。轮播图、渐变与第一排入口采用叠层布局。
         if (isMySection) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                MyScreen(vm, initialRoute = if (vm.screen.startsWith("my:")) vm.screen.substringAfter("my:") else "home")
+                MyScreen(vm, initialRoute = if (vm.screen.startsWith("my:")) vm.screen.substringAfter("my:") else "home", onChildRouteChanged = { isMyChildPage.value = it })
             }
         } else {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -755,7 +757,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         }
 
         // The My root page keeps the shared tab bar; My child pages do not.
-        if (!vm.screen.startsWith("my:")) {
+        if (!vm.screen.startsWith("my:") && !(isMySection && isMyChildPage.value)) {
         BoxWithConstraints(
             Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(52.dp)
         ) {
