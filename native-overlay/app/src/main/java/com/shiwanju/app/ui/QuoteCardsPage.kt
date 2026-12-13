@@ -229,7 +229,7 @@ private fun Modifier.quoteMaterialTexture(styleIndex: Int, isDark: Boolean): Mod
         }
     }
 
-private data class QuoteCardItem(
+internal data class QuoteCardItem(
     val id: String,
     val tag: String,
     val text: String,
@@ -244,7 +244,7 @@ private val QuotesAppFont = FontFamily(
     Font(R.font.glaciaiindifference_itallic, FontWeight.Thin)
 )
 
-private fun quoteEntries(raw: String): List<String> {
+internal fun quoteEntries(raw: String): List<String> {
     val normalized = raw.replace("\r\n", "\n").replace('\r', '\n').trim()
     if (normalized.isBlank()) return emptyList()
     val blocks = if (normalized.contains("\n\n")) {
@@ -257,7 +257,7 @@ private fun quoteEntries(raw: String): List<String> {
     }.filter(String::isNotBlank)
 }
 
-private fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): QuoteCardItem {
+internal fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): QuoteCardItem {
     val lines = raw.lines().map(String::trim).filter(String::isNotBlank)
     var author = ""
     var source = ""
@@ -598,7 +598,20 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             next
         }
     }
-    val initialDeck = remember(randomizedEntries) { randomizedEntries }
+    val requestedQuoteId = remember(entries) { prefs.getString("open_quote_id", null) }
+    val initialDeck = remember(randomizedEntries, requestedQuoteId) {
+        if (requestedQuoteId.isNullOrBlank()) randomizedEntries
+        else {
+            val requested = randomizedEntries.firstOrNull { it.id == requestedQuoteId }
+            if (requested == null) randomizedEntries
+            else listOf(requested) + randomizedEntries.filterNot { it.id == requestedQuoteId }
+        }
+    }
+    LaunchedEffect(requestedQuoteId) {
+        if (!requestedQuoteId.isNullOrBlank()) {
+            prefs.edit().remove("open_quote_id").apply()
+        }
+    }
     var deckItems by remember(initialDeck) { mutableStateOf(initialDeck.toMutableList()) }
 
     // Style selection changes palette and reusable material surface; geometry and typography remain unchanged.
