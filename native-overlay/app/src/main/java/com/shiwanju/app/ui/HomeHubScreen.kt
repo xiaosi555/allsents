@@ -678,7 +678,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 }
             }
         }
-        }
 
         if (collapseProgress > 0f) {
             // The sticky surface includes the status-bar backdrop, while its 64dp
@@ -734,6 +733,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
             }
+        }
         }
         }
 
