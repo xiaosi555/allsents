@@ -22,9 +22,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,7 +72,7 @@ internal fun OriginalGoodMemoriesTheme(
                     .clip(RoundedCornerShape(18.dp))
             ) {
                 AsyncImage(
-                    model = imageModel, contentDescription = "Selected image",
+                    model = imageModel ?: R.drawable.quote_share_good_memories, contentDescription = "Selected image",
                     contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
                 )
             }
@@ -120,7 +122,7 @@ internal fun OriginalArtisanCardTheme(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
-                    model = imageModel, contentDescription = null,
+                    model = imageModel ?: R.drawable.quote_share_artisan_default, contentDescription = null,
                     modifier = Modifier.fillMaxWidth().height(170.dp)
                         .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
                     contentScale = ContentScale.Crop
@@ -128,7 +130,7 @@ internal fun OriginalArtisanCardTheme(
                 Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
                     Text(
                         text = quote.uppercase(), fontSize = 14.sp, lineHeight = 20.sp,
-                        color = Color.White, fontFamily = QuotesAppFont,
+                        color = Color.White, fontFamily = FontFamily(Font(R.font.glaciaiindifference_regular)),
                         modifier = Modifier.align(Alignment.Start)
                     )
                     Text(
@@ -167,7 +169,7 @@ internal fun OriginalTwitterCardTheme(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
-                    model = imageModel, contentDescription = "Profile Picture",
+                    model = imageModel ?: R.drawable.quote_share_twitter_default, contentDescription = "Profile Picture",
                     modifier = Modifier.size(42.dp).clip(CircleShape)
                         .border(1.dp, Color.LightGray, CircleShape),
                     contentScale = ContentScale.Crop
@@ -256,9 +258,9 @@ internal fun OriginalLiquidGlassTheme(
     val hazeState = remember { HazeState() }
     var contentHeight by remember { mutableStateOf(400.dp) }
     val density = LocalDensity.current
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
-    val screenWidth = configuration.screenWidthDp.dp
+    val configuration = LocalWindowInfo.current
+    val screenHeight = configuration.containerSize.height.dp
+    val screenWidth = configuration.containerSize.width.dp
     val verticalPadding = screenHeight * 0.04f
     val cardHorizontalPadding = screenWidth * 0.06f
     val textPadding = screenWidth * 0.04f
@@ -302,17 +304,17 @@ internal fun OriginalLiquidGlassTheme(
             ) {
                 Text(
                     text = quote, fontSize = 20.sp, lineHeight = 35.sp, color = Color.White,
-                    fontFamily = QuotesAppFont, textAlign = TextAlign.Center
+                    fontFamily = FontFamily(Font(R.font.glaciaiindifference_regular)), textAlign = TextAlign.Center
                 )
                 Text(
                     text = author, fontSize = 18.sp, color = Color.White,
                     modifier = Modifier.padding(top = 30.dp),
-                    fontFamily = QuotesAppFont, textAlign = TextAlign.Center
+                    fontFamily = FontFamily(Font(R.font.glaciaiindifference_itallic)), textAlign = TextAlign.Center
                 )
             }
             Text(
                 text = "Quotes.app", fontSize = 16.sp, lineHeight = 32.sp, color = Color.White,
-                fontFamily = QuotesAppFont,
+                fontFamily = FontFamily(Font(R.font.glaciaiindifference_regular)),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
                 textAlign = TextAlign.Center
             )
@@ -340,10 +342,11 @@ internal fun OriginalBookLookTheme(
     modifier: Modifier = Modifier,
     quote: String
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.wrapContentSize()) {
         Image(
             painter = painterResource(id = R.drawable.quote_share_paper_bg),
-            contentDescription = null, modifier = Modifier.fillMaxSize(),
+            contentDescription = null,
+            modifier = Modifier.wrapContentSize(),
             contentScale = ContentScale.Fit
         )
         Column(
@@ -351,7 +354,10 @@ internal fun OriginalBookLookTheme(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = quote, color = Color.Black, fontSize = 18.sp, lineHeight = 24.sp,
+                text = quote,
+                color = Color.Black,
+                fontSize = 18.sp,
+                lineHeight = 24.sp,
                 textAlign = TextAlign.Start,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                 fontWeight = FontWeight.Normal
