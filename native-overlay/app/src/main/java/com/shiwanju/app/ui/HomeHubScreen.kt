@@ -56,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -232,10 +234,17 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             }
     }
     val hostView = LocalView.current
+    val density = LocalDensity.current
+    val collapseProgress = (
+        (homeScrollState.value - with(density) { 120.dp.roundToPx() }).toFloat() /
+            with(density) { 80.dp.toPx() }
+        ).coerceIn(0f, 1f)
     SideEffect {
         context.findHomeActivity()?.window?.let { window ->
-            // Keep homepage status-bar icons white over every carousel image.
-            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = false
+            // The expanded hero uses white icons; the sticky surface switches to
+            // theme-aware status-bar contrast as it fades in below the safe area.
+            val useDarkIcons = collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
+            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
         }
     }
     val imageLoader = remember(context) { context.imageLoader }
@@ -311,8 +320,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 MyScreen(vm, initialRoute = if (vm.screen.startsWith("my:")) vm.screen.substringAfter("my:") else "home")
             }
         } else {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(homeScrollState)
+            Modifier.fillMaxSize().verticalScroll(homeScrollState)
         ) {
             Box(
                 Modifier.fillMaxWidth()
@@ -664,6 +674,63 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+        }
+
+        if (collapseProgress > 0f) {
+            // The sticky surface includes the status-bar backdrop, while its 64dp
+            // interactive row remains entirely below the system status-bar inset.
+            Box(
+                Modifier.align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(topInset + 64.dp)
+                    .background(AppColors.MyBg)
+                    .graphicsLayer { alpha = collapseProgress }
+            ) {
+                Row(
+                    Modifier.align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.weight(1f).height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(AppColors.MyCard)
+                            .clickable { onNavigate("layout") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("文案页", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Box(
+                        Modifier.weight(1f).height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(AppColors.MyCard)
+                            .clickable { onNavigate("xingtu_article_editor_v4") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("文章页", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Box(
+                        Modifier.size(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(AppColors.MyCard)
+                            .clickable {
+                                scope.launch {
+                                    homeScrollState.animateScrollTo(
+                                        0,
+                                        animationSpec = tween(durationMillis = 520)
+                                    )
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("⌄", color = AppColors.MyText, fontSize = 25.sp, fontWeight = FontWeight.Normal)
                     }
                 }
             }
