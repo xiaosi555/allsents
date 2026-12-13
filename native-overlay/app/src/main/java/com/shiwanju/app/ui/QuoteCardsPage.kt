@@ -209,7 +209,9 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             modifier = Modifier.size(200.dp).align(Alignment.TopEnd)
         )
 
-        Column(Modifier.fillMaxSize()) {
+        // Keep the page background full-bleed, but place all interactive content below system bars.
+        Box(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize()) {
             // Reference home header: title and daily quote only, no search/category/tool rows.
             Column(Modifier.fillMaxWidth()) {
                 androidx.compose.material3.Text(
@@ -347,6 +349,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                     )
                 }
             }
+        }
         }
     }
 }
