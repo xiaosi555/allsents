@@ -298,8 +298,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // Reference screenshot dimensions are pixels, not dp; use a compact dp-scaled hero.
     // Keep the carousel around 30% of the app window, with a firm cap to prevent tall screens expanding it.
     val bannerHeight = (screenHeight * 0.30f).coerceIn(200.dp, 300.dp) + topInset - 40.dp
-    // Entry cards overlap the carousel only slightly, matching the reference composition.
+    // The hero and shortcut rows visually collapse while the lower homepage content
+    // moves into place beneath the sticky navigation, without changing scroll state.
     val overlap = 16.dp
+    val homeHeaderHeight = bannerHeight + 84.dp + 12.dp + 76.dp - overlap
+    val scrollOffsetDp = with(density) { homeScrollState.value.toDp() }
+    val collapsedContentOffset = (
+        homeHeaderHeight + 176.dp - scrollOffsetDp - topInset - 64.dp
+    ).coerceAtLeast(0.dp) * collapseProgress
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
     // Keep fractional interpolation precise even though the virtual page index is large.
@@ -326,7 +332,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         ) {
             Box(
                 Modifier.fillMaxWidth()
-                    .height(bannerHeight + 84.dp + 12.dp + 76.dp - overlap)
+                    .height(homeHeaderHeight)
+                    .graphicsLayer { alpha = 1f - collapseProgress }
             ) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
@@ -475,7 +482,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
             Column(
                 // Lift the content edge slightly so it covers the final gradient tail without a seam.
-                Modifier.fillMaxWidth().offset(y = (-12).dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth()
+                    .offset(y = (-12).dp - collapsedContentOffset)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val copyLayouts = vm.data.layout.filter { it.category == "文案" }
