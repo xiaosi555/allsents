@@ -769,9 +769,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize()
+            .background(XingtuV4FixedDark.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .imePadding()
-            .background(XingtuV4FixedDark.bg)
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             UnifiedBackButton(onClick = onBack, tint = XingtuV4FixedDark.dim)
