@@ -182,9 +182,12 @@ internal fun QuoteSharePage(
                     scope.launch {
                         working = true
                         val result = runCatching {
-                            val bitmap = makeQuoteShareBackgroundTransparent(
-                                captureQuoteSharePreview(activity, rootView, previewCoordinates), selectedStyle
-                            ).also { storeQuoteShareBitmap(context, it) }
+                            storeQuoteShareBitmap(
+                                context,
+                                makeQuoteShareBackgroundTransparent(
+                                    captureQuoteSharePreview(activity, rootView, previewCoordinates), selectedStyle
+                                )
+                            )
                         }.getOrNull()
                         Toast.makeText(context, if (result != null) "已保存到图片/Quotes" else "保存失败，请稍后重试", Toast.LENGTH_SHORT).show()
                         working = false
