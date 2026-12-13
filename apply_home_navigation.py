@@ -17,12 +17,14 @@ CONVERSION_ENGINE_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/a
 QUOTE_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteCardsPage.kt")
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, GRADLE):
+OFFICIAL_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt")
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, GRADLE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
+shutil.copy2(OFFICIAL_PAGE, ROOT / "ui/OfficialAccountPage.kt")
 shutil.copy2(QUOTE_PAGE, ROOT / "ui/QuoteCardsPage.kt")
 shutil.copy2(CONVERSION_SOURCE, CONVERSION)
 shutil.copy2(CONVERSION_ENGINE_SOURCE, CONVERSION_ENGINE)
