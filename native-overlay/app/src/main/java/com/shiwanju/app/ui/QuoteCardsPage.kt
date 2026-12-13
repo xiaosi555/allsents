@@ -58,124 +58,171 @@ private data class QuoteVisualStyle(
 )
 
 private val quoteVisualStyles = listOf(
-    QuoteVisualStyle("主页品牌色 · 出版物",
+    QuoteVisualStyle("出版物",
         Color(0xFF111315), Color(0xFF1C2023), Color(0xFFF1F3F4), Color(0xFFA8B0B6),
         Color(0xFFF7F8F9), Color(0xFFFFFFFF), Color(0xFF17191B), Color(0xFF737B82)),
-    QuoteVisualStyle("瑞士排版 · 极简",
+    QuoteVisualStyle("瑞士排版",
         Color(0xFF101820), Color(0xFF18232D), Color(0xFFEAF0F4), Color(0xFFA5B1BC),
         Color(0xFFF4F6F8), Color(0xFFFFFFFF), Color(0xFF17212B), Color(0xFF65717D)),
-    QuoteVisualStyle("暗色典藏 · 主题点缀",
+    QuoteVisualStyle("典藏",
         Color(0xFF11100E), Color(0xFF211E19), Color(0xFFF2EBDD), Color(0xFFB8AA91),
         Color(0xFFF5F0E6), Color(0xFFFFFCF4), Color(0xFF29251F), Color(0xFF817565)),
-    QuoteVisualStyle("柔绒典藏 · SOFT VELVET",
+    QuoteVisualStyle("毛绒",
         Color(0xFF171513), Color(0xFF29231E), Color(0xFFF3E9DC), Color(0xFFB8A998),
         Color(0xFFF2EAE0), Color(0xFFE6D5C0), Color(0xFF3B3027), Color(0xFF806F5D))
 )
 
 
-private data class QuoteTextureMark(
-    val x: Float,
-    val y: Float,
-    val radius: Float,
-    val alpha: Float,
-    val length: Float,
-    val angle: Float
+private enum class QuoteMaterial {
+    PUBLICATION_PAPER, SWISS_MATTE, ARCHIVE_LEATHER, PLUSH_VELVET
+}
+
+private data class QuoteMaterialMark(
+    val x: Float, val y: Float, val length: Float, val angle: Float,
+    val width: Float, val alpha: Float, val kind: Int
 )
 
 /**
- * Lightweight, deterministic material grain. Marks are generated once per card size/style
- * and clipped by the existing CutCornerShape, so texture never changes card geometry.
+ * Reusable material renderer. Palette, material identity and card geometry are independent.
+ * Apply after clip(CutCornerShape(28.dp)) so every material remains inside the octagonal card.
  */
 private fun Modifier.quoteMaterialTexture(styleIndex: Int, isDark: Boolean): Modifier =
     drawWithCache {
-        val random = Random(7319 + styleIndex * 97 + if (isDark) 1 else 0)
-        val densityScale = density
-        val dotCount = when (styleIndex) { 0 -> 310; 1 -> 440; 2 -> 350; else -> 420 }
-        val fiberCount = when (styleIndex) { 0 -> 72; 1 -> 18; 2 -> 125; else -> 1380 }
-        val velvetDirection = -0.34f
+        val material = QuoteMaterial.values()[styleIndex.coerceIn(0, 3)]
+        val random = Random(9137 + styleIndex * 131 + if (isDark) 1 else 0)
         val marks = buildList {
-            repeat(dotCount + fiberCount) { index ->
-                val fiber = index >= dotCount
-                val radius = when {
-                    styleIndex == 3 && fiber -> (0.20f + random.nextFloat() * 0.26f) * densityScale
-                    fiber && styleIndex == 2 -> (0.28f + random.nextFloat() * 0.42f) * densityScale
-                    fiber -> (0.22f + random.nextFloat() * 0.28f) * densityScale
-                    styleIndex == 1 -> (0.22f + random.nextFloat() * 0.28f) * densityScale
-                    else -> (0.25f + random.nextFloat() * 0.48f) * densityScale
+            when (material) {
+                QuoteMaterial.PUBLICATION_PAPER -> {
+                    repeat(520) {
+                        add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(),
+                            1.0f + random.nextFloat() * 5.5f, (random.nextFloat() - 0.5f) * 0.22f,
+                            0.22f + random.nextFloat() * 0.38f, 0.035f + random.nextFloat() * 0.035f, 0))
+                    }
+                    repeat(260) {
+                        add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(), 0f, 0f,
+                            0.18f + random.nextFloat() * 0.34f, 0.025f + random.nextFloat() * 0.025f, 1))
+                    }
                 }
-                add(
-                    QuoteTextureMark(
-                        x = random.nextFloat(),
-                        y = random.nextFloat(),
-                        radius = radius,
-                        alpha = when (styleIndex) {
-                            0 -> if (fiber) 0.026f else 0.022f
-                            1 -> 0.020f
-                            2 -> if (fiber) 0.040f else 0.027f
-                            else -> if (fiber) 0.035f + random.nextFloat() * 0.035f else 0.022f
-                        },
-                        length = if (fiber) {
-                            when (styleIndex) {
-                                2 -> 1.8f + random.nextFloat() * 5.0f
-                                3 -> 0.55f + random.nextFloat() * 2.35f
-                                else -> 1.1f + random.nextFloat() * 3.2f
-                            }
-                        } else 0f,
-                        angle = if (styleIndex == 3) {
-                            velvetDirection + (random.nextFloat() - 0.5f) * 1.05f
-                        } else random.nextFloat() * 6.2831853f
-                    )
-                )
+                QuoteMaterial.SWISS_MATTE -> repeat(440) {
+                    add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(),
+                        1.0f + random.nextFloat() * 2.4f,
+                        if (it % 2 == 0) 0.7853982f else -0.7853982f,
+                        0.20f + random.nextFloat() * 0.22f, 0.022f + random.nextFloat() * 0.018f, 2))
+                }
+                QuoteMaterial.ARCHIVE_LEATHER -> {
+                    repeat(620) {
+                        add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(),
+                            0.5f + random.nextFloat() * 4.8f, random.nextFloat() * 6.2831853f,
+                            0.24f + random.nextFloat() * 0.48f, 0.035f + random.nextFloat() * 0.045f, 3))
+                    }
+                    repeat(95) {
+                        add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(),
+                            3.0f + random.nextFloat() * 10.0f, random.nextFloat() * 6.2831853f,
+                            0.35f + random.nextFloat() * 0.35f, 0.035f + random.nextFloat() * 0.035f, 4))
+                    }
+                }
+                QuoteMaterial.PLUSH_VELVET -> {
+                    repeat(1850) {
+                        add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(),
+                            0.7f + random.nextFloat() * 3.0f,
+                            -0.34f + (random.nextFloat() - 0.5f) * 0.82f,
+                            0.22f + random.nextFloat() * 0.28f, 0.045f + random.nextFloat() * 0.055f, 5))
+                    }
+                    repeat(280) {
+                        add(QuoteMaterialMark(random.nextFloat(), random.nextFloat(), 0f, 0f,
+                            0.18f + random.nextFloat() * 0.25f, 0.025f + random.nextFloat() * 0.025f, 1))
+                    }
+                }
             }
         }
-        val grainColor = if (isDark) Color(0xFFFFEEDC) else Color(0xFF594633)
+        val highlight = if (isDark) Color(0xFFFFE9D1) else Color(0xFFFFFFFF)
+        val shadow = if (isDark) Color(0xFF080706) else Color(0xFF574635)
+        val grain = if (isDark) Color(0xFFFFEEDC) else Color(0xFF514638)
+
         onDrawBehind {
-            if (styleIndex == 3) {
-                val velvetBase = if (isDark) {
-                    listOf(Color(0xFF29231E), Color(0xFF302820), Color(0xFF26211D))
-                } else {
-                    listOf(Color(0xFFE6D5C0), Color(0xFFEBDCC9), Color(0xFFDFCCB5))
-                }
-                drawRect(
-                    brush = Brush.linearGradient(velvetBase.map { it.copy(alpha = 0.24f) })
-                )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = if (isDark) {
-                            listOf(Color(0xFFFFE5C5).copy(alpha = 0.055f), Color.Transparent)
-                        } else {
-                            listOf(Color.White.copy(alpha = 0.20f), Color.Transparent)
-                        },
-                        center = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.26f),
-                        radius = size.maxDimension * 0.82f
+            when (material) {
+                QuoteMaterial.PUBLICATION_PAPER -> drawRect(
+                    brush = Brush.linearGradient(
+                        listOf(highlight.copy(alpha = 0.035f), Color.Transparent, shadow.copy(alpha = 0.025f)),
+                        start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                        end = androidx.compose.ui.geometry.Offset(size.width, size.height)
                     )
                 )
+                QuoteMaterial.SWISS_MATTE -> {
+                    drawRect(highlight.copy(alpha = if (isDark) 0.018f else 0.055f))
+                    val step = 18.dp.toPx()
+                    var x = step
+                    while (x < size.width) {
+                        drawLine(shadow.copy(alpha = 0.025f),
+                            androidx.compose.ui.geometry.Offset(x, 0f),
+                            androidx.compose.ui.geometry.Offset(x, size.height), 0.45f)
+                        x += step
+                    }
+                }
+                QuoteMaterial.ARCHIVE_LEATHER -> drawRect(
+                    brush = Brush.linearGradient(
+                        listOf(highlight.copy(alpha = 0.10f), Color.Transparent, shadow.copy(alpha = 0.075f)),
+                        start = androidx.compose.ui.geometry.Offset(size.width * 0.12f, 0f),
+                        end = androidx.compose.ui.geometry.Offset(size.width * 0.88f, size.height)
+                    )
+                )
+                QuoteMaterial.PLUSH_VELVET -> {
+                    drawRect(brush = Brush.linearGradient(
+                        colors = listOf(highlight.copy(alpha = if (isDark) 0.075f else 0.15f),
+                            Color.Transparent, shadow.copy(alpha = 0.055f)),
+                        start = androidx.compose.ui.geometry.Offset(size.width * 0.18f, 0f),
+                        end = androidx.compose.ui.geometry.Offset(size.width * 0.82f, size.height)
+                    ))
+                    drawRect(brush = Brush.radialGradient(
+                        colors = listOf(highlight.copy(alpha = if (isDark) 0.045f else 0.11f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width * 0.32f, size.height * 0.24f),
+                        radius = size.maxDimension * 0.72f
+                    ))
+                }
             }
+
             marks.forEach { mark ->
                 val x = mark.x * size.width
                 val y = mark.y * size.height
+                val dx = kotlin.math.cos(mark.angle) * mark.length * density
+                val dy = kotlin.math.sin(mark.angle) * mark.length * density
+                val tint = when (material) {
+                    QuoteMaterial.PUBLICATION_PAPER -> if (mark.kind == 0) highlight else grain
+                    QuoteMaterial.SWISS_MATTE -> if (mark.kind == 2) shadow else highlight
+                    QuoteMaterial.ARCHIVE_LEATHER -> if (mark.kind == 4) shadow else grain
+                    QuoteMaterial.PLUSH_VELVET -> if (kotlin.math.cos(mark.angle + 0.34f) >= 0f) highlight else shadow
+                }
                 if (mark.length > 0f) {
-                    val dx = kotlin.math.cos(mark.angle) * mark.length * densityScale
-                    val dy = kotlin.math.sin(mark.angle) * mark.length * densityScale
-                    val fiberTint = if (styleIndex == 3) {
-                        if (kotlin.math.cos(mark.angle - velvetDirection) >= 0f) {
-                            if (isDark) Color(0xFFFFE9CF) else Color(0xFFFFF8EC)
-                        } else {
-                            if (isDark) Color(0xFF100D0A) else Color(0xFF6A5038)
-                        }
-                    } else grainColor
-                    drawLine(
-                        color = fiberTint.copy(alpha = mark.alpha),
-                        start = androidx.compose.ui.geometry.Offset(x - dx * 0.5f, y - dy * 0.5f),
-                        end = androidx.compose.ui.geometry.Offset(x + dx * 0.5f, y + dy * 0.5f),
-                        strokeWidth = mark.radius
-                    )
+                    drawLine(tint.copy(alpha = mark.alpha),
+                        androidx.compose.ui.geometry.Offset(x - dx * 0.5f, y - dy * 0.5f),
+                        androidx.compose.ui.geometry.Offset(x + dx * 0.5f, y + dy * 0.5f),
+                        mark.width * density)
+                    if (material == QuoteMaterial.ARCHIVE_LEATHER && mark.kind == 4) {
+                        drawLine(highlight.copy(alpha = mark.alpha * 0.45f),
+                            androidx.compose.ui.geometry.Offset(x - dx * 0.5f, y - dy * 0.5f - 0.7f * density),
+                            androidx.compose.ui.geometry.Offset(x + dx * 0.5f, y + dy * 0.5f - 0.7f * density),
+                            0.35f * density)
+                    }
                 } else {
-                    drawCircle(
-                        color = grainColor.copy(alpha = mark.alpha),
-                        radius = mark.radius,
-                        center = androidx.compose.ui.geometry.Offset(x, y)
-                    )
+                    drawCircle(tint.copy(alpha = mark.alpha), mark.width * density,
+                        androidx.compose.ui.geometry.Offset(x, y))
+                }
+            }
+
+            if (material == QuoteMaterial.ARCHIVE_LEATHER) {
+                val inset = 13.dp.toPx()
+                val dash = 3.dp.toPx()
+                val gap = 3.dp.toPx()
+                var sx = inset
+                while (sx < size.width - inset) {
+                    val ex = (sx + dash).coerceAtMost(size.width - inset)
+                    drawLine(highlight.copy(alpha = 0.12f),
+                        androidx.compose.ui.geometry.Offset(sx, inset),
+                        androidx.compose.ui.geometry.Offset(ex, inset), 0.7f * density)
+                    drawLine(shadow.copy(alpha = 0.12f),
+                        androidx.compose.ui.geometry.Offset(sx, size.height - inset),
+                        androidx.compose.ui.geometry.Offset(ex, size.height - inset), 0.7f * density)
+                    sx += dash + gap
                 }
             }
         }
@@ -262,10 +309,10 @@ private fun BoxScope.QuoteCardStyleDetails(
 ) {
     // Keep the card's editorial metadata quiet; the material itself carries the style identity.
     val label = when (styleIndex) {
-        0 -> "QUOTE JOURNAL  /  ${item.tag.uppercase()}"
+        0 -> "PUBLICATION  /  ${item.tag.uppercase()}"
         1 -> "SWISS TYPE  /  ${item.tag.uppercase()}"
         2 -> "ARCHIVE  /  NO. ${(item.order + 1).toString().padStart(2, '0')}"
-        else -> "SOFT VELVET  /  ${item.tag.uppercase()}"
+        else -> "PLUSH  /  ${item.tag.uppercase()}"
     }
     Text(
         text = label,
@@ -281,10 +328,10 @@ private fun BoxScope.QuoteCardStyleDetails(
 @Composable
 private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Boolean) {
     val label = when (styleIndex) {
-        0 -> "PAPER EDITION"
-        1 -> "SWISS MATTE"
-        2 -> "ARCHIVE EDITION"
-        else -> "SOFT VELVET"
+        0 -> "PUBLICATION"
+        1 -> "SWISS TYPOGRAPHY"
+        2 -> "ARCHIVE"
+        else -> "PLUSH"
     }
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 1.dp),
@@ -529,7 +576,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
     }
     var deckItems by remember(initialDeck) { mutableStateOf(initialDeck.toMutableList()) }
 
-    // Style selection affects only colors and surfaces; geometry and typography remain unchanged.
+    // Style selection changes palette and reusable material surface; geometry and typography remain unchanged.
     Box(Modifier.fillMaxSize().background(pageBackground)) {
         // Keep the page background full-bleed, but place all interactive content below system bars.
         Box(Modifier.fillMaxSize().statusBarsPadding()) {
