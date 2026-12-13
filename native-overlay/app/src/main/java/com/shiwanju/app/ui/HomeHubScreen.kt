@@ -733,7 +733,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         }
                     }
                     Box(
-                        Modifier.width(38.dp).height(38.dp)
+                        Modifier.width(48.dp).height(48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
                             .clickable {
