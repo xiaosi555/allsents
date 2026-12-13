@@ -1,5 +1,8 @@
 package com.shiwanju.app.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,22 +40,37 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
         "classic" -> SplashStyle(Color(0xFF1769C2), Color.White, R.drawable.icon_style_classic)
         else -> SplashStyle(Color(0xFF01CC7A), Color.White, R.drawable.icon_style_original)
     }
-    var seconds by remember(style) { mutableIntStateOf(3) }
+
     var finished by remember(style) { mutableStateOf(false) }
+    val currentOnFinished by rememberUpdatedState(onFinished)
+    val logoAlpha by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "splashLogoAlpha"
+    )
+    val logoScale by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 820, easing = FastOutSlowInEasing),
+        label = "splashLogoScale"
+    )
+
     LaunchedEffect(style) {
-        repeat(3) {
-            delay(1000)
-            seconds = 2 - it
+        delay(1550)
+        if (!finished) {
+            finished = true
+            currentOnFinished()
         }
-        if (!finished) onFinished()
     }
+
     Box(
-        Modifier.fillMaxSize().background(spec.background).clickable {
-            if (!finished) {
-                finished = true
-                onFinished()
+        Modifier.fillMaxSize()
+            .background(spec.background)
+            .clickable {
+                if (!finished) {
+                    finished = true
+                    currentOnFinished()
+                }
             }
-        }
     ) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
@@ -66,14 +84,29 @@ fun IconSplashScreen(style: String, onFinished: () -> Unit) {
                 painter = painterResource(R.drawable.logo2),
                 contentDescription = "拾万句 Logo 2",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.width(132.dp).height(32.dp),
+                modifier = Modifier
+                    .width(132.dp)
+                    .height(32.dp)
+                    .graphicsLayer {
+                        alpha = logoAlpha
+                        scaleX = logoScale
+                        scaleY = logoScale
+                    },
                 colorFilter = ColorFilter.tint(spec.foreground)
             )
         }
         Text(
-            "跳过 ${seconds}s", color = spec.foreground.copy(alpha = 0.72f), fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 22.dp)
-                .clickable { if (!finished) { finished = true; onFinished() } }
+            "跳过",
+            color = spec.foreground.copy(alpha = 0.72f),
+            fontSize = 11.sp,
+            modifier = Modifier.align(Alignment.BottomEnd)
+                .padding(end = 18.dp, bottom = 22.dp)
+                .clickable {
+                    if (!finished) {
+                        finished = true
+                        currentOnFinished()
+                    }
+                }
                 .padding(4.dp)
         )
     }
