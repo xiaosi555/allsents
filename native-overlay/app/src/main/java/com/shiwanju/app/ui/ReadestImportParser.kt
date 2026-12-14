@@ -31,8 +31,8 @@ internal object ReadestImportParser {
         return runCatching {
             when (extension.lowercase()) {
                 "epub" -> readEpubMetadata(context, uri)
-                "fb2" -> readFb2Metadata(context, readUriBytes(context, uri))
-                "fbz" -> readFb2Metadata(context, findFb2Entry(unzip(readUriBytes(context, uri))))
+                "fb2" -> readFb2Metadata(context, uri, readUriBytes(context, uri))
+                "fbz" -> readFb2Metadata(context, uri, findFb2Entry(unzip(readUriBytes(context, uri))))
                 "cbz" -> {
                     val files = unzip(readUriBytes(context, uri))
                     val cover = files.keys.filter { isBookImage(it) }
@@ -52,7 +52,7 @@ internal object ReadestImportParser {
             readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "文件超过 64 MB，无法读取封面信息。")
         } ?: error("无法读取文件。")
 
-    private fun readFb2Metadata(context: Context, bytes: ByteArray): EpubMetadata {
+    private fun readFb2Metadata(context: Context, uri: Uri, bytes: ByteArray): EpubMetadata {
         var title = ""
         val authorParts = mutableListOf<String>()
         var coverId = ""
