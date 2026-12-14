@@ -92,11 +92,17 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         "$displayName：支持 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2/FBZ、MOBI/AZW/AZW3、PDF、CBZ。"
                     }
                     val cleanDisplayName = displayName.replace(Regex("(?i)\\s*\\(\\d+\\)$"), "")
+                    val epubMetadata = if (resolvedExtension == "epub") {
+                        runCatching { ReadestImportParser.readEpubMetadata(context, uri) }
+                            .getOrDefault(ReadestImportParser.EpubMetadata())
+                    } else ReadestImportParser.EpubMetadata()
                     imported += ReadestBook(
-                        uri.toString(),
-                        cleanDisplayName.substringBeforeLast('.', cleanDisplayName),
-                        resolvedExtension.uppercase(),
-                        System.currentTimeMillis() + imported.size
+                        uri = uri.toString(),
+                        title = epubMetadata.title.ifBlank { cleanDisplayName.substringBeforeLast('.', cleanDisplayName) },
+                        format = resolvedExtension.uppercase(),
+                        addedAt = System.currentTimeMillis() + imported.size,
+                        author = epubMetadata.author,
+                        coverPath = epubMetadata.coverPath
                     )
                 }.onFailure { failures += it.message ?: "文件导入失败" }
             }
@@ -161,6 +167,8 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                 bookContent = content,
                 bookUri = currentBook.uri,
                 bookFormat = currentBook.format,
+                bookAuthor = currentBook.author,
+                bookCoverPath = currentBook.coverPath,
                 originalHtml = originalHtml,
                 originalFormat = originalFormat,
                 onBack = { selectedBook = null }
