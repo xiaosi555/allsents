@@ -30,6 +30,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import android.graphics.BitmapFactory
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +48,8 @@ internal enum class ReadestSideTab { TOC, ANNOTATIONS, BOOKMARKS, SEARCH }
 internal fun ReadestSidePanel(
     title: String,
     format: String,
+    author: String,
+    coverPath: String,
     backgroundColor: Color,
     contentColor: Color,
     selectedTab: ReadestSideTab,
@@ -278,17 +283,22 @@ internal fun ReadestSidePanel(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val coverBitmap = remember(coverPath) {
+                        if (coverPath.isBlank()) null else runCatching {
+                            BitmapFactory.decodeFile(coverPath, BitmapFactory.Options().apply { inSampleSize = 3 })?.asImageBitmap()
+                        }.getOrNull()
+                    }
                     Box(
                         Modifier.width(48.dp).height(64.dp)
                             .background(contentColor.copy(alpha = .10f), RoundedCornerShape(4.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Outlined.MenuBook,
-                            contentDescription = "书籍封面",
-                            modifier = Modifier.size(25.dp),
-                            tint = contentColor.copy(alpha = .72f)
-                        )
+                        if (coverBitmap != null) {
+                            Image(coverBitmap, contentDescription = "书籍封面", modifier = Modifier.fillMaxSize())
+                        } else {
+                            Icon(Icons.Outlined.MenuBook, contentDescription = "书籍封面",
+                                modifier = Modifier.size(25.dp), tint = contentColor.copy(alpha = .72f))
+                        }
                     }
                     Column(
                         Modifier.weight(1f).padding(start = 14.dp),
@@ -304,11 +314,13 @@ internal fun ReadestSidePanel(
                             color = contentColor
                         )
                         Text(
-                            format.uppercase(),
+                            author.ifBlank { format.uppercase() },
                             Modifier.padding(top = 3.dp),
                             fontSize = 10.sp,
-                            letterSpacing = .8.sp,
-                            color = contentColor.copy(alpha = .58f)
+                            letterSpacing = if (author.isBlank()) .8.sp else 0.sp,
+                            color = contentColor.copy(alpha = .58f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
