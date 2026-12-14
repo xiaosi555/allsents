@@ -17,6 +17,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -573,6 +581,7 @@ internal fun ReadestSpeakSettingsPanel(
     voices: List<ReaderTtsVoice>, selectedVoiceId: String?,
     engines: List<ReaderTtsEngineInfo>, selectedEngine: String?,
     onRateChange: (Float) -> Unit, onVoiceChange: (String?) -> Unit, onEngineChange: (String?) -> Unit,
+    onOpenVoicePicker: () -> Unit,
     onPlayFromBeginning: () -> Unit, onPlayFromChapter: () -> Unit,
     onPlayFromCurrent: () -> Unit, onPlayFromSelection: () -> Unit,
     selectionAvailable: Boolean, selectionLabel: String,
@@ -580,10 +589,8 @@ internal fun ReadestSpeakSettingsPanel(
     onRetry: () -> Unit, timerLabel: String, onOpenTimer: () -> Unit
 ) {
     var engineMenu by remember { mutableStateOf(false) }
-    var voiceMenu by remember { mutableStateOf(false) }
     val menuSurface = MaterialTheme.colorScheme.surface
     val menuText = MaterialTheme.colorScheme.onSurface
-    val menuMuted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -614,49 +621,23 @@ internal fun ReadestSpeakSettingsPanel(
                             onClick = { onEngineChange(engine.packageName); engineMenu = false }) }
                     }
                 }
-                Box(Modifier.weight(1f)) {
-                    OutlinedButton(onClick = { voiceMenu = true }, modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
-                        Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "默认音色",
-                            color = menuText, maxLines = 1, fontSize = 11.sp)
-                    }
-                    DropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false },
-                        containerColor = menuSurface) {
-                        DropdownMenuItem(text = { Text("默认音色", color = menuText) },
-                            onClick = { onVoiceChange(null); voiceMenu = false })
-                        if (voices.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("正在读取系统音色，或当前引擎未提供音色", color = menuMuted) },
-                                enabled = false, onClick = {})
-                        }
-                        voices.forEach { voice -> DropdownMenuItem(
-                            text = { Text(voice.label + " · " + voice.locale, color = menuText) },
-                            onClick = { onVoiceChange(voice.id); voiceMenu = false }) }
-                    }
+                OutlinedButton(onClick = onOpenVoicePicker, modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
+                    Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "选择音色",
+                        color = menuText, maxLines = 1, fontSize = 11.sp)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null)
                 }
             }
         } else {
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                OutlinedButton(onClick = { voiceMenu = true }, modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
-                    Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "系统默认音色",
-                        color = menuText, maxLines = 1, fontSize = 12.sp)
-                }
-                DropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false },
-                    containerColor = menuSurface) {
-                    DropdownMenuItem(text = { Text("默认音色", color = menuText) },
-                        onClick = { onVoiceChange(null); voiceMenu = false })
-                    if (voices.isEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("正在读取系统音色，或当前引擎未提供音色", color = menuMuted) },
-                            enabled = false, onClick = {})
-                    }
-                    voices.forEach { voice -> DropdownMenuItem(
-                        text = { Text(voice.label + " · " + voice.locale, color = menuText) },
-                        onClick = { onVoiceChange(voice.id); voiceMenu = false }) }
-                }
+            OutlinedButton(onClick = onOpenVoicePicker, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
+                Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "选择音色",
+                    color = menuText, maxLines = 1, fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null)
             }
         }
         ReadestSettingSlider("语速", rate, 0.5f..2.5f, onRateChange, String.format("%.1f×", rate))
@@ -799,6 +780,155 @@ internal fun ReadestSleepTimerSheet(
             if (selectedMinutes > 0 || chapterEndEnabled) {
                 TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
                     Text("取消定时")
+                }
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReadestVoicePickerDialog(
+    voices: List<ReaderTtsVoice>,
+    selectedVoiceId: String?,
+    favoriteIds: Set<String>,
+    pinnedIds: Set<String>,
+    onFavoriteChange: (String) -> Unit,
+    onPinChange: (String) -> Unit,
+    onPreview: (String) -> Unit,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val foreground = MaterialTheme.colorScheme.onSurface
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val filtered = remember(voices, query, favoriteIds, pinnedIds) {
+        voices.filter { voice ->
+            query.isBlank() || voice.label.contains(query, true) ||
+                voice.locale.contains(query, true) || voice.id.contains(query, true)
+        }.sortedWith(compareBy<ReaderTtsVoice>(
+            { if (it.id in pinnedIds) 0 else 1 },
+            { if (it.id in favoriteIds) 0 else 1 },
+            { if (it.offline) 0 else 1 },
+            { it.label.lowercase() }
+        ))
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
+        usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = false
+    )) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            shape = RoundedCornerShape(0.dp)
+        ) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(
+                    Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.NavigateBefore, contentDescription = "返回")
+                    }
+                    Text("选择音色", modifier = Modifier.weight(1f),
+                        fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = foreground)
+                    Text("${voices.size} 个", fontSize = 12.sp, color = secondary,
+                        modifier = Modifier.padding(end = 12.dp))
+                }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(
+                        bottom = 12.dp, start = 16.dp, end = 16.dp, top = 4.dp
+                    ),
+                    maxLines = 1,
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
+                    placeholder = { Text("搜索音色", color = secondary) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "搜索", tint = secondary) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = "清除搜索", tint = foreground)
+                            }
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = secondary.copy(alpha = .45f),
+                        unfocusedBorderColor = secondary.copy(alpha = .28f),
+                        focusedTextColor = foreground,
+                        unfocusedTextColor = foreground,
+                        focusedLeadingIconColor = foreground,
+                        unfocusedLeadingIconColor = secondary,
+                        cursorColor = foreground
+                    )
+                )
+                if (voices.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("当前本地引擎没有提供可选音色，请检查语音服务或安装语音包。",
+                            color = secondary, fontSize = 13.sp)
+                    }
+                } else if (filtered.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("没有找到匹配的音色", color = secondary, fontSize = 13.sp)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(filtered, key = { it.id }) { voice ->
+                            val selected = voice.id == selectedVoiceId
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable { onSelect(voice.id) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f),
+                                border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f))
+                                    else null
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 5.dp, top = 10.dp, bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(voice.label, color = foreground, fontSize = 13.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                                        Text("${voice.locale} · ${if (voice.offline) "离线" else "在线"}",
+                                            color = secondary, fontSize = 11.sp,
+                                            modifier = Modifier.padding(top = 3.dp))
+                                        if (selected) Text("当前使用", color = MaterialTheme.colorScheme.primary,
+                                            fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
+                                    }
+                                    IconButton(onClick = { onPreview(voice.id) }) {
+                                        Icon(Icons.Outlined.PlayArrow, contentDescription = "试听",
+                                            tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                    IconButton(onClick = { onFavoriteChange(voice.id) }) {
+                                        Icon(
+                                            if (voice.id in favoriteIds) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                                            contentDescription = if (voice.id in favoriteIds) "取消收藏" else "收藏",
+                                            tint = if (voice.id in favoriteIds) MaterialTheme.colorScheme.primary else secondary
+                                        )
+                                    }
+                                    IconButton(onClick = { onPinChange(voice.id) }) {
+                                        Icon(Icons.Outlined.PushPin, contentDescription = if (voice.id in pinnedIds) "取消置顶" else "置顶",
+                                            tint = if (voice.id in pinnedIds) MaterialTheme.colorScheme.primary else secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(onClick = { onSelect(null); onDismiss() },
+                        modifier = Modifier.weight(1f)) { Text("使用默认音色") }
+                    Button(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("完成") }
                 }
             }
         }
