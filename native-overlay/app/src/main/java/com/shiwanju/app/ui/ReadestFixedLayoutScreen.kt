@@ -1,6 +1,8 @@
 package com.shiwanju.app.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -60,7 +62,7 @@ internal fun ReadestFixedLayoutScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val activity = remember(context) { context.findReadestActivity() }
+    val activity = remember(context) { context.readestHostActivity() }
     val readerWindow = activity?.window
     val systemBarsController = remember(readerWindow) {
         readerWindow?.let { WindowInsetsControllerCompat(it, it.decorView) }
@@ -307,13 +309,11 @@ internal fun ReadestFixedLayoutScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showPageIndex = false }) { Text("关闭") }
+                TextButton(onClick = { showPageIndex = false }, colors = ButtonDefaults.textButtonColors(contentColor = pageForeground)) { Text("关闭") }
             },
-            colors = AlertDialogDefaults.colors(
-                containerColor = chromeBackground,
-                titleContentColor = pageForeground,
-                textContentColor = pageForeground
-            )
+            containerColor = chromeBackground,
+            titleContentColor = pageForeground,
+            textContentColor = pageForeground
         )
     }
 }
@@ -449,4 +449,14 @@ private fun compareNaturalFileNames(left: String, right: String): Int {
         }
     }
     return (left.length - i).compareTo(right.length - j)
+}
+
+
+private fun Context.readestHostActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
