@@ -54,7 +54,6 @@ internal fun ReadestSidePanel(
     onEditAnnotation: (ReadestAnnotation) -> Unit,
     onJumpToLine: (Int) -> Unit
 ) {
-    var tocQuery by remember(selectedTab) { mutableStateOf("") }
     var fullTextQuery by remember { mutableStateOf("") }
     val fullTextMatches = remember(searchLines, fullTextQuery) {
         if (fullTextQuery.isBlank()) emptyList() else searchLines.mapIndexedNotNull { index, line ->
@@ -68,20 +67,16 @@ internal fun ReadestSidePanel(
         }.map { headings[it].first }
     }
     val allCollapsed = collapsibleLines.isNotEmpty() && collapsibleLines.all { it in collapsedLines }
-    val filteredHeadings = remember(headings, tocQuery, collapsedLines) {
-        if (tocQuery.isNotBlank()) {
-            headings.filter { it.third.contains(tocQuery.trim(), ignoreCase = true) }
-        } else {
-            val visible = mutableListOf<ReadestTocEntry>()
-            val ancestors = mutableListOf<ReadestTocEntry>()
-            headings.forEach { item ->
-                while (ancestors.isNotEmpty() && ancestors.last().second >= item.second) ancestors.removeAt(ancestors.lastIndex)
-                val hidden = ancestors.any { it.first in collapsedLines }
-                if (!hidden) visible += item
-                ancestors += item
-            }
-            visible
+    val filteredHeadings = remember(headings, collapsedLines) {
+        val visible = mutableListOf<ReadestTocEntry>()
+        val ancestors = mutableListOf<ReadestTocEntry>()
+        headings.forEach { item ->
+            while (ancestors.isNotEmpty() && ancestors.last().second >= item.second) ancestors.removeAt(ancestors.lastIndex)
+            val hidden = ancestors.any { it.first in collapsedLines }
+            if (!hidden) visible += item
+            ancestors += item
         }
+        visible
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -174,30 +169,13 @@ internal fun ReadestSidePanel(
                                     }
                                 }
                             }
-                            if (searchVisible) {
-                                OutlinedTextField(
-                                    value = tocQuery,
-                                    onValueChange = { tocQuery = it },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                                    singleLine = true,
-                                    placeholder = { Text("搜索章节") },
-                                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                                    trailingIcon = {
-                                        if (tocQuery.isNotEmpty()) {
-                                            IconButton(onClick = { tocQuery = "" }) {
-                                                Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
-                                            }
-                                        }
-                                    }
-                                )
-                            }
                             if (headings.isEmpty()) {
                                 ReadestSideEmpty("当前文档没有目录", "文档包含标题时，会自动显示章节列表")
                             } else if (filteredHeadings.isEmpty()) {
                                 ReadestSideEmpty("没有匹配的章节", "尝试更换搜索关键词")
                             } else {
                                 Text(
-                                    if (tocQuery.isBlank()) "${headings.size} 个章节" else "${filteredHeadings.size} 个匹配结果",
+                                    "${headings.size} 个章节",
                                     Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
                                     fontSize = 12.sp,
                                     color = contentColor.copy(alpha = .68f)
@@ -209,8 +187,7 @@ internal fun ReadestSidePanel(
                                     itemsIndexed(filteredHeadings, key = { _, item -> item.first }) { _, item ->
                                         val (line, level, heading) = item
                                         val isCurrent = line == activeHeadingLine
-                                        val hasChildren = tocQuery.isBlank() &&
-                                            headings.firstOrNull { it.first > line }?.second?.let { it > level } == true
+                                        val hasChildren = headings.firstOrNull { it.first > line }?.second?.let { it > level } == true
                                         Row(
                                             Modifier.fillMaxWidth()
                                                 .background(
