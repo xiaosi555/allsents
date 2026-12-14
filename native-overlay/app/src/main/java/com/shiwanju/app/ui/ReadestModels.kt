@@ -10,8 +10,9 @@ internal data class ReadestBook(
     val title: String,
     val format: String,
     val addedAt: Long,
-    val lastOpenedAt: Long = 0L
-)
+    val lastOpenedAt: Long = 0L,
+    val author: String = "",
+    val coverPath: String = ""
 
 internal data class ReadestBookmark(
     val title: String,
@@ -69,7 +70,9 @@ internal object ReadestLocalStore {
                 title = item.optString("title", "未命名文档"),
                 format = item.optString("format", "MD"),
                 addedAt = item.optLong("addedAt"),
-                lastOpenedAt = item.optLong("lastOpenedAt")
+                lastOpenedAt = item.optLong("lastOpenedAt"),
+                author = item.optString("author", ""),
+                coverPath = item.optString("coverPath", "")
             )
         }
     }.getOrDefault(emptyList())
@@ -82,7 +85,9 @@ internal object ReadestLocalStore {
                 .put("title", book.title)
                 .put("format", book.format)
                 .put("addedAt", book.addedAt)
-                .put("lastOpenedAt", book.lastOpenedAt))
+                .put("lastOpenedAt", book.lastOpenedAt)
+                .put("author", book.author)
+                .put("coverPath", book.coverPath))
         }
         library(context).edit().putString("books", array.toString()).apply()
     }
