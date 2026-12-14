@@ -26,6 +26,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     var showOfficialPage by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf<String?>(null) }
     var originalHtml by remember { mutableStateOf<String?>(null) }
+    var originalFormat by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf("") }
 
@@ -124,30 +125,21 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     LaunchedEffect(currentBook?.uri) {
         body = null
         originalHtml = null
+        originalFormat = null
         loadError = ""
         if (currentBook != null && currentBook.format !in setOf("PDF", "CBZ")) {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val sourceUri = Uri.parse(currentBook.uri)
-                    val converted = ReadestImportParser.read(
+                    ReadestDocumentLoader.open(
                         context,
-                        sourceUri,
-                        currentBook.format.lowercase()
+                        Uri.parse(currentBook.uri),
+                        currentBook.format
                     )
-                    val untouchedHtml = when (currentBook.format.lowercase()) {
-                        "html", "htm", "xhtml" -> runCatching {
-                            ReadestImportParser.readOriginalHtml(context, sourceUri)
-                        }.getOrNull()
-                        "md", "markdown" -> runCatching {
-                            renderReadestMarkdownHtml(ReadestImportParser.readOriginalSource(context, sourceUri))
-                        }.getOrNull()
-                        else -> null
-                    }
-                    converted to untouchedHtml
                 }
-            }.onSuccess { (converted, untouchedHtml) ->
-                body = converted
-                originalHtml = untouchedHtml
+            }.onSuccess { document ->
+                body = document.readingContent
+                originalHtml = document.originalHtml
+                originalFormat = document.originalFormat
             }.onFailure { loadError = it.message ?: "文档读取失败" }
         }
     }
@@ -170,6 +162,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                 bookUri = currentBook.uri,
                 bookFormat = currentBook.format,
                 originalHtml = originalHtml,
+                originalFormat = originalFormat,
                 onBack = { selectedBook = null }
             )
         }
