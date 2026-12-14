@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -95,7 +96,7 @@ internal fun ReaderVoicePickerPage(
             shape = RoundedCornerShape(28.dp),
             placeholder = { Text("搜索音色名称或语言", color = mutedText) },
             leadingIcon = {
-                Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = "搜索", tint = mutedText)
+                Icon(Icons.Default.Search, contentDescription = "搜索", tint = mutedText)
             },
             trailingIcon = {
                 if (query.isNotEmpty()) {
