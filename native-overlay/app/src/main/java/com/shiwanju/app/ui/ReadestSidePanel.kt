@@ -55,8 +55,7 @@ internal fun ReadestSidePanel(
     onJumpToLine: (Int) -> Unit
 ) {
     var tocQuery by remember(selectedTab) { mutableStateOf("") }
-    var searchVisible by remember(selectedTab) { mutableStateOf(false) }
-    var fullTextQuery by remember(selectedTab) { mutableStateOf("") }
+    var fullTextQuery by remember { mutableStateOf("") }
     val fullTextMatches = remember(searchLines, fullTextQuery) {
         if (fullTextQuery.isBlank()) emptyList() else searchLines.mapIndexedNotNull { index, line ->
             if (line.contains(fullTextQuery.trim(), ignoreCase = true)) index to line.trim() else null
