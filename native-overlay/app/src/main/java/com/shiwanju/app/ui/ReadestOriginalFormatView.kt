@@ -79,7 +79,7 @@ internal fun ReadestOriginalFormatDialog(
  * the converted text-flow representation.
  */
 internal fun renderReadestMarkdownHtml(source: String): String {
-    val blocks = readestParseMarkdown(source.replace("\\r\\n", "\\n").replace('\\r', '\\n').lines())
+    val blocks = readestParseMarkdown(source.replace("\r\n", "\n").replace('\r', '\n').lines())
     fun escapeHtml(value: String): String = value
         .replace("&", "&amp;")
         .replace("<", "&lt;")
