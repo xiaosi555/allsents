@@ -945,7 +945,7 @@ internal fun ReadestVoicePickerDialog(
                     OutlinedButton(
                         onClick = { onSelect(null); onDismiss() },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedButtonDefaults.colors(contentColor = foreground)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = foreground)
                     ) { Text("使用默认音色") }
                     Button(
                         onClick = onDismiss,
