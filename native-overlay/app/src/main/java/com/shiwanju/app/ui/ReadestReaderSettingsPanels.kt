@@ -107,7 +107,7 @@ internal fun ReadestFontSettingsPanel(
                     border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f))
                         else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(preset.toInt().toString(), fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                     }
@@ -942,9 +942,19 @@ internal fun ReadestVoicePickerDialog(
                     Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(onClick = { onSelect(null); onDismiss() },
-                        modifier = Modifier.weight(1f)) { Text("使用默认音色") }
-                    Button(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("完成") }
+                    OutlinedButton(
+                        onClick = { onSelect(null); onDismiss() },
+                        modifier = Modifier.weight(1f),
+                        colors = OutlinedButtonDefaults.colors(contentColor = foreground)
+                    ) { Text("使用默认音色") }
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = foreground,
+                            contentColor = backgroundColor
+                        )
+                    ) { Text("完成") }
                 }
             }
         }
