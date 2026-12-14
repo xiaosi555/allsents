@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import android.graphics.BitmapFactory
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -316,11 +319,24 @@ private fun ReadestWeReadGridBookItem(
         Text(book.title, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
             fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
+        if (book.author.isNotBlank()) {
+            Text(book.author, Modifier.fillMaxWidth().padding(top = 2.dp), fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @Composable
 private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, selected: Boolean = false) {
+    val actualCover = remember(book.coverPath) {
+        if (book.coverPath.isBlank()) null else runCatching {
+            BitmapFactory.decodeFile(
+                book.coverPath,
+                BitmapFactory.Options().apply { inSampleSize = 3 }
+            )?.asImageBitmap()
+        }.getOrNull()
+    }
     val palette = listOf(
         Color(0xFF547F9C), Color(0xFF536D63), Color(0xFFB77B55),
         Color(0xFF6D688B), Color(0xFF9B765C), Color(0xFF567D82),
@@ -336,21 +352,26 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
                 if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(2.dp))
     ) {
-        // restrained typographic cover artwork; generated from the book title rather than a fake thumbnail.
-        Box(Modifier.fillMaxWidth(.72f).height(1.dp).align(Alignment.TopCenter).padding(top = 12.dp)
-            .background(Color.White.copy(alpha = .42f)))
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(book.format.uppercase(), color = Color.White.copy(alpha = .78f),
-                fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-            Text(book.title, color = Color.White, fontSize = 13.sp, lineHeight = 17.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 5, overflow = TextOverflow.Ellipsis)
-            Column {
-                Box(Modifier.fillMaxWidth(.45f).height(2.dp).background(Color.White.copy(alpha = .7f)))
-                Text("READING EDITION", Modifier.padding(top = 5.dp),
-                    color = Color.White.copy(alpha = .7f), fontSize = 5.sp, letterSpacing = .6.sp)
+        if (actualCover != null) {
+            Image(actualCover, contentDescription = "《${book.title}》封面",
+                modifier = Modifier.fillMaxSize())
+        } else {
+            // Only create typographic artwork when the imported file has no embedded cover.
+            Box(Modifier.fillMaxWidth(.72f).height(1.dp).align(Alignment.TopCenter).padding(top = 12.dp)
+                .background(Color.White.copy(alpha = .42f)))
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(book.format.uppercase(), color = Color.White.copy(alpha = .78f),
+                    fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(book.title, color = Color.White, fontSize = 13.sp, lineHeight = 17.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                Column {
+                    Box(Modifier.fillMaxWidth(.45f).height(2.dp).background(Color.White.copy(alpha = .7f)))
+                    Text("READING EDITION", Modifier.padding(top = 5.dp),
+                        color = Color.White.copy(alpha = .7f), fontSize = 5.sp, letterSpacing = .6.sp)
+                }
             }
         }
         if (selected) {
