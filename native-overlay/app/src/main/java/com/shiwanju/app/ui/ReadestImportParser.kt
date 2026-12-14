@@ -23,6 +23,125 @@ import java.util.zip.ZipInputStream
 internal object ReadestImportParser {
     data class EpubMetadata(val title: String = "", val author: String = "", val coverPath: String = "")
 
+    /**
+     * Read metadata and an embedded/representative cover for supported book formats.
+     * Plain-text formats without embedded artwork intentionally keep the generated shelf cover.
+     */
+    fun readBookMetadata(context: Context, uri: Uri, extension: String): EpubMetadata {
+        return runCatching {
+            when (extension.lowercase()) {
+                "epub" -> readEpubMetadata(context, uri)
+                "fb2" -> readFb2Metadata(context, readUriBytes(context, uri))
+                "fbz" -> readFb2Metadata(context, findFb2Entry(unzip(readUriBytes(context, uri))))
+                "cbz" -> {
+                    val files = unzip(readUriBytes(context, uri))
+                    val cover = files.keys.filter { isBookImage(it) }
+                        .sortedWith(compareBy<String>({ !it.substringAfterLast('/').contains(Regex("(?i)cover|front")) }, { naturalFileOrder(it) }))
+                        .firstOrNull()?.let { path -> cacheBookCover(context, uri, path, files[path]!!) }.orEmpty()
+                    EpubMetadata(coverPath = cover)
+                }
+                "docx" -> readDocxMetadata(context, uri)
+                "pdf" -> EpubMetadata(coverPath = renderPdfCover(context, uri))
+                else -> EpubMetadata()
+            }
+        }.getOrDefault(EpubMetadata())
+    }
+
+    private fun readUriBytes(context: Context, uri: Uri): ByteArray =
+        context.contentResolver.openInputStream(uri)?.use {
+            readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "文件超过 64 MB，无法读取封面信息。")
+        } ?: error("无法读取文件。")
+
+    private fun readFb2Metadata(context: Context, bytes: ByteArray): EpubMetadata {
+        var title = ""
+        val authorParts = mutableListOf<String>()
+        var coverId = ""
+        var coverBytes: ByteArray? = null
+        val xml = parser(bytes)
+        var event = xml.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG) {
+                when (xml.name.substringAfter(':').lowercase()) {
+                    "book-title" -> if (title.isBlank()) title = runCatching { xml.nextText().trim() }.getOrDefault("")
+                    "first-name", "middle-name", "last-name", "nickname" -> {
+                        val value = runCatching { xml.nextText().trim() }.getOrDefault("")
+                        if (value.isNotBlank()) authorParts += value
+                    }
+                    "image" -> if (coverId.isBlank()) {
+                        coverId = (xml.getAttributeValue("http://www.w3.org/1999/xlink", "href")
+                            ?: xml.getAttributeValue(null, "href")).orEmpty().removePrefix("#")
+                    }
+                    "binary" -> {
+                        val id = xml.getAttributeValue(null, "id").orEmpty()
+                        if (id.isNotBlank() && id == coverId) {
+                            val encoded = runCatching { xml.nextText().filterNot(Char::isWhitespace) }.getOrDefault("")
+                            coverBytes = runCatching { android.util.Base64.decode(encoded, android.util.Base64.DEFAULT) }.getOrNull()
+                        }
+                    }
+                }
+            }
+            event = xml.next()
+        }
+        val path = coverBytes?.takeIf { isSafeEpubImage("cover.jpg", it) }
+            ?.let { cacheBookCover(context, Uri.parse("fb2:${title.hashCode()}"), "cover.jpg", it) }.orEmpty()
+        return EpubMetadata(title, authorParts.distinct().joinToString(" "), path)
+    }
+
+    private fun readDocxMetadata(context: Context, uri: Uri): EpubMetadata {
+        val files = unzip(readUriBytes(context, uri))
+        val core = files["docProps/core.xml"]?.toString(Charsets.UTF_8).orEmpty()
+        fun tagValue(name: String): String = Regex("<(?:\\w+:)?$name\\b[^>]*>(.*?)</(?:\\w+:)?$name\\s*>",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            .find(core)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), "")?.trim().orEmpty()
+        val title = tagValue("title")
+        val author = tagValue("creator")
+        val coverEntry = files.keys.filter { it.startsWith("word/media/", true) && isBookImage(it) }
+            .sortedWith(compareBy<String>({ !it.substringAfterLast('/').contains(Regex("(?i)cover|front")) }, { naturalFileOrder(it) }))
+            .firstOrNull()
+        val cover = coverEntry?.let { cacheBookCover(context, uri, it, files[it]!!) }.orEmpty()
+        return EpubMetadata(title, author, cover)
+    }
+
+    private fun renderPdfCover(context: Context, uri: Uri): String {
+        val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return ""
+        descriptor.use { fd ->
+            android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+                if (renderer.pageCount == 0) return ""
+                renderer.openPage(0).use { page ->
+                    val width = 520
+                    val height = (width.toFloat() * page.height / page.width).toInt().coerceIn(520, 900)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(android.graphics.Color.WHITE)
+                    page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    val output = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    bitmap.recycle()
+                    return cacheBookCover(context, uri, "first-page.png", output.toByteArray())
+                }
+            }
+        }
+    }
+
+    private fun isBookImage(path: String): Boolean =
+        path.substringAfterLast('.', "").lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
+
+    private fun naturalFileOrder(path: String): String =
+        path.lowercase().replace(Regex("\\d+")) { match -> match.value.padStart(12, '0') }
+
+    private fun cacheBookCover(context: Context, uri: Uri, entryName: String, bytes: ByteArray): String {
+        if (bytes.isEmpty() || bytes.size > 12 * 1024 * 1024) return ""
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest((uri.toString() + "|" + entryName).toByteArray(Charsets.UTF_8))
+            .take(12).joinToString("") { "%02x".format(it) }
+        val ext = if (entryName.endsWith(".png", true) || entryName.endsWith(".webp", true)) {
+            entryName.substringAfterLast('.').lowercase()
+        } else if (entryName.endsWith(".jpg", true) || entryName.endsWith(".jpeg", true)) "jpg" else "png"
+        val directory = java.io.File(context.filesDir, "readest_covers").apply { mkdirs() }
+        val target = java.io.File(directory, "$digest.$ext")
+        if (!target.exists() || target.length() != bytes.size.toLong()) target.writeBytes(bytes)
+        return target.absolutePath
+    }
+
     fun readEpubMetadata(context: Context, uri: Uri): EpubMetadata {
         val bytes = context.contentResolver.openInputStream(uri)?.use {
             readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "EPUB 文件超过 64 MB，无法读取元数据。")
