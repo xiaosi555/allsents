@@ -85,6 +85,8 @@ internal fun ReadestReaderScreen(
     bookContent: String,
     bookUri: String,
     bookFormat: String = "",
+    bookAuthor: String = "",
+    bookCoverPath: String = "",
     originalHtml: String? = null,
     originalFormat: String? = null,
     onBack: () -> Unit
@@ -1169,6 +1171,8 @@ internal fun ReadestReaderScreen(
         ReadestSidePanel(
             title = bookTitle,
             format = bookFormat.ifBlank { "文档" },
+            author = bookAuthor,
+            coverPath = bookCoverPath,
             backgroundColor = bg,
             contentColor = fg,
             selectedTab = sideTab,
