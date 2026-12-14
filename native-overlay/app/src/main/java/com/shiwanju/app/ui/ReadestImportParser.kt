@@ -21,6 +21,75 @@ import java.util.zip.ZipInputStream
  * accepted here: PdfRenderer draws pages but does not extract selectable text.
  */
 internal object ReadestImportParser {
+    data class EpubMetadata(val title: String = "", val author: String = "", val coverPath: String = "")
+
+    fun readEpubMetadata(context: Context, uri: Uri): EpubMetadata {
+        val bytes = context.contentResolver.openInputStream(uri)?.use {
+            readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "EPUB 文件超过 64 MB，无法读取元数据。")
+        } ?: error("无法读取 EPUB 文件。")
+        val entries = unzip(bytes)
+        val container = epubFile(entries, "META-INF/container.xml") ?: return EpubMetadata()
+        val cp = parser(container)
+        val rootfiles = mutableListOf<Pair<String, String>>()
+        var event = cp.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG && cp.name.substringAfter(':') == "rootfile") {
+                val fullPath = cp.getAttributeValue(null, "full-path").orEmpty()
+                val media = cp.getAttributeValue(null, "media-type").orEmpty()
+                if (fullPath.isNotBlank()) rootfiles += fullPath to media
+            }
+            event = cp.next()
+        }
+        val rawPath = rootfiles.firstOrNull { it.second.equals("application/oebps-package+xml", true) }?.first
+            ?: rootfiles.firstOrNull()?.first ?: return EpubMetadata()
+        val packagePath = normalizeEpubPath(decodeEpubUriPath(rawPath))
+        val opf = epubFile(entries, packagePath) ?: return EpubMetadata()
+        val manifest = linkedMapOf<String, Pair<String, String>>()
+        var legacyCoverId = ""
+        var title = ""
+        var author = ""
+        val pp = parser(opf)
+        event = pp.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG) {
+                when (pp.name.substringAfter(':').lowercase()) {
+                    "title" -> if (title.isBlank()) title = pp.nextText().trim()
+                    "creator" -> if (author.isBlank()) author = pp.nextText().trim()
+                    "item" -> {
+                        val id = pp.getAttributeValue(null, "id").orEmpty()
+                        val href = pp.getAttributeValue(null, "href").orEmpty()
+                        val media = pp.getAttributeValue(null, "media-type").orEmpty()
+                        val properties = pp.getAttributeValue(null, "properties").orEmpty()
+                        if (id.isNotBlank() && href.isNotBlank()) {
+                            manifest[id] = resolveEpubHref(packagePath, href) to media
+                            if ("cover-image" in properties.split(Regex("\\s+"))) legacyCoverId = id
+                        }
+                    }
+                    "meta" -> if (pp.getAttributeValue(null, "name").equals("cover", true)) {
+                        legacyCoverId = pp.getAttributeValue(null, "content").orEmpty()
+                    }
+                }
+            }
+            event = pp.next()
+        }
+        val coverEntry = manifest[legacyCoverId]
+            ?: manifest.values.firstOrNull { it.second.startsWith("image/", true) }
+        val coverPath = coverEntry?.let { (path, media) ->
+            val imageBytes = epubFile(entries, path)
+            if (imageBytes != null && media.startsWith("image/", true) && isSafeEpubImage(path, imageBytes)) {
+                val ext = path.substringAfterLast('.', "img").lowercase()
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(uri.toString().toByteArray(Charsets.UTF_8))
+                    .take(12).joinToString("") { "%02x".format(it) }
+                val directory = java.io.File(context.filesDir, "readest_covers").apply { mkdirs() }
+                val target = java.io.File(directory, "$digest.$ext")
+                if (!target.exists() || target.length() != imageBytes.size.toLong()) target.writeBytes(imageBytes)
+                target.absolutePath
+            } else ""
+        }.orEmpty()
+        return EpubMetadata(title, author, coverPath)
+    }
+
     private data class EpubNavigationTarget(
         val fragment: String,
         val title: String,
