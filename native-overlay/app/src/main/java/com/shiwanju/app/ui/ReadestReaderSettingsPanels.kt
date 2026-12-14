@@ -900,9 +900,9 @@ internal fun ReadestVoicePickerDialog(
                             Surface(
                                 modifier = Modifier.fillMaxWidth().clickable { onSelect(voice.id) },
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f),
-                                border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f))
+                                color = if (selected) foreground.copy(alpha = .13f)
+                                    else foreground.copy(alpha = .055f),
+                                border = if (selected) BorderStroke(1.dp, foreground.copy(alpha = .48f))
                                     else null
                             ) {
                                 Row(
@@ -915,23 +915,23 @@ internal fun ReadestVoicePickerDialog(
                                         Text("${voice.locale} · ${if (voice.offline) "离线" else "在线"}",
                                             color = secondary, fontSize = 11.sp,
                                             modifier = Modifier.padding(top = 3.dp))
-                                        if (selected) Text("当前使用", color = MaterialTheme.colorScheme.primary,
+                                        if (selected) Text("当前使用", color = foreground,
                                             fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
                                     }
                                     IconButton(onClick = { onPreview(voice.id) }) {
                                         Icon(Icons.Outlined.PlayArrow, contentDescription = "试听",
-                                            tint = MaterialTheme.colorScheme.primary)
+                                            tint = foreground)
                                     }
                                     IconButton(onClick = { onFavoriteChange(voice.id) }) {
                                         Icon(
                                             if (voice.id in favoriteIds) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                                             contentDescription = if (voice.id in favoriteIds) "取消收藏" else "收藏",
-                                            tint = if (voice.id in favoriteIds) MaterialTheme.colorScheme.primary else secondary
+                                            tint = if (voice.id in favoriteIds) foreground else secondary
                                         )
                                     }
                                     IconButton(onClick = { onPinChange(voice.id) }) {
                                         Icon(Icons.Outlined.PushPin, contentDescription = if (voice.id in pinnedIds) "取消置顶" else "置顶",
-                                            tint = if (voice.id in pinnedIds) MaterialTheme.colorScheme.primary else secondary)
+                                            tint = if (voice.id in pinnedIds) foreground else secondary)
                                     }
                                 }
                             }
