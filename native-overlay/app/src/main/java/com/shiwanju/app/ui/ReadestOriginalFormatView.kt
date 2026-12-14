@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,14 @@ internal fun ReadestOriginalFormatDialog(
     onDismiss: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val themedHtml = remember(html, backgroundColor, contentColor) {
+        val background = "#%06X".format(0xFFFFFF and backgroundColor.toArgb())
+        val foreground = "#%06X".format(0xFFFFFF and contentColor.toArgb())
+        html.replace(
+            "<body data-readest-markdown=\"true\">",
+            "<body data-readest-markdown=\"true\" style=\"background-color:$background;color:$foreground\">"
+        )
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(backgroundColor)) {
             Row(
@@ -57,8 +66,8 @@ internal fun ReadestOriginalFormatDialog(
                     settings.allowFileAccessFromFileURLs = false
                     settings.allowUniversalAccessFromFileURLs = false
                     webViewClient = WebViewClient()
-                    setBackgroundColor(android.graphics.Color.WHITE)
-                    loadDataWithBaseURL(baseUri, html, "text/html", "UTF-8", null)
+                    setBackgroundColor(backgroundColor.toArgb())
+                    loadDataWithBaseURL(baseUri, themedHtml, "text/html", "UTF-8", null)
                 }
             }
             DisposableEffect(webView) {
@@ -115,7 +124,7 @@ internal fun renderReadestMarkdownHtml(source: String): String {
                     body.append("<").append(tag).append(">")
                     listTag = tag
                 }
-                body.append("<li>").append(inlineMarkdown(block.text)).append("</li>")
+                body.append("<li style=\"margin-left:").append(block.depth.coerceIn(0, 8) * 1.15f).append("em;\">").append(inlineMarkdown(block.text)).append("</li>")
             }
             else -> {
                 closeList()
@@ -127,7 +136,7 @@ internal fun renderReadestMarkdownHtml(source: String): String {
                             .append("</h").append(level).append(">")
                     }
                     ReadestBlockType.PARAGRAPH -> body.append("<p>").append(inlineMarkdown(block.text)).append("</p>")
-                    ReadestBlockType.QUOTE -> body.append("<blockquote>").append(inlineMarkdown(block.text).replace("\\n", "<br>")).append("</blockquote>")
+                    ReadestBlockType.QUOTE -> body.append("<blockquote>").append(inlineMarkdown(block.text).replace("\n", "<br>")).append("</blockquote>")
                     ReadestBlockType.CODE -> body.append("<pre><code>").append(escapeHtml(block.text)).append("</code></pre>")
                     ReadestBlockType.RULE -> body.append("<hr>")
                     ReadestBlockType.TABLE -> {
@@ -161,5 +170,5 @@ internal fun renderReadestMarkdownHtml(source: String): String {
 :root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;padding:22px 20px 40px;font-family:system-ui,-apple-system,"Noto Sans CJK SC",sans-serif;font-size:16px;line-height:1.8;color:#252525;background:#fff;overflow-wrap:anywhere}
 h1,h2,h3,h4,h5,h6{line-height:1.35;margin:1.5em 0 .65em;font-weight:700}h1{font-size:1.8em}h2{font-size:1.55em}h3{font-size:1.3em}p{margin:.75em 0}ul,ol{padding-left:1.6em}li{padding:.15em 0}blockquote{margin:1em 0;padding:.15em 1em;border-left:3px solid #999;color:#666}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:8px;background:#f2f2f2}code{font-family:monospace;background:#eee;padding:.1em .25em;border-radius:3px}pre code{background:transparent;padding:0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:1em 0}th,td{border:1px solid #ccc;padding:8px;text-align:left}img{max-width:100%;height:auto}hr{border:0;border-top:1px solid #bbb;margin:1.5em 0}a{color:#3976c6}
 @media(prefers-color-scheme:dark){body{background:#151515;color:#e8e8e8}blockquote{color:#bbb;border-color:#777}pre{background:#292929}code{background:#333}th,td{border-color:#555}hr{border-color:#555}a{color:#8ab4f8}}
-</style></head><body>$body</body></html>"""
+</style></head><body data-readest-markdown="true">$body</body></html>"""
 }
