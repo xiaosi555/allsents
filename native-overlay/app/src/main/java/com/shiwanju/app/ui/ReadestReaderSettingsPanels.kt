@@ -107,7 +107,7 @@ internal fun ReadestFontSettingsPanel(
                     border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f))
                         else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
                 ) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(preset.toInt().toString(), fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                     }
@@ -880,12 +880,12 @@ internal fun ReadestVoicePickerDialog(
                     )
                 )
                 if (voices.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text("当前本地引擎没有提供可选音色，请检查语音服务或安装语音包。",
                             color = secondary, fontSize = 13.sp)
                     }
                 } else if (filtered.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text("没有找到匹配的音色", color = secondary, fontSize = 13.sp)
                     }
                 } else {
