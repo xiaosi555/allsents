@@ -1,6 +1,7 @@
 package com.shiwanju.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -70,6 +72,10 @@ internal fun ReadestSidePanel(
     var collapsedSearchChapters by remember { mutableStateOf(emptySet<String>()) }
     var annotationQuery by remember { mutableStateOf("") }
     var annotationsWithNotesOnly by remember { mutableStateOf(false) }
+    var excludedAnnotationKinds by remember { mutableStateOf(emptySet<String>()) }
+    var excludedAnnotationColors by remember { mutableStateOf(emptySet<String>()) }
+    val availableAnnotationKinds = remember(annotations) { annotations.map { it.kind }.distinct() }
+    val availableAnnotationColors = remember(annotations) { annotations.map { it.color }.distinct() }
     val currentChapterRange = remember(headings, activeHeadingLine, searchLines.size) {
         if (activeHeadingLine == null || headings.isEmpty()) 0 until searchLines.size else {
             val chapterIndex = headings.indexOfLast { it.first <= activeHeadingLine }
@@ -110,9 +116,14 @@ internal fun ReadestSidePanel(
             headings.lastOrNull { it.first <= line }?.third ?: "正文"
         }.entries.toList()
     }
-    val filteredAnnotations = remember(annotations, annotationQuery, annotationsWithNotesOnly) {
+    val filteredAnnotations = remember(
+        annotations, annotationQuery, annotationsWithNotesOnly,
+        excludedAnnotationKinds, excludedAnnotationColors
+    ) {
         annotations.filter { item ->
             (!annotationsWithNotesOnly || item.note.isNotBlank()) &&
+                (excludedAnnotationKinds.isEmpty() || item.kind !in excludedAnnotationKinds) &&
+                (excludedAnnotationColors.isEmpty() || item.color !in excludedAnnotationColors) &&
                 (annotationQuery.isBlank() ||
                     item.excerpt.contains(annotationQuery, ignoreCase = true) ||
                     item.note.contains(annotationQuery, ignoreCase = true))
@@ -399,20 +410,80 @@ internal fun ReadestSidePanel(
                                     }
                                 }
                             )
-                            Row(
+                            Column(
                                 Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                FilterChip(
-                                    selected = !annotationsWithNotesOnly,
-                                    onClick = { annotationsWithNotesOnly = false },
-                                    label = { Text("全部") }
-                                )
-                                FilterChip(
-                                    selected = annotationsWithNotesOnly,
-                                    onClick = { annotationsWithNotesOnly = true },
-                                    label = { Text("仅笔记") }
-                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(
+                                        selected = !annotationsWithNotesOnly,
+                                        onClick = { annotationsWithNotesOnly = false },
+                                        label = { Text("全部") }
+                                    )
+                                    FilterChip(
+                                        selected = annotationsWithNotesOnly,
+                                        onClick = { annotationsWithNotesOnly = true },
+                                        label = { Text("仅笔记") }
+                                    )
+                                    if (annotationsWithNotesOnly || excludedAnnotationKinds.isNotEmpty() || excludedAnnotationColors.isNotEmpty()) {
+                                        TextButton(
+                                            onClick = {
+                                                annotationsWithNotesOnly = false
+                                                excludedAnnotationKinds = emptySet()
+                                                excludedAnnotationColors = emptySet()
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                        ) { Text("重置", fontSize = 11.sp) }
+                                    }
+                                }
+                                if (availableAnnotationKinds.size >= 2) {
+                                    Row(
+                                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("样式", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))
+                                        availableAnnotationKinds.forEach { kind ->
+                                            val included = kind !in excludedAnnotationKinds
+                                            FilterChip(
+                                                selected = included,
+                                                onClick = {
+                                                    excludedAnnotationKinds = if (included) excludedAnnotationKinds + kind
+                                                    else excludedAnnotationKinds - kind
+                                                },
+                                                label = { Text(kind, fontSize = 11.sp) }
+                                            )
+                                        }
+                                    }
+                                }
+                                if (availableAnnotationColors.size >= 2) {
+                                    Row(
+                                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("颜色", fontSize = 11.sp, color = contentColor.copy(alpha = .62f))
+                                        availableAnnotationColors.forEach { hex ->
+                                            val included = hex !in excludedAnnotationColors
+                                            val swatch = runCatching {
+                                                Color(android.graphics.Color.parseColor(hex))
+                                            }.getOrDefault(MaterialTheme.colorScheme.primary)
+                                            Surface(
+                                                modifier = Modifier.size(24.dp).clickable {
+                                                    excludedAnnotationColors = if (included) excludedAnnotationColors + hex
+                                                    else excludedAnnotationColors - hex
+                                                },
+                                                shape = CircleShape,
+                                                color = swatch,
+                                                border = BorderStroke(
+                                                    if (included) 2.dp else 1.dp,
+                                                    if (included) contentColor.copy(alpha = .78f)
+                                                    else contentColor.copy(alpha = .28f)
+                                                )
+                                            ) {}
+                                        }
+                                    }
+                                }
                             }
                             if (annotations.isEmpty()) {
                                 ReadestSideEmpty("暂无摘录", "在正文段落上长按，可将该段保存到这里")
