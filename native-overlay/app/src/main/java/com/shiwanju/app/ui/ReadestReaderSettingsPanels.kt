@@ -781,6 +781,7 @@ internal fun ReadestSleepTimerSheet(
                 TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
                     Text("取消定时")
                 }
+                }
             }
         }
     }
@@ -794,6 +795,12 @@ internal fun ReadestVoicePickerDialog(
     selectedVoiceId: String?,
     favoriteIds: Set<String>,
     pinnedIds: Set<String>,
+    backgroundColor: Color,
+    foregroundColor: Color,
+    dark: Boolean,
+    paperTexture: String,
+    paperTextureOpacity: Float,
+    paperTextureSize: String,
     onFavoriteChange: (String) -> Unit,
     onPinChange: (String) -> Unit,
     onPreview: (String) -> Unit,
@@ -801,8 +808,8 @@ internal fun ReadestVoicePickerDialog(
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    val foreground = MaterialTheme.colorScheme.onSurface
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val foreground = foregroundColor
+    val secondary = foregroundColor.copy(alpha = .68f)
     val filtered = remember(voices, query, favoriteIds, pinnedIds) {
         voices.filter { voice ->
             query.isBlank() || voice.label.contains(query, true) ||
@@ -814,16 +821,24 @@ internal fun ReadestVoicePickerDialog(
             { it.label.lowercase() }
         ))
     }
+    val selectedIndex = filtered.indexOfFirst { it.id == selectedVoiceId }
+    val voiceListState = rememberLazyListState()
+    LaunchedEffect(selectedVoiceId, filtered) {
+        if (selectedIndex >= 0) voiceListState.scrollToItem(selectedIndex)
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
         usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false
     )) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
+            color = backgroundColor,
+            contentColor = foreground,
             shape = RoundedCornerShape(0.dp)
         ) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(Modifier.fillMaxSize().background(backgroundColor)) {
+                ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity, dark, paperTextureSize)
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -875,6 +890,7 @@ internal fun ReadestVoicePickerDialog(
                     }
                 } else {
                     LazyColumn(
+                        state = voiceListState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
