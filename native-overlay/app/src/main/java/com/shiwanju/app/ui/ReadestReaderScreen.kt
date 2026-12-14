@@ -1275,12 +1275,12 @@ internal fun ReadestReaderScreen(
     if (annotationNoteDialog) {
         AlertDialog(
             onDismissRequest = { annotationNoteDialog = false },
-            colors = AlertDialogDefaults.colors(containerColor = chromeBg, titleContentColor = fg, textContentColor = fg),
+            containerColor = chromeBg, titleContentColor = fg, textContentColor = fg,
             title = { Text("添加笔记 / 批注") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(selectedExcerpt, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = fg)
                     OutlinedTextField(
                         value = annotationNote, onValueChange = { annotationNote = it },
                         modifier = Modifier.fillMaxWidth(), minLines = 3,
@@ -1313,7 +1313,7 @@ internal fun ReadestReaderScreen(
     if (proofreadDialog) {
         AlertDialog(
             onDismissRequest = { proofreadDialog = false },
-            colors = AlertDialogDefaults.colors(containerColor = chromeBg, titleContentColor = fg, textContentColor = fg),
+            containerColor = chromeBg, titleContentColor = fg, textContentColor = fg,
             title = { Text("校对替换规则") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1368,7 +1368,7 @@ internal fun ReadestReaderScreen(
     }
 
     if (searchOpen) {
-        AlertDialog(onDismissRequest = { searchOpen = false }, colors = AlertDialogDefaults.colors(containerColor = chromeBg, titleContentColor = fg, textContentColor = fg), title = { Text("搜索正文") },
+        AlertDialog(onDismissRequest = { searchOpen = false }, containerColor = chromeBg, titleContentColor = fg, textContentColor = fg, title = { Text("搜索正文") },
             text = {
                 Column {
                     OutlinedTextField(searchQuery, { searchQuery = it }, singleLine = true, placeholder = { Text("输入要查找的文字") })
@@ -1400,7 +1400,7 @@ internal fun ReadestReaderScreen(
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
-            colors = AlertDialogDefaults.colors(containerColor = chromeBg, titleContentColor = fg, textContentColor = fg),
+            containerColor = chromeBg, titleContentColor = fg, textContentColor = fg,
             title = { Text("文档信息") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
