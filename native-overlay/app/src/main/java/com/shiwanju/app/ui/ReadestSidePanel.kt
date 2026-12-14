@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.Normalizer
 
 internal enum class ReadestSideTab { TOC, ANNOTATIONS, BOOKMARKS, SEARCH }
 
@@ -61,26 +62,52 @@ internal fun ReadestSidePanel(
     onJumpToLine: (Int) -> Unit
 ) {
     var fullTextQuery by remember { mutableStateOf("") }
-    var searchWholeWords by remember { mutableStateOf(false) }
-    var searchRegex by remember { mutableStateOf(false) }
+    var searchMode by remember { mutableStateOf("contains") }
+    var searchScope by remember { mutableStateOf("book") }
+    var searchNearbyWords by remember { mutableIntStateOf(10) }
     var searchMatchCase by remember { mutableStateOf(false) }
+    var searchMatchDiacritics by remember { mutableStateOf(false) }
     var annotationQuery by remember { mutableStateOf("") }
     var annotationsWithNotesOnly by remember { mutableStateOf(false) }
-    val fullTextMatches = remember(searchLines, fullTextQuery, searchWholeWords, searchRegex, searchMatchCase) {
+    val currentChapterRange = remember(headings, activeHeadingLine, searchLines.size) {
+        if (activeHeadingLine == null || headings.isEmpty()) 0 until searchLines.size else {
+            val chapterIndex = headings.indexOfLast { it.first <= activeHeadingLine }
+            val start = headings.getOrNull(chapterIndex)?.first?.coerceIn(0, searchLines.size) ?: 0
+            val end = headings.getOrNull(chapterIndex + 1)?.first?.coerceIn(start, searchLines.size) ?: searchLines.size
+            start until end
+        }
+    }
+    val fullTextMatches = remember(
+        searchLines, fullTextQuery, searchMode, searchScope, searchNearbyWords,
+        searchMatchCase, searchMatchDiacritics, currentChapterRange
+    ) {
         if (fullTextQuery.isBlank()) emptyList() else {
-            val query = fullTextQuery.trim()
+            val rawQuery = fullTextQuery.trim()
+            val query = if (searchMatchDiacritics) rawQuery else readestNormalizeSearch(rawQuery)
+            val options = if (searchMatchCase) emptySet() else setOf(RegexOption.IGNORE_CASE)
             val pattern = runCatching {
-                val expression = when {
-                    searchRegex -> query
-                    searchWholeWords -> "\\b(?:${Regex.escape(query)})\\b"
-                    else -> Regex.escape(query)
+                when (searchMode) {
+                    "regex" -> Regex(query, options)
+                    "whole-words" -> Regex("(?<![\\p{L}\\p{N}_])(?:${Regex.escape(query)})(?![\\p{L}\\p{N}_])", options)
+                    "nearby-words" -> {
+                        val terms = query.split(Regex("\\s+")).filter { it.isNotBlank() }
+                        val expression = terms.joinToString("(?:\\W+\\w+){0,${searchNearbyWords}\\W+") { Regex.escape(it) }
+                        Regex(expression, options)
+                    }
+                    else -> Regex(Regex.escape(query), options)
                 }
-                Regex(expression, if (searchMatchCase) emptySet() else setOf(RegexOption.IGNORE_CASE))
             }.getOrNull()
-            if (pattern == null) emptyList() else searchLines.mapIndexedNotNull { index, line ->
-                if (pattern.containsMatchIn(line)) index to line.trim() else null
+            if (pattern == null) emptyList() else searchLines.mapIndexedNotNull { index, sourceLine ->
+                val inScope = searchScope == "book" || index in currentChapterRange
+                val line = if (searchMatchDiacritics) sourceLine else readestNormalizeSearch(sourceLine)
+                if (inScope && pattern.containsMatchIn(line)) index to sourceLine.trim() else null
             }
         }
+    }
+    val searchResultGroups = remember(fullTextMatches, headings) {
+        fullTextMatches.groupBy { (line, _) ->
+            headings.lastOrNull { it.first <= line }?.third ?: "正文"
+        }.entries.toList()
     }
     val filteredAnnotations = remember(annotations, annotationQuery, annotationsWithNotesOnly) {
         annotations.filter { item ->
@@ -454,9 +481,43 @@ internal fun ReadestSidePanel(
                                     .padding(horizontal = 16.dp, vertical = 2.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                FilterChip(selected = searchWholeWords, onClick = { searchWholeWords = !searchWholeWords }, label = { Text("整词") })
-                                FilterChip(selected = searchRegex, onClick = { searchRegex = !searchRegex }, label = { Text("正则") })
+                                FilterChip(selected = searchScope == "book", onClick = { searchScope = "book" }, label = { Text("全书") })
+                                FilterChip(selected = searchScope == "chapter", onClick = { searchScope = "chapter" }, label = { Text("当前章节") })
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FilterChip(selected = searchMode == "contains", onClick = { searchMode = "contains" }, label = { Text("包含") })
+                                FilterChip(selected = searchMode == "whole-words", onClick = { searchMode = "whole-words" }, label = { Text("整词") })
+                                FilterChip(selected = searchMode == "regex", onClick = { searchMode = "regex" }, label = { Text("正则") })
+                                FilterChip(selected = searchMode == "nearby-words", onClick = { searchMode = "nearby-words" }, label = { Text("附近词") })
+                            }
+                            if (searchMode == "nearby-words") {
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("间隔词数", fontSize = 11.sp, color = contentColor.copy(alpha = .68f))
+                                    listOf(5, 10, 20, 50).forEach { count ->
+                                        FilterChip(
+                                            selected = searchNearbyWords == count,
+                                            onClick = { searchNearbyWords = count },
+                                            label = { Text(count.toString(), fontSize = 11.sp) }
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
                                 FilterChip(selected = searchMatchCase, onClick = { searchMatchCase = !searchMatchCase }, label = { Text("区分大小写") })
+                                FilterChip(selected = searchMatchDiacritics, onClick = { searchMatchDiacritics = !searchMatchDiacritics }, label = { Text("区分变音符号") })
                             }
                             if (fullTextQuery.isBlank()) {
                                 ReadestSideEmpty("搜索本书内容", "输入关键词，查找当前书籍正文中的匹配段落")
@@ -465,15 +526,35 @@ internal fun ReadestSidePanel(
                             } else {
                                 Text("${fullTextMatches.size} 条匹配结果", Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp), fontSize = 12.sp, color = contentColor.copy(alpha = .68f))
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {
-                                    itemsIndexed(fullTextMatches, key = { _, item -> item.first }) { _, match ->
-                                        val (lineIndex, excerpt) = match
-                                        val chapter = headings.lastOrNull { it.first <= lineIndex }?.third ?: "正文"
-                                        Column(Modifier.fillMaxWidth().clickable { onJumpToLine(lineIndex) }.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                                            Text(chapter, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(excerpt, Modifier.padding(top = 5.dp), fontSize = 13.sp, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                                            Text("第 ${lineIndex + 1} 行 · 点击定位", Modifier.padding(top = 5.dp), fontSize = 10.sp, color = contentColor.copy(alpha = .56f))
+                                    itemsIndexed(searchResultGroups, key = { index, group -> "$index:${group.key}" }) { _, group ->
+                                        Column(Modifier.fillMaxWidth()) {
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 12.dp, bottom = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(group.key, Modifier.weight(1f), fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(group.value.size.toString(), fontSize = 11.sp,
+                                                    color = contentColor.copy(alpha = .58f))
+                                            }
+                                            group.value.forEach { match ->
+                                                val (lineIndex, excerpt) = match
+                                                Column(
+                                                    Modifier.fillMaxWidth().clickable { onJumpToLine(lineIndex) }
+                                                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                                                ) {
+                                                    Text(excerpt, fontSize = 13.sp, lineHeight = 19.sp,
+                                                        maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                                    Text("第 ${lineIndex + 1} 行 · 点击定位",
+                                                        Modifier.padding(top = 5.dp), fontSize = 10.sp,
+                                                        color = contentColor.copy(alpha = .56f))
+                                                }
+                                                HorizontalDivider(Modifier.padding(start = 20.dp),
+                                                    color = contentColor.copy(alpha = .12f))
+                                            }
                                         }
-                                        HorizontalDivider(Modifier.padding(start = 20.dp), color = contentColor.copy(alpha = .12f))
                                     }
                                 }
                             }
@@ -610,3 +691,7 @@ private fun ReadestSideEmpty(title: String, description: String) {
         Text(description, color = LocalContentColor.current.copy(alpha = .68f), fontSize = 13.sp)
     }
 }
+
+
+private fun readestNormalizeSearch(value: String): String =
+    Normalizer.normalize(value, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
