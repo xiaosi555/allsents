@@ -1102,6 +1102,12 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             selectedVoiceId = ttsVoiceId,
             favoriteIds = favoriteVoiceIds,
             pinnedIds = pinnedVoiceIds,
+            backgroundColor = bg,
+            foregroundColor = fg,
+            dark = dark,
+            paperTexture = paperTexture,
+            paperTextureOpacity = paperTextureOpacity,
+            paperTextureSize = paperTextureSize,
             onFavoriteChange = { id ->
                 val updated = if (id in favoriteVoiceIds) favoriteVoiceIds - id else favoriteVoiceIds + id
                 favoriteVoiceIds = updated
