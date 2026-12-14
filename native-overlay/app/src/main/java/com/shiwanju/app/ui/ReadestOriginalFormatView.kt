@@ -57,7 +57,7 @@ internal fun ReadestOriginalFormatDialog(
                 }
                 Spacer(Modifier.width(40.dp))
             }
-            val webView = remember(html, baseUri) {
+            val webView = remember(html, baseUri, backgroundColor, contentColor) {
                 WebView(context).apply {
                     settings.javaScriptEnabled = false
                     settings.domStorageEnabled = false
