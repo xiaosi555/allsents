@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -56,6 +57,14 @@ internal fun ReadestFixedLayoutScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val dark = isSystemInDarkTheme()
+    val readerTheme = remember(uri) { normalizeReadestTheme(ReadestLocalStore.theme(context, uri)) }
+    val palette = readestThemePalette(readerTheme, dark)
+    val pageBackground = palette.background
+    val pageForeground = palette.foreground
+    val chromeBackground = remember(pageBackground, dark) {
+        readestChromeSurfaceColor(pageBackground, dark)
+    }
     var page by remember(uri) { mutableIntStateOf(0) }
     var pageCount by remember(uri) { mutableIntStateOf(0) }
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
@@ -134,8 +143,16 @@ internal fun ReadestFixedLayoutScreen(
     }
 
     Scaffold(
+        containerColor = pageBackground,
+        contentColor = pageForeground,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = chromeBackground,
+                    titleContentColor = pageForeground,
+                    navigationIconContentColor = pageForeground,
+                    actionIconContentColor = pageForeground
+                ),
                 title = { Text(title, maxLines = 1) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -150,7 +167,13 @@ internal fun ReadestFixedLayoutScreen(
             )
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = chromeBackground,
+                contentColor = pageForeground,
+                tonalElevation = 0.dp
+            ) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +182,10 @@ internal fun ReadestFixedLayoutScreen(
                     IconButton(onClick = { page = (page - 1).coerceAtLeast(0) }, enabled = page > 0) {
                         Icon(Icons.Outlined.ChevronLeft, contentDescription = "上一页")
                     }
-                    Text(if (pageCount > 0) "${page + 1} / $pageCount" else "正在读取页面")
+                    Text(
+                        if (pageCount > 0) "${page + 1} / $pageCount" else "正在读取页面",
+                        color = pageForeground
+                    )
                     IconButton(
                         onClick = { page = (page + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0)) },
                         enabled = pageCount > 0 && page < pageCount - 1
@@ -172,14 +198,20 @@ internal fun ReadestFixedLayoutScreen(
                         value = seekPage.coerceIn(0f, (pageCount - 1).toFloat()),
                         onValueChange = { seekPage = it },
                         onValueChangeFinished = { page = seekPage.roundToInt().coerceIn(0, pageCount - 1) },
-                        valueRange = 0f..(pageCount - 1).toFloat()
+                        valueRange = 0f..(pageCount - 1).toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = pageForeground,
+                            activeTrackColor = pageForeground,
+                            inactiveTrackColor = pageForeground.copy(alpha = .24f)
+                        )
                     )
                 }
+            }
             }
         }
     ) { padding ->
         Box(
-            Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)
+            Modifier.fillMaxSize().padding(padding).background(pageBackground)
                 .graphicsLayer {
                     scaleX = zoom
                     scaleY = zoom
@@ -213,7 +245,7 @@ internal fun ReadestFixedLayoutScreen(
                     modifier = Modifier.fillMaxSize().padding(8.dp),
                     contentScale = ContentScale.Fit
                 )
-                else -> CircularProgressIndicator()
+                else -> CircularProgressIndicator(color = pageForeground)
             }
         }
     }
@@ -221,7 +253,12 @@ internal fun ReadestFixedLayoutScreen(
     if (showPageIndex) {
         AlertDialog(
             onDismissRequest = { showPageIndex = false },
-            title = { Text(if (format.equals("PDF", true)) "PDF 页面目录" else "漫画页面目录") },
+            title = {
+                Text(
+                    if (format.equals("PDF", true)) "PDF 页面目录" else "漫画页面目录",
+                    color = pageForeground
+                )
+            },
             text = {
                 LazyColumn(Modifier.heightIn(max = 480.dp)) {
                     items(pageCount) { pageIndex ->
@@ -233,16 +270,21 @@ internal fun ReadestFixedLayoutScreen(
                                     showPageIndex = false
                                 }
                                 .padding(horizontal = 16.dp, vertical = 13.dp),
-                            color = if (pageIndex == page) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface
+                            color = if (pageIndex == page) pageForeground
+                                else pageForeground.copy(alpha = .76f)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                        HorizontalDivider(color = pageForeground.copy(alpha = .12f))
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showPageIndex = false }) { Text("关闭") }
-            }
+            },
+            colors = AlertDialogDefaults.colors(
+                containerColor = chromeBackground,
+                titleContentColor = pageForeground,
+                textContentColor = pageForeground
+            )
         )
     }
 }
