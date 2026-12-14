@@ -26,114 +26,97 @@ internal data class ReaderTtsEngineInfo(
 )
 
 /**
- * Readest's standalone Android TTS controller.
- *
- * Phase one intentionally uses Android's configured default TTS provider only.
- * The controller owns one TextToSpeech instance, all calls are serialized onto
- * the main thread, and each playback request has its own generation token.
- * Third-party provider discovery/switching will be added as a separate phase.
+ * Readest local-engine adapter. This replaces the previous standalone TTS
+ * implementation and follows the provider discovery/selection model used by
+ * shengyu-offline-tts: each installed Android TTS service is an engine, and
+ * speech is sent directly to that on-device service (no cloud synthesis).
  */
 internal class ReaderTtsController(
     context: Context,
-    @Suppress("UNUSED_PARAMETER") enginePackage: String? = null,
+    private val enginePackage: String? = null,
     private val onStatus: (String) -> Unit,
     private val onProgress: (Int, Int) -> Unit,
     private val onVoices: (List<ReaderTtsVoice>) -> Unit
 ) {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
-
     private var tts: TextToSpeech? = null
     private var disposed = false
     private var initialized = false
-    private var initGeneration = 0
-    private var playbackGeneration = 0
+    private var ready = false
+    private var speaking = false
+    private var generation = 0
     private var requestText: String? = null
     private var segments: List<String> = emptyList()
     private var segmentIndex = 0
-    private var rate = 1.0f
+    private var rate = 1f
     private var requestedVoiceId: String? = null
-    private var voicesCache: List<ReaderTtsVoice> = emptyList()
     private var activeUtteranceId: String? = null
-
-    var ready: Boolean = false
-        private set
-    var speaking: Boolean = false
-        private set
+    private var voicesCache: List<ReaderTtsVoice> = emptyList()
 
     private val initTimeout = Runnable {
         if (!disposed && !initialized && !ready) {
-            publish("系统朗读服务连接超时。请检查手机的文字转语音设置后重试")
+            publish("本地语音引擎连接超时，请检查已安装的文字转语音引擎")
         }
     }
 
-    init {
-        connect()
-    }
+    init { connect() }
 
     private fun publish(message: String) {
         if (disposed) return
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            if (!disposed) onStatus(message)
-        } else {
-            main.post { if (!disposed) onStatus(message) }
-        }
+        if (Looper.myLooper() == Looper.getMainLooper()) onStatus(message)
+        else main.post { if (!disposed) onStatus(message) }
     }
 
     private fun connect() {
         if (disposed) return
-        val generation = ++initGeneration
+        val token = ++generation
         initialized = false
         ready = false
         speaking = false
         main.removeCallbacks(initTimeout)
-        publish("正在启动手机系统默认朗读引擎…")
+        publish(if (enginePackage.isNullOrBlank()) "正在连接手机本地默认语音引擎…" else "正在连接本地语音引擎…")
         main.postDelayed(initTimeout, 20000L)
-
-        val instance = try {
-            // No explicit engine package: use the provider selected in Android settings.
-            TextToSpeech(appContext) { result ->
+        try {
+            val listener = TextToSpeech.OnInitListener { status ->
                 main.post {
-                    if (disposed || generation != initGeneration) return@post
-                    handleInitialization(result)
+                    if (disposed || token != generation) return@post
+                    initialized = true
+                    main.removeCallbacks(initTimeout)
+                    if (status != TextToSpeech.SUCCESS) {
+                        ready = false
+                        voicesCache = emptyList()
+                        onVoices(emptyList())
+                        publish("本地语音引擎初始化失败（$status），请检查该引擎及其语音包")
+                    } else {
+                        onInitialized()
+                    }
                 }
             }
+            val instance = if (enginePackage.isNullOrBlank()) {
+                TextToSpeech(appContext, listener)
+            } else {
+                TextToSpeech(appContext, listener, enginePackage)
+            }
+            tts = instance
         } catch (error: Throwable) {
-            main.removeCallbacks(initTimeout)
             initialized = true
-            publish("系统朗读服务启动失败：${error.message ?: error.javaClass.simpleName}")
-            return
+            main.removeCallbacks(initTimeout)
+            publish("本地语音引擎启动失败：${error.message ?: error.javaClass.simpleName}")
         }
-        tts = instance
     }
 
-    private fun handleInitialization(result: Int) {
-        if (disposed) return
-        initialized = true
-        main.removeCallbacks(initTimeout)
-        if (result != TextToSpeech.SUCCESS) {
-            ready = false
-            voicesCache = emptyList()
-            onVoices(emptyList())
-            publish("手机系统默认朗读引擎初始化失败（${result}）。请在系统设置中选择可用的文字转语音引擎")
+    private fun onInitialized() {
+        val engine = tts ?: run {
+            publish("本地语音引擎未返回有效实例，请重新连接")
             return
         }
-
-        val engine = tts
-        if (engine == null) {
-            publish("朗读服务已返回，但引擎实例不存在，请点击重试")
-            return
-        }
-
         runCatching {
-            engine.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
+            engine.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build())
         }
-
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 main.post {
@@ -143,31 +126,22 @@ internal class ReaderTtsController(
                     }
                 }
             }
-
             override fun onDone(utteranceId: String?) {
                 main.post {
                     if (!isActive(utteranceId)) return@post
-                    segmentIndex += 1
+                    segmentIndex++
                     onProgress(segmentIndex, segments.size)
-                    if (segmentIndex < segments.size) {
-                        enqueueCurrentSegment()
-                    } else {
+                    if (segmentIndex < segments.size) enqueueCurrent()
+                    else {
                         speaking = false
                         activeUtteranceId = null
                         publish("朗读完成")
                     }
                 }
             }
-
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                reportUtteranceError(utteranceId, null)
-            }
-
-            override fun onError(utteranceId: String?, errorCode: Int) {
-                reportUtteranceError(utteranceId, errorCode)
-            }
-
+            override fun onError(utteranceId: String?) = reportError(utteranceId, null)
+            override fun onError(utteranceId: String?, errorCode: Int) = reportError(utteranceId, errorCode)
             override fun onStop(utteranceId: String?, interrupted: Boolean) {
                 main.post {
                     if (isActive(utteranceId)) {
@@ -177,102 +151,87 @@ internal class ReaderTtsController(
                 }
             }
         })
-
         ready = true
-        voicesCache = readVoices()
+        voicesCache = readVoices(engine)
         onVoices(voicesCache)
-        configureLanguageForDefault()
-        val engineName = runCatching {
-            val packageName = engine.defaultEngine
-            if (packageName.isNullOrBlank()) "Android 系统默认引擎"
-            else {
-                val info = appContext.packageManager.getApplicationInfo(packageName, 0)
-                appContext.packageManager.getApplicationLabel(info).toString()
-            }
-        }.getOrDefault("Android 系统默认引擎")
-        publish("已连接：$engineName · 已发现 ${voicesCache.size} 个系统音色")
-
+        configureChinese(engine)
+        val provider = enginePackage ?: runCatching { engine.defaultEngine }.getOrNull()
+        val label = installedEngines(appContext).firstOrNull { it.packageName == provider }?.label
+            ?: if (provider.isNullOrBlank()) "手机系统默认引擎" else provider
+        val offlineChinese = voicesCache.count { it.offline && it.locale.startsWith("zh", true) }
+        publish("已连接本地引擎：$label · 中文离线音色 $offlineChinese 个")
         val pending = requestText
         requestText = null
         if (!pending.isNullOrBlank()) beginPlayback(pending)
     }
 
-    private fun readVoices(): List<ReaderTtsVoice> {
-        val raw = runCatching { tts?.voices.orEmpty().toList() }.getOrDefault(emptyList())
+    private fun readVoices(engine: TextToSpeech): List<ReaderTtsVoice> {
+        val raw = runCatching { engine.voices.orEmpty().toList() }.getOrDefault(emptyList())
         return raw.map { voice ->
             val locale = voice.locale
-            val localeLabel = runCatching { locale.getDisplayName(Locale.getDefault()) }
+            val localeLabel = runCatching { locale.getDisplayName(Locale.SIMPLIFIED_CHINESE) }
                 .getOrDefault(locale.toLanguageTag())
-            val variant = voice.name.substringAfter('#', "")
-                .takeIf { it.isNotBlank() }
+            val variant = voice.name.substringAfter('#', "").takeIf { it.isNotBlank() }
                 ?: voice.name.substringAfterLast('-', voice.name).takeIf { it != voice.name }
             val label = buildString {
                 append(localeLabel.ifBlank { locale.toLanguageTag() })
                 if (!variant.isNullOrBlank()) append(" · ").append(variant.replace('_', ' '))
-                append(if (voice.isNetworkConnectionRequired) " · 在线" else " · 离线")
+                append(if (voice.isNetworkConnectionRequired) " · 在线" else " · 本地")
             }
             ReaderTtsVoice(voice.name, label, locale.toLanguageTag(), !voice.isNetworkConnectionRequired)
         }.distinctBy { it.id }
-            .sortedWith(compareBy<ReaderTtsVoice>({ if (it.offline) 0 else 1 }, { it.locale }, { it.label }))
+            .sortedWith(compareBy<ReaderTtsVoice>(
+                { if (it.locale.startsWith("zh", true) && it.offline) 0 else if (it.offline) 1 else 2 },
+                { it.locale }, { it.label }
+            ))
     }
 
-    private fun configureLanguageForDefault() {
-        val engine = tts ?: return
-        val chinese = voicesCache
-            .mapNotNull { item -> runCatching { engine.voices?.firstOrNull { it.name == item.id } }.getOrNull() }
-            .filter { it.locale.language.equals("zh", ignoreCase = true) }
-        val preferred = chinese.firstOrNull { !it.isNetworkConnectionRequired } ?: chinese.firstOrNull()
-        val result = if (preferred != null) {
-            runCatching { engine.setVoice(preferred) }.getOrDefault(TextToSpeech.ERROR)
-        } else {
-            runCatching { engine.setLanguage(Locale.SIMPLIFIED_CHINESE) }.getOrDefault(TextToSpeech.ERROR)
-        }
+    private fun configureChinese(engine: TextToSpeech) {
+        val installed = runCatching { engine.voices.orEmpty().toList() }.getOrDefault(emptyList())
+        val preferred = installed.firstOrNull { it.locale.language.equals("zh", true) && !it.isNetworkConnectionRequired }
+            ?: installed.firstOrNull { it.locale.language.equals("zh", true) }
+        val result = if (preferred != null) runCatching { engine.setVoice(preferred) }.getOrDefault(TextToSpeech.ERROR)
+            else runCatching { engine.setLanguage(Locale.SIMPLIFIED_CHINESE) }.getOrDefault(TextToSpeech.ERROR)
         runCatching { engine.setSpeechRate(rate) }
         if (result < TextToSpeech.LANG_AVAILABLE) {
-            publish("系统引擎已连接，但未确认中文语音可用；开始朗读时会再次检测")
+            publish("本地引擎已连接，但没有可用的中文语音数据；请先在本机引擎中安装中文音色")
         }
     }
 
-    private fun applyVoiceAndLanguage(text: String): Boolean {
+    private fun applyVoice(text: String): Boolean {
         val engine = tts ?: return false
-        val hasChinese = text.any { it.code in 0x3400..0x9FFF || it.code in 0xF900..0xFAFF }
-        val available = runCatching { engine.voices.orEmpty().toList() }.getOrDefault(emptyList())
-        val explicit = requestedVoiceId?.let { id -> available.firstOrNull { it.name == id } }
-        val chosen = when {
-            hasChinese -> explicit?.takeIf { it.locale.language.equals("zh", true) }
-                ?: available.firstOrNull { it.locale.language.equals("zh", true) && !it.isNetworkConnectionRequired }
-                ?: available.firstOrNull { it.locale.language.equals("zh", true) }
-            else -> explicit
-        }
-
+        val chineseText = text.any { it.code in 0x3400..0x9FFF || it.code in 0xF900..0xFAFF }
+        val voices = runCatching { engine.voices.orEmpty().toList() }.getOrDefault(emptyList())
+        val explicit = requestedVoiceId?.let { id -> voices.firstOrNull { it.name == id } }
+        val chosen = if (chineseText) {
+            explicit?.takeIf { it.locale.language.equals("zh", true) }
+                ?: voices.firstOrNull { it.locale.language.equals("zh", true) && !it.isNetworkConnectionRequired }
+                ?: voices.firstOrNull { it.locale.language.equals("zh", true) }
+        } else explicit
         var result = when {
             chosen != null -> runCatching { engine.setVoice(chosen) }.getOrDefault(TextToSpeech.ERROR)
-            hasChinese -> runCatching { engine.setLanguage(Locale.SIMPLIFIED_CHINESE) }.getOrDefault(TextToSpeech.ERROR)
+            chineseText -> runCatching { engine.setLanguage(Locale.SIMPLIFIED_CHINESE) }.getOrDefault(TextToSpeech.ERROR)
             else -> TextToSpeech.LANG_AVAILABLE
         }
-
-        if (hasChinese && result < TextToSpeech.LANG_AVAILABLE) {
+        if (chineseText && result < TextToSpeech.LANG_AVAILABLE) {
             result = runCatching { engine.setLanguage(Locale.CHINESE) }.getOrDefault(TextToSpeech.ERROR)
         }
         runCatching { engine.setSpeechRate(rate) }
-
-        if (hasChinese && result < TextToSpeech.LANG_AVAILABLE) {
-            publish("当前系统默认引擎没有可用的中文语音数据。请到手机「文字转语音输出」中安装中文语音")
+        if (chineseText && result < TextToSpeech.LANG_AVAILABLE) {
+            publish("当前本地引擎没有可用的中文音色，请在该引擎中安装中文语音包")
             return false
         }
         return true
     }
 
-    private fun isActive(id: String?): Boolean =
-        !disposed && id != null && id == activeUtteranceId
+    private fun isActive(id: String?): Boolean = !disposed && id != null && id == activeUtteranceId
 
-    private fun reportUtteranceError(id: String?, code: Int?) {
+    private fun reportError(id: String?, code: Int?) {
         main.post {
             if (!isActive(id)) return@post
             speaking = false
             activeUtteranceId = null
-            val detail = if (code == null) "未知错误" else "错误码 $code"
-            publish("系统朗读失败（$detail）。请检查系统音量、语音数据和 TTS 引擎")
+            publish("本地语音朗读失败${code?.let { "（错误码 $it）" } ?: ""}，请检查引擎语音包和媒体音量")
         }
     }
 
@@ -286,12 +245,9 @@ internal class ReaderTtsController(
     fun setVoice(id: String?) {
         runOnMain {
             requestedVoiceId = id
-            if (ready && id != null) {
-                val exists = voicesCache.any { it.id == id }
-                if (!exists) {
-                    requestedVoiceId = null
-                    publish("之前选择的音色已不可用，已恢复系统默认音色")
-                }
+            if (ready && id != null && voicesCache.none { it.id == id }) {
+                requestedVoiceId = null
+                publish("所选本地音色已不可用，已恢复自动选择离线中文音色")
             }
         }
     }
@@ -300,12 +256,12 @@ internal class ReaderTtsController(
         runOnMain {
             if (disposed) return@runOnMain
             if (text.isBlank()) {
-                publish("没有可朗读的文字，请确认当前文档正文已加载")
+                publish("当前没有可朗读的正文")
                 return@runOnMain
             }
             if (!ready) {
                 requestText = text
-                publish(if (initialized) "系统朗读引擎尚未就绪，请点击重试" else "系统朗读引擎连接中，连接成功后自动开始")
+                publish(if (initialized) "本地引擎未就绪，请点击重新连接" else "本地引擎连接中，连接成功后自动开始朗读")
                 return@runOnMain
             }
             beginPlayback(text)
@@ -313,49 +269,48 @@ internal class ReaderTtsController(
     }
 
     private fun beginPlayback(text: String) {
-        if (disposed || !ready) return
-        val prepared = splitText(text)
-        if (prepared.isEmpty()) {
-            publish("没有可朗读的文字")
+        if (!ready || disposed) return
+        val chunks = splitForSpeech(text)
+        if (chunks.isEmpty()) {
+            publish("当前没有可朗读的正文")
             return
         }
         runCatching { tts?.stop() }
-        playbackGeneration += 1
-        segments = prepared
+        generation++
+        segments = chunks
         segmentIndex = 0
         speaking = false
         activeUtteranceId = null
         onProgress(0, segments.size)
-        enqueueCurrentSegment()
+        enqueueCurrent()
     }
 
-    private fun enqueueCurrentSegment() {
+    private fun enqueueCurrent() {
         val engine = tts ?: return
         if (!ready || segmentIndex !in segments.indices) return
         val text = segments[segmentIndex]
-        if (!applyVoiceAndLanguage(text)) {
+        if (!applyVoice(text)) {
             speaking = false
             segments = emptyList()
             segmentIndex = 0
             onProgress(0, 0)
             return
         }
-        val id = "readest_${playbackGeneration}_${segmentIndex}"
+        val id = "readest_local_${generation}_${segmentIndex}"
         activeUtteranceId = id
-        val result = runCatching {
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
-        }.getOrDefault(TextToSpeech.ERROR)
+        val result = runCatching { engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id) }
+            .getOrDefault(TextToSpeech.ERROR)
         if (result == TextToSpeech.ERROR) {
             activeUtteranceId = null
             speaking = false
-            publish("系统 TTS 拒绝了朗读请求，请检查系统默认引擎")
+            publish("本地引擎拒绝了朗读请求，请确认所选引擎已安装并启用")
         }
     }
 
     fun pause() {
         runOnMain {
             if (!ready || segments.isEmpty() || segmentIndex !in segments.indices) return@runOnMain
-            playbackGeneration += 1
+            generation++
             activeUtteranceId = null
             runCatching { tts?.stop() }
             speaking = false
@@ -366,14 +321,14 @@ internal class ReaderTtsController(
     fun resume() {
         runOnMain {
             if (!ready || segments.isEmpty() || segmentIndex !in segments.indices) return@runOnMain
-            playbackGeneration += 1
-            enqueueCurrentSegment()
+            generation++
+            enqueueCurrent()
         }
     }
 
     fun stop() {
         runOnMain {
-            playbackGeneration += 1
+            generation++
             requestText = null
             activeUtteranceId = null
             runCatching { tts?.stop() }
@@ -381,15 +336,14 @@ internal class ReaderTtsController(
             segments = emptyList()
             segmentIndex = 0
             onProgress(0, 0)
-            publish(if (ready) "已停止" else "朗读引擎未就绪")
+            publish(if (ready) "已停止" else "本地引擎未就绪")
         }
     }
 
     fun retry() {
         runOnMain {
             if (disposed) return@runOnMain
-            playbackGeneration += 1
-            initGeneration += 1
+            generation++
             activeUtteranceId = null
             requestText = null
             segments = emptyList()
@@ -412,8 +366,7 @@ internal class ReaderTtsController(
     fun release() {
         if (disposed) return
         disposed = true
-        initGeneration += 1
-        playbackGeneration += 1
+        generation++
         main.removeCallbacks(initTimeout)
         requestText = null
         activeUtteranceId = null
@@ -429,8 +382,7 @@ internal class ReaderTtsController(
             val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
             val services = if (Build.VERSION.SDK_INT >= 33) {
                 context.packageManager.queryIntentServices(
-                    intent,
-                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong())
+                    intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong())
                 )
             } else {
                 @Suppress("DEPRECATION")
@@ -443,43 +395,34 @@ internal class ReaderTtsController(
                     runCatching { item.loadLabel(context.packageManager).toString() }
                         .getOrDefault(service.packageName)
                 )
-            }.distinctBy { it.packageName }.sortedBy { it.label }
+            }.distinctBy { it.packageName }
+                .sortedWith(compareBy<ReaderTtsEngineInfo>(
+                    { if (it.packageName == "org.nobody.multitts") 0 else 1 },
+                    { it.label.lowercase(Locale.ROOT) }
+                ))
         }
     }
 }
 
-private fun splitText(text: String): List<String> {
-    val maxLength = TextToSpeech.getMaxSpeechInputLength().coerceIn(200, 3500)
-    val output = ArrayList<String>()
-    val paragraphs = text
-        .replace("\r\n", "\n")
-        .replace('\r', '\n')
-        .split(Regex("\n{2,}"))
-        .map { it.trim().replace(Regex("""\s*\n\s*"""), " ") }
-        .filter { it.isNotBlank() }
-
-    for (paragraph in paragraphs) {
+private fun splitForSpeech(source: String): List<String> {
+    val max = TextToSpeech.getMaxSpeechInputLength().coerceIn(200, 3000)
+    val paragraphs = source.replace("\r\n", "\n").replace('\r', '\n')
+        .split(Regex("\\n+")).map { it.trim() }.filter { it.isNotBlank() }
+    val output = mutableListOf<String>()
+    paragraphs.forEach { paragraph ->
         val sentences = paragraph.split(Regex("(?<=[。！？!?；;])")).filter { it.isNotBlank() }
         var buffer = StringBuilder()
-
         fun flush() {
-            val value = buffer.toString().trim()
-            if (value.isNotEmpty()) output += value
+            if (buffer.isNotEmpty()) output += buffer.toString().trim()
             buffer = StringBuilder()
         }
-
-        for (sentence in sentences) {
-            if (sentence.length <= maxLength) {
-                if (buffer.isNotEmpty() && buffer.length + sentence.length > maxLength) flush()
-                buffer.append(sentence)
-            } else {
+        sentences.forEach { sentence ->
+            if (sentence.length > max) {
                 flush()
-                var offset = 0
-                while (offset < sentence.length) {
-                    val end = (offset + maxLength).coerceAtMost(sentence.length)
-                    output += sentence.substring(offset, end)
-                    offset = end
-                }
+                sentence.chunked(max).forEach { output += it }
+            } else {
+                if (buffer.length + sentence.length > max) flush()
+                buffer.append(sentence)
             }
         }
         flush()
