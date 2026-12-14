@@ -845,7 +845,7 @@ internal fun ReadestVoicePickerDialog(
                     maxLines = 1,
                     singleLine = true,
                     shape = RoundedCornerShape(28.dp),
-                    placeholder = { Text("搜索音色", color = secondary) },
+                    placeholder = { Text("搜索音色名称或语言", color = secondary) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "搜索", tint = secondary) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
