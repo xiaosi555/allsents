@@ -596,33 +596,53 @@ internal fun ReadestSpeakSettingsPanel(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                OutlinedButton(onClick = { engineMenu = true }, modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
-                    Text(engines.firstOrNull { it.packageName == selectedEngine }?.label ?: "系统默认引擎",
-                        color = menuText, maxLines = 1, fontSize = 11.sp)
-                }
-                DropdownMenu(expanded = engineMenu, onDismissRequest = { engineMenu = false },
-                    containerColor = menuSurface) {
-                    DropdownMenuItem(text = { Text("系统默认引擎", color = menuText) },
-                        onClick = { onEngineChange(null); engineMenu = false })
-                    if (engines.isEmpty()) {
-                        DropdownMenuItem(text = { Text("未发现其他朗读引擎", color = menuMuted) },
-                            enabled = false, onClick = {})
+        if (engines.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { engineMenu = true }, modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
+                        Text(engines.firstOrNull { it.packageName == selectedEngine }?.label ?: "系统默认引擎",
+                            color = menuText, maxLines = 1, fontSize = 11.sp)
                     }
-                    engines.forEach { engine -> DropdownMenuItem(
-                        text = { Text(engine.label, color = menuText) },
-                        onClick = { onEngineChange(engine.packageName); engineMenu = false }) }
+                    DropdownMenu(expanded = engineMenu, onDismissRequest = { engineMenu = false },
+                        containerColor = menuSurface) {
+                        DropdownMenuItem(text = { Text("系统默认引擎", color = menuText) },
+                            onClick = { onEngineChange(null); engineMenu = false })
+                        engines.forEach { engine -> DropdownMenuItem(
+                            text = { Text(engine.label, color = menuText) },
+                            onClick = { onEngineChange(engine.packageName); engineMenu = false }) }
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { voiceMenu = true }, modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
+                        Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "默认音色",
+                            color = menuText, maxLines = 1, fontSize = 11.sp)
+                    }
+                    DropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false },
+                        containerColor = menuSurface) {
+                        DropdownMenuItem(text = { Text("默认音色", color = menuText) },
+                            onClick = { onVoiceChange(null); voiceMenu = false })
+                        if (voices.isEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("正在读取系统音色，或当前引擎未提供音色", color = menuMuted) },
+                                enabled = false, onClick = {})
+                        }
+                        voices.forEach { voice -> DropdownMenuItem(
+                            text = { Text(voice.label + " · " + voice.locale, color = menuText) },
+                            onClick = { onVoiceChange(voice.id); voiceMenu = false }) }
+                    }
                 }
             }
-            Box(Modifier.weight(1f)) {
+        } else {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 OutlinedButton(onClick = { voiceMenu = true }, modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = menuText)) {
-                    Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "默认音色",
-                        color = menuText, maxLines = 1, fontSize = 11.sp)
+                    Text(voices.firstOrNull { it.id == selectedVoiceId }?.label ?: "系统默认音色",
+                        color = menuText, maxLines = 1, fontSize = 12.sp)
                 }
                 DropdownMenu(expanded = voiceMenu, onDismissRequest = { voiceMenu = false },
                     containerColor = menuSurface) {
