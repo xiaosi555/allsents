@@ -391,7 +391,7 @@ internal fun ReadestSidePanel(
                                 ReadestSideEmpty("没有匹配的标注", "尝试修改关键词或筛选条件")
                             } else {
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                                    itemsIndexed(annotationGroups, key = { _, group -> group.key }) { _, group ->
+                                    itemsIndexed(annotationGroups, key = { index, group -> "$index:${group.key}" }) { _, group ->
                                         Column(Modifier.fillMaxWidth()) {
                                             Text(
                                                 group.key,
@@ -491,7 +491,7 @@ internal fun ReadestSidePanel(
                                 ReadestSideEmpty("还没有书签", "在阅读页顶部点击书签图标，保存当前位置")
                             } else {
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                                    itemsIndexed(bookmarkGroups, key = { _, group -> group.key }) { _, group ->
+                                    itemsIndexed(bookmarkGroups, key = { index, group -> "$index:${group.key}" }) { _, group ->
                                         Column(Modifier.fillMaxWidth()) {
                                             Text(
                                                 group.key,
