@@ -13,6 +13,7 @@ internal data class ReadestBook(
     val lastOpenedAt: Long = 0L,
     val author: String = "",
     val coverPath: String = ""
+)
 
 internal data class ReadestBookmark(
     val title: String,
