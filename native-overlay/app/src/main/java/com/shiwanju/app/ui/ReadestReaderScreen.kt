@@ -1178,6 +1178,11 @@ internal fun ReadestReaderScreen(
             activeHeadingLine = activeHeadingLine,
             currentPosition = scroll.value,
             maxPosition = scroll.maxValue,
+            chapterPositions = chapterPositions,
+            onJumpToCurrent = {
+                panel = ReadestPanel.NONE
+                jumpToPosition(scroll.value)
+            },
             onTabChange = { sideTab = it },
             onClose = { panel = ReadestPanel.NONE },
             onJump = { position ->
