@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -55,9 +57,33 @@ internal fun ReadestSidePanel(
     onJumpToLine: (Int) -> Unit
 ) {
     var fullTextQuery by remember { mutableStateOf("") }
-    val fullTextMatches = remember(searchLines, fullTextQuery) {
-        if (fullTextQuery.isBlank()) emptyList() else searchLines.mapIndexedNotNull { index, line ->
-            if (line.contains(fullTextQuery.trim(), ignoreCase = true)) index to line.trim() else null
+    var searchWholeWords by remember { mutableStateOf(false) }
+    var searchRegex by remember { mutableStateOf(false) }
+    var searchMatchCase by remember { mutableStateOf(false) }
+    var annotationQuery by remember { mutableStateOf("") }
+    var annotationsWithNotesOnly by remember { mutableStateOf(false) }
+    val fullTextMatches = remember(searchLines, fullTextQuery, searchWholeWords, searchRegex, searchMatchCase) {
+        if (fullTextQuery.isBlank()) emptyList() else {
+            val query = fullTextQuery.trim()
+            val pattern = runCatching {
+                val expression = when {
+                    searchRegex -> query
+                    searchWholeWords -> "\\b(?:${Regex.escape(query)})\\b"
+                    else -> Regex.escape(query)
+                }
+                Regex(expression, if (searchMatchCase) emptySet() else setOf(RegexOption.IGNORE_CASE))
+            }.getOrNull()
+            if (pattern == null) emptyList() else searchLines.mapIndexedNotNull { index, line ->
+                if (pattern.containsMatchIn(line)) index to line.trim() else null
+            }
+        }
+    }
+    val filteredAnnotations = remember(annotations, annotationQuery, annotationsWithNotesOnly) {
+        annotations.filter { item ->
+            (!annotationsWithNotesOnly || item.note.isNotBlank()) &&
+                (annotationQuery.isBlank() ||
+                    item.excerpt.contains(annotationQuery, ignoreCase = true) ||
+                    item.note.contains(annotationQuery, ignoreCase = true))
         }
     }
     var collapsedLines by remember(headings) { mutableStateOf(emptySet<Int>()) }
@@ -85,8 +111,8 @@ internal fun ReadestSidePanel(
         Surface(
             modifier = Modifier.align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .fillMaxWidth(0.88f)
-                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .widthIn(max = 640.dp)
                 .pointerInput(onClose) {
                     var dragDistance = 0f
                     detectHorizontalDragGestures(
@@ -100,7 +126,7 @@ internal fun ReadestSidePanel(
                         }
                     )
                 },
-            shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             color = backgroundColor,
             contentColor = contentColor,
             tonalElevation = 2.dp,
@@ -122,6 +148,11 @@ internal fun ReadestSidePanel(
             ) {
                 CompositionLocalProvider(LocalContentColor provides contentColor) {
                     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                // Mobile Readest sidebar is a full-width sheet with a centered drag handle.
+                Box(Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(38.dp).height(4.dp)
+                        .background(contentColor.copy(alpha = .28f), RoundedCornerShape(4.dp)))
+                }
                 // Readest sidebar header: compact back action and contextual tools.
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 10.dp),
@@ -260,11 +291,41 @@ internal fun ReadestSidePanel(
                                         fontSize = 11.sp, color = contentColor.copy(alpha = .72f))
                                 }
                             }
+                            OutlinedTextField(
+                                value = annotationQuery,
+                                onValueChange = { annotationQuery = it },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                singleLine = true,
+                                placeholder = { Text("搜索标注和笔记") },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (annotationQuery.isNotEmpty()) IconButton(onClick = { annotationQuery = "" }) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "清除")
+                                    }
+                                }
+                            )
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = !annotationsWithNotesOnly,
+                                    onClick = { annotationsWithNotesOnly = false },
+                                    label = { Text("全部") }
+                                )
+                                FilterChip(
+                                    selected = annotationsWithNotesOnly,
+                                    onClick = { annotationsWithNotesOnly = true },
+                                    label = { Text("仅笔记") }
+                                )
+                            }
                             if (annotations.isEmpty()) {
                                 ReadestSideEmpty("暂无摘录", "在正文段落上长按，可将该段保存到这里")
+                            } else if (filteredAnnotations.isEmpty()) {
+                                ReadestSideEmpty("没有匹配的标注", "尝试修改关键词或筛选条件")
                             } else {
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                                    itemsIndexed(annotations, key = { _, item -> item.createdAt }) { _, item ->
+                                    itemsIndexed(filteredAnnotations, key = { _, item -> item.createdAt }) { _, item ->
                                         Row(
                                             Modifier.fillMaxWidth().clickable { onJump(item.position) }
                                                 .padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
@@ -310,6 +371,15 @@ internal fun ReadestSidePanel(
                         Column(Modifier.weight(1f).fillMaxWidth()) {
                             Text("搜索", Modifier.padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                             OutlinedTextField(value = fullTextQuery, onValueChange = { fullTextQuery = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), singleLine = true, placeholder = { Text("搜索本书正文") }, leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) }, trailingIcon = { if (fullTextQuery.isNotEmpty()) IconButton(onClick = { fullTextQuery = "" }) { Icon(Icons.Outlined.Close, contentDescription = "清除搜索") } })
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FilterChip(selected = searchWholeWords, onClick = { searchWholeWords = !searchWholeWords }, label = { Text("整词") })
+                                FilterChip(selected = searchRegex, onClick = { searchRegex = !searchRegex }, label = { Text("正则") })
+                                FilterChip(selected = searchMatchCase, onClick = { searchMatchCase = !searchMatchCase }, label = { Text("区分大小写") })
+                            }
                             if (fullTextQuery.isBlank()) {
                                 ReadestSideEmpty("搜索本书内容", "输入关键词，查找当前书籍正文中的匹配段落")
                             } else if (fullTextMatches.isEmpty()) {
