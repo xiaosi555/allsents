@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.NoteAlt
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,6 +44,7 @@ internal enum class ReadestSideTab { TOC, ANNOTATIONS, BOOKMARKS, SEARCH }
 @Composable
 internal fun ReadestSidePanel(
     title: String,
+    format: String,
     backgroundColor: Color,
     contentColor: Color,
     selectedTab: ReadestSideTab,
@@ -63,6 +65,7 @@ internal fun ReadestSidePanel(
     onEditAnnotation: (ReadestAnnotation) -> Unit,
     onJumpToLine: (Int) -> Unit
 ) {
+    var headerMenuExpanded by remember { mutableStateOf(false) }
     var fullTextQuery by remember { mutableStateOf("") }
     var searchMode by remember { mutableStateOf("contains") }
     var searchScope by remember { mutableStateOf("book") }
@@ -220,11 +223,52 @@ internal fun ReadestSidePanel(
                     IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回阅读")
                     }
-                    IconButton(
-                        onClick = { onTabChange(ReadestSideTab.SEARCH) },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(Icons.Outlined.Search, contentDescription = "搜索本书")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { onTabChange(ReadestSideTab.SEARCH) },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(Icons.Outlined.Search, contentDescription = "搜索本书")
+                        }
+                        Box {
+                            IconButton(
+                                onClick = { headerMenuExpanded = true },
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "目录选项")
+                            }
+                            DropdownMenu(
+                                expanded = headerMenuExpanded,
+                                onDismissRequest = { headerMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("全部展开") },
+                                    leadingIcon = { Icon(Icons.Outlined.ExpandMore, null) },
+                                    enabled = collapsibleLines.isNotEmpty() && allCollapsed,
+                                    onClick = {
+                                        collapsedLines = emptySet()
+                                        headerMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("全部折叠") },
+                                    leadingIcon = { Icon(Icons.Outlined.ChevronRight, null) },
+                                    enabled = collapsibleLines.isNotEmpty() && !allCollapsed,
+                                    onClick = {
+                                        collapsedLines = collapsibleLines.toSet()
+                                        headerMenuExpanded = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("跳转到当前位置") },
+                                    leadingIcon = { Icon(Icons.Outlined.MyLocation, null) },
+                                    onClick = {
+                                        headerMenuExpanded = false
+                                        onJumpToCurrent()
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -246,16 +290,27 @@ internal fun ReadestSidePanel(
                             tint = contentColor.copy(alpha = .72f)
                         )
                     }
-                    Text(
-                        title,
+                    Column(
                         Modifier.weight(1f).padding(start = 14.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = contentColor
-                    )
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            title,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor
+                        )
+                        Text(
+                            format.uppercase(),
+                            Modifier.padding(top = 3.dp),
+                            fontSize = 10.sp,
+                            letterSpacing = .8.sp,
+                            color = contentColor.copy(alpha = .58f)
+                        )
+                    }
                 }
                 HorizontalDivider(color = contentColor.copy(alpha = .14f))
 
