@@ -1174,6 +1174,7 @@ internal fun ReadestReaderScreen(
             headings = headings,
             bookmarks = bookmarks,
             annotations = annotations,
+            searchLines = lines,
             activeHeadingLine = activeHeadingLine,
             currentPosition = scroll.value,
             maxPosition = scroll.maxValue,
@@ -1199,6 +1200,15 @@ internal fun ReadestReaderScreen(
             onDeleteAnnotation = { item ->
                 annotations = annotations.filterNot { it.createdAt == item.createdAt }
                 ReadestLocalStore.saveAnnotations(context, bookUri, annotations)
+            },
+            onEditAnnotation = { item ->
+                selectedExcerpt = item.excerpt
+                annotationNote = item.note
+                annotationNoteDialog = true
+            },
+            onJumpToLine = { line ->
+                panel = ReadestPanel.NONE
+                jumpToDocumentLine(line)
             }
         )
     }
@@ -1293,7 +1303,7 @@ internal fun ReadestReaderScreen(
                     val existing = annotations.firstOrNull { it.excerpt == selectedExcerpt }
                     val item = ReadestAnnotation(
                         excerpt = selectedExcerpt,
-                        position = (blockBounds[selectedSpeakLine]?.first ?: scroll.value).coerceAtLeast(0),
+                        position = existing?.position ?: (blockBounds[selectedSpeakLine]?.first ?: scroll.value).coerceAtLeast(0),
                         createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                         kind = existing?.kind ?: selectedAnnotationStyle,
                         color = existing?.color ?: selectedAnnotationColor,
