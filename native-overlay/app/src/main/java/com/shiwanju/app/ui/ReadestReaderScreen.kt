@@ -169,10 +169,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var historyCursor by remember(bookUri) { mutableIntStateOf(positionHistory.lastIndex) }
     var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
     var ttsRate by remember(bookUri) { mutableFloatStateOf(ttsPreferences.getFloat("ttsRate:$bookUri", 1f).coerceIn(0.5f, 2.5f)) }
-    var ttsVoiceId by remember(bookUri) { mutableStateOf(ttsPreferences.getString("ttsVoice:$bookUri", null)) }
-    // Phase 1 deliberately pins Readest to Android's configured default engine.
-    // MultiTTS/provider switching is enabled in the following integration phase.
-    var selectedTtsEngine by remember(bookUri) { mutableStateOf<String?>(null) }
+    // Phase one always uses the voice configured in Android system settings.
+    // A voice ID from the old controller is intentionally ignored.
+    var ttsVoiceId by remember(bookUri) { mutableStateOf<String?>(null) }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
     var timerRemainingSeconds by remember(bookUri) { mutableIntStateOf(0) }
@@ -537,10 +536,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             scope.launch { scroll.animateScrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue)) }
         }
     }
-    val ttsController = remember(bookUri, selectedTtsEngine) {
+    val ttsController = remember(bookUri) {
         ReaderTtsController(
             context = context,
-            enginePackage = selectedTtsEngine,
             onStatus = { ttsStatus = it },
             onProgress = { done, total -> ttsProgress = done to total },
             onVoices = { available -> ttsVoices = available }
@@ -559,13 +557,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     LaunchedEffect(ttsRate, ttsController) {
         ttsController.setRate(ttsRate)
         ttsPreferences.edit().putFloat("ttsRate:$bookUri", ttsRate).apply()
-    }
-    LaunchedEffect(selectedTtsEngine) {
-        if (selectedTtsEngine == null) {
-            ttsPreferences.edit().remove("ttsEngine:$bookUri").apply()
-        } else {
-            ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
-        }
     }
 
     LaunchedEffect(timerRemainingSeconds) {
