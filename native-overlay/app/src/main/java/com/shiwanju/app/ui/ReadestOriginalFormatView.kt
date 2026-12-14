@@ -32,6 +32,7 @@ internal fun ReadestOriginalFormatDialog(
     contentColor: Color,
     onDismiss: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(backgroundColor)) {
             Row(
@@ -48,7 +49,7 @@ internal fun ReadestOriginalFormatDialog(
                 Spacer(Modifier.width(40.dp))
             }
             val webView = remember(html, baseUri) {
-                WebView(androidx.compose.ui.platform.LocalContext.current).apply {
+                WebView(context).apply {
                     settings.javaScriptEnabled = false
                     settings.domStorageEnabled = false
                     settings.allowFileAccess = false
@@ -66,7 +67,7 @@ internal fun ReadestOriginalFormatDialog(
                     webView.destroy()
                 }
             }
-            AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize().weight(1f))
+            AndroidView(factory = { webView }, modifier = Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
