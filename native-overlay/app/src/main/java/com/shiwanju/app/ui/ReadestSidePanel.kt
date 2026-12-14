@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import android.graphics.BitmapFactory
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.font.FontWeight
@@ -171,7 +172,7 @@ internal fun ReadestSidePanel(
         visible
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().zIndex(5f)) {
         // Keep the area outside the drawer transparent: no dark scrim or black block.
         Box(Modifier.fillMaxSize().clickable(onClick = onClose))
         Surface(
