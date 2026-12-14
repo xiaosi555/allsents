@@ -32,6 +32,15 @@ if manifest.is_file():
     manifest.write_text(xml, encoding="utf-8")
 shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt", java/"ui/OfficialAccountPage.kt")
 shutil.copy2(root/"native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteCardsPage.kt", java/"ui/QuoteCardsPage.kt")
+# Install the current Readest sidebar implementation into the extracted APK project.
+# These files are maintained in native-overlay; the deploy ZIP can lag behind them.
+for name in ("ReadestSidePanel.kt", "ReadestReaderScreen.kt"):
+    source = root / "native-overlay/app/src/main/java/com/shiwanju/app/ui" / name
+    target = java / "ui" / name
+    if not source.is_file():
+        raise SystemExit(f"Required Readest UI source is missing: {source}")
+    shutil.copy2(source, target)
+    print(f"Installed current Readest UI source: {name}")
 print("Installed the refreshed quote-card browsing page.")
 def patch(rel,pairs):
  p=java/rel;s=p.read_text(encoding="utf-8")
