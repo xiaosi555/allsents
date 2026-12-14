@@ -171,7 +171,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
     var ttsRate by remember(bookUri) { mutableFloatStateOf(ttsPreferences.getFloat("ttsRate:$bookUri", 1f).coerceIn(0.5f, 2.5f)) }
     var ttsVoiceId by remember(bookUri) { mutableStateOf(ttsPreferences.getString("ttsVoice:$bookUri", null)) }
-    var selectedTtsEngine by remember(bookUri) { mutableStateOf(ttsPreferences.getString("ttsEngine:$bookUri", null)) }
+    // Phase 1 deliberately pins Readest to Android's configured default engine.
+    // MultiTTS/provider switching is enabled in the following integration phase.
+    var selectedTtsEngine by remember(bookUri) { mutableStateOf<String?>(null) }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
     var timerRemainingSeconds by remember(bookUri) { mutableIntStateOf(0) }
@@ -560,7 +562,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ttsPreferences.edit().putFloat("ttsRate:$bookUri", ttsRate).apply()
     }
     LaunchedEffect(selectedTtsEngine) {
-        ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
+        if (selectedTtsEngine == null) {
+            ttsPreferences.edit().remove("ttsEngine:$bookUri").apply()
+        } else {
+            ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
+        }
     }
 
     LaunchedEffect(timerRemainingSeconds) {
