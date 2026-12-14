@@ -180,7 +180,16 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                 ?: preferredLocalEngine
         )
     }
-    var ttsVoiceId by remember(bookUri) { mutableStateOf<String?>(null) }
+    var ttsVoiceId by remember(bookUri, selectedTtsEngine) {
+        mutableStateOf(ttsPreferences.getString("ttsVoice:$bookUri", null))
+    }
+    var voicePickerOpen by remember(bookUri) { mutableStateOf(false) }
+    var favoriteVoiceIds by remember(selectedTtsEngine) {
+        mutableStateOf(ttsPreferences.getStringSet("ttsVoiceFavorites:${selectedTtsEngine ?: "default"}", emptySet())?.toSet().orEmpty())
+    }
+    var pinnedVoiceIds by remember(selectedTtsEngine) {
+        mutableStateOf(ttsPreferences.getStringSet("ttsVoicePinned:${selectedTtsEngine ?: "default"}", emptySet())?.toSet().orEmpty())
+    }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
     var timerRemainingSeconds by remember(bookUri) { mutableIntStateOf(0) }
@@ -561,8 +570,8 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     }
     DisposableEffect(ttsController) { onDispose { ttsController.release() } }
     LaunchedEffect(selectedTtsEngine, ttsController) {
-        ttsVoiceId = null
-        ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).remove("ttsVoice:$bookUri").apply()
+        ttsVoiceId = ttsPreferences.getString("ttsVoice:$bookUri", null)
+        ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).apply()
     }
     LaunchedEffect(ttsVoiceId, ttsController) {
         ttsController.setVoice(ttsVoiceId)
@@ -1063,6 +1072,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     onRateChange = { ttsRate = it },
                     onVoiceChange = { ttsVoiceId = it },
                     onEngineChange = { selectedTtsEngine = it },
+                    onOpenVoicePicker = { voicePickerOpen = true },
                     onPlayFromBeginning = { speakFromLine(0) },
                     onPlayFromChapter = { speakFromLine(activeHeadingLine ?: 0, chapterOnly = true) },
                     onPlayFromCurrent = { speakFromLine(currentReadLine) },
@@ -1084,6 +1094,30 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             }
         }
         }
+    }
+
+    if (voicePickerOpen) {
+        ReadestVoicePickerDialog(
+            voices = ttsVoices,
+            selectedVoiceId = ttsVoiceId,
+            favoriteIds = favoriteVoiceIds,
+            pinnedIds = pinnedVoiceIds,
+            onFavoriteChange = { id ->
+                favoriteVoiceIds = if (id in favoriteVoiceIds) favoriteVoiceIds - id else favoriteVoiceIds + id
+                ttsPreferences.edit().putStringSet(
+                    "ttsVoiceFavorites:${selectedTtsEngine ?: "default"}", favoriteVoiceIds
+                ).apply()
+            },
+            onPinChange = { id ->
+                pinnedVoiceIds = if (id in pinnedVoiceIds) pinnedVoiceIds - id else pinnedVoiceIds + id
+                ttsPreferences.edit().putStringSet(
+                    "ttsVoicePinned:${selectedTtsEngine ?: "default"}", pinnedVoiceIds
+                ).apply()
+            },
+            onPreview = { ttsController.previewVoice(it) },
+            onSelect = { ttsVoiceId = it },
+            onDismiss = { voicePickerOpen = false }
+        )
     }
 
         AnimatedVisibility(
