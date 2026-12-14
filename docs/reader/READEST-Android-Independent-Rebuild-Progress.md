@@ -326,3 +326,15 @@
 - 该轮 UI 对照主分支参考截图中的亮度控制与主题色板；亮度恢复行为仍需真机切出/返回、切换书籍和系统自动亮度场景验证。
 - 本轮仍只修改 Readest 专属组件和数据层，没有触碰主页入口、旧 Reader 或其他页面。
 - 本轮代码提交：`b50959adf74f037c8bf5145bc3246423c164a454`、`59099ea91747cf863d3be158a2764cd20a26e98f`、`0b71f3e118891cc744aafd4d5d247714cc5aa8f8`；对应 Actions 尚待完成。
+
+
+### 2026-12-14 原始格式直渲染与格式分发层调整
+
+- 新增 `ReadestDocumentLoader.kt`，建立统一打开结果 `ReadestLoadedDocument`：同时返回阅读流内容、可用的原格式渲染内容和原格式类型。将“格式适配/阅读流转换”与“原文件渲染能力”分开，借鉴 Readest 的 DocumentLoader 分发方式。
+- `ReadestLibraryPage.kt` 不再分别调用转换器、再手工拼接原版 HTML；统一经 `ReadestDocumentLoader.open()` 加载。
+- MD/Markdown 保留原始源内容，并通过 Markdown 渲染器直接生成浏览器可显示的结构；HTML/HTM/XHTML 保留原始 HTML 标记交给 WebView 渲染。TXT、EPUB、DOCX、RTF、FB2、MOBI 等仍走各自现有格式适配器，不显示没有对应原版渲染器的入口。
+- `ReadestReaderScreen.kt`：原版模式入口改由加载结果的 `originalFormat` 能力字段控制，不再只根据文件扩展名判断；没有原版渲染结果时不显示入口。
+- `ReadestOriginalFormatView.kt`：Markdown 原版视图跟随当前阅读主题背景/文字色；修复引用块换行；列表保留缩进层级的视觉结构；HTML 原文件仍保留其自身样式。
+- `install_readest_models.py` 与 `install_reader_ui.py` 均纳入新 Loader 文件，确保 Actions 从源覆盖层安装时不会漏文件。
+- 本轮代码提交：`b074bb1ac53dab5a77f889a6c717695e32586b94`、`cc6d7ca644cec713a46e265fed9a884f14e69334`、`952ca7bee3231470e759ed035c4f1de23cad0dc9`、`0c226bb796c5824de80873f11bdb97ebd23d31ed`、`ea7198dd26ea89aade8e3c12d2fb85dcc4c0a3ac`、`2fed5c9b9f5156fdeac08d5ffc7a9fcd951fb828`、`f2655b69d9749267310eff5920ca289ec65c12d4`。
+- 当前仅完成源码修改与安装脚本接线；Kotlin 编译、APK 构建和真机原版渲染验收尚未确认。不能将本轮标记为构建通过。
