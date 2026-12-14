@@ -67,6 +67,7 @@ internal fun ReadestSidePanel(
     var searchNearbyWords by remember { mutableIntStateOf(10) }
     var searchMatchCase by remember { mutableStateOf(false) }
     var searchMatchDiacritics by remember { mutableStateOf(false) }
+    var collapsedSearchChapters by remember { mutableStateOf(emptySet<String>()) }
     var annotationQuery by remember { mutableStateOf("") }
     var annotationsWithNotesOnly by remember { mutableStateOf(false) }
     val currentChapterRange = remember(headings, activeHeadingLine, searchLines.size) {
@@ -91,7 +92,7 @@ internal fun ReadestSidePanel(
                     "whole-words" -> Regex("(?<![\\p{L}\\p{N}_])(?:${Regex.escape(query)})(?![\\p{L}\\p{N}_])", options)
                     "nearby-words" -> {
                         val terms = query.split(Regex("\\s+")).filter { it.isNotBlank() }
-                        val expression = terms.joinToString("(?:\\W+\\w+){0,${searchNearbyWords}\\W+") { Regex.escape(it) }
+                        val expression = terms.joinToString("(?:\\W+\\w+){0,${searchNearbyWords}}\\W+") { Regex.escape(it) }
                         Regex(expression, options)
                     }
                     else -> Regex(Regex.escape(query), options)
@@ -288,7 +289,7 @@ internal fun ReadestSidePanel(
                                             overflow = TextOverflow.Ellipsis)
                                     }
                                     Text(
-                                        "\${if (maxPosition > 0) (currentPosition.toFloat() / maxPosition * 100f).toInt().coerceIn(0, 100) else 0}%",
+                                        "${if (maxPosition > 0) (currentPosition.toFloat() / maxPosition * 100f).toInt().coerceIn(0, 100) else 0}%",
                                         fontSize = 11.sp, color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -529,17 +530,31 @@ internal fun ReadestSidePanel(
                                     itemsIndexed(searchResultGroups, key = { index, group -> "$index:${group.key}" }) { _, group ->
                                         Column(Modifier.fillMaxWidth()) {
                                             Row(
-                                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 18.dp, top = 12.dp, bottom = 3.dp),
+                                                Modifier.fillMaxWidth()
+                                                    .clickable {
+                                                        collapsedSearchChapters = if (group.key in collapsedSearchChapters) {
+                                                            collapsedSearchChapters - group.key
+                                                        } else {
+                                                            collapsedSearchChapters + group.key
+                                                        }
+                                                    }
+                                                    .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 3.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(group.key, Modifier.weight(1f), fontSize = 12.sp,
+                                                Icon(
+                                                    if (group.key in collapsedSearchChapters) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore,
+                                                    contentDescription = if (group.key in collapsedSearchChapters) "展开结果" else "折叠结果",
+                                                    modifier = Modifier.size(18.dp),
+                                                    tint = contentColor.copy(alpha = .62f)
+                                                )
+                                                Text(group.key, Modifier.weight(1f).padding(start = 4.dp), fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.primary,
                                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(group.value.size.toString(), fontSize = 11.sp,
                                                     color = contentColor.copy(alpha = .58f))
                                             }
-                                            group.value.forEach { match ->
+                                            if (group.key !in collapsedSearchChapters) group.value.forEach { match ->
                                                 val (lineIndex, excerpt) = match
                                                 Column(
                                                     Modifier.fillMaxWidth().clickable { onJumpToLine(lineIndex) }
