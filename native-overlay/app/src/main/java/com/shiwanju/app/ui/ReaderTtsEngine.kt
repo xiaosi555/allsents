@@ -455,7 +455,7 @@ private fun splitText(text: String): List<String> {
         .replace("\r\n", "\n")
         .replace('\r', '\n')
         .split(Regex("\n{2,}"))
-        .map { it.trim().replace(Regex("\s*\n\s*"), " ") }
+        .map { it.trim().replace(Regex("""\s*\n\s*"""), " ") }
         .filter { it.isNotBlank() }
 
     for (paragraph in paragraphs) {
