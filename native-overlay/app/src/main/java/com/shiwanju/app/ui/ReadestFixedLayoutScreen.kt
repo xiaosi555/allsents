@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
@@ -25,6 +26,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -57,6 +60,15 @@ internal fun ReadestFixedLayoutScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = remember(context) { context.findReadestActivity() }
+    val readerWindow = activity?.window
+    val systemBarsController = remember(readerWindow) {
+        readerWindow?.let { WindowInsetsControllerCompat(it, it.decorView) }
+    }
+    val oldStatusBarColor = remember(readerWindow) { readerWindow?.statusBarColor }
+    val oldNavigationBarColor = remember(readerWindow) { readerWindow?.navigationBarColor }
+    val oldLightStatusIcons = remember(systemBarsController) { systemBarsController?.isAppearanceLightStatusBars }
+    val oldLightNavigationIcons = remember(systemBarsController) { systemBarsController?.isAppearanceLightNavigationBars }
     val dark = isSystemInDarkTheme()
     val readerTheme = remember(uri) { normalizeReadestTheme(ReadestLocalStore.theme(context, uri)) }
     val palette = readestThemePalette(readerTheme, dark)
@@ -64,6 +76,23 @@ internal fun ReadestFixedLayoutScreen(
     val pageForeground = palette.foreground
     val chromeBackground = remember(pageBackground, dark) {
         readestChromeSurfaceColor(pageBackground, dark)
+    }
+    SideEffect {
+        readerWindow?.statusBarColor = chromeBackground.toArgb()
+        readerWindow?.navigationBarColor = chromeBackground.toArgb()
+        val lightIcons = chromeBackground.luminance() > .5f
+        systemBarsController?.isAppearanceLightStatusBars = lightIcons
+        systemBarsController?.isAppearanceLightNavigationBars = lightIcons
+    }
+    DisposableEffect(readerWindow) {
+        onDispose {
+            if (readerWindow != null) {
+                oldStatusBarColor?.let { readerWindow.statusBarColor = it }
+                oldNavigationBarColor?.let { readerWindow.navigationBarColor = it }
+                oldLightStatusIcons?.let { systemBarsController?.isAppearanceLightStatusBars = it }
+                oldLightNavigationIcons?.let { systemBarsController?.isAppearanceLightNavigationBars = it }
+            }
+        }
     }
     var page by remember(uri) { mutableIntStateOf(0) }
     var pageCount by remember(uri) { mutableIntStateOf(0) }
