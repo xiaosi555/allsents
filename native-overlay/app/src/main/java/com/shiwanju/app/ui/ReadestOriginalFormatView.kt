@@ -43,7 +43,7 @@ internal fun ReadestOriginalFormatDialog(
                     Icon(Icons.Outlined.ArrowBack, contentDescription = "返回转换阅读", tint = contentColor)
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("原始格式", color = contentColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("原版模式", color = contentColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(title, color = contentColor.copy(alpha = .62f), fontSize = 11.sp, maxLines = 1)
                 }
                 Spacer(Modifier.width(40.dp))
