@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.NoteAlt
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.*
@@ -153,33 +154,55 @@ internal fun ReadestSidePanel(
                     Box(Modifier.width(38.dp).height(4.dp)
                         .background(contentColor.copy(alpha = .28f), RoundedCornerShape(4.dp)))
                 }
-                // Readest sidebar header: compact back action and contextual tools.
+                // Readest mobile header: back on the left, search action on the right.
                 Row(
-                    Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 10.dp),
+                    Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回阅读")
                     }
-                    Text(
-                        title,
-                        Modifier.weight(1f).padding(horizontal = 8.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = contentColor
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Outlined.Close, contentDescription = "关闭侧栏")
-                        }
+                    IconButton(
+                        onClick = { onTabChange(ReadestSideTab.SEARCH) },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(Icons.Outlined.Search, contentDescription = "搜索本书")
                     }
                 }
-                HorizontalDivider(color = contentColor.copy(alpha = .18f).copy(alpha = .55f))
 
-                // Content occupies the full middle area; navigation stays anchored at the bottom.
+                // BookCard: cover placeholder and title are kept separate from the tab content.
+                Row(
+                    Modifier.fillMaxWidth().height(84.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.width(48.dp).height(64.dp)
+                            .background(contentColor.copy(alpha = .10f), RoundedCornerShape(4.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.MenuBook,
+                            contentDescription = "书籍封面",
+                            modifier = Modifier.size(25.dp),
+                            tint = contentColor.copy(alpha = .72f)
+                        )
+                    }
+                    Text(
+                        title,
+                        Modifier.weight(1f).padding(start = 14.dp),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = contentColor
+                    )
+                }
+                HorizontalDivider(color = contentColor.copy(alpha = .14f))
+
+                // Readest content view fills the middle; three icon tabs stay anchored below.
                 when (selectedTab) {
                     ReadestSideTab.TOC -> {
                         Column(Modifier.weight(1f).fillMaxWidth()) {
@@ -446,8 +469,8 @@ internal fun ReadestSidePanel(
 
                 HorizontalDivider(color = contentColor.copy(alpha = .09f), thickness = 0.7.dp)
                 Row(
-                    Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier.fillMaxWidth().height(65.dp).padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ReadestSideTabButton(
@@ -474,14 +497,6 @@ internal fun ReadestSidePanel(
                         icon = Icons.Outlined.BookmarkBorder,
                         onClick = { onTabChange(ReadestSideTab.BOOKMARKS) }
                     )
-                    ReadestSideTabButton(
-                        modifier = Modifier.weight(1f),
-                        selected = selectedTab == ReadestSideTab.SEARCH,
-                        contentColor = contentColor,
-                        label = "搜索",
-                        icon = Icons.Outlined.Search,
-                        onClick = { onTabChange(ReadestSideTab.SEARCH) }
-                    )
                 }
             }
             }
@@ -500,23 +515,19 @@ private fun ReadestSideTabButton(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.height(52.dp).clickable(onClick = onClick),
+        modifier = modifier.height(50.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) contentColor.copy(alpha = .075f) else Color.Transparent,
+        color = if (selected) contentColor.copy(alpha = .10f) else Color.Transparent,
         border = null
     ) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(23.dp),
                 tint = if (selected) MaterialTheme.colorScheme.primary
                 else contentColor.copy(alpha = .68f)
             )
-            Text(label, Modifier.padding(top = 2.dp), fontSize = 9.sp,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else contentColor.copy(alpha = .68f))
         }
     }
 }
