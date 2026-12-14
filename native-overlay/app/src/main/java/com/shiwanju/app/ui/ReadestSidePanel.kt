@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.NoteAlt
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal enum class ReadestSideTab { TOC, ANNOTATIONS, BOOKMARKS }
+internal enum class ReadestSideTab { TOC, ANNOTATIONS, BOOKMARKS, SEARCH }
 
 @Composable
 internal fun ReadestSidePanel(
@@ -41,6 +42,7 @@ internal fun ReadestSidePanel(
     headings: List<ReadestTocEntry>,
     bookmarks: List<ReadestBookmark>,
     annotations: List<ReadestAnnotation>,
+    searchLines: List<String>,
     activeHeadingLine: Int?,
     currentPosition: Int,
     maxPosition: Int,
@@ -48,10 +50,18 @@ internal fun ReadestSidePanel(
     onClose: () -> Unit,
     onJump: (Int) -> Unit,
     onDeleteBookmark: (ReadestBookmark) -> Unit,
-    onDeleteAnnotation: (ReadestAnnotation) -> Unit
+    onDeleteAnnotation: (ReadestAnnotation) -> Unit,
+    onEditAnnotation: (ReadestAnnotation) -> Unit,
+    onJumpToLine: (Int) -> Unit
 ) {
     var tocQuery by remember(selectedTab) { mutableStateOf("") }
     var searchVisible by remember(selectedTab) { mutableStateOf(false) }
+    var fullTextQuery by remember(selectedTab) { mutableStateOf("") }
+    val fullTextMatches = remember(searchLines, fullTextQuery) {
+        if (fullTextQuery.isBlank()) emptyList() else searchLines.mapIndexedNotNull { index, line ->
+            if (line.contains(fullTextQuery.trim(), ignoreCase = true)) index to line.trim() else null
+        }
+    }
     var collapsedLines by remember(headings) { mutableStateOf(emptySet<Int>()) }
     val collapsibleLines = remember(headings) {
         headings.indices.filter { index ->
@@ -137,14 +147,6 @@ internal fun ReadestSidePanel(
                         color = contentColor
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (selectedTab == ReadestSideTab.TOC) {
-                            IconButton(
-                                onClick = { searchVisible = !searchVisible; if (!searchVisible) tocQuery = "" },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(Icons.Outlined.Search, contentDescription = "搜索目录")
-                            }
-                        }
                         IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Outlined.Close, contentDescription = "关闭侧栏")
                         }
@@ -314,10 +316,38 @@ internal fun ReadestSidePanel(
                                                 Text("点击返回正文位置", Modifier.padding(top = 5.dp), fontSize = 10.sp,
                                                     color = contentColor.copy(alpha = .58f))
                                             }
+                                            IconButton(onClick = { onEditAnnotation(item) }, modifier = Modifier.size(34.dp)) {
+                                                Icon(Icons.Outlined.EditNote, contentDescription = "编辑笔记", tint = contentColor.copy(alpha = .65f))
+                                            }
                                             IconButton(onClick = { onDeleteAnnotation(item) }, modifier = Modifier.size(34.dp)) {
                                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除摘录",
                                                     tint = contentColor.copy(alpha = .65f))
                                             }
+                                        }
+                                        HorizontalDivider(Modifier.padding(start = 20.dp), color = contentColor.copy(alpha = .12f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    ReadestSideTab.SEARCH -> {
+                        Column(Modifier.weight(1f).fillMaxWidth()) {
+                            Text("搜索", Modifier.padding(start = 20.dp, end = 18.dp, top = 18.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(value = fullTextQuery, onValueChange = { fullTextQuery = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), singleLine = true, placeholder = { Text("搜索本书正文") }, leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) }, trailingIcon = { if (fullTextQuery.isNotEmpty()) IconButton(onClick = { fullTextQuery = "" }) { Icon(Icons.Outlined.Close, contentDescription = "清除搜索") } })
+                            if (fullTextQuery.isBlank()) {
+                                ReadestSideEmpty("搜索本书内容", "输入关键词，查找当前书籍正文中的匹配段落")
+                            } else if (fullTextMatches.isEmpty()) {
+                                ReadestSideEmpty("没有找到匹配内容", "试试更短的关键词或检查输入")
+                            } else {
+                                Text("${fullTextMatches.size} 条匹配结果", Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp), fontSize = 12.sp, color = contentColor.copy(alpha = .68f))
+                                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {
+                                    itemsIndexed(fullTextMatches, key = { _, item -> item.first }) { _, match ->
+                                        val (lineIndex, excerpt) = match
+                                        val chapter = headings.lastOrNull { it.first <= lineIndex }?.third ?: "正文"
+                                        Column(Modifier.fillMaxWidth().clickable { onJumpToLine(lineIndex) }.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                                            Text(chapter, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(excerpt, Modifier.padding(top = 5.dp), fontSize = 13.sp, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                            Text("第 ${lineIndex + 1} 行 · 点击定位", Modifier.padding(top = 5.dp), fontSize = 10.sp, color = contentColor.copy(alpha = .56f))
                                         }
                                         HorizontalDivider(Modifier.padding(start = 20.dp), color = contentColor.copy(alpha = .12f))
                                     }
@@ -397,6 +427,14 @@ internal fun ReadestSidePanel(
                         label = "书签",
                         icon = Icons.Outlined.BookmarkBorder,
                         onClick = { onTabChange(ReadestSideTab.BOOKMARKS) }
+                    )
+                    ReadestSideTabButton(
+                        modifier = Modifier.weight(1f),
+                        selected = selectedTab == ReadestSideTab.SEARCH,
+                        contentColor = contentColor,
+                        label = "搜索",
+                        icon = Icons.Outlined.Search,
+                        onClick = { onTabChange(ReadestSideTab.SEARCH) }
                     )
                 }
             }
