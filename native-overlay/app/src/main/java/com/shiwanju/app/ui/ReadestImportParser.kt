@@ -73,7 +73,6 @@ internal object ReadestImportParser {
             event = pp.next()
         }
         val coverEntry = manifest[legacyCoverId]
-            ?: manifest.values.firstOrNull { it.second.startsWith("image/", true) }
         val coverPath = coverEntry?.let { (path, media) ->
             val imageBytes = epubFile(entries, path)
             if (imageBytes != null && media.startsWith("image/", true) && isSafeEpubImage(path, imageBytes)) {
