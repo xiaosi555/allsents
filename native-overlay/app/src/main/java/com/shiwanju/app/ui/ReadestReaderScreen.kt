@@ -84,7 +84,6 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     val context = LocalContext.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val ttsPreferences = remember(context) { context.getSharedPreferences("readest_reader_v1", Context.MODE_PRIVATE) }
-    val installedTtsEngines = remember(context) { ReaderTtsController.installedEngines(context) }
     val activity = remember(context) { context.findReadestActivity() }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
@@ -1054,7 +1053,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     rate = ttsRate,
                     voices = ttsVoices,
                     selectedVoiceId = ttsVoiceId,
-                    engines = installedTtsEngines,
+                    engines = emptyList(),
                     selectedEngine = selectedTtsEngine,
                     onRateChange = { ttsRate = it },
                     onVoiceChange = { ttsVoiceId = it },
