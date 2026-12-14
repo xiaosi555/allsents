@@ -80,7 +80,14 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri: String, onBack: () -> Unit) {
+internal fun ReadestReaderScreen(
+    bookTitle: String,
+    bookContent: String,
+    bookUri: String,
+    bookFormat: String = "",
+    originalHtml: String? = null,
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val ttsPreferences = remember(context) { context.getSharedPreferences("readest_reader_v1", Context.MODE_PRIVATE) }
@@ -146,6 +153,7 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var searchOpen by remember(bookUri) { mutableStateOf(false) }
     var searchQuery by remember(bookUri) { mutableStateOf("") }
     var showInfo by remember(bookUri) { mutableStateOf(false) }
+    var originalFormatOpen by remember(bookUri) { mutableStateOf(false) }
     var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
     var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
     var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
@@ -678,8 +686,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         }
     }
 
-    BackHandler(enabled = selectionToolbarVisible || showInfo || searchOpen || panel != ReadestPanel.NONE) {
+    BackHandler(enabled = originalFormatOpen || selectionToolbarVisible || showInfo || searchOpen || panel != ReadestPanel.NONE) {
         when {
+            originalFormatOpen -> originalFormatOpen = false
             selectionToolbarVisible -> selectionToolbarVisible = false
             showInfo -> showInfo = false
             searchOpen -> searchOpen = false
@@ -727,7 +736,9 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             onOpenBookmarks = { sideTab = ReadestSideTab.BOOKMARKS; panel = ReadestPanel.TOC },
             onOpenFont = { panel = ReadestPanel.FONT },
             onOpenTheme = { panel = ReadestPanel.THEME },
-            onShowInfo = { showInfo = true }
+            onShowInfo = { showInfo = true },
+            onOpenOriginalFormat = if (originalHtml.isNullOrBlank() || bookFormat.lowercase() !in setOf("html", "htm", "xhtml")) null
+                else { { originalFormatOpen = true } }
         )
         HorizontalDivider(color = fg.copy(alpha = .025f))
                 }
@@ -1369,6 +1380,17 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             },
             confirmButton = { TextButton(onClick = { searchOpen = false }) { Text("完成") } })
     } 
+    if (originalFormatOpen && !originalHtml.isNullOrBlank()) {
+        ReadestOriginalFormatDialog(
+            title = bookTitle,
+            html = originalHtml,
+            baseUri = bookUri,
+            backgroundColor = bg,
+            contentColor = fg,
+            onDismiss = { originalFormatOpen = false }
+        )
+    }
+
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
