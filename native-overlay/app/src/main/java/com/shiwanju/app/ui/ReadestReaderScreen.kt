@@ -86,6 +86,7 @@ internal fun ReadestReaderScreen(
     bookUri: String,
     bookFormat: String = "",
     originalHtml: String? = null,
+    originalFormat: String? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -738,7 +739,7 @@ internal fun ReadestReaderScreen(
             onOpenTheme = { panel = ReadestPanel.THEME },
             onShowInfo = { showInfo = true },
             onOpenOriginalFormat = if (originalHtml.isNullOrBlank() ||
-                bookFormat.lowercase() !in setOf("html", "htm", "xhtml", "md", "markdown")) null
+                originalFormat !in setOf("HTML", "MD")) null
                 else { { originalFormatOpen = true } }
         )
         HorizontalDivider(color = fg.copy(alpha = .025f))
