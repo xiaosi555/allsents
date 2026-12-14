@@ -154,7 +154,7 @@ internal class ReaderTtsController(
                 handleUtteranceError(utteranceId, errorCode)
             }
         })
-        val availableVoices = voices()
+        val availableVoices = runCatching { voices() }.getOrDefault(emptyList())
         onVoices(availableVoices)
         applyVoiceAndRate(null)
         val engineLabel = runCatching {
@@ -198,12 +198,15 @@ internal class ReaderTtsController(
 
     fun setRate(value: Float) {
         rate = value.coerceIn(0.5f, 2.5f)
-        tts?.setSpeechRate(rate)
+        runCatching { tts?.setSpeechRate(rate) }
     }
 
     fun setVoice(id: String?) {
         selectedVoice = id
-        if (ready) applyVoiceAndRate(null)
+        if (ready) {
+            val applied = applyVoiceAndRate(null)
+            if (!applied) publish("所选音色不可用，请选择中文音色或恢复默认音色")
+        }
     }
 
     private fun applyVoiceAndRate(sampleText: String?): Boolean {
@@ -211,29 +214,48 @@ internal class ReaderTtsController(
         val available = engine.voices.orEmpty()
         val explicit = selectedVoice?.let { id -> available.firstOrNull { it.name == id } }
         val chineseText = sampleText?.any { it.code in 0x3400..0x9FFF || it.code in 0xF900..0xFAFF } == true
-        val automatic = if (explicit == null && chineseText) {
+
+        // A previously saved English/other-language voice must never override a
+        // Chinese passage. Prefer an installed offline Chinese voice, then an
+        // online Chinese voice, and finally ask Android for Simplified Chinese.
+        val chineseVoice = if (chineseText) {
             available.firstOrNull { it.locale.language.equals("zh", true) && !it.isNetworkConnectionRequired }
                 ?: available.firstOrNull { it.locale.language.equals("zh", true) }
         } else null
-        val voice: Voice? = explicit ?: automatic
+        val voice: Voice? = when {
+            chineseText -> explicit?.takeIf { it.locale.language.equals("zh", true) } ?: chineseVoice
+            else -> explicit
+        }
 
-        var languageResult = when {
-            voice != null -> engine.setVoice(voice)
-            chineseText -> engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
-            else -> TextToSpeech.LANG_AVAILABLE
-        }
-        // Some providers expose a voice in their list but reject setVoice at runtime.
-        // Fall back to the voice's locale instead of silently failing the utterance.
+        var languageResult = runCatching {
+            when {
+                voice != null -> engine.setVoice(voice)
+                chineseText -> engine.setLanguage(Locale.SIMPLIFIED_CHINESE)
+                else -> TextToSpeech.LANG_AVAILABLE
+            }
+        }.getOrDefault(TextToSpeech.ERROR)
+
+        // Some providers list voices that they cannot activate. Fall back through
+        // the selected voice locale and then Android's Chinese locale resolver.
         if (voice != null && languageResult != TextToSpeech.SUCCESS) {
-            languageResult = engine.setLanguage(voice.locale)
+            languageResult = runCatching { engine.setLanguage(voice.locale) }
+                .getOrDefault(TextToSpeech.ERROR)
         }
-        engine.setSpeechRate(rate)
         if (chineseText && languageResult in setOf(
                 TextToSpeech.LANG_MISSING_DATA,
                 TextToSpeech.LANG_NOT_SUPPORTED,
                 TextToSpeech.ERROR
             )) {
-            publish("当前朗读引擎缺少中文语音数据，请安装中文语音或切换系统朗读引擎")
+            languageResult = runCatching { engine.setLanguage(Locale.SIMPLIFIED_CHINESE) }
+                .getOrDefault(TextToSpeech.ERROR)
+        }
+        runCatching { engine.setSpeechRate(rate) }
+        if (chineseText && languageResult in setOf(
+                TextToSpeech.LANG_MISSING_DATA,
+                TextToSpeech.LANG_NOT_SUPPORTED,
+                TextToSpeech.ERROR
+            )) {
+            publish("系统默认朗读引擎没有可用的中文语音数据，请在手机文字转语音设置中安装中文语音")
             return false
         }
         return true
