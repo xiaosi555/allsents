@@ -739,7 +739,7 @@ internal fun ReadestReaderScreen(
             onOpenTheme = { panel = ReadestPanel.THEME },
             onShowInfo = { showInfo = true },
             onOpenOriginalFormat = if (originalHtml.isNullOrBlank() ||
-                originalFormat !in setOf("HTML", "MD")) null
+                (originalFormat != "HTML" && originalFormat != "MD")) null
                 else { { originalFormatOpen = true } }
         )
         HorizontalDivider(color = fg.copy(alpha = .025f))
