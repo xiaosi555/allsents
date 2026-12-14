@@ -1214,6 +1214,8 @@ internal fun ReadestReaderScreen(
         ) {
         ReadestSelectionToolbar(
             modifier = Modifier.width(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 24.dp),
+            backgroundColor = chromeBg,
+            contentColor = fg,
             selectedStyle = selectedAnnotationStyle,
             selectedColor = selectedAnnotationColor,
             onCopy = {
@@ -1422,6 +1424,8 @@ internal fun ReadestReaderScreen(
 @Composable
 private fun ReadestSelectionToolbar(
     modifier: Modifier = Modifier,
+    backgroundColor: Color,
+    contentColor: Color,
     selectedStyle: String,
     selectedColor: String,
     onCopy: () -> Unit,
@@ -1438,31 +1442,31 @@ private fun ReadestSelectionToolbar(
     val colors = listOf("#F46B70", "#F7D34A", "#42D98B", "#559CF2", "#A889F5")
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        color = Color(0xFFE3E3E3),
-        contentColor = Color(0xFF171717),
+        color = backgroundColor,
+        contentColor = contentColor,
         shape = RoundedCornerShape(18.dp),
         shadowElevation = 12.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, contentColor.copy(alpha = .18f))
     ) {
         Column(Modifier.padding(horizontal = 7.dp, vertical = 7.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically) {
-                ReadestSelectionAction(Icons.Outlined.ContentCopy, "复制", onCopy)
-                ReadestSelectionAction(Icons.Outlined.DeleteOutline, "删除标注", onDelete)
-                ReadestSelectionAction(Icons.Outlined.EditNote, "笔记", onEdit)
-                ReadestSelectionAction(Icons.Outlined.Search, "搜索", onSearch)
-                ReadestSelectionAction(Icons.Outlined.MenuBook, "词典", onDictionary)
-                ReadestSelectionAction(Icons.Outlined.Translate, "翻译", onTranslate)
-                ReadestSelectionAction(Icons.Outlined.Headphones, "朗读", onSpeak)
-                ReadestSelectionAction(Icons.Outlined.Build, "校对", onProofread)
+                ReadestSelectionAction(Icons.Outlined.ContentCopy, "复制", contentColor, onCopy)
+                ReadestSelectionAction(Icons.Outlined.DeleteOutline, "删除标注", contentColor, onDelete)
+                ReadestSelectionAction(Icons.Outlined.EditNote, "笔记", contentColor, onEdit)
+                ReadestSelectionAction(Icons.Outlined.Search, "搜索", contentColor, onSearch)
+                ReadestSelectionAction(Icons.Outlined.MenuBook, "词典", contentColor, onDictionary)
+                ReadestSelectionAction(Icons.Outlined.Translate, "翻译", contentColor, onTranslate)
+                ReadestSelectionAction(Icons.Outlined.Headphones, "朗读", contentColor, onSpeak)
+                ReadestSelectionAction(Icons.Outlined.Build, "校对", contentColor, onProofread)
             }
-            HorizontalDivider(Modifier.padding(vertical = 5.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
+            HorizontalDivider(Modifier.padding(vertical = 5.dp), color = contentColor.copy(alpha = .18f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically) {
-                ReadestSelectionStyle("A", "高亮", selectedStyle == "高亮", onStyleChange)
-                ReadestSelectionStyle("A", "下划线", selectedStyle == "下划线", onStyleChange)
-                ReadestSelectionStyle("A", "波浪线", selectedStyle == "波浪线", onStyleChange)
-                ReadestSelectionStyle("笔", "笔记", selectedStyle == "笔记", onStyleChange)
+                ReadestSelectionStyle("A", "高亮", selectedStyle == "高亮", contentColor, onStyleChange)
+                ReadestSelectionStyle("A", "下划线", selectedStyle == "下划线", contentColor, onStyleChange)
+                ReadestSelectionStyle("A", "波浪线", selectedStyle == "波浪线", contentColor, onStyleChange)
+                ReadestSelectionStyle("笔", "笔记", selectedStyle == "笔记", contentColor, onStyleChange)
                 Spacer(Modifier.width(5.dp))
                 colors.forEach { color ->
                     Box(
@@ -1480,26 +1484,26 @@ private fun ReadestSelectionToolbar(
 }
 
 @Composable
-private fun ReadestSelectionAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun ReadestSelectionAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, contentColor: Color, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(28.dp),
-            tint = Color(0xFF171717))
+            tint = contentColor)
     }
 }
 
 @Composable
-private fun ReadestSelectionStyle(label: String, style: String, selected: Boolean, onClick: (String) -> Unit) {
+private fun ReadestSelectionStyle(label: String, style: String, selected: Boolean, contentColor: Color, onClick: (String) -> Unit) {
     Surface(
         modifier = Modifier.size(34.dp).clickable { onClick(style) },
         shape = androidx.compose.foundation.shape.CircleShape,
-        color = if (selected) Color(0xFFFFD21F) else Color(0xFFE9E9E9),
-        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF202020))
-            else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCCCCCC))
+        color = if (selected) contentColor.copy(alpha = .16f) else contentColor.copy(alpha = .055f),
+        border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, contentColor.copy(alpha = .65f))
+            else androidx.compose.foundation.BorderStroke(1.dp, contentColor.copy(alpha = .22f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface)
+                color = contentColor)
         }
     }
 }
