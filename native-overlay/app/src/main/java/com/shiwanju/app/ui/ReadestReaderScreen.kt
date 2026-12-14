@@ -167,10 +167,19 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
     var restored by remember(bookUri) { mutableStateOf(false) }
     var positionHistory by remember(bookUri) { mutableStateOf(ReadestLocalStore.loadPositionHistory(context, bookUri)) }
     var historyCursor by remember(bookUri) { mutableIntStateOf(positionHistory.lastIndex) }
-    var ttsStatus by remember(bookUri) { mutableStateOf("正在初始化 Android TTS…") }
+    var ttsStatus by remember(bookUri) { mutableStateOf("正在连接本地语音引擎…") }
     var ttsRate by remember(bookUri) { mutableFloatStateOf(ttsPreferences.getFloat("ttsRate:$bookUri", 1f).coerceIn(0.5f, 2.5f)) }
-    // Phase one always uses the voice configured in Android system settings.
-    // A voice ID from the old controller is intentionally ignored.
+    val ttsEngines = remember(context) { ReaderTtsController.installedEngines(context) }
+    val preferredLocalEngine = remember(ttsEngines) {
+        ttsEngines.firstOrNull { it.packageName == "org.nobody.multitts" }?.packageName
+    }
+    var selectedTtsEngine by remember(bookUri) {
+        mutableStateOf(
+            ttsPreferences.getString("ttsEngine:$bookUri", null)
+                ?.takeIf { saved -> ttsEngines.any { it.packageName == saved } }
+                ?: preferredLocalEngine
+        )
+    }
     var ttsVoiceId by remember(bookUri) { mutableStateOf<String?>(null) }
     var ttsVoices by remember(bookUri) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     var ttsProgress by remember(bookUri) { mutableStateOf(0 to 0) }
@@ -536,9 +545,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             scope.launch { scroll.animateScrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue)) }
         }
     }
-    val ttsController = remember(bookUri) {
+    val ttsController = remember(bookUri, selectedTtsEngine) {
         ReaderTtsController(
             context = context,
+            enginePackage = selectedTtsEngine,
             onStatus = { ttsStatus = it },
             onProgress = { done, total -> ttsProgress = done to total },
             onVoices = { available -> ttsVoices = available }
@@ -550,6 +560,10 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
         ttsController.speak(text.ifBlank { bookContent })
     }
     DisposableEffect(ttsController) { onDispose { ttsController.release() } }
+    LaunchedEffect(selectedTtsEngine, ttsController) {
+        ttsVoiceId = null
+        ttsPreferences.edit().putString("ttsEngine:$bookUri", selectedTtsEngine).remove("ttsVoice:$bookUri").apply()
+    }
     LaunchedEffect(ttsVoiceId, ttsController) {
         ttsController.setVoice(ttsVoiceId)
         ttsPreferences.edit().putString("ttsVoice:$bookUri", ttsVoiceId).apply()
@@ -1044,11 +1058,11 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
                     rate = ttsRate,
                     voices = ttsVoices,
                     selectedVoiceId = ttsVoiceId,
-                    engines = emptyList(),
-                    selectedEngine = null,
+                    engines = ttsEngines,
+                    selectedEngine = selectedTtsEngine,
                     onRateChange = { ttsRate = it },
                     onVoiceChange = { ttsVoiceId = it },
-                    onEngineChange = { /* alternate engines are disabled in the default-engine phase */ },
+                    onEngineChange = { selectedTtsEngine = it },
                     onPlayFromBeginning = { speakFromLine(0) },
                     onPlayFromChapter = { speakFromLine(activeHeadingLine ?: 0, chapterOnly = true) },
                     onPlayFromCurrent = { speakFromLine(currentReadLine) },
