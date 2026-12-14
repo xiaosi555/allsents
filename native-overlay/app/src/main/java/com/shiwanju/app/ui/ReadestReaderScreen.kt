@@ -1168,6 +1168,7 @@ internal fun ReadestReaderScreen(
     if (panel == ReadestPanel.TOC || panel == ReadestPanel.BOOKMARKS) {
         ReadestSidePanel(
             title = bookTitle,
+            format = bookFormat.ifBlank { "文档" },
             backgroundColor = bg,
             contentColor = fg,
             selectedTab = sideTab,
