@@ -18,7 +18,7 @@ internal data class ReadestLoadedDocument(
 ) {
     val canOpenOriginal: Boolean
         get() = !originalHtml.isNullOrBlank() &&
-            originalFormat in setOf("HTML", "MD")
+            (originalFormat == "HTML" || originalFormat == "MD")
 }
 
 internal object ReadestDocumentLoader {
