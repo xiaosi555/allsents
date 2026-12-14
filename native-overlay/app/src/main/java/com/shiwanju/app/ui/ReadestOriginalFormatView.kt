@@ -97,6 +97,7 @@ internal fun renderReadestMarkdownHtml(source: String): String {
         .replace("'", "&#39;")
     fun inlineMarkdown(value: String): String {
         var html = escapeHtml(value)
+        html = html.replace(Regex("~~(.+?)~~"), "<del>$1</del>")
         html = html.replace(Regex("\\*\\*(.+?)\\*\\*"), "<strong>$1</strong>")
         html = html.replace(Regex("(?<!\\*)\\*([^*]+)\\*(?!\\*)"), "<em>$1</em>")
         html = html.replace(Regex("`([^`]+)`"), "<code>$1</code>")
@@ -124,7 +125,15 @@ internal fun renderReadestMarkdownHtml(source: String): String {
                     body.append("<").append(tag).append(">")
                     listTag = tag
                 }
-                body.append("<li style=\"margin-left:").append(block.depth.coerceIn(0, 8) * 1.15f).append("em;\">").append(inlineMarkdown(block.text)).append("</li>")
+                body.append("<li")
+                if (block.type == ReadestBlockType.NUMBERED && block.level > 0) {
+                    body.append(" value=\\\"").append(block.level).append("\\\"")
+                }
+                body.append(" style=\\\"margin-left:")
+                    .append(block.depth.coerceIn(0, 8) * 1.15f)
+                    .append("em;\\\">")
+                    .append(inlineMarkdown(block.text))
+                    .append("</li>")
             }
             else -> {
                 closeList()
