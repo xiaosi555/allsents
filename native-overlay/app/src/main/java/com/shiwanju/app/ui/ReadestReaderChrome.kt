@@ -59,7 +59,8 @@ internal fun ReadestHeaderBar(
     title: String, contentColor: Color, backgroundColor: Color, isBookmarked: Boolean,
     onBack: () -> Unit, onToggleBookmark: () -> Unit, onSearch: () -> Unit, onOpenToc: () -> Unit,
     onOpenAnnotations: () -> Unit, onOpenBookmarks: () -> Unit, onOpenFont: () -> Unit,
-    onOpenTheme: () -> Unit, onShowInfo: () -> Unit
+    onOpenTheme: () -> Unit, onShowInfo: () -> Unit,
+    onOpenOriginalFormat: (() -> Unit)? = null
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(44.dp).background(backgroundColor).padding(horizontal = 8.dp),
@@ -97,6 +98,10 @@ internal fun ReadestHeaderBar(
                 DropdownMenuItem(text = { Text("书签列表") }, leadingIcon = { Icon(Icons.Outlined.BookmarkBorder, null) }, onClick = { menuExpanded = false; onOpenBookmarks() })
                 DropdownMenuItem(text = { Text("字体与排版") }, leadingIcon = { Icon(Icons.Outlined.TextFields, null) }, onClick = { menuExpanded = false; onOpenFont() })
                 DropdownMenuItem(text = { Text("阅读主题") }, leadingIcon = { Icon(Icons.Outlined.Palette, null) }, onClick = { menuExpanded = false; onOpenTheme() })
+                if (onOpenOriginalFormat != null) {
+                    DropdownMenuItem(text = { Text("恢复原始格式") }, leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                        onClick = { menuExpanded = false; onOpenOriginalFormat() })
+                }
                 DropdownMenuItem(text = { Text("文档信息") }, leadingIcon = { Icon(Icons.Outlined.Info, null) }, onClick = { menuExpanded = false; onShowInfo() })
             }
         }
