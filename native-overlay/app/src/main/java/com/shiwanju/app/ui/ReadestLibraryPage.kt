@@ -25,6 +25,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }
     var showOfficialPage by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf<String?>(null) }
+    var originalHtml by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf("") }
 
@@ -122,17 +123,26 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     val currentBook = selectedBook
     LaunchedEffect(currentBook?.uri) {
         body = null
+        originalHtml = null
         loadError = ""
         if (currentBook != null && currentBook.format !in setOf("PDF", "CBZ")) {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    ReadestImportParser.read(
+                    val sourceUri = Uri.parse(currentBook.uri)
+                    val converted = ReadestImportParser.read(
                         context,
-                        Uri.parse(currentBook.uri),
+                        sourceUri,
                         currentBook.format.lowercase()
                     )
+                    val untouchedHtml = if (currentBook.format.lowercase() in setOf("html", "htm", "xhtml")) {
+                        runCatching { ReadestImportParser.readOriginalHtml(context, sourceUri) }.getOrNull()
+                    } else null
+                    converted to untouchedHtml
                 }
-            }.onSuccess { body = it }.onFailure { loadError = it.message ?: "文档读取失败" }
+            }.onSuccess { (converted, untouchedHtml) ->
+                body = converted
+                originalHtml = untouchedHtml
+            }.onFailure { loadError = it.message ?: "文档读取失败" }
         }
     }
 
@@ -152,6 +162,8 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                 bookTitle = currentBook.title,
                 bookContent = content,
                 bookUri = currentBook.uri,
+                bookFormat = currentBook.format,
+                originalHtml = originalHtml,
                 onBack = { selectedBook = null }
             )
         }
