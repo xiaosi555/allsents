@@ -99,7 +99,7 @@ internal fun ReadestHeaderBar(
                 DropdownMenuItem(text = { Text("字体与排版") }, leadingIcon = { Icon(Icons.Outlined.TextFields, null) }, onClick = { menuExpanded = false; onOpenFont() })
                 DropdownMenuItem(text = { Text("阅读主题") }, leadingIcon = { Icon(Icons.Outlined.Palette, null) }, onClick = { menuExpanded = false; onOpenTheme() })
                 if (onOpenOriginalFormat != null) {
-                    DropdownMenuItem(text = { Text("恢复原始格式") }, leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                    DropdownMenuItem(text = { Text("切换到原版模式") }, leadingIcon = { Icon(Icons.Outlined.Info, null) },
                         onClick = { menuExpanded = false; onOpenOriginalFormat() })
                 }
                 DropdownMenuItem(text = { Text("文档信息") }, leadingIcon = { Icon(Icons.Outlined.Info, null) }, onClick = { menuExpanded = false; onShowInfo() })

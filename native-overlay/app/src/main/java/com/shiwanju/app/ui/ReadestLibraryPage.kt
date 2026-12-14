@@ -134,9 +134,15 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                         sourceUri,
                         currentBook.format.lowercase()
                     )
-                    val untouchedHtml = if (currentBook.format.lowercase() in setOf("html", "htm", "xhtml")) {
-                        runCatching { ReadestImportParser.readOriginalHtml(context, sourceUri) }.getOrNull()
-                    } else null
+                    val untouchedHtml = when (currentBook.format.lowercase()) {
+                        "html", "htm", "xhtml" -> runCatching {
+                            ReadestImportParser.readOriginalHtml(context, sourceUri)
+                        }.getOrNull()
+                        "md", "markdown" -> runCatching {
+                            renderReadestMarkdownHtml(ReadestImportParser.readOriginalSource(context, sourceUri))
+                        }.getOrNull()
+                        else -> null
+                    }
                     converted to untouchedHtml
                 }
             }.onSuccess { (converted, untouchedHtml) ->

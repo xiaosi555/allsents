@@ -92,15 +92,18 @@ internal object ReadestImportParser {
     }
 
 
-    /** Read the untouched HTML/XHTML source for the optional original-format view. */
-    fun readOriginalHtml(context: Context, uri: Uri): String {
+    /** Read the source bytes without passing them through the reflow conversion pipeline. */
+    fun readOriginalSource(context: Context, uri: Uri): String {
         val bytes = context.contentResolver.openInputStream(uri)?.use {
-            readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "文件超过 64 MB，无法打开原始格式。")
-        } ?: error("无法读取原始 HTML 文件。")
+            readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "文件超过 64 MB，无法打开原版阅读。")
+        } ?: error("无法读取原始文档。")
         return decodeText(bytes).also { source ->
-            require(source.isNotBlank()) { "原始 HTML 内容为空。" }
+            require(source.isNotBlank()) { "原始文档内容为空。" }
         }
     }
+
+    /** Read untouched HTML/XHTML markup for the browser renderer. */
+    fun readOriginalHtml(context: Context, uri: Uri): String = readOriginalSource(context, uri)
 
     /**
      * Shared final cleanup for every reflowable import format.
