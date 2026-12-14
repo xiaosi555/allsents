@@ -1103,19 +1103,24 @@ internal fun ReadestReaderScreen(bookTitle: String, bookContent: String, bookUri
             favoriteIds = favoriteVoiceIds,
             pinnedIds = pinnedVoiceIds,
             onFavoriteChange = { id ->
-                favoriteVoiceIds = if (id in favoriteVoiceIds) favoriteVoiceIds - id else favoriteVoiceIds + id
+                val updated = if (id in favoriteVoiceIds) favoriteVoiceIds - id else favoriteVoiceIds + id
+                favoriteVoiceIds = updated
                 ttsPreferences.edit().putStringSet(
-                    "ttsVoiceFavorites:${selectedTtsEngine ?: "default"}", favoriteVoiceIds
+                    "ttsVoiceFavorites:${selectedTtsEngine ?: "default"}", updated
                 ).apply()
             },
             onPinChange = { id ->
-                pinnedVoiceIds = if (id in pinnedVoiceIds) pinnedVoiceIds - id else pinnedVoiceIds + id
+                val updated = if (id in pinnedVoiceIds) pinnedVoiceIds - id else pinnedVoiceIds + id
+                pinnedVoiceIds = updated
                 ttsPreferences.edit().putStringSet(
-                    "ttsVoicePinned:${selectedTtsEngine ?: "default"}", pinnedVoiceIds
+                    "ttsVoicePinned:${selectedTtsEngine ?: "default"}", updated
                 ).apply()
             },
             onPreview = { ttsController.previewVoice(it) },
-            onSelect = { ttsVoiceId = it },
+            onSelect = {
+                ttsVoiceId = it
+                voicePickerOpen = false
+            },
             onDismiss = { voicePickerOpen = false }
         )
     }
