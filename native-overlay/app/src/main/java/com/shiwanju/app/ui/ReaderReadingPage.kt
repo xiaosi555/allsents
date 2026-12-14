@@ -39,6 +39,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -120,7 +122,7 @@ fun ReaderReadingPage(
     var ttsVoiceId by remember(bookKey) { mutableStateOf(prefs.getString("ttsVoice:$bookKey", null)) }
     var selectedTtsEnginePackage by remember(bookKey) { mutableStateOf(prefs.getString("ttsEngine:$bookKey", null)) }
     var ttsEngineMenuExpanded by remember { mutableStateOf(false) }
-    var ttsVoiceMenuExpanded by remember { mutableStateOf(false) }
+    var showVoicePicker by remember { mutableStateOf(false) }
     var ttsVoices by remember(bookKey) { mutableStateOf(emptyList<ReaderTtsVoice>()) }
     val installedTtsEngines = remember { ReaderTtsController.installedEngines(context) }
     val ttsController = remember(bookKey, selectedTtsEnginePackage) {
@@ -685,23 +687,13 @@ fun ReaderReadingPage(
                                         }
                                     }
                                     Text("音色", fontSize = 11.sp, color = mutedText, modifier = Modifier.padding(top = 8.dp))
-                                    Box {
-                                        OutlinedButton(onClick = { ttsVoiceMenuExpanded = true }, enabled = ttsVoices.isNotEmpty()) {
-                                            Text(ttsVoices.firstOrNull { it.id == ttsVoiceId }?.label ?: "系统默认音色")
-                                            Icon(Icons.Outlined.ArrowDropDown, null)
-                                        }
-                                        DropdownMenu(expanded = ttsVoiceMenuExpanded, onDismissRequest = { ttsVoiceMenuExpanded = false }) {
-                                            DropdownMenuItem(text = { Text("系统默认音色") }, onClick = {
-                                                ttsVoiceId = null
-                                                ttsVoiceMenuExpanded = false
-                                            })
-                                            ttsVoices.forEach { voice ->
-                                                DropdownMenuItem(
-                                                    text = { Text(voice.label + if (voice.offline) " · 离线" else " · 在线") },
-                                                    onClick = { ttsVoiceId = voice.id; ttsVoiceMenuExpanded = false }
-                                                )
-                                            }
-                                        }
+                                    OutlinedButton(onClick = { showVoicePicker = true }) {
+                                        Text(
+                                            ttsVoices.firstOrNull { it.id == ttsVoiceId }?.label
+                                                ?: "系统默认音色",
+                                            maxLines = 1
+                                        )
+                                        Icon(Icons.Outlined.ChevronRight, null)
                                     }
                                     Text("语速  ${String.format(java.util.Locale.ROOT, "%.1f", ttsRate)}×", fontSize = 11.sp, color = pageText, modifier = Modifier.padding(top = 8.dp))
                                     Slider(value = ttsRate, onValueChange = { ttsRate = it }, valueRange = .5f..2.5f)
@@ -766,6 +758,29 @@ fun ReaderReadingPage(
             }
         }
 
+
+        if (showVoicePicker) {
+            Dialog(
+                onDismissRequest = { showVoicePicker = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                ReaderVoicePickerPage(
+                    voices = ttsVoices,
+                    selectedVoiceId = ttsVoiceId,
+                    engineKey = selectedTtsEnginePackage ?: "system-default",
+                    isDark = dark,
+                    pageBackground = pageBg,
+                    pageText = pageText,
+                    mutedText = mutedText,
+                    onBack = { showVoicePicker = false },
+                    onSelectVoice = { voiceId ->
+                        ttsVoiceId = voiceId
+                        showVoicePicker = false
+                    },
+                    onPreviewVoice = { voiceId -> ttsController.previewVoice(voiceId) }
+                )
+            }
+        }
 
         if (editingAnnotation != null) {
             val editing = editingAnnotation!!
