@@ -127,11 +127,11 @@ internal fun renderReadestMarkdownHtml(source: String): String {
                 }
                 body.append("<li")
                 if (block.type == ReadestBlockType.NUMBERED && block.level > 0) {
-                    body.append(" value=\\\"").append(block.level).append("\\\"")
+                    body.append(" value=\"").append(block.level).append("\"")
                 }
-                body.append(" style=\\\"margin-left:")
+                body.append(" style=\"margin-left:")
                     .append(block.depth.coerceIn(0, 8) * 1.15f)
-                    .append("em;\\\">")
+                    .append("em;\">")
                     .append(inlineMarkdown(block.text))
                     .append("</li>")
             }
