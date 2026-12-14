@@ -49,6 +49,8 @@ internal fun ReadestSidePanel(
     activeHeadingLine: Int?,
     currentPosition: Int,
     maxPosition: Int,
+    chapterPositions: List<Pair<String, Int>>,
+    onJumpToCurrent: () -> Unit,
     onTabChange: (ReadestSideTab) -> Unit,
     onClose: () -> Unit,
     onJump: (Int) -> Unit,
@@ -86,6 +88,21 @@ internal fun ReadestSidePanel(
                     item.excerpt.contains(annotationQuery, ignoreCase = true) ||
                     item.note.contains(annotationQuery, ignoreCase = true))
         }
+    }
+    val chapterTitleForPosition: (Int) -> String = { position ->
+        chapterPositions.lastOrNull { it.second <= position }?.first ?: "开篇"
+    }
+    val annotationGroups = remember(filteredAnnotations, chapterPositions) {
+        filteredAnnotations.groupBy { item -> chapterTitleForPosition(item.position) }
+            .entries.sortedBy { group ->
+                chapterPositions.indexOfFirst { it.first == group.key }.let { if (it < 0) Int.MAX_VALUE else it }
+            }
+    }
+    val bookmarkGroups = remember(bookmarks, chapterPositions) {
+        bookmarks.groupBy { item -> chapterTitleForPosition(item.position) }
+            .entries.sortedBy { group ->
+                chapterPositions.indexOfFirst { it.first == group.key }.let { if (it < 0) Int.MAX_VALUE else it }
+            }
     }
     var collapsedLines by remember(headings) { mutableStateOf(emptySet<Int>()) }
     val collapsibleLines = remember(headings) {
@@ -223,6 +240,32 @@ internal fun ReadestSidePanel(
                                     }
                                 }
                             }
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .clickable(onClick = onJumpToCurrent),
+                                color = contentColor.copy(alpha = .055f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Outlined.MyLocation, contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                        Text("当前阅读位置", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(chapterPositions.lastOrNull { it.second <= currentPosition }?.first ?: "开篇",
+                                            modifier = Modifier.padding(top = 2.dp), fontSize = 11.sp,
+                                            color = contentColor.copy(alpha = .68f), maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(
+                                        "\${if (maxPosition > 0) (currentPosition.toFloat() / maxPosition * 100f).toInt().coerceIn(0, 100) else 0}%",
+                                        fontSize = 11.sp, color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                             if (headings.isEmpty()) {
                                 ReadestSideEmpty("当前文档没有目录", "文档包含标题时，会自动显示章节列表")
                             } else if (filteredHeadings.isEmpty()) {
@@ -348,7 +391,16 @@ internal fun ReadestSidePanel(
                                 ReadestSideEmpty("没有匹配的标注", "尝试修改关键词或筛选条件")
                             } else {
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                                    itemsIndexed(filteredAnnotations, key = { _, item -> item.createdAt }) { _, item ->
+                                    itemsIndexed(annotationGroups, key = { _, group -> group.key }) { _, group ->
+                                        Column(Modifier.fillMaxWidth()) {
+                                            Text(
+                                                group.key,
+                                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+                                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                                            )
+                                            group.value.forEach { item ->
                                         Row(
                                             Modifier.fillMaxWidth().clickable { onJump(item.position) }
                                                 .padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
@@ -385,6 +437,8 @@ internal fun ReadestSidePanel(
                                             }
                                         }
                                         HorizontalDivider(Modifier.padding(start = 20.dp), color = contentColor.copy(alpha = .12f))
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -437,7 +491,16 @@ internal fun ReadestSidePanel(
                                 ReadestSideEmpty("还没有书签", "在阅读页顶部点击书签图标，保存当前位置")
                             } else {
                                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
-                                    itemsIndexed(bookmarks, key = { _, item -> item.createdAt }) { _, item ->
+                                    itemsIndexed(bookmarkGroups, key = { _, group -> group.key }) { _, group ->
+                                        Column(Modifier.fillMaxWidth()) {
+                                            Text(
+                                                group.key,
+                                                Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+                                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                                            )
+                                            group.value.forEach { item ->
                                         Row(
                                             Modifier.fillMaxWidth().clickable { onJump(item.position) }
                                                 .padding(start = 20.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
@@ -460,6 +523,8 @@ internal fun ReadestSidePanel(
                                             }
                                         }
                                         HorizontalDivider(Modifier.padding(start = 52.dp), color = contentColor.copy(alpha = .18f).copy(alpha = .4f))
+                                            }
+                                        }
                                     }
                                 }
                             }
