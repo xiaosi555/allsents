@@ -237,13 +237,11 @@ internal class ReaderTtsController(
         }
         val available = engine.voices.orEmpty().toList()
         val explicit = requestedVoiceId?.let { id -> available.firstOrNull { it.name == id } }
-        val chosen = when {
-            hasChinese -> explicit?.takeIf { it.locale.language.equals("zh", true) }
-                ?: available.firstOrNull {
-                    it.locale.language.equals("zh", true) && !it.isNetworkConnectionRequired
-                }
-                ?: available.firstOrNull { it.locale.language.equals("zh", true) }
-            else -> explicit
+        val chosen = explicit ?: when {
+            hasChinese -> available.firstOrNull {
+                it.locale.language.equals("zh", true) && !it.isNetworkConnectionRequired
+            } ?: available.firstOrNull { it.locale.language.equals("zh", true) }
+            else -> null
         }
 
         val result = if (chosen != null) {
@@ -342,6 +340,38 @@ internal class ReaderTtsController(
             }
         }
         onProgress(segmentIndex, segments.size)
+    }
+
+    fun previewVoice(id: String) {
+        runOnMain {
+            if (disposed || !ready) {
+                publish("本地语音引擎尚未就绪，暂时无法试听")
+                return@runOnMain
+            }
+            if (voicesCache.none { it.id == id }) {
+                publish("该音色已不在当前本地引擎中")
+                return@runOnMain
+            }
+            playbackGeneration += 1
+            playbackJob?.cancel()
+            playbackJob = null
+            runCatching { tts?.stop() }
+            val previousVoice = requestedVoiceId
+            requestedVoiceId = id
+            playbackJob = scope.launch {
+                try {
+                    val sample = "你好，这是一段本地语音试听。"
+                    applyOptions(sample)
+                    publish("正在试听：${voicesCache.firstOrNull { it.id == id }?.label ?: id}")
+                    speakPart(sample, "readest_preview_${System.currentTimeMillis()}")
+                    publish("试听完成")
+                } catch (error: Throwable) {
+                    if (error !is CancellationException) publish(error.message ?: "音色试听失败")
+                } finally {
+                    requestedVoiceId = previousVoice
+                }
+            }
+        }
     }
 
     fun setRate(value: Float) {
