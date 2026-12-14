@@ -92,7 +92,7 @@ internal fun ReadestSidePanel(
                     "whole-words" -> Regex("(?<![\\p{L}\\p{N}_])(?:${Regex.escape(query)})(?![\\p{L}\\p{N}_])", options)
                     "nearby-words" -> {
                         val terms = query.split(Regex("\\s+")).filter { it.isNotBlank() }
-                        val expression = terms.joinToString("(?:\\W+\\w+){0,${searchNearbyWords}}\\W+") { Regex.escape(it) }
+                        val expression = terms.joinToString("(?:[\\p{L}\\p{N}_]+[\\p{P}\\p{Z}\\s]*){0,${searchNearbyWords}}[\\p{P}\\p{Z}\\s]+") { Regex.escape(it) }
                         Regex(expression, options)
                     }
                     else -> Regex(Regex.escape(query), options)
