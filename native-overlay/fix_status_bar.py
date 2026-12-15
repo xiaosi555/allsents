@@ -30,17 +30,24 @@ if "isAppearanceLightStatusBars" not in s:
     if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
     s = s.replace(anchor, anchor + """
                 SideEffect {
-                    // All system bars are transparent: the page surface is drawn behind them.
-                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    // Home/My draw their own route-aware top surfaces. Other routes use
+                    // the same opaque surface behind the status bar as their page root.
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                    // HomeHubScreen owns home + My routes because its expanded hero and sticky
-                    // header have different surfaces. Do not race its route-aware SideEffect.
                     if (vm.screen != "home" && !vm.screen.startsWith("my")) {
                         val systemBarSurface = when (vm.screen) {
                             "layout" -> AppColors.Bg
                             "xingtu_article_editor_v4" -> androidx.compose.ui.graphics.Color(0xFF101010)
                             else -> AppColors.MyBg
                         }
+                        val systemBarColor = android.graphics.Color.rgb(
+                            (systemBarSurface.red * 255).toInt(),
+                            (systemBarSurface.green * 255).toInt(),
+                            (systemBarSurface.blue * 255).toInt()
+                        )
+                        // Do not leave transparent status-bar pixels to the platform's
+                        // default white window background on pages that reserve system insets.
+                        window.statusBarColor = systemBarColor
+                        window.decorView.setBackgroundColor(systemBarColor)
                         val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
                         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                         insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
@@ -55,7 +62,9 @@ if "WindowCompat.setDecorFitsSystemWindows(window, true)" in s:
 p.write_text(s, encoding="utf-8")
 final = p.read_text(encoding="utf-8")
 if ("isAppearanceLightStatusBars" not in final or "isAppearanceLightNavigationBars" not in final
-        or "systemBarSurface.luminance()" not in final or "SideEffect {" not in final):
+        or "systemBarSurface.luminance()" not in final or "SideEffect {" not in final
+        or "window.statusBarColor = systemBarColor" not in final
+        or "window.decorView.setBackgroundColor(systemBarColor)" not in final):
     raise SystemExit("Final MainActivity is missing theme-aware status-bar icon contrast.")
 if "WindowCompat.setDecorFitsSystemWindows(window, true)" in final:
     raise SystemExit("Conflicting decorFitsSystemWindows(true) remains in final MainActivity.")
