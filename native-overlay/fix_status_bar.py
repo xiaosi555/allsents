@@ -56,7 +56,10 @@ internal fun PageSystemBarAppearance(surfaceColor: Color) {
 main = ROOT / "MainActivity.kt"
 s = main.read_text(encoding="utf-8")
 if "import androidx.activity.SystemBarStyle" not in s:
-    s = s.replace("import androidx.activity.enableEdgeToEdge\\n", "import androidx.activity.SystemBarStyle\\nimport androidx.activity.enableEdgeToEdge\\n", 1)
+    import_anchor = "import androidx.activity.enableEdgeToEdge"
+    if import_anchor not in s:
+        raise SystemExit("MainActivity enableEdgeToEdge import anchor missing")
+    s = s.replace(import_anchor, "import androidx.activity.SystemBarStyle\n" + import_anchor, 1)
 old_edge = "        enableEdgeToEdge()"
 new_edge = """        enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(
