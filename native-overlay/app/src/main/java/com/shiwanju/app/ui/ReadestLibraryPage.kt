@@ -187,6 +187,10 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                 ReadestLocalStore.removeBook(context, book.uri)
                 books = ReadestLocalStore.loadBooks(context)
             },
+            onUpdateBooks = { updated ->
+                ReadestLocalStore.saveBooks(context, updated)
+                books = ReadestLocalStore.loadBooks(context)
+            },
             onOpenOfficial = { showOfficialPage = true }
         )
         if (importError.isNotBlank()) {
