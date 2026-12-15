@@ -65,11 +65,23 @@ internal fun ReadestLibraryScreen(
 ) {
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
-    // The import/library surface always follows the agreed WeRead Grass + 90% fiber baseline.
-    // It must not inherit a different theme from whichever book was opened most recently.
-    val palette = readestThemePalette("weread-grass", systemDark)
-    val paperTexture = "fiber"
-    val paperOpacity = 0.90f
+    // Reuse the most recently opened book's reader appearance so the library,
+    // dialogs and controls stay visually continuous with the reading page.
+    val appearanceBook = remember(books) {
+        books.maxByOrNull { maxOf(it.lastOpenedAt, it.addedAt) }
+    }
+    val appearanceUri = appearanceBook?.uri.orEmpty()
+    val libraryTheme = remember(appearanceUri) {
+        if (appearanceUri.isBlank()) "weread-grass"
+        else normalizeReadestTheme(ReadestLocalStore.theme(context, appearanceUri))
+    }
+    val palette = readestThemePalette(libraryTheme, systemDark)
+    val paperTexture = remember(appearanceUri) {
+        if (appearanceUri.isBlank()) "fiber" else ReadestLocalStore.paperTexture(context, appearanceUri)
+    }
+    val paperOpacity = remember(appearanceUri) {
+        if (appearanceUri.isBlank()) 0.90f else ReadestLocalStore.paperTextureOpacity(context, appearanceUri)
+    }
     val colors = MaterialTheme.colorScheme.copy(
         primary = palette.accent,
         onPrimary = palette.foreground,
@@ -320,11 +332,6 @@ internal fun ReadestLibraryScreen(
                 Modifier.fillMaxWidth().height(68.dp).padding(start = 20.dp, end = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (activeGroup != null) {
-                    IconButton(onClick = { activeGroup = null }, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Outlined.ArrowBack, "返回阅读", tint = colors.onSurface)
-                    }
-                }
                 Text(activeGroup ?: "阅读", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
                 if (activeGroup == null) {
@@ -602,26 +609,18 @@ private fun ReadestGroupFolderItem(
                 )
                 .padding(8.dp)
         ) {
-            // A compact 2×2 cover mosaic makes the folder preview feel like a phone-home-screen folder.
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(2) { column ->
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        repeat(2) { row ->
-                            val preview = books.getOrNull(column * 2 + row)
-                            if (preview != null) {
-                                ReadestBookCover(preview, Modifier.weight(1f).fillMaxWidth())
-                            } else {
-                                Box(
-                                    Modifier.weight(1f).fillMaxWidth()
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .045f))
-                                )
-                            }
-                        }
-                    }
+            // Show up to four real book covers in one horizontal row.
+            // Missing slots are omitted rather than rendered as decorative color blocks.
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                books.take(4).forEach { preview ->
+                    ReadestBookCover(
+                        preview,
+                        Modifier.weight(1f).fillMaxHeight()
+                    )
                 }
             }
             if (selectionMode && selected) {
@@ -636,7 +635,7 @@ private fun ReadestGroupFolderItem(
             }
         }
         Text(groupName, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
-            fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium, color = Color.White,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
     }
 }
@@ -673,6 +672,11 @@ private fun ReadestWeReadGridBookItem(
 
 @Composable
 private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, selected: Boolean = false) {
+    val selectedAccent = remember(MaterialTheme.colorScheme.primary) {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(MaterialTheme.colorScheme.primary.toArgb(), hsv)
+        Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], 0.92f, 0.96f)))
+    }
     val actualCover = remember(book.coverPath) {
         if (book.coverPath.isBlank()) null else runCatching {
             BitmapFactory.decodeFile(
@@ -694,7 +698,7 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
         modifier.clip(RoundedCornerShape(2.dp))
             .background(Brush.linearGradient(listOf(light, base, dark)))
             .border(if (selected) 2.dp else 0.6.dp,
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                if (selected) selectedAccent else MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(2.dp))
     ) {
         if (actualCover != null) {
@@ -720,9 +724,9 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
             }
         }
         if (selected) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = .13f)), contentAlignment = Alignment.TopEnd) {
+            Box(Modifier.fillMaxSize().background(selectedAccent.copy(alpha = .16f)), contentAlignment = Alignment.TopEnd) {
                 Surface(Modifier.padding(6.dp).size(22.dp), shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primary) {
+                    color = selectedAccent) {
                     Icon(Icons.Outlined.Check, "已选择", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(3.dp))
                 }
             }
