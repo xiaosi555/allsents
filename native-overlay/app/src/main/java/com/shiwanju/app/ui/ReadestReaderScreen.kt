@@ -704,16 +704,6 @@ internal fun ReadestReaderScreen(
         }
     }
 
-    // Readest-style immersive reading: hide chrome after inactivity, but keep it visible
-    // while a settings panel, search dialog, or document-info dialog is in use.
-    // Scrolling restarts the countdown so active reading is not interrupted.
-    LaunchedEffect(chromeVisible, panel, searchOpen, showInfo, selectionToolbarVisible, scroll.value) {
-        if (chromeVisible && panel == ReadestPanel.NONE && !searchOpen && !showInfo && !selectionToolbarVisible) {
-            delay(3_500L)
-            setReaderChromeVisible(false)
-        }
-    }
-
     BackHandler(enabled = originalFormatOpen || selectionToolbarVisible || showInfo || searchOpen || panel != ReadestPanel.NONE) {
         when {
             originalFormatOpen -> originalFormatOpen = false
@@ -815,18 +805,23 @@ internal fun ReadestReaderScreen(
                             }
                         }
 
-                        if (released && panel == ReadestPanel.NONE && !searchOpen) {
-                            if (horizontalSwipe) {
+                        if (released && !searchOpen && !showInfo && !selectionToolbarVisible) {
+                            if (horizontalSwipe && panel == ReadestPanel.NONE) {
                                 val threshold = maxOf(48f, size.width * 0.12f)
                                 if (pagingMode == "page" && kotlin.math.abs(totalDelta.x) >= threshold) {
                                     turnPage(totalDelta.x < 0f)
                                 }
                             } else if (!moved) {
-                                val edge = size.width * 0.24f
-                                when {
-                                    pagingMode == "page" && down.position.x <= edge -> turnPage(false)
-                                    pagingMode == "page" && down.position.x >= size.width - edge -> turnPage(true)
-                                    else -> setReaderChromeVisible(!chromeVisible)
+                                if (panel != ReadestPanel.NONE) {
+                                    panel = ReadestPanel.NONE
+                                    setReaderChromeVisible(false)
+                                } else {
+                                    val edge = size.width * 0.24f
+                                    when {
+                                        pagingMode == "page" && down.position.x <= edge -> turnPage(false)
+                                        pagingMode == "page" && down.position.x >= size.width - edge -> turnPage(true)
+                                        else -> setReaderChromeVisible(!chromeVisible)
+                                    }
                                 }
                             }
                         }
@@ -1045,7 +1040,7 @@ internal fun ReadestReaderScreen(
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
     ) {
         Box(Modifier.fillMaxWidth()) {
-        ReadestFooterPanel(backgroundColor = bg, contentColor = fg, onClose = { panel = ReadestPanel.NONE }) {
+        ReadestFooterPanel(backgroundColor = bg, contentColor = fg) {
             when (panel) {
                 ReadestPanel.FONT -> ReadestFontSettingsPanel(
                     fontSize = fontSize,
