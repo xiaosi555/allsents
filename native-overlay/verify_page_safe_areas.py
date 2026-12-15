@@ -28,5 +28,7 @@ if "isAppearanceLightStatusBars" not in main or "isAppearanceLightNavigationBars
     raise SystemExit("Status/navigation bar icon contrast is not synchronized with the active surface.")
 if "systemBarSurface.luminance()" not in main:
     raise SystemExit("System-bar icon contrast is not derived from the actual surface luminance.")
+if "window.statusBarColor = systemBarColor" not in main or "window.decorView.setBackgroundColor(systemBarColor)" not in main:
+    raise SystemExit("Non-home status-bar background is not explicitly synchronized with its page surface.")
 
 print("Verified top safe-area handling for 文案页、文章页、首页、公众号页、我的/设置页 and retained legacy screens.")
