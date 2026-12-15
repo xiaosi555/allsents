@@ -7,6 +7,8 @@ import android.app.Activity
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -34,9 +36,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import java.io.File
+import java.util.UUIDFactory
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,6 +111,51 @@ internal fun ReadestLibraryScreen(
     var pendingRemoval by remember { mutableStateOf<List<ReadestBook>>(emptyList()) }
     var showGroupDialog by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
+    var coverSource by remember { mutableStateOf<Bitmap?>(null) }
+
+    fun persistSelectedCover(bitmap: Bitmap) {
+        runCatching {
+            val directory = File(context.filesDir, "readest_covers").apply { mkdirs() }
+            val target = File(directory, "cover_${UUID.randomUUID()}.jpg")
+            target.outputStream().use { stream ->
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, stream)) { "封面图片保存失败" }
+            }
+            onUpdateBooks(books.map { book ->
+                if (book.uri in selectedUris) book.copy(coverPath = target.absolutePath) else book
+            })
+        }.onFailure {
+            android.widget.Toast.makeText(context, it.message ?: "封面替换失败", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                } ?: error("无法读取所选图片")
+                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "所选文件不是有效图片" }
+                var sampleSize = 1
+                while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 3072) {
+                    sampleSize *= 2
+                }
+                val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(
+                        stream, null, BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    )
+                } ?: error("图片解码失败")
+                val imageRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+                if (kotlin.math.abs(imageRatio - 0.69f) > 0.015f) {
+                    coverSource = bitmap
+                } else {
+                    persistSelectedCover(bitmap)
+                }
+            }.onFailure {
+                android.widget.Toast.makeText(context, it.message ?: "读取图片失败", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val selectionMode = selectedUris.isNotEmpty()
 
     val filtered = remember(books, query, sortMode) {
@@ -350,6 +402,12 @@ internal fun ReadestLibraryScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     TextButton(enabled = selectedBooks.isNotEmpty(), onClick = {
+                        coverPicker.launch(arrayOf("image/*"))
+                    }) {
+                        Icon(Icons.Outlined.Image, null); Spacer(Modifier.width(4.dp))
+                        Text("封面")
+                    }
+                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = {
                         val pin = selectedBooks.any { !it.pinned }
                         onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(pinned = pin) else it })
                         selectedUris = emptySet()
@@ -365,6 +423,25 @@ internal fun ReadestLibraryScreen(
                         Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)); Text("移除")
                     }
                 }
+            }
+        }
+    }
+
+    if (coverSource != null) {
+        Dialog(
+            onDismissRequest = { coverSource = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                XingtuV4CropEditor(
+                    source = coverSource!!,
+                    coverAspectRatio = 0.69f,
+                    onCancel = { coverSource = null },
+                    onConfirm = { cropped ->
+                        persistSelectedCover(cropped)
+                        coverSource = null
+                    }
+                )
             }
         }
     }
@@ -488,7 +565,7 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
     ) {
         if (actualCover != null) {
             Image(actualCover, contentDescription = "《${book.title}》封面",
-                modifier = Modifier.fillMaxSize())
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             // Only create typographic artwork when the imported file has no embedded cover.
             Box(Modifier.fillMaxWidth(.72f).height(1.dp).align(Alignment.TopCenter).padding(top = 12.dp)
