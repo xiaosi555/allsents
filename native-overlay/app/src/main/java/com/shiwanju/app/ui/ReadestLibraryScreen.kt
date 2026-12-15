@@ -594,6 +594,11 @@ private fun ReadestGroupFolderItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val selectedAccent = remember(MaterialTheme.colorScheme.primary) {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(MaterialTheme.colorScheme.primary.toArgb(), hsv)
+        Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], 0.92f, 0.96f)))
+    }
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(.69f)
@@ -604,7 +609,7 @@ private fun ReadestGroupFolderItem(
                 )
                 .border(
                     if (selected) 2.dp else 0.6.dp,
-                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    if (selected) selectedAccent else MaterialTheme.colorScheme.outlineVariant,
                     RoundedCornerShape(2.dp)
                 )
                 .padding(8.dp)
@@ -627,7 +632,7 @@ private fun ReadestGroupFolderItem(
                 Surface(
                     Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp),
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primary
+                    color = selectedAccent
                 ) {
                     Icon(Icons.Outlined.Check, "已选择分组", tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(3.dp))
