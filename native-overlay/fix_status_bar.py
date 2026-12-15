@@ -55,6 +55,23 @@ internal fun PageSystemBarAppearance(surfaceColor: Color) {
 
 main = ROOT / "MainActivity.kt"
 s = main.read_text(encoding="utf-8")
+if "import androidx.activity.SystemBarStyle" not in s:
+    s = s.replace("import androidx.activity.enableEdgeToEdge\\n", "import androidx.activity.SystemBarStyle\\nimport androidx.activity.enableEdgeToEdge\\n", 1)
+old_edge = "        enableEdgeToEdge()"
+new_edge = """        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                lightScrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                lightScrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.TRANSPARENT
+            )
+        )"""
+if old_edge in s:
+    s = s.replace(old_edge, new_edge, 1)
+elif "statusBarStyle = SystemBarStyle.auto(" not in s:
+    raise SystemExit("MainActivity enableEdgeToEdge call anchor missing")
 if "import androidx.compose.runtime.SideEffect" not in s:
     import_anchor = "import androidx.compose.runtime.LaunchedEffect\n"
     if import_anchor not in s:
@@ -79,6 +96,13 @@ new_global = '''                SideEffect {
                     // Page roots draw their own surface behind transparent system bars.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    // Android 10+ may add a contrast scrim even when the bar color is transparent.
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        window.isStatusBarContrastEnforced = false
+                        window.isNavigationBarContrastEnforced = false
+                    }
+                    // Keep the decor fallback transparent; the page owns the visible surface.
+                    window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 }'''
 if old_global in s:
     s = s.replace(old_global, new_global, 1)
