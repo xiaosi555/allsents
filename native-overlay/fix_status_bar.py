@@ -225,14 +225,21 @@ if "PageSystemBarAppearance(pageBackground)" not in s:
 quotes.write_text(s, encoding="utf-8")
 
 library = UI / "ReadestLibraryScreen.kt"
-replace_once(library,
-'''            val barColor = colors.background.toArgb()
+library_source = library.read_text(encoding="utf-8")
+if ("window.statusBarColor = android.graphics.Color.TRANSPARENT" in library_source
+        and "window.navigationBarColor = android.graphics.Color.TRANSPARENT" in library_source
+        and "window.isStatusBarContrastEnforced = false" in library_source
+        and ".fillMaxSize().background(colors.background)" in library_source):
+    pass  # Already migrated by the source overlay; keep this patch idempotent.
+else:
+    replace_once(library,
+    '''            val barColor = colors.background.toArgb()
             window.statusBarColor = barColor
             // Keep the edge-to-edge area behind status icons identical to the library surface.
             window.decorView.setBackgroundColor(barColor)
             WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
                 colors.background.luminance() > .5f''',
-'''            // The library surface itself draws behind the transparent status bar.
+    '''            // The library surface itself draws behind the transparent status bar.
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
