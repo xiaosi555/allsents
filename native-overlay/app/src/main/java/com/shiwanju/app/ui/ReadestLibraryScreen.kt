@@ -113,8 +113,8 @@ internal fun ReadestLibraryScreen(
                 book.format.contains(query.trim(), true)
         }.let { matching ->
             when (sortMode) {
-                "最近添加" -> matching.sortedByDescending { it.addedAt }
-                "书名 A–Z" -> matching.sortedBy { it.title.trim().lowercase() }
+                "最近添加" -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenByDescending { it.addedAt })
+                "书名 A–Z" -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenBy { it.title.trim().lowercase() })
                 else -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenByDescending {
                     it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt
                 })
