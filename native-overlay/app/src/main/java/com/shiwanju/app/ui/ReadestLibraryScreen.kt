@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import android.graphics.BitmapFactory
@@ -77,16 +78,23 @@ internal fun ReadestLibraryScreen(
     val hostActivity = remember(context) { context.readestLibraryHostActivity() }
     SideEffect {
         hostActivity?.window?.let { window ->
-            val barColor = colors.background.toArgb()
-            window.statusBarColor = barColor
-            // Keep the edge-to-edge area behind status icons identical to the library surface.
-            window.decorView.setBackgroundColor(barColor)
+            // The library draws its own background behind the status-bar inset.
+            // Keep the Android bar transparent so returning from reading cannot leave a color strip.
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                window.isStatusBarContrastEnforced = false
+                window.isNavigationBarContrastEnforced = false
+            }
             WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
                 colors.background.luminance() > .5f
         }
     }
-    val searchSurface = if (palette.background.luminance() > .5f) Color(0xFFE9EAEC) else Color(0xFF30343A)
-    val importSurface = palette.accent.copy(alpha = if (systemDark) 0.22f else 0.14f)
+    // Soft theme-relative surfaces: no unrelated charcoal block on pale reading themes.
+    val searchSurface = palette.foreground.copy(
+        alpha = if (palette.background.luminance() > .5f) .055f else .12f
+    ).compositeOver(palette.background)
+    val importSurface = palette.accent.copy(alpha = .15f).compositeOver(palette.background)
     var query by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
