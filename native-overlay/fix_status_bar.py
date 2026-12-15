@@ -20,21 +20,19 @@ if "import androidx.compose.ui.graphics.luminance" not in s:
     anchor = "import androidx.compose.runtime.SideEffect\n"
     if anchor not in s: raise SystemExit("Missing Compose SideEffect import anchor")
     s = s.replace(anchor, anchor + "import androidx.compose.ui.graphics.luminance\n", 1)
+
 anchor = '            ShiWanJuTheme(dark = vm.screen == "layout") {'
 if "isAppearanceLightStatusBars" not in s:
     if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
     s = s.replace(anchor, anchor + """
+                // Read Compose theme values in the composable scope, not inside SideEffect.
+                val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
+                val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
                 SideEffect {
-                    // Status/navigation bars are transparent overlays. The active page's
-                    // own Compose surface must remain visible behind the system insets;
-                    // never paint a second, independently-colored status-bar rectangle.
+                    // Transparent system bars let each page's own surface extend behind
+                    // the status/navigation insets instead of painting a separate bar.
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
-
-                    // Use the resolved theme surface only to select readable system-icon
-                    // contrast. It must not be used as a replacement status-bar background.
-                    val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
-                    val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
                     val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                     insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
                     insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
