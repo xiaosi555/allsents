@@ -120,13 +120,13 @@ internal object ReadestImportParser {
         val title = Regex("(?is)<title\b[^>]*>(.*?)</title>").find(html)
             ?.groupValues?.getOrNull(1)?.let { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString().trim() }.orEmpty()
         val author = meta(
-            Regex("(?is)<meta\b[^>]*name\s*=\s*['""]author['""][^>]*content\s*=\s*['""]([^'""]+)"),
-            Regex("(?is)<meta\b[^>]*content\s*=\s*['""]([^'""]+)['""][^>]*name\s*=\s*['""]author")
+            Regex("(?is)<meta\b[^>]*name\s*=\s*['\"]author['\"][^>]*content\s*=\s*['\"]([^'\"]+)"),
+            Regex("(?is)<meta\b[^>]*content\s*=\s*['\"]([^'\"]+)['\"][^>]*name\s*=\s*['\"]author")
         )
         val coverRef = meta(
-            Regex("(?is)<meta\b[^>]*(?:property|name)\s*=\s*['""](?:og:image|twitter:image|cover)['""][^>]*content\s*=\s*['""]([^'""]+)"),
-            Regex("(?is)<meta\b[^>]*content\s*=\s*['""]([^'""]+)['""][^>]*(?:property|name)\s*=\s*['""](?:og:image|twitter:image|cover)"),
-            Regex("(?is)<link\b[^>]*rel\s*=\s*['""]image_src['""][^>]*href\s*=\s*['""]([^'""]+)")
+            Regex("(?is)<meta\b[^>]*(?:property|name)\s*=\s*['\"](?:og:image|twitter:image|cover)['\"][^>]*content\s*=\s*['\"]([^'\"]+)"),
+            Regex("(?is)<meta\b[^>]*content\s*=\s*['\"]([^'\"]+)['\"][^>]*(?:property|name)\s*=\s*['\"](?:og:image|twitter:image|cover)"),
+            Regex("(?is)<link\b[^>]*rel\s*=\s*['\"]image_src['\"][^>]*href\s*=\s*['\"]([^'\"]+)")
         )
         val dataUri = coverRef.takeIf { it.startsWith("data:image/", true) }
         val coverBytes = dataUri?.let { value ->
@@ -145,7 +145,7 @@ internal object ReadestImportParser {
 
     private fun readMhtMetadata(context: Context, uri: Uri, bytes: ByteArray): EpubMetadata {
         val source = bytes.toString(Charsets.ISO_8859_1)
-        val boundary = Regex("(?im)^Content-Type:\s*multipart/[^;]+;[^\r\n]*boundary\s*=\s*['""]?([^'"";\r\n]+)")
+        val boundary = Regex("(?im)^Content-Type:\s*multipart/[^;]+;[^\r\n]*boundary\s*=\s*['\"]?([^'\";\r\n]+)")
             .find(source)?.groupValues?.getOrNull(1) ?: return readHtmlMetadata(context, uri, bytes)
         val parts = source.substringAfter("\r\n\r\n", source.substringAfter("\n\n", ""))
             .split("--$boundary")
@@ -173,9 +173,9 @@ internal object ReadestImportParser {
         val htmlPart = parsed.firstOrNull { it.type.contains("html", true) }
         val html = htmlPart?.let { decode(it)?.toString(Charsets.UTF_8) }.orEmpty()
         val htmlMetadata = if (html.isNotBlank()) readHtmlMetadata(context, uri, html.toByteArray(Charsets.UTF_8)) else EpubMetadata()
-        val coverRef = Regex("(?is)<meta\b[^>]*(?:property|name)\s*=\s*['""](?:og:image|twitter:image|cover)['""][^>]*content\s*=\s*['""]([^'""]+)").find(html)
+        val coverRef = Regex("(?is)<meta\b[^>]*(?:property|name)\s*=\s*['\"](?:og:image|twitter:image|cover)['\"][^>]*content\s*=\s*['\"]([^'\"]+)").find(html)
             ?.groupValues?.getOrNull(1)
-            ?: Regex("(?is)<img\b[^>]*(?:id|class)\s*=\s*['""][^'""]*(?:cover|front)[^'""]*['""][^>]*src\s*=\s*['""]([^'""]+)").find(html)
+            ?: Regex("(?is)<img\b[^>]*(?:id|class)\s*=\s*['\"][^'\"]*(?:cover|front)[^'\"]*['\"][^>]*src\s*=\s*['\"]([^'\"]+)").find(html)
                 ?.groupValues?.getOrNull(1)
         val selected = if (!coverRef.isNullOrBlank()) {
             val normalized = coverRef.removePrefix("cid:").trim('<', '>')
