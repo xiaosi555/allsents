@@ -99,9 +99,19 @@ internal object ReadestImportParser {
             .find(core)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), "")?.trim().orEmpty()
         val title = tagValue("title")
         val author = tagValue("creator")
-        val coverEntry = files.keys.filter { it.startsWith("word/media/", true) && isBookImage(it) }
-            .sortedWith(compareBy<String>({ !it.substringAfterLast('/').contains(Regex("(?i)cover|front")) }, { naturalFileOrder(it) }))
+        // Prefer the package's explicit document thumbnail. If absent, only
+        // accept media explicitly named as a cover/front page; never use an
+        // arbitrary inline illustration as the book cover.
+        val thumbnailEntry = listOf(
+            "docProps/thumbnail.jpeg", "docProps/thumbnail.jpg",
+            "docProps/thumbnail.png", "docProps/thumbnail.webp"
+        ).firstOrNull { files.containsKey(it) }
+        val namedCoverEntry = files.keys
+            .filter { it.startsWith("word/media/", true) && isBookImage(it) }
+            .filter { it.substringAfterLast('/').contains(Regex("(?i)cover|front")) }
+            .sortedBy { naturalFileOrder(it) }
             .firstOrNull()
+        val coverEntry = thumbnailEntry ?: namedCoverEntry
         val cover = coverEntry?.let { cacheBookCover(context, uri, it, files[it]!!) }.orEmpty()
         return EpubMetadata(title, author, cover)
     }
