@@ -50,6 +50,63 @@ internal object ReadestMobiAdapter {
         }
     }
 
+
+    /**
+     * Read only the cover explicitly declared by MOBI EXTH metadata.
+     * Do not guess from arbitrary resource records: those commonly contain
+     * chapter illustrations, fonts, navigation icons, or thumbnails.
+     */
+    fun readMetadata(context: Context, uri: Uri): ReadestImportParser.EpubMetadata {
+        val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
+            ?: error("无法打开 MOBI/AZW 文件。")
+        val book = try {
+            MobiReader().readMobi(descriptor)
+        } catch (failure: Throwable) {
+            runCatching { descriptor.close() }
+            throw failure
+        }
+        return try {
+            val metadata = book.metadata
+            val rawCover = runCatching { book.getCover() }.getOrNull()
+            val coverPath = rawCover
+                ?.takeIf { it.size in 1..(12 * 1024 * 1024) }
+                ?.let { bytes ->
+                    val options = android.graphics.BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
+                    }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                    if (options.outWidth <= 0 || options.outHeight <= 0 ||
+                        options.outWidth.toLong() * options.outHeight > 40_000_000L ||
+                        options.outMimeType !in setOf("image/jpeg", "image/png", "image/gif", "image/webp")) {
+                        ""
+                    } else {
+                        val extension = when (options.outMimeType) {
+                            "image/jpeg" -> "jpg"
+                            "image/png" -> "png"
+                            "image/gif" -> "gif"
+                            else -> "webp"
+                        }
+                        val digest = java.security.MessageDigest.getInstance("SHA-256")
+                            .digest(uri.toString().toByteArray(Charsets.UTF_8))
+                            .take(12).joinToString("") { "%02x".format(it) }
+                        val directory = java.io.File(context.filesDir, "readest_covers").apply { mkdirs() }
+                        val target = java.io.File(directory, "$digest.$extension")
+                        if (!target.exists() || target.length() != bytes.size.toLong()) {
+                            target.writeBytes(bytes)
+                        }
+                        target.absolutePath
+                    }
+                }.orEmpty()
+            ReadestImportParser.EpubMetadata(
+                title = metadata.title.trim(),
+                author = metadata.author.joinToString(", ").trim(),
+                coverPath = coverPath
+            )
+        } finally {
+            book.close()
+        }
+    }
+
     private data class Kf8TocTarget(
         val href: String,
         val sectionIndex: Int,
