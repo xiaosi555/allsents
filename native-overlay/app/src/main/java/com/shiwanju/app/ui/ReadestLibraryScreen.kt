@@ -71,17 +71,13 @@ internal fun ReadestLibraryScreen(
         books.maxByOrNull { maxOf(it.lastOpenedAt, it.addedAt) }
     }
     val appearanceUri = appearanceBook?.uri.orEmpty()
-    val libraryTheme = remember(appearanceUri) {
-        if (appearanceUri.isBlank()) "weread-grass"
+    val libraryTheme = if (appearanceUri.isBlank()) "weread-grass"
         else normalizeReadestTheme(ReadestLocalStore.theme(context, appearanceUri))
-    }
     val palette = readestThemePalette(libraryTheme, systemDark)
-    val paperTexture = remember(appearanceUri) {
-        if (appearanceUri.isBlank()) "fiber" else ReadestLocalStore.paperTexture(context, appearanceUri)
-    }
-    val paperOpacity = remember(appearanceUri) {
-        if (appearanceUri.isBlank()) 0.90f else ReadestLocalStore.paperTextureOpacity(context, appearanceUri)
-    }
+    val paperTexture = if (appearanceUri.isBlank()) "fiber"
+        else ReadestLocalStore.paperTexture(context, appearanceUri)
+    val paperOpacity = if (appearanceUri.isBlank()) 0.90f
+        else ReadestLocalStore.paperTextureOpacity(context, appearanceUri)
     val colors = MaterialTheme.colorScheme.copy(
         primary = palette.accent,
         onPrimary = palette.foreground,
