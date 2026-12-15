@@ -30,10 +30,10 @@ if "isAppearanceLightStatusBars" not in s:
     if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
     s = s.replace(anchor, anchor + """
                 SideEffect {
-                    // Home/My draw their own route-aware top surfaces. Other routes use
+                    // Home/My and Readest own route-aware top surfaces. Other routes use
                     // the same opaque surface behind the status bar as their page root.
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                    if (vm.screen != "home" && !vm.screen.startsWith("my")) {
+                    if (vm.screen != "home" && !vm.screen.startsWith("my") && vm.screen != "readest_library") {
                         val systemBarSurface = when (vm.screen) {
                             "layout" -> AppColors.Bg
                             "xingtu_article_editor_v4" -> androidx.compose.ui.graphics.Color(0xFF101010)
