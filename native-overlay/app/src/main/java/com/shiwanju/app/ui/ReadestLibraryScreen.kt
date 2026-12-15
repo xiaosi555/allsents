@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.grid.item as gridItem
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -316,7 +315,7 @@ internal fun ReadestLibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 groupOrder.forEach { groupName ->
-                    gridItem(span = { GridItemSpan(maxLineSpan) }) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 1.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (groupName == "未分组") Icons.Outlined.MenuBook else Icons.Outlined.FolderOpen,
@@ -384,7 +383,7 @@ internal fun ReadestLibraryScreen(
                             showGroupDialog = false
                             newGroupName = ""
                         }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.FolderOutlined, null, tint = colors.onSurfaceVariant)
+                            Icon(Icons.Outlined.FolderOpen, null, tint = colors.onSurfaceVariant)
                             Spacer(Modifier.width(10.dp))
                             Text(groupName, Modifier.weight(1f), color = colors.onSurface)
                             if (selectedBooks.all { it.group == groupName }) Icon(Icons.Outlined.Check, null, tint = colors.primary)
