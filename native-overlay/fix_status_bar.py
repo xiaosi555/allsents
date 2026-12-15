@@ -55,6 +55,13 @@ internal fun PageSystemBarAppearance(surfaceColor: Color) {
 
 main = ROOT / "MainActivity.kt"
 s = main.read_text(encoding="utf-8")
+if "import androidx.compose.runtime.SideEffect" not in s:
+    import_anchor = "import androidx.compose.runtime.LaunchedEffect\n"
+    if import_anchor not in s:
+        import_anchor = "import androidx.activity.enableEdgeToEdge\n"
+    if import_anchor not in s:
+        raise SystemExit("MainActivity SideEffect import anchor missing")
+    s = s.replace(import_anchor, import_anchor + "import androidx.compose.runtime.SideEffect\n", 1)
 s = re.sub(r"(?m)^\s*WindowCompat\.setDecorFitsSystemWindows\(window,\s*(?:true|false)\)\s*\n?", "", s)
 old_global = '''                // Read Compose theme values in the composable scope, not inside SideEffect.
                 val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
@@ -134,7 +141,6 @@ if "PageSystemBarAppearance(if (route == \"official\")" not in s:
     s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)", 1)
 my_screens.write_text(s, encoding="utf-8")
 
-# The icon installer runs after the safe-area pass and can restore this file.
 official = UI / "OfficialAccountPage.kt"
 s = official.read_text(encoding="utf-8")
 official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
