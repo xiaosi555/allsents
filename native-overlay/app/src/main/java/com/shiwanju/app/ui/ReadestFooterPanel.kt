@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 internal fun ReadestFooterPanel(
@@ -27,7 +28,9 @@ internal fun ReadestFooterPanel(
     contentColor: Color,
     onClose: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
-) {
+ ) {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val maxPanelHeight = (screenHeight * 0.78f).coerceAtLeast(280.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = backgroundColor,
@@ -53,7 +56,7 @@ internal fun ReadestFooterPanel(
         CompositionLocalProvider(LocalContentColor provides contentColor) {
         Column(
             Modifier.fillMaxWidth()
-                .heightIn(min = 168.dp, max = 390.dp)
+                .heightIn(min = 168.dp, max = maxPanelHeight)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 14.dp),
             content = {
