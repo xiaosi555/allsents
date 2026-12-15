@@ -17,7 +17,6 @@ def replace_once(path: Path, old: str, new: str, label: str):
     return source
 
 
-# Each page supplies the surface color actually painted behind its status icons.
 helper = UI / "PageSystemBarAppearance.kt"
 helper.write_text('''package com.shiwanju.app.ui
 
@@ -54,8 +53,6 @@ internal fun PageSystemBarAppearance(surfaceColor: Color) {
 }
 ''', encoding="utf-8")
 
-# MainActivity owns transparent bars only; it no longer guesses every page's
-# icon contrast from the global MaterialTheme background.
 main = ROOT / "MainActivity.kt"
 s = main.read_text(encoding="utf-8")
 s = re.sub(r"(?m)^\s*WindowCompat\.setDecorFitsSystemWindows\(window,\s*(?:true|false)\)\s*\n?", "", s)
@@ -87,8 +84,6 @@ if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in s:
     s = s.replace(anchor, anchor + "\n" + new_global, 1)
 main.write_text(s, encoding="utf-8")
 
-# Home hero uses the active banner's sampled dominant color. Sticky/My states
-# use the real page background instead of inheriting the hero's icon mode.
 home = UI / "HomeHubScreen.kt"
 s = home.read_text(encoding="utf-8")
 old_home = """    SideEffect {
@@ -121,7 +116,6 @@ if "val topStatusSurface = if (isMySection || collapseProgress >= 0.5f)" not in 
     }""", 1)
 home.write_text(s, encoding="utf-8")
 
-# My child routes use their own root surface; Official Account is fixed light.
 my_screens = UI / "MyScreens.kt"
 s = my_screens.read_text(encoding="utf-8")
 route_marker = "    val route = routeStack.last()"
@@ -130,6 +124,21 @@ if "PageSystemBarAppearance(if (route == \"official\")" not in s:
         raise SystemExit("MyScreen route-state anchor missing")
     s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)", 1)
 my_screens.write_text(s, encoding="utf-8")
+
+# The icon installer runs after the safe-area pass and can restore this file.
+official = UI / "OfficialAccountPage.kt"
+s = official.read_text(encoding="utf-8")
+official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
+official_wrong = ".systemBarsPadding().background(Color(0xFFF0F0F0))) {"
+official_old = ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {"
+if official_correct not in s:
+    if official_wrong in s:
+        s = s.replace(official_wrong, official_correct, 1)
+    elif official_old in s:
+        s = s.replace(official_old, official_correct, 1)
+    else:
+        raise SystemExit("OfficialAccountPage root background/inset order is unknown")
+official.write_text(s, encoding="utf-8")
 
 layout = UI / "LayoutScreen.kt"
 s = layout.read_text(encoding="utf-8")
@@ -174,7 +183,6 @@ if "PageSystemBarAppearance(pageBackground)" not in s:
     s = s.replace(marker, marker + "\n    PageSystemBarAppearance(pageBackground)", 1)
 quotes.write_text(s, encoding="utf-8")
 
-# Readest library surface itself fills the status-bar inset.
 library = UI / "ReadestLibraryScreen.kt"
 replace_once(library,
 '''            val barColor = colors.background.toArgb()
@@ -189,8 +197,6 @@ replace_once(library,
             WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
                 colors.background.luminance() > .5f''', "Readest library")
 
-# Reflowable Readest: keep bars transparent and extend the visible toolbar's
-# own surface into the status-bar inset while chrome is shown.
 reader = UI / "ReadestReaderScreen.kt"
 s = reader.read_text(encoding="utf-8")
 s = s.replace("statusBarWindow?.statusBarColor = color.toArgb()", "statusBarWindow?.statusBarColor = android.graphics.Color.TRANSPARENT")
@@ -205,8 +211,6 @@ if new not in s:
     s = s.replace(old, new, 1)
 reader.write_text(s, encoding="utf-8")
 
-# Fixed-layout PDF/CBZ: transparent bars and a top-app-bar surface that also
-# paints the status-bar inset.
 fixed = UI / "ReadestFixedLayoutScreen.kt"
 s = fixed.read_text(encoding="utf-8")
 s = s.replace("readerWindow?.statusBarColor = chromeBackground.toArgb()", "readerWindow?.statusBarColor = android.graphics.Color.TRANSPARENT")
@@ -228,6 +232,7 @@ if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
     raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
 for path, marker in (
     (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
+    (official, ".background(Color(0xFFF0F0F0)).systemBarsPadding()"),
     (home, "topStatusSurface.luminance() > 0.5f"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),
     (conversion, "PageSystemBarAppearance(AppColors.MyBg)"),
