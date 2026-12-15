@@ -379,8 +379,9 @@ internal fun ReadestReaderScreen(
                 previousNavigationBarColor?.let { window.navigationBarColor = it }
                 statusBarController?.show(WindowInsetsCompat.Type.systemBars())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isStatusBarContrastEnforced = true
-                    window.isNavigationBarContrastEnforced = true
+                    // Keep transparent system bars scrim-free when returning to the library.
+                    window.isStatusBarContrastEnforced = false
+                    window.isNavigationBarContrastEnforced = false
                 }
             }
             previousLightStatusIcons?.let {
