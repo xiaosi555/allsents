@@ -62,12 +62,11 @@ internal fun ReadestLibraryScreen(
 ) {
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
-    // Follow the last opened book's saved reader palette and paper settings.
-    val activeBook = books.maxByOrNull { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
-    val readerTheme = activeBook?.let { ReadestLocalStore.theme(context, it.uri) } ?: "weread-grass"
-    val palette = readestThemePalette(readerTheme, systemDark)
-    val paperTexture = activeBook?.let { ReadestLocalStore.paperTexture(context, it.uri) } ?: "fiber"
-    val paperOpacity = activeBook?.let { ReadestLocalStore.paperTextureOpacity(context, it.uri) } ?: 0.90f
+    // The import/library surface always follows the agreed WeRead Grass + 90% fiber baseline.
+    // It must not inherit a different theme from whichever book was opened most recently.
+    val palette = readestThemePalette("weread-grass", systemDark)
+    val paperTexture = "fiber"
+    val paperOpacity = 0.90f
     val colors = MaterialTheme.colorScheme.copy(
         primary = palette.accent,
         onPrimary = palette.foreground,
@@ -282,31 +281,41 @@ internal fun ReadestLibraryScreen(
             ) {
                 if (activeGroup != null) {
                     IconButton(onClick = { activeGroup = null }, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Outlined.ArrowBack, "返回全部书籍", tint = colors.onSurface)
+                        Icon(Icons.Outlined.ArrowBack, "返回阅读", tint = colors.onSurface)
                     }
                 }
                 Text(activeGroup ?: "阅读", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
-                TextButton(onClick = onImport, modifier = Modifier.width(76.dp),
-                    contentPadding = PaddingValues(horizontal = 0.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
-                    Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("导入", fontSize = 15.sp)
+                if (activeGroup == null) {
+                    TextButton(onClick = onImport, modifier = Modifier.width(76.dp),
+                        contentPadding = PaddingValues(horizontal = 0.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                        Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("导入", fontSize = 15.sp)
+                    }
                 }
                 TextButton(onClick = {
-                    if (filtered.isNotEmpty()) selectedUris = filtered.map { it.uri }.toSet()
+                    val targets = if (activeGroup == null) filtered else filtered.filter { it.group == activeGroup }
+                    if (targets.isNotEmpty()) selectedUris = targets.map { it.uri }.toSet()
                 }, contentPadding = PaddingValues(horizontal = 8.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
                     Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("选择", fontSize = 15.sp)
+                    Text(if (activeGroup == null) "选择" else "编辑", fontSize = 15.sp)
                 }
                 Box {
                     IconButton(onClick = { sortMenu = true }) {
                         Icon(Icons.Outlined.Sort, "排序", tint = colors.onSurfaceVariant)
                     }
-                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    DropdownMenu(
+                        expanded = sortMenu,
+                        onDismissRequest = { sortMenu = false },
+                        shape = RoundedCornerShape(18.dp),
+                        containerColor = colors.surface,
+                        tonalElevation = 3.dp,
+                        shadowElevation = 8.dp
+                    ) {
                         listOf("最近阅读", "最近添加", "书名 A–Z").forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(option) },
@@ -353,27 +362,10 @@ internal fun ReadestLibraryScreen(
                 }
             }
         } else {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 1.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(if (query.isBlank()) "全部书籍" else "搜索结果",
-                    Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
-                Text("${filtered.size} 本", fontSize = 12.sp, color = colors.onSurfaceVariant)
-            }
             val visibleBooks = if (activeGroup == null) filtered else filtered.filter { it.group == activeGroup }
             val folderNames = if (activeGroup == null) {
                 filtered.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
             } else emptyList()
-            Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 1.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(if (activeGroup == null) "全部书籍" else activeGroup!!,
-                    Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
-                Text(if (activeGroup == null) "${filtered.size} 项" else "${visibleBooks.size} 本",
-                    fontSize = 12.sp, color = colors.onSurfaceVariant)
-            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -555,7 +547,10 @@ private fun ReadestGroupFolderItem(
         Box(
             Modifier.fillMaxWidth().aspectRatio(.69f)
                 .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f))
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = .18f)
+                        .compositeOver(MaterialTheme.colorScheme.background)
+                )
                 .border(
                     if (selected) 2.dp else 0.6.dp,
                     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
@@ -599,8 +594,6 @@ private fun ReadestGroupFolderItem(
         Text(groupName, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
             fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
-        Text("${books.size} 本图书", Modifier.fillMaxWidth().padding(top = 2.dp), fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
