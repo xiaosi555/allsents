@@ -25,25 +25,19 @@ if "isAppearanceLightStatusBars" not in s:
     if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
     s = s.replace(anchor, anchor + """
                 SideEffect {
-                    // Home/My and Readest own route-aware top surfaces. Other routes use
-                    // the same opaque surface behind the status bar as their page root.
+                    // Status/navigation bars are transparent overlays. The active page's
+                    // own Compose surface must remain visible behind the system insets;
+                    // never paint a second, independently-colored status-bar rectangle.
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                    if (vm.screen != "home" && !vm.screen.startsWith("my") && vm.screen != "readest_library") {
-                        // Use the currently resolved Compose page surface, not a fixed global color.
-                        val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
-                        val systemBarColor = android.graphics.Color.rgb(
-                            (systemBarSurface.red * 255).toInt(),
-                            (systemBarSurface.green * 255).toInt(),
-                            (systemBarSurface.blue * 255).toInt()
-                        )
-                        // Match the reserved status-bar inset area to the active page surface.
-                        window.statusBarColor = systemBarColor
-                        window.decorView.setBackgroundColor(systemBarColor)
-                        val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
-                        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-                        insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
-                        insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
-                    }
+
+                    // Use the resolved theme surface only to select readable system-icon
+                    // contrast. It must not be used as a replacement status-bar background.
+                    val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
+                    val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
+                    val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                    insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
+                    insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
                 }""", 1)
 
 if "enableEdgeToEdge()" not in s:
@@ -54,12 +48,11 @@ p.write_text(s, encoding="utf-8")
 final = p.read_text(encoding="utf-8")
 if ("isAppearanceLightStatusBars" not in final or "isAppearanceLightNavigationBars" not in final
         or "systemBarSurface.luminance()" not in final or "SideEffect {" not in final
-        or "MaterialTheme.colorScheme.background" not in final
-        or "window.statusBarColor = systemBarColor" not in final
-        or "window.decorView.setBackgroundColor(systemBarColor)" not in final):
-    raise SystemExit("Final MainActivity is missing page-surface-aware system-bar contrast.")
-if "AppColors.MyBg" in final:
-    raise SystemExit("A fixed global background is still used for system bars.")
+        or "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final
+        or "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final):
+    raise SystemExit("Final MainActivity is missing transparent edge-to-edge system bars.")
+if "window.decorView.setBackgroundColor(systemBarColor)" in final or "window.statusBarColor = systemBarColor" in final:
+    raise SystemExit("A separately-painted status-bar background remains.")
 if "WindowCompat.setDecorFitsSystemWindows(window, true)" in final:
     raise SystemExit("Conflicting decorFitsSystemWindows(true) remains in final MainActivity.")
-print("Verified final MainActivity: status/navigation icon contrast follows the active system-bar surface luminance.")
+print("Verified final MainActivity: transparent edge-to-edge system bars; icon contrast follows theme-surface luminance.")
