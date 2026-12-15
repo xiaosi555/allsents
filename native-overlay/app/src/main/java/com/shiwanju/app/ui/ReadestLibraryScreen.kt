@@ -203,6 +203,8 @@ internal fun ReadestLibraryScreen(
                 TextButton(onClick = onImport, modifier = Modifier.width(76.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                    Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text("导入", fontSize = 15.sp)
                 }
                 TextButton(onClick = {
