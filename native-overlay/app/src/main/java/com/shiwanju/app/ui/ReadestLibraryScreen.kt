@@ -70,6 +70,8 @@ internal fun ReadestLibraryScreen(
     val colors = MaterialTheme.colorScheme.copy(
         primary = palette.accent,
         onPrimary = palette.foreground,
+        error = palette.accent,
+        onError = palette.foreground,
         secondary = palette.accent,
         onSecondary = palette.foreground,
         background = palette.background,
@@ -302,7 +304,7 @@ internal fun ReadestLibraryScreen(
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
                     Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(if (activeGroup == null) "选择" else "编辑", fontSize = 15.sp)
+                    Text("选择", fontSize = 15.sp)
                 }
                 Box {
                     IconButton(onClick = { sortMenu = true }) {
