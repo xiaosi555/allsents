@@ -42,6 +42,7 @@ internal object ReadestImportParser {
                 }
                 "docx" -> readDocxMetadata(context, uri)
                 "pdf" -> EpubMetadata(coverPath = renderPdfCover(context, uri))
+                "mobi", "azw", "azw3", "prc" -> ReadestMobiAdapter.readMetadata(context, uri)
                 else -> EpubMetadata()
             }
         }.getOrDefault(EpubMetadata())
