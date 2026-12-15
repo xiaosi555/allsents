@@ -1040,7 +1040,7 @@ internal fun ReadestReaderScreen(
     AnimatedVisibility(
         visible = showFooterPanel,
         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .zIndex(2f).padding(bottom = footerBarHeight + navigationBarReserve),
+            .zIndex(2f).padding(bottom = navigationBarReserve),
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
     ) {
