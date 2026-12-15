@@ -702,7 +702,7 @@ internal fun ReadestReaderScreen(
     Box(Modifier.fillMaxSize().background(bg)) {
         ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity, dark, paperTextureSize)
         AnimatedVisibility(
-            visible = chromeVisible,
+            visible = chromeVisible && panel == ReadestPanel.NONE,
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .zIndex(3f).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
@@ -1147,7 +1147,7 @@ internal fun ReadestReaderScreen(
     }
 
         AnimatedVisibility(
-            visible = chromeVisible,
+            visible = chromeVisible && panel == ReadestPanel.NONE,
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .zIndex(3f).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
