@@ -34,6 +34,12 @@ if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in main:
     raise SystemExit("MainActivity status bar is not transparent.")
 if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in main:
     raise SystemExit("MainActivity navigation bar is not transparent.")
+if "SystemBarStyle.auto(" not in main:
+    raise SystemExit("MainActivity does not explicitly disable edge-to-edge system-bar scrims.")
+if "window.isStatusBarContrastEnforced = false" not in main or "window.isNavigationBarContrastEnforced = false" not in main:
+    raise SystemExit("Android system-bar contrast enforcement can still paint a scrim.")
+if "window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)" not in main:
+    raise SystemExit("Window decor fallback is not transparent.")
 if "systemBarSurface" in main or "useDarkSystemBarIcons" in main:
     raise SystemExit("MainActivity still uses one global theme color to determine every page's icon contrast.")
 if "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)" not in main or 'vm.screen.startsWith("conversion:")' not in main:
