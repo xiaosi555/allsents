@@ -40,6 +40,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.os.Build
 import java.io.File
 import java.util.UUID
 import androidx.compose.ui.platform.LocalContext
@@ -131,31 +133,48 @@ internal fun ReadestLibraryScreen(
         }
     }
 
-    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, bounds)
-                } ?: error("无法读取所选图片")
-                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "所选文件不是有效图片" }
-                var sampleSize = 1
-                while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 3072) {
-                    sampleSize *= 2
-                }
-                val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(
-                        stream, null, BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                    )
-                } ?: error("图片解码失败")
-                val imageRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
-                if (kotlin.math.abs(imageRatio - 0.69f) > 0.015f) {
-                    coverSource = bitmap
+                val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                        val width = info.size.width
+                        val height = info.size.height
+                        val scale = minOf(1f, 2048f / width, 3072f / height)
+                        decoder.setTargetSize(
+                            (width * scale).toInt().coerceAtLeast(1),
+                            (height * scale).toInt().coerceAtLeast(1)
+                        )
+                        decoder.isMutableRequired = true
+                    }
                 } else {
-                    persistSelectedCover(bitmap)
-                }
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    } ?: error("无法打开所选图片，请重新选择")
+                    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "所选文件不是有效图片" }
+                    var sampleSize = 1
+                    while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 3072) {
+                        sampleSize *= 2
+                    }
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(
+                            stream, null, BitmapFactory.Options().apply {
+                                inSampleSize = sampleSize
+                                inPreferredConfig = Bitmap.Config.ARGB_8888
+                            }
+                        )
+                    } ?: error("图片解码失败，请更换图片后重试")
+                } ?: error("图片解码失败，请选择 JPG、PNG 或 WebP 图片")
+                coverSource = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                    bitmap.copy(Bitmap.Config.ARGB_8888, true)
+                } else if (bitmap.isMutable) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, true)
             }.onFailure {
-                android.widget.Toast.makeText(context, it.message ?: "读取图片失败", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(
+                    context, it.message ?: "读取图片失败，请重新选择",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -419,7 +438,7 @@ internal fun ReadestLibraryScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     TextButton(enabled = selectedBooks.isNotEmpty(), onClick = {
-                        coverPicker.launch(arrayOf("image/*"))
+                        coverPicker.launch("image/*")
                     }) {
                         Icon(Icons.Outlined.Image, null); Spacer(Modifier.width(4.dp))
                         Text("封面")
@@ -639,10 +658,11 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
             )?.asImageBitmap()
         }.getOrNull()
     }
+    // Clean, lively cover colors: avoid muddy grey-brown undertones.
     val palette = listOf(
-        Color(0xFF547F9C), Color(0xFF536D63), Color(0xFFB77B55),
-        Color(0xFF6D688B), Color(0xFF9B765C), Color(0xFF567D82),
-        Color(0xFF9A965D), Color(0xFF5D6478)
+        Color(0xFF579BCB), Color(0xFF55A98D), Color(0xFFE58A78),
+        Color(0xFF8D83C8), Color(0xFF56A9B3), Color(0xFFD5A84F),
+        Color(0xFFD77FA0), Color(0xFF718FD0)
     )
     val base = palette[(book.title.hashCode().ushr(1) % palette.size)]
     val dark = base.copy(red = base.red * .62f, green = base.green * .62f, blue = base.blue * .62f)
