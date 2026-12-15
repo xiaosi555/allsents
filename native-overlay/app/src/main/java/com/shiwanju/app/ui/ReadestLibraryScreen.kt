@@ -1,4 +1,9 @@
 package com.shiwanju.app.ui
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowInsetsControllerCompat
+import android.content.ContextWrapper
+import android.content.Context
+import android.app.Activity
 
 import android.content.Intent
 import android.net.Uri
@@ -69,6 +74,17 @@ internal fun ReadestLibraryScreen(
         secondaryContainer = palette.accent.copy(alpha = 0.18f),
         onSecondaryContainer = palette.foreground
     )
+    val hostActivity = remember(context) { context.readestLibraryHostActivity() }
+    SideEffect {
+        hostActivity?.window?.let { window ->
+            val barColor = colors.background.toArgb()
+            window.statusBarColor = barColor
+            // Keep the edge-to-edge area behind status icons identical to the library surface.
+            window.decorView.setBackgroundColor(barColor)
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
+                colors.background.luminance() > .5f
+        }
+    }
     val searchSurface = if (palette.background.luminance() > .5f) Color(0xFFE9EAEC) else Color(0xFF30343A)
     val importSurface = palette.accent.copy(alpha = if (systemDark) 0.22f else 0.14f)
     var query by remember { mutableStateOf("") }
@@ -459,3 +475,13 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
 
 private fun Color.luminanceForLibrary(): Float =
     .2126f * red + .7152f * green + .0722f * blue
+
+
+private fun Context.readestLibraryHostActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
+}
