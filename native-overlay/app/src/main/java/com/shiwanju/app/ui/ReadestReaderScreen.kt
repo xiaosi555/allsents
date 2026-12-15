@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -286,6 +287,26 @@ internal fun ReadestReaderScreen(
     val bg = themePalette.background
     val fg = themePalette.foreground
     val chromeBg = remember(bg, dark) { readestChromeSurfaceColor(bg, dark) }
+    // All Material controls inside the reader inherit the selected reading palette.
+    // Neutral surfaces are blended with the page instead of using generic black/gray defaults.
+    val readerColorScheme = MaterialTheme.colorScheme.copy(
+        primary = themePalette.accent,
+        onPrimary = fg,
+        primaryContainer = themePalette.accent.copy(alpha = .16f).compositeOver(chromeBg),
+        onPrimaryContainer = fg,
+        secondary = themePalette.accent,
+        onSecondary = fg,
+        secondaryContainer = themePalette.accent.copy(alpha = .13f).compositeOver(chromeBg),
+        onSecondaryContainer = fg,
+        background = bg,
+        onBackground = fg,
+        surface = chromeBg,
+        onSurface = fg,
+        surfaceVariant = fg.copy(alpha = if (dark) .10f else .055f).compositeOver(chromeBg),
+        onSurfaceVariant = fg.copy(alpha = .72f),
+        outline = fg.copy(alpha = .26f),
+        outlineVariant = fg.copy(alpha = .15f)
+    )
 
     // Keep the Android status bar visually continuous with the reading page.
     // The icon contrast follows the actual selected page background, not only system theme.
@@ -308,8 +329,9 @@ internal fun ReadestReaderScreen(
         val color = if (visible) chromeBg else bg
         // Update the status-bar surface and icon contrast before changing visibility,
         // so the system bar appears with the same color as the reader toolbar.
-        statusBarWindow?.statusBarColor = color.toArgb()
-        statusBarWindow?.navigationBarColor = color.toArgb()
+        // Keep system bars transparent; the Compose toolbar/page paints behind them.
+        statusBarWindow?.statusBarColor = android.graphics.Color.TRANSPARENT
+        statusBarWindow?.navigationBarColor = android.graphics.Color.TRANSPARENT
         statusBarController?.isAppearanceLightStatusBars = color.luminance() > 0.5f
         statusBarController?.isAppearanceLightNavigationBars = color.luminance() > 0.5f
         statusBarController?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -323,14 +345,16 @@ internal fun ReadestReaderScreen(
     SideEffect {
         statusBarWindow?.let { window ->
             val activeSystemBarColor = if (chromeVisible) chromeBg else bg
-            window.statusBarColor = activeSystemBarColor.toArgb()
-            window.navigationBarColor = activeSystemBarColor.toArgb()
+            // Never paint a separate status/navigation strip. The page and toolbar
+            // surfaces extend behind the transparent system-bar insets.
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                window.navigationBarDividerColor = activeSystemBarColor.toArgb()
+                window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
             }
             statusBarController?.isAppearanceLightStatusBars = activeSystemBarColor.luminance() > 0.5f
             statusBarController?.isAppearanceLightNavigationBars = activeSystemBarColor.luminance() > 0.5f
@@ -699,12 +723,13 @@ internal fun ReadestReaderScreen(
         }
     }
 
+    MaterialTheme(colorScheme = readerColorScheme) {
     Box(Modifier.fillMaxSize().background(bg)) {
         ReadestPaperTextureOverlay(paperTexture, paperTextureOpacity, dark, paperTextureSize)
         AnimatedVisibility(
             visible = chromeVisible && panel == ReadestPanel.NONE,
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .zIndex(3f).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
+                .zIndex(3f).background(chromeBg).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),
             enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
             // Hide the top chrome immediately; an exit animation retains its whole
             // content layer over the document and looks like a delayed color patch.
@@ -1437,6 +1462,7 @@ internal fun ReadestReaderScreen(
         )
     }
 
+    }
     }
 }
 
