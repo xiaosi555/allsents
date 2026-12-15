@@ -39,8 +39,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.File
-import java.util.UUIDFactory
+import java.util.UUID
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
