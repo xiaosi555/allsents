@@ -4,6 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -41,11 +44,32 @@ internal fun ReadestLibraryScreen(
     onOpenOfficial: () -> Unit
 ) {
     val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    // Use neutral graphite surfaces here instead of the warm, brown-tinted
-    // surfaceVariant supplied by some app color schemes.
-    val searchSurface = if (colors.background.luminanceForLibrary() > .5f) Color(0xFFE9EAEC) else Color(0xFF30343A)
-    val importSurface = if (colors.background.luminanceForLibrary() > .5f) Color(0xFFE1E3E6) else Color(0xFF3A3F45)
+    val systemDark = isSystemInDarkTheme()
+    // Follow the last opened book's saved reader palette and paper settings.
+    val activeBook = books.maxByOrNull { it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt }
+    val readerTheme = activeBook?.let { ReadestLocalStore.theme(context, it.uri) } ?: "weread-grass"
+    val palette = readestThemePalette(readerTheme, systemDark)
+    val paperTexture = activeBook?.let { ReadestLocalStore.paperTexture(context, it.uri) } ?: "fiber"
+    val paperOpacity = activeBook?.let { ReadestLocalStore.paperTextureOpacity(context, it.uri) } ?: 0.90f
+    val colors = MaterialTheme.colorScheme.copy(
+        primary = palette.accent,
+        onPrimary = palette.foreground,
+        secondary = palette.accent,
+        onSecondary = palette.foreground,
+        background = palette.background,
+        onBackground = palette.foreground,
+        surface = palette.background,
+        onSurface = palette.foreground,
+        surfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.10f else 0.055f),
+        onSurfaceVariant = palette.foreground.copy(alpha = 0.72f),
+        outlineVariant = palette.foreground.copy(alpha = 0.16f),
+        primaryContainer = palette.accent.copy(alpha = 0.18f),
+        onPrimaryContainer = palette.foreground,
+        secondaryContainer = palette.accent.copy(alpha = 0.18f),
+        onSecondaryContainer = palette.foreground
+    )
+    val searchSurface = if (palette.background.luminance() > .5f) Color(0xFFE9EAEC) else Color(0xFF30343A)
+    val importSurface = if (palette.background.luminance() > .5f) Color(0xFFE1E3E6) else Color(0xFF3A3F45)
     var query by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
@@ -71,8 +95,50 @@ internal fun ReadestLibraryScreen(
     val selectedBooks = remember(books, selectedUris) { books.filter { it.uri in selectedUris } }
     val allFilteredSelected = filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }
 
+    MaterialTheme(colorScheme = colors) {
     Column(
-        Modifier.fillMaxSize().background(colors.background).statusBarsPadding()
+        Modifier.fillMaxSize().background(colors.background)
+            .drawBehind {
+                val alpha = paperOpacity.coerceIn(0f, 1f) * if (systemDark) 0.035f else 0.055f
+                val textureColor = palette.foreground.copy(alpha = alpha)
+                when (paperTexture) {
+                    "none" -> Unit
+                    "linen" -> {
+                        val step = 12.dp.toPx()
+                        var x = 0f
+                        while (x < size.width) {
+                            drawLine(textureColor, Offset(x, 0f), Offset(x, size.height), 0.6f)
+                            x += step
+                        }
+                        var y = 0f
+                        while (y < size.height) {
+                            drawLine(textureColor, Offset(0f, y), Offset(size.width, y), 0.6f)
+                            y += step
+                        }
+                    }
+                    "sand", "rough", "concrete", "readest-sand", "readest-concrete" -> {
+                        val step = 13.dp.toPx()
+                        var y = 0f
+                        while (y < size.height) {
+                            var x = 0f
+                            while (x < size.width) {
+                                drawCircle(textureColor, radius = 0.55.dp.toPx(), center = Offset(x, y))
+                                x += step
+                            }
+                            y += step
+                        }
+                    }
+                    else -> {
+                        val step = 18.dp.toPx()
+                        var offset = -size.height
+                        while (offset < size.width) {
+                            drawLine(textureColor, Offset(offset, 0f), Offset(offset + size.height, size.height), 0.45f)
+                            offset += step
+                        }
+                    }
+                }
+            }
+            .statusBarsPadding()
     ) {
         // WeRead bookshelf search strip: rounded search field with a separate bookstore action.
         Row(
@@ -111,7 +177,7 @@ internal fun ReadestLibraryScreen(
             }
         }
 
-        if (selectionMode) {
+        if (books.isNotEmpty() && selectionMode) {
             Row(
                 Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -126,17 +192,16 @@ internal fun ReadestLibraryScreen(
                     else selectedUris + filtered.map { it.uri }.toSet()
                 }) { Text(if (allFilteredSelected) "取消全选" else "全选") }
             }
-        } else {
+        } else if (books.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth().height(68.dp).padding(start = 20.dp, end = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("书架", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
+                Text("阅读", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
-                TextButton(onClick = onImport, contentPadding = PaddingValues(horizontal = 9.dp),
+                TextButton(onClick = onImport, modifier = Modifier.width(76.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
-                    Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(4.dp))
                     Text("导入", fontSize = 15.sp)
                 }
                 TextButton(onClick = {
@@ -174,10 +239,11 @@ internal fun ReadestLibraryScreen(
             ) {
                 Icon(Icons.Outlined.MenuBook, null, modifier = Modifier.size(58.dp), tint = colors.onSurfaceVariant.copy(alpha = .45f))
                 Spacer(Modifier.height(16.dp))
-                Text(if (books.isEmpty()) "书架还是空的" else "没有找到相关书籍",
-                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                Text(if (books.isEmpty()) "开启阅读" else "没有找到相关书籍",
+                    fontSize = if (books.isEmpty()) 24.sp else 18.sp,
+                    fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 Text(
-                    if (books.isEmpty()) "导入手机中的 Markdown 或 TXT 文档，开始阅读。"
+                    if (books.isEmpty()) "从设备选择导入文件吧"
                     else "试试其他书名或文件格式。",
                     Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, fontSize = 13.sp
                 )
@@ -185,12 +251,14 @@ internal fun ReadestLibraryScreen(
                     Spacer(Modifier.height(18.dp))
                     FilledTonalButton(
                         onClick = onImport,
+                        modifier = Modifier.width(140.dp).height(44.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = importSurface,
                             contentColor = colors.onSurface
                         )
                     ) {
-                        Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("导入本地文档")
+                        Text("导入", fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -275,8 +343,8 @@ internal fun ReadestLibraryScreen(
             onDismissRequest = { pendingRemoval = emptyList() },
             title = { Text(if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },
             text = {
-                Text(if (pendingRemoval.size == 1) "“${pendingRemoval.first().title}”将从 Readest 书架移除，原始文件不会删除。"
-                    else "将从 Readest 书架移除 ${pendingRemoval.size} 本书，原始文件不会删除。")
+                Text(if (pendingRemoval.size == 1) "“${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"
+                    else "将从阅读列表移除 ${pendingRemoval.size} 本书，原始文件不会删除。")
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -287,6 +355,7 @@ internal fun ReadestLibraryScreen(
             },
             dismissButton = { TextButton(onClick = { pendingRemoval = emptyList() }) { Text("取消") } }
         )
+    }
     }
 }
 
