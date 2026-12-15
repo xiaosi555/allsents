@@ -20,11 +20,6 @@ if "import androidx.compose.ui.graphics.luminance" not in s:
     anchor = "import androidx.compose.runtime.SideEffect\n"
     if anchor not in s: raise SystemExit("Missing Compose SideEffect import anchor")
     s = s.replace(anchor, anchor + "import androidx.compose.ui.graphics.luminance\n", 1)
-if "import com.shiwanju.app.ui.AppColors" not in s:
-    anchor = "import com.shiwanju.app.ui.AppViewModel\n"
-    if anchor not in s: raise SystemExit("Missing AppColors import anchor")
-    s = s.replace(anchor, anchor + "import com.shiwanju.app.ui.AppColors\n", 1)
-
 anchor = '            ShiWanJuTheme(dark = vm.screen == "layout") {'
 if "isAppearanceLightStatusBars" not in s:
     if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
@@ -34,18 +29,14 @@ if "isAppearanceLightStatusBars" not in s:
                     // the same opaque surface behind the status bar as their page root.
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     if (vm.screen != "home" && !vm.screen.startsWith("my") && vm.screen != "readest_library") {
-                        val systemBarSurface = when (vm.screen) {
-                            "layout" -> AppColors.Bg
-                            "xingtu_article_editor_v4" -> androidx.compose.ui.graphics.Color(0xFF101010)
-                            else -> AppColors.MyBg
-                        }
+                        // Use the currently resolved Compose page surface, not a fixed global color.
+                        val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
                         val systemBarColor = android.graphics.Color.rgb(
                             (systemBarSurface.red * 255).toInt(),
                             (systemBarSurface.green * 255).toInt(),
                             (systemBarSurface.blue * 255).toInt()
                         )
-                        // Do not leave transparent status-bar pixels to the platform's
-                        // default white window background on pages that reserve system insets.
+                        // Match the reserved status-bar inset area to the active page surface.
                         window.statusBarColor = systemBarColor
                         window.decorView.setBackgroundColor(systemBarColor)
                         val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
@@ -63,9 +54,12 @@ p.write_text(s, encoding="utf-8")
 final = p.read_text(encoding="utf-8")
 if ("isAppearanceLightStatusBars" not in final or "isAppearanceLightNavigationBars" not in final
         or "systemBarSurface.luminance()" not in final or "SideEffect {" not in final
+        or "MaterialTheme.colorScheme.background" not in final
         or "window.statusBarColor = systemBarColor" not in final
         or "window.decorView.setBackgroundColor(systemBarColor)" not in final):
-    raise SystemExit("Final MainActivity is missing theme-aware status-bar icon contrast.")
+    raise SystemExit("Final MainActivity is missing page-surface-aware system-bar contrast.")
+if "AppColors.MyBg" in final:
+    raise SystemExit("A fixed global background is still used for system bars.")
 if "WindowCompat.setDecorFitsSystemWindows(window, true)" in final:
     raise SystemExit("Conflicting decorFitsSystemWindows(true) remains in final MainActivity.")
 print("Verified final MainActivity: status/navigation icon contrast follows the active system-bar surface luminance.")
