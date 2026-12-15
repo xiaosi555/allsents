@@ -201,15 +201,15 @@ internal fun ReadestSidePanel(
         ) {
             MaterialTheme(
                 colorScheme = MaterialTheme.colorScheme.copy(
-                    primary = contentColor,
+                    primary = MaterialTheme.colorScheme.primary,
                     background = backgroundColor,
                     onBackground = contentColor,
                     surface = backgroundColor,
-                    surfaceVariant = backgroundColor.copy(alpha = .96f),
+                    surfaceVariant = contentColor.copy(alpha = .055f).compositeOver(backgroundColor),
                     onSurface = contentColor,
                     onSurfaceVariant = contentColor.copy(alpha = .68f),
                     outlineVariant = contentColor.copy(alpha = .24f),
-                    secondaryContainer = contentColor.copy(alpha = .14f),
+                    secondaryContainer = MaterialTheme.colorScheme.primary.copy(alpha = .14f),
                     onSecondaryContainer = contentColor
                 )
             ) {
