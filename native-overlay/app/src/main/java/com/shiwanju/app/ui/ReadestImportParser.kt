@@ -181,7 +181,21 @@ internal object ReadestImportParser {
             }
         }.getOrNull()
         val htmlPart = parsed.firstOrNull { it.type.contains("html", true) }
-        val html = htmlPart?.let { decode(it)?.toString(Charsets.UTF_8) }.orEmpty()
+        // MHTML parts may declare a legacy charset (for example GBK or Windows-1252).
+        // Decode using the MIME header first; otherwise fall back to the HTML byte
+        // detector so non-UTF-8 book metadata is not silently corrupted.
+        val htmlCharsetName = htmlPart?.headers?.let { headers ->
+            Regex("""(?i)charset\\s*=\\s*["']?([^;"'\\s]+)""")
+                .find(headers)?.groupValues?.getOrNull(1)
+        }
+        val html = htmlPart?.let { part ->
+            decode(part)?.let { content ->
+                val declared = runCatching {
+                    htmlCharsetName?.let { java.nio.charset.Charset.forName(it) }
+                }.getOrNull()
+                if (declared != null) String(content, declared) else decodeText(content)
+            }
+        }.orEmpty()
         val htmlMetadata = if (html.isNotBlank()) readHtmlMetadata(context, uri, html.toByteArray(Charsets.UTF_8)) else EpubMetadata()
         val coverRef = Regex("""(?is)<meta\b[^>]*(?:property|name)\s*=\s*['"](?:og:image|twitter:image|cover)['"][^>]*content\s*=\s*['"]([^'"]+)""").find(html)
             ?.groupValues?.getOrNull(1)
