@@ -273,7 +273,7 @@ if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
     raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
 for path, marker in (
     (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
-    (official, ".background(Color(0xFFF0F0F0)).systemBarsPadding()"),
+    (official, ".background(Color(0xFFF0F0F0))) {"),
     (home, "topStatusSurface.luminance() > 0.5f"),
     (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),
