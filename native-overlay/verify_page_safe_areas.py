@@ -43,6 +43,10 @@ if "isAppearanceLightStatusBars" not in main or "isAppearanceLightNavigationBars
     raise SystemExit("Status/navigation bar icon contrast is not synchronized with the active surface.")
 if "systemBarSurface.luminance()" not in main:
     raise SystemExit("System-bar icon contrast is not derived from the actual surface luminance.")
+if "MaterialTheme.colorScheme.background" not in main:
+    raise SystemExit("Generic status bar is not using the active Compose page background.")
+if "AppColors.MyBg" in main:
+    raise SystemExit("A fixed global background is still used for generic status bars.")
 if "window.statusBarColor = systemBarColor" not in main or "window.decorView.setBackgroundColor(systemBarColor)" not in main:
     raise SystemExit("Non-home status-bar background is not explicitly synchronized with its page surface.")
 if 'vm.screen != "readest_library"' not in main:
