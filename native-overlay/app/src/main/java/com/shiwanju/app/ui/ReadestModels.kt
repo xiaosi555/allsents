@@ -12,7 +12,9 @@ internal data class ReadestBook(
     val addedAt: Long,
     val lastOpenedAt: Long = 0L,
     val author: String = "",
-    val coverPath: String = ""
+    val coverPath: String = "",
+    val group: String = "",
+    val pinned: Boolean = false
 )
 
 internal data class ReadestBookmark(
@@ -73,7 +75,9 @@ internal object ReadestLocalStore {
                 addedAt = item.optLong("addedAt"),
                 lastOpenedAt = item.optLong("lastOpenedAt"),
                 author = item.optString("author", ""),
-                coverPath = item.optString("coverPath", "")
+                coverPath = item.optString("coverPath", ""),
+                group = item.optString("group", ""),
+                pinned = item.optBoolean("pinned", false)
             )
         }
     }.getOrDefault(emptyList())
@@ -88,7 +92,9 @@ internal object ReadestLocalStore {
                 .put("addedAt", book.addedAt)
                 .put("lastOpenedAt", book.lastOpenedAt)
                 .put("author", book.author)
-                .put("coverPath", book.coverPath))
+                .put("coverPath", book.coverPath)
+                .put("group", book.group)
+                .put("pinned", book.pinned))
         }
         library(context).edit().putString("books", array.toString()).apply()
     }
