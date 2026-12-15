@@ -1,5 +1,6 @@
 package com.shiwanju.app.ui
 import androidx.compose.ui.graphics.toArgb
+import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowInsetsControllerCompat
 import android.content.ContextWrapper
 import android.content.Context
@@ -179,6 +180,25 @@ internal fun ReadestLibraryScreen(
         }
     }
     val selectionMode = selectedUris.isNotEmpty()
+
+    // Consume Back one layer at a time inside the library. The parent page may
+    // leave the Readest area only after every local layer has been dismissed.
+    BackHandler(
+        enabled = sortMenu || showGroupDialog || pendingRemoval.isNotEmpty() ||
+            coverSource != null || selectionMode || activeGroup != null
+    ) {
+        when {
+            sortMenu -> sortMenu = false
+            coverSource != null -> coverSource = null
+            showGroupDialog -> {
+                showGroupDialog = false
+                newGroupName = ""
+            }
+            pendingRemoval.isNotEmpty() -> pendingRemoval = emptyList()
+            selectionMode -> selectedUris = emptySet()
+            activeGroup != null -> activeGroup = null
+        }
+    }
 
     val filtered = remember(books, query, sortMode) {
         books.filter { book ->
