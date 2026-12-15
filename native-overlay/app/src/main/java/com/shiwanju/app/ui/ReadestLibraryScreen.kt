@@ -590,9 +590,10 @@ private fun ReadestGroupFolderItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val selectedAccent = remember(MaterialTheme.colorScheme.primary) {
+    val selectionBaseColor = MaterialTheme.colorScheme.primary
+    val selectedAccent = remember(selectionBaseColor) {
         val hsv = FloatArray(3)
-        android.graphics.Color.colorToHSV(MaterialTheme.colorScheme.primary.toArgb(), hsv)
+        android.graphics.Color.colorToHSV(selectionBaseColor.toArgb(), hsv)
         Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], 0.92f, 0.96f)))
     }
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
@@ -673,9 +674,10 @@ private fun ReadestWeReadGridBookItem(
 
 @Composable
 private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, selected: Boolean = false) {
-    val selectedAccent = remember(MaterialTheme.colorScheme.primary) {
+    val selectionBaseColor = MaterialTheme.colorScheme.primary
+    val selectedAccent = remember(selectionBaseColor) {
         val hsv = FloatArray(3)
-        android.graphics.Color.colorToHSV(MaterialTheme.colorScheme.primary.toArgb(), hsv)
+        android.graphics.Color.colorToHSV(selectionBaseColor.toArgb(), hsv)
         Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], 0.92f, 0.96f)))
     }
     val actualCover = remember(book.coverPath) {
