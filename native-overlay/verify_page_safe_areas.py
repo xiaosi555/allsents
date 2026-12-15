@@ -28,7 +28,7 @@ if "surfaceColor.luminance()" not in helper or "isAppearanceLightStatusBars = us
     raise SystemExit("Page-level icon contrast helper is not based on the supplied page surface color.")
 
 main = (ROOT / "MainActivity.kt").read_text(encoding="utf-8")
-if "enableEdgeToEdge()" not in main:
+if "enableEdgeToEdge(" not in main:
     raise SystemExit("MainActivity is not using Android edge-to-edge window handling.")
 if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in main:
     raise SystemExit("MainActivity status bar is not transparent.")
