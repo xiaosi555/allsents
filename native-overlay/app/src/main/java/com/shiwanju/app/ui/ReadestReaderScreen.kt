@@ -284,7 +284,7 @@ internal fun ReadestReaderScreen(
         val resolved = detected.ifEmpty {
             listOf(Triple(documentBlocks.firstOrNull()?.line ?: 0, 1, bookTitle.ifBlank { "正文" }))
         }
-        value = resolved.map { entry ->
+        resolved.map { entry ->
             // Store the actual parsed document-block index, not the ordinal
             // position in the TOC list. A book may contain many paragraphs
             // between headings, and multiple headings may share nearby lines.
