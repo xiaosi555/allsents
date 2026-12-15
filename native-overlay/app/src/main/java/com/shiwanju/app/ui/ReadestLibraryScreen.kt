@@ -108,6 +108,7 @@ internal fun ReadestLibraryScreen(
     var query by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
+    var activeGroup by remember { mutableStateOf<String?>(null) }
     var selectedUris by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingRemoval by remember { mutableStateOf<List<ReadestBook>>(emptyList()) }
     var showGroupDialog by remember { mutableStateOf(false) }
@@ -279,7 +280,12 @@ internal fun ReadestLibraryScreen(
                 Modifier.fillMaxWidth().height(68.dp).padding(start = 20.dp, end = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("阅读", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
+                if (activeGroup != null) {
+                    IconButton(onClick = { activeGroup = null }, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Outlined.ArrowBack, "返回全部书籍", tint = colors.onSurface)
+                    }
+                }
+                Text(activeGroup ?: "阅读", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
                 TextButton(onClick = onImport, modifier = Modifier.width(76.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp),
@@ -355,10 +361,18 @@ internal fun ReadestLibraryScreen(
                     Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
                 Text("${filtered.size} 本", fontSize = 12.sp, color = colors.onSurfaceVariant)
             }
-            val groupedBooks = filtered.groupBy { it.group.ifBlank { "未分组" } }
-            val groupOrder = buildList {
-                if (groupedBooks.containsKey("未分组")) add("未分组")
-                addAll(groupedBooks.keys.filter { it != "未分组" }.sorted())
+            val visibleBooks = if (activeGroup == null) filtered else filtered.filter { it.group == activeGroup }
+            val folderNames = if (activeGroup == null) {
+                filtered.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
+            } else emptyList()
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 1.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (activeGroup == null) "全部书籍" else activeGroup!!,
+                    Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
+                Text(if (activeGroup == null) "${filtered.size} 项" else "${visibleBooks.size} 本",
+                    fontSize = 12.sp, color = colors.onSurfaceVariant)
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -367,30 +381,38 @@ internal fun ReadestLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                groupOrder.forEach { groupName ->
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 1.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (groupName == "未分组") Icons.Outlined.MenuBook else Icons.Outlined.FolderOpen,
-                                null, tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
-                            Text(groupName, Modifier.weight(1f).padding(start = 8.dp), fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-                            Text("${groupedBooks[groupName]?.size ?: 0} 本", fontSize = 12.sp, color = colors.onSurfaceVariant)
-                        }
-                    }
-                    gridItems(groupedBooks[groupName].orEmpty(), key = { it.uri }) { book ->
-                        ReadestWeReadGridBookItem(
-                            book = book,
-                            selected = book.uri in selectedUris,
+                // Folders are first-class grid items: one folder occupies exactly one book-cover cell.
+                folderNames.forEach { groupName ->
+                    val folderBooks = filtered.filter { it.group == groupName }
+                    item(key = "readest-folder:$groupName") {
+                        ReadestGroupFolderItem(
+                            groupName = groupName,
+                            books = folderBooks,
                             selectionMode = selectionMode,
+                            selected = folderBooks.isNotEmpty() && folderBooks.all { it.uri in selectedUris },
                             onClick = {
-                                if (selectionMode) selectedUris =
-                                    if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri
-                                else onOpen(book)
+                                if (selectionMode) {
+                                    val uris = folderBooks.map { it.uri }.toSet()
+                                    selectedUris = if (folderBooks.all { it.uri in selectedUris }) selectedUris - uris
+                                    else selectedUris + uris
+                                } else activeGroup = groupName
                             },
-                            onLongClick = { selectedUris = selectedUris + book.uri }
+                            onLongClick = { selectedUris = selectedUris + folderBooks.map { it.uri } }
                         )
                     }
+                }
+                gridItems(visibleBooks.filter { it.group.isBlank() || activeGroup != null }, key = { it.uri }) { book ->
+                    ReadestWeReadGridBookItem(
+                        book = book,
+                        selected = book.uri in selectedUris,
+                        selectionMode = selectionMode,
+                        onClick = {
+                            if (selectionMode) selectedUris =
+                                if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri
+                            else onOpen(book)
+                        },
+                        onLongClick = { selectedUris = selectedUris + book.uri }
+                    )
                 }
             }
         }
@@ -506,6 +528,69 @@ internal fun ReadestLibraryScreen(
         )
     }
     }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ReadestGroupFolderItem(
+    groupName: String,
+    books: List<ReadestBook>,
+    selectionMode: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(.69f)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f))
+                .border(
+                    if (selected) 2.dp else 0.6.dp,
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    RoundedCornerShape(2.dp)
+                )
+                .padding(8.dp)
+        ) {
+            // A compact 2×2 cover mosaic makes the folder preview feel like a phone-home-screen folder.
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(2) { column ->
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        repeat(2) { row ->
+                            val preview = books.getOrNull(column * 2 + row)
+                            if (preview != null) {
+                                ReadestBookCover(preview, Modifier.weight(1f).fillMaxWidth())
+                            } else {
+                                Box(
+                                    Modifier.weight(1f).fillMaxWidth()
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .045f))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (selectionMode && selected) {
+                Surface(
+                    Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(Icons.Outlined.Check, "已选择分组", tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(3.dp))
+                }
+            }
+        }
+        Text(groupName, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
+            fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
+        Text("${books.size} 本图书", Modifier.fillMaxWidth().padding(top = 2.dp), fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
