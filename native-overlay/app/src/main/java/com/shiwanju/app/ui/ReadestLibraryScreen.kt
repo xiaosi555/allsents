@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.item as gridItem
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -48,6 +50,7 @@ internal fun ReadestLibraryScreen(
     onImport: () -> Unit,
     onOpen: (ReadestBook) -> Unit,
     onRemove: (ReadestBook) -> Unit,
+    onUpdateBooks: (List<ReadestBook>) -> Unit,
     onOpenOfficial: () -> Unit
 ) {
     val context = LocalContext.current
@@ -100,7 +103,8 @@ internal fun ReadestLibraryScreen(
     var sortMenu by remember { mutableStateOf(false) }
     var selectedUris by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingRemoval by remember { mutableStateOf<List<ReadestBook>>(emptyList()) }
-    var itemMenuBook by remember { mutableStateOf<ReadestBook?>(null) }
+    var showGroupDialog by remember { mutableStateOf(false) }
+    var newGroupName by remember { mutableStateOf("") }
     val selectionMode = selectedUris.isNotEmpty()
 
     val filtered = remember(books, query, sortMode) {
@@ -111,13 +115,14 @@ internal fun ReadestLibraryScreen(
             when (sortMode) {
                 "最近添加" -> matching.sortedByDescending { it.addedAt }
                 "书名 A–Z" -> matching.sortedBy { it.title.trim().lowercase() }
-                else -> matching.sortedWith(compareByDescending<ReadestBook> {
+                else -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenByDescending {
                     it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt
                 })
             }
         }
     }
     val selectedBooks = remember(books, selectedUris) { books.filter { it.uri in selectedUris } }
+    val existingGroups = remember(books) { books.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
     val allFilteredSelected = filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }
 
     MaterialTheme(colorScheme = colors) {
@@ -298,26 +303,42 @@ internal fun ReadestLibraryScreen(
                     Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
                 Text("${filtered.size} 本", fontSize = 12.sp, color = colors.onSurfaceVariant)
             }
+            val groupedBooks = filtered.groupBy { it.group.ifBlank { "未分组" } }
+            val groupOrder = buildList {
+                if (groupedBooks.containsKey("未分组")) add("未分组")
+                addAll(groupedBooks.keys.filter { it != "未分组" }.sorted())
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 7.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalArrangement = Arrangement.spacedBy(25.dp)
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                gridItems(filtered, key = { it.uri }) { book ->
-                    ReadestWeReadGridBookItem(
-                        book = book,
-                        selected = book.uri in selectedUris,
-                        selectionMode = selectionMode,
-                        onClick = {
-                            if (selectionMode) selectedUris =
-                                if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri
-                            else onOpen(book)
-                        },
-                        onLongClick = { selectedUris = selectedUris + book.uri },
-                        onMenu = { itemMenuBook = book }
-                    )
+                groupOrder.forEach { groupName ->
+                    gridItem(span = { GridItemSpan(maxLineSpan) }) {
+                        Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 1.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (groupName == "未分组") Icons.Outlined.MenuBook else Icons.Outlined.FolderOpen,
+                                null, tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
+                            Text(groupName, Modifier.weight(1f).padding(start = 8.dp), fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                            Text("${groupedBooks[groupName]?.size ?: 0} 本", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                        }
+                    }
+                    gridItems(groupedBooks[groupName].orEmpty(), key = { it.uri }) { book ->
+                        ReadestWeReadGridBookItem(
+                            book = book,
+                            selected = book.uri in selectedUris,
+                            selectionMode = selectionMode,
+                            onClick = {
+                                if (selectionMode) selectedUris =
+                                    if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri
+                                else onOpen(book)
+                            },
+                            onLongClick = { selectedUris = selectedUris + book.uri }
+                        )
+                    }
                 }
             }
         }
@@ -325,15 +346,23 @@ internal fun ReadestLibraryScreen(
         if (selectionMode) {
             Surface(color = colors.surface, shadowElevation = 8.dp) {
                 Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Text("${selectedUris.size} 本已选择", Modifier.weight(1f), fontSize = 13.sp,
-                        color = colors.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                    TextButton(enabled = selectedBooks.size == 1, onClick = { selectedBooks.firstOrNull()?.let(onOpen) }) {
-                        Icon(Icons.Outlined.MenuBook, null); Spacer(Modifier.width(4.dp)); Text("打开")
+                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = {
+                        val pin = selectedBooks.any { !it.pinned }
+                        onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(pinned = pin) else it })
+                        selectedUris = emptySet()
+                    }) {
+                        Icon(Icons.Outlined.PushPin, null); Spacer(Modifier.width(4.dp))
+                        Text(if (selectedBooks.isNotEmpty() && selectedBooks.all { it.pinned }) "取消置顶" else "置顶")
                     }
-                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks }) {
+                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { showGroupDialog = true }) {
+                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")
+                    }
+                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
                         Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)); Text("移除")
                     }
                 }
@@ -342,27 +371,42 @@ internal fun ReadestLibraryScreen(
     }
 
     MaterialTheme(colorScheme = colors) {
-    itemMenuBook?.let { book ->
+    if (showGroupDialog) {
         AlertDialog(
-            onDismissRequest = { itemMenuBook = null },
-            title = { Text(book.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            onDismissRequest = { showGroupDialog = false; newGroupName = "" },
+            title = { Text("移动到分组", fontWeight = FontWeight.SemiBold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${book.format} · 本地文档", color = colors.onSurfaceVariant, fontSize = 12.sp)
-                    TextButton(onClick = { itemMenuBook = null; onOpen(book) }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.MenuBook, null); Spacer(Modifier.width(8.dp)); Text("打开 / 继续阅读")
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    existingGroups.forEach { groupName ->
+                        TextButton(onClick = {
+                            onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(group = groupName) else it })
+                            selectedUris = emptySet()
+                            showGroupDialog = false
+                            newGroupName = ""
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Outlined.FolderOutlined, null, tint = colors.onSurfaceVariant)
+                            Spacer(Modifier.width(10.dp))
+                            Text(groupName, Modifier.weight(1f), color = colors.onSurface)
+                            if (selectedBooks.all { it.group == groupName }) Icon(Icons.Outlined.Check, null, tint = colors.primary)
+                        }
                     }
-                    TextButton(onClick = { itemMenuBook = null; selectedUris = selectedUris + book.uri }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.CheckCircleOutline, null); Spacer(Modifier.width(8.dp)); Text("加入多选")
-                    }
-                    TextButton(onClick = { itemMenuBook = null; pendingRemoval = listOf(book) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
-                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(8.dp)); Text("从阅读中移除")
-                    }
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .55f))
+                    OutlinedTextField(value = newGroupName, onValueChange = { newGroupName = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        placeholder = { Text("新建分组名称") },
+                        leadingIcon = { Icon(Icons.Outlined.CreateNewFolder, null) })
                 }
             },
-            confirmButton = { TextButton(onClick = { itemMenuBook = null }) { Text("关闭") } }
+            confirmButton = {
+                TextButton(enabled = newGroupName.isNotBlank(), onClick = {
+                    val name = newGroupName.trim().take(24)
+                    onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(group = name) else it })
+                    selectedUris = emptySet()
+                    showGroupDialog = false
+                    newGroupName = ""
+                }) { Text("新建并移动") }
+            },
+            dismissButton = { TextButton(onClick = { showGroupDialog = false; newGroupName = "" }) { Text("取消") } }
         )
     }
 
@@ -395,22 +439,15 @@ private fun ReadestWeReadGridBookItem(
     selected: Boolean,
     selectionMode: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onMenu: () -> Unit
+    onLongClick: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Box {
             ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(.69f), selected)
-            if (!selectionMode) {
-                IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(29.dp)) {
-                    Icon(Icons.Outlined.MoreVert, "书籍操作", tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(18.dp))
-                }
-            }
-            if (book.lastOpenedAt > 0L) {
-                Surface(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp),
-                    color = Color(0xFFE99A36), shape = RoundedCornerShape(bottomStart = 6.dp)) {
-                    Text("最近阅读", Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                        color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Medium)
+            if (book.pinned) {
+                Surface(Modifier.align(Alignment.TopStart).padding(5.dp),
+                    color = Color.Black.copy(alpha = .42f), shape = RoundedCornerShape(5.dp)) {
+                    Icon(Icons.Outlined.PushPin, "已置顶", tint = Color.White, modifier = Modifier.padding(4.dp).size(12.dp))
                 }
             }
         }
@@ -473,8 +510,8 @@ private fun ReadestBookCover(book: ReadestBook, modifier: Modifier = Modifier, s
             }
         }
         if (selected) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .18f)), contentAlignment = Alignment.TopEnd) {
-                Surface(Modifier.padding(6.dp).size(21.dp), shape = RoundedCornerShape(50),
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = .13f)), contentAlignment = Alignment.TopEnd) {
+                Surface(Modifier.padding(6.dp).size(22.dp), shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.primary) {
                     Icon(Icons.Outlined.Check, "已选择", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(3.dp))
                 }
