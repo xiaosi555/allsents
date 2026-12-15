@@ -12,8 +12,8 @@ checks = {
     "秀米源码": (UI / "XiumiArticleLayoutScreen.kt", [".systemBarsPadding()"]),
     "首页状态栏": (UI / "HomeHubScreen.kt", ["val topStatusSurface = if (isMySection || collapseProgress >= 0.5f) AppColors.MyBg else activeTheme", "topStatusSurface.luminance() > 0.5f"]),
     "文章页/醒图4": (UI / "XingtuEditorScreenV4.kt", ["PageSystemBarAppearance(XingtuV4FixedDark.bg)", ".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))"]),
-    "文件转换聚合页": (UI / "ConversionHubScreen.kt", ["PageSystemBarAppearance(AppColors.MyBg)", ".background(AppColors.MyBg).systemBarsPadding()"]),
-    "文件转换操作页": (UI / "ConversionHubScreen.kt", ["fun ConversionTaskScreen", "PageSystemBarAppearance(AppColors.MyBg)", ".background(AppColors.MyBg).systemBarsPadding()"]),
+    "文件转换聚合页": (UI / "ConversionHubScreen.kt", [".background(AppColors.MyBg).systemBarsPadding()"]),
+    "文件转换操作页": (UI / "ConversionHubScreen.kt", ["fun ConversionTaskScreen", ".background(AppColors.MyBg).systemBarsPadding()"]),
 }
 for label, (path, markers) in checks.items():
     if not path.is_file():
@@ -36,6 +36,8 @@ if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in main:
     raise SystemExit("MainActivity navigation bar is not transparent.")
 if "systemBarSurface" in main or "useDarkSystemBarIcons" in main:
     raise SystemExit("MainActivity still uses one global theme color to determine every page's icon contrast.")
+if "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)" not in main or 'vm.screen.startsWith("conversion:")' not in main:
+    raise SystemExit("Conversion routes do not receive page-specific system-bar contrast.")
 
 library = (UI / "ReadestLibraryScreen.kt").read_text(encoding="utf-8")
 if ("window.statusBarColor = android.graphics.Color.TRANSPARENT" not in library
