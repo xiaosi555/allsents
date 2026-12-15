@@ -42,6 +42,9 @@ internal object ReadestImportParser {
                 }
                 "docx" -> readDocxMetadata(context, uri)
                 "pdf" -> EpubMetadata(coverPath = renderPdfCover(context, uri))
+                "html", "htm", "xhtml" -> readHtmlMetadata(context, uri, readUriBytes(context, uri))
+                "mht", "mhtml" -> readMhtMetadata(context, uri, readUriBytes(context, uri))
+                "rtf" -> readRtfMetadata(context, uri, readUriBytes(context, uri))
                 "mobi", "azw", "azw3", "prc" -> ReadestMobiAdapter.readMetadata(context, uri)
                 else -> EpubMetadata()
             }
@@ -101,6 +104,131 @@ internal object ReadestImportParser {
             .firstOrNull()
         val cover = coverEntry?.let { cacheBookCover(context, uri, it, files[it]!!) }.orEmpty()
         return EpubMetadata(title, author, cover)
+    }
+
+
+    private fun readHtmlMetadata(context: Context, uri: Uri, bytes: ByteArray): EpubMetadata {
+        val html = decodeText(bytes)
+        fun meta(vararg selectors: Regex): String {
+            selectors.forEach { pattern ->
+                pattern.find(html)?.groupValues?.getOrNull(1)?.let { value ->
+                    if (value.isNotBlank()) return Html.fromHtml(value, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+                }
+            }
+            return ""
+        }
+        val title = Regex("(?is)<title\b[^>]*>(.*?)</title>").find(html)
+            ?.groupValues?.getOrNull(1)?.let { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString().trim() }.orEmpty()
+        val author = meta(
+            Regex("(?is)<meta\b[^>]*name\s*=\s*['""]author['""][^>]*content\s*=\s*['""]([^'""]+)"),
+            Regex("(?is)<meta\b[^>]*content\s*=\s*['""]([^'""]+)['""][^>]*name\s*=\s*['""]author")
+        )
+        val coverRef = meta(
+            Regex("(?is)<meta\b[^>]*(?:property|name)\s*=\s*['""](?:og:image|twitter:image|cover)['""][^>]*content\s*=\s*['""]([^'""]+)"),
+            Regex("(?is)<meta\b[^>]*content\s*=\s*['""]([^'""]+)['""][^>]*(?:property|name)\s*=\s*['""](?:og:image|twitter:image|cover)"),
+            Regex("(?is)<link\b[^>]*rel\s*=\s*['""]image_src['""][^>]*href\s*=\s*['""]([^'""]+)")
+        )
+        val dataUri = coverRef.takeIf { it.startsWith("data:image/", true) }
+        val coverBytes = dataUri?.let { value ->
+            val comma = value.indexOf(',')
+            if (comma < 0) null else runCatching {
+                val header = value.substring(0, comma)
+                val payload = value.substring(comma + 1)
+                if (";base64" in header.lowercase()) android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
+                else java.net.URLDecoder.decode(payload, "UTF-8").toByteArray(Charsets.ISO_8859_1)
+            }.getOrNull()
+        }
+        val cover = coverBytes?.takeIf { isSafeEpubImage("cover.jpg", it) }
+            ?.let { cacheBookCover(context, uri, "html-cover", it) }.orEmpty()
+        return EpubMetadata(title, author, cover)
+    }
+
+    private fun readMhtMetadata(context: Context, uri: Uri, bytes: ByteArray): EpubMetadata {
+        val source = bytes.toString(Charsets.ISO_8859_1)
+        val boundary = Regex("(?im)^Content-Type:\s*multipart/[^;]+;[^\r\n]*boundary\s*=\s*['""]?([^'"";\r\n]+)")
+            .find(source)?.groupValues?.getOrNull(1) ?: return readHtmlMetadata(context, uri, bytes)
+        val parts = source.substringAfter("\r\n\r\n", source.substringAfter("\n\n", ""))
+            .split("--$boundary")
+        data class MimePart(val headers: String, val body: String, val location: String, val contentId: String, val type: String)
+        val parsed = parts.mapNotNull { raw ->
+            val splitAt = raw.indexOf("\r\n\r\n").takeIf { it >= 0 } ?: raw.indexOf("\n\n")
+            if (splitAt < 0) return@mapNotNull null
+            val headers = raw.substring(0, splitAt)
+            val body = raw.substring(splitAt + if (raw.startsWith("\r\n\r\n", splitAt)) 4 else 2)
+                .trimEnd('\r', '\n', '-', ' ')
+            val type = Regex("(?im)^Content-Type:\s*([^;\r\n]+)").find(headers)?.groupValues?.get(1)?.trim().orEmpty()
+            val location = Regex("(?im)^Content-Location:\s*([^\r\n]+)").find(headers)?.groupValues?.get(1)?.trim().orEmpty()
+            val cid = Regex("(?im)^Content-ID:\s*<?([^>\r\n]+)>?").find(headers)?.groupValues?.get(1)?.trim().orEmpty()
+            MimePart(headers, body, location, cid, type)
+        }
+        fun decode(part: MimePart): ByteArray? = runCatching {
+            when {
+                Regex("(?im)^Content-Transfer-Encoding:\s*base64").containsMatchIn(part.headers) ->
+                    android.util.Base64.decode(part.body.filterNot(Char::isWhitespace), android.util.Base64.DEFAULT)
+                Regex("(?im)^Content-Transfer-Encoding:\s*quoted-printable").containsMatchIn(part.headers) ->
+                    decodeQuotedPrintable(part.body)
+                else -> part.body.toByteArray(Charsets.ISO_8859_1)
+            }
+        }.getOrNull()
+        val htmlPart = parsed.firstOrNull { it.type.contains("html", true) }
+        val html = htmlPart?.let { decode(it)?.toString(Charsets.UTF_8) }.orEmpty()
+        val htmlMetadata = if (html.isNotBlank()) readHtmlMetadata(context, uri, html.toByteArray(Charsets.UTF_8)) else EpubMetadata()
+        val coverRef = Regex("(?is)<meta\b[^>]*(?:property|name)\s*=\s*['""](?:og:image|twitter:image|cover)['""][^>]*content\s*=\s*['""]([^'""]+)").find(html)
+            ?.groupValues?.getOrNull(1)
+            ?: Regex("(?is)<img\b[^>]*(?:id|class)\s*=\s*['""][^'""]*(?:cover|front)[^'""]*['""][^>]*src\s*=\s*['""]([^'""]+)").find(html)
+                ?.groupValues?.getOrNull(1)
+        val selected = if (!coverRef.isNullOrBlank()) {
+            val normalized = coverRef.removePrefix("cid:").trim('<', '>')
+            parsed.firstOrNull { part ->
+                part.contentId.equals(normalized, true) ||
+                    part.location.equals(coverRef, true) ||
+                    part.location.substringAfterLast('/').equals(coverRef.substringAfterLast('/'), true)
+            }
+        } else {
+            parsed.firstOrNull { part ->
+                val name = (part.location + " " + part.headers).lowercase()
+                part.type.startsWith("image/") && Regex("(^|[/\\\\\s;])(?:cover|front)(?:[-_.\s]|$)").containsMatchIn(name)
+            }
+        }
+        val cover = selected?.takeIf { it.type.startsWith("image/") }?.let { part ->
+            decode(part)?.takeIf { isSafeEpubImage(part.location.ifBlank { "cover.jpg" }, it) }
+                ?.let { cacheBookCover(context, uri, part.location.ifBlank { "mht-cover" }, it) }
+        }.orEmpty()
+        return EpubMetadata(htmlMetadata.title, htmlMetadata.author, cover)
+    }
+
+    private fun decodeQuotedPrintable(value: String): ByteArray {
+        val normalized = value.replace(Regex("=\\r?\\n"), "")
+        val output = ByteArrayOutputStream()
+        var index = 0
+        while (index < normalized.length) {
+            if (normalized[index] == '=' && index + 2 < normalized.length) {
+                val hex = normalized.substring(index + 1, index + 3)
+                val decoded = hex.toIntOrNull(16)
+                if (decoded != null) {
+                    output.write(decoded)
+                    index += 3
+                    continue
+                }
+            }
+            output.write(normalized[index].code and 0xff)
+            index++
+        }
+        return output.toByteArray()
+    }
+
+    private fun readRtfMetadata(context: Context, uri: Uri, bytes: ByteArray): EpubMetadata {
+        val rtf = bytes.toString(Charsets.ISO_8859_1)
+        fun info(name: String): String {
+            val match = Regex("(?is)\\\\$name\\s+((?:\\\\'..|\\\\[a-z]+-?\\d* ?|[^{}\\\\])+)")
+                .find(rtf)?.groupValues?.getOrNull(1).orEmpty()
+            return match.replace(Regex("\\\\'[0-9a-fA-F]{2}")) { it.value.substring(2).toInt(16).toChar().toString() }
+                .replace(Regex("\\\\[a-z]+-?\\d* ?"), "")
+                .replace(Regex("[{}]"), "").trim()
+        }
+        // RTF does not define a universal cover-image field. Do not promote an
+        // arbitrary \pict illustration to a book cover.
+        return EpubMetadata(info("title"), info("author"), "")
     }
 
     private fun renderPdfCover(context: Context, uri: Uri): String {
