@@ -6,9 +6,9 @@ checks = {
     "文案页": (UI / "LayoutScreen.kt", [".background(AppColors.Bg).systemBarsPadding().imePadding()"]),
     "我的/设置页容器": (UI / "MyScreens.kt", [".background(AppColors.MyBg).systemBarsPadding()"]),
     "公众号页": (UI / "OfficialAccountPage.kt", [".systemBarsPadding().background(Color(0xFFF0F0F0))"]),
-    "历史文章页（仅用于验证，随后从 APK 排除）": (UI / "HistoryArticlesPage.kt", [".systemBarsPadding()", ".statusBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
-    "旧醒图源码（仅用于验证，随后从 APK 排除）": (UI / "ArticleEditorScreen.kt", [".background(pageBg).systemBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
-    "秀米源码（仅用于验证，随后从 APK 排除）": (UI / "XiumiArticleLayoutScreen.kt", [".systemBarsPadding()", ".statusBarsPadding()", "WindowInsets.statusBars", "WindowInsets.safeDrawing"]),
+    "历史文章页": (UI / "HistoryArticlesPage.kt", [".systemBarsPadding()"]),
+    "旧醒图源码": (UI / "ArticleEditorScreen.kt", [".background(pageBg).systemBarsPadding()"]),
+    "秀米源码": (UI / "XiumiArticleLayoutScreen.kt", [".systemBarsPadding()"]),
     "首页状态栏": (UI / "HomeHubScreen.kt", ["WindowInsets.statusBars.getTop(this)"]),
     "文章页/醒图4": (UI / "XingtuEditorScreenV4.kt", [".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))"]),
     "文件转换聚合页": (UI / "ConversionHubScreen.kt", ["fun ConversionHubScreen", ".background(AppColors.MyBg).systemBarsPadding()"]),
@@ -19,7 +19,7 @@ for label, (path, markers) in checks.items():
         raise SystemExit(f"{label}: source file missing: {path}")
     source = path.read_text(encoding="utf-8")
     if not any(marker in source for marker in markers):
-        raise SystemExit(f"{label}: no status-bar/safe-drawing inset found; expected one of {markers}")
+        raise SystemExit(f"{label}: no root status-bar/safe-drawing inset found; expected one of {markers}")
 
 readest_library = (UI / "ReadestLibraryScreen.kt").read_text(encoding="utf-8")
 if ("window.statusBarColor = barColor" not in readest_library
@@ -40,16 +40,16 @@ main = (ROOT / "MainActivity.kt").read_text(encoding="utf-8")
 if "enableEdgeToEdge()" not in main:
     raise SystemExit("MainActivity is not using Android edge-to-edge window handling.")
 if "isAppearanceLightStatusBars" not in main or "isAppearanceLightNavigationBars" not in main:
-    raise SystemExit("Status/navigation bar icon contrast is not synchronized with the active surface.")
+    raise SystemExit("Status/navigation bar icon contrast is not synchronized with the active theme.")
 if "systemBarSurface.luminance()" not in main:
-    raise SystemExit("System-bar icon contrast is not derived from the actual surface luminance.")
-if "MaterialTheme.colorScheme.background" not in main:
-    raise SystemExit("Generic status bar is not using the active Compose page background.")
-if "AppColors.MyBg" in main:
-    raise SystemExit("A fixed global background is still used for generic status bars.")
-if "window.statusBarColor = systemBarColor" not in main or "window.decorView.setBackgroundColor(systemBarColor)" not in main:
-    raise SystemExit("Non-home status-bar background is not explicitly synchronized with its page surface.")
-if 'vm.screen != "readest_library"' not in main:
-    raise SystemExit("Readest route is still overridden by the generic app status-bar surface.")
+    raise SystemExit("System-bar icon contrast is not derived from theme-surface luminance.")
+if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in main:
+    raise SystemExit("Generic status bar is not transparent over the page's own background.")
+if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in main:
+    raise SystemExit("Generic navigation bar is not transparent.")
+if "window.decorView.setBackgroundColor(systemBarColor)" in main or "window.statusBarColor = systemBarColor" in main:
+    raise SystemExit("A separately-painted generic status-bar background remains.")
+if "window.statusBarColor = systemBarColor" in main or "AppColors.MyBg" in main:
+    raise SystemExit("A fixed or separately-derived global status-bar background remains.")
 
-print("Verified top safe-area handling for 文案页、文章页、首页、公众号页、我的/设置页 and retained legacy screens.")
+print("Verified page-owned backgrounds extend behind transparent system bars; system icon contrast follows theme luminance; Readest reader surfaces retain route-aware colors.")
