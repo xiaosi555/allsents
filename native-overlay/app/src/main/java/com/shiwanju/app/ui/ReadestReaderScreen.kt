@@ -101,9 +101,24 @@ internal fun ReadestReaderScreen(
     val pageOffset = remember(bookUri) { Animatable(0f) }
     var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
     var pageTurning by remember(bookUri) { mutableStateOf(false) }
-    val lines = remember(bookContent) { bookContent.lines() }
-    val documentBlocks = remember(bookContent) { readestParseMarkdown(lines) }
-    val characterCount = remember(bookContent) { bookContent.count { !it.isWhitespace() } }
+    // Parse large EPUB/TXT/MD documents away from the main thread so reader
+    // chrome and panels remain responsive while the document model is prepared.
+    val parsedDocument by produceState(
+        initialValue = Triple(emptyList<String>(), emptyList<ReadestMarkdownBlock>(), 0),
+        bookContent
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val parsedLines = bookContent.lineSequence().toList()
+            Triple(
+                parsedLines,
+                readestParseMarkdown(parsedLines),
+                bookContent.count { !it.isWhitespace() }
+            )
+        }
+    }
+    val lines = parsedDocument.first
+    val documentBlocks = parsedDocument.second
+    val characterCount = parsedDocument.third
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
     var fontFamilyId by remember(bookUri) { mutableStateOf(ReadestLocalStore.fontFamily(context, bookUri)) }
     val readerFontFamily by produceState<FontFamily>(initialValue = FontFamily.Default, fontFamilyId, context) {
@@ -218,7 +233,11 @@ internal fun ReadestReaderScreen(
     var proofreadDialog by remember(bookUri) { mutableStateOf(false) }
     var proofreadReplacement by remember(bookUri) { mutableStateOf("") }
 
-    val headings = remember(lines, bookUri) {
+    val headings by produceState(
+        initialValue = emptyList<ReadestTocEntry>(),
+        lines, bookUri, documentBlocks, bookTitle
+    ) {
+        value = withContext(Dispatchers.Default) {
         // Semantic headings are emitted by format parsers; this conservative
         // fallback also recognizes chapter-title lines in plain-text exports
         // whose source format has no embedded outline metadata.
@@ -265,7 +284,7 @@ internal fun ReadestReaderScreen(
         val resolved = detected.ifEmpty {
             listOf(Triple(documentBlocks.firstOrNull()?.line ?: 0, 1, bookTitle.ifBlank { "正文" }))
         }
-        resolved.map { entry ->
+        value = resolved.map { entry ->
             // Store the actual parsed document-block index, not the ordinal
             // position in the TOC list. A book may contain many paragraphs
             // between headings, and multiple headings may share nearby lines.
@@ -280,6 +299,7 @@ internal fun ReadestReaderScreen(
                 blockIndex = matchingBlockIndex,
                 sourceHref = sourceHrefByTarget[entry.first to entry.third]
             )
+        }
         }
     }
     val dark = isSystemInDarkTheme()
@@ -813,8 +833,10 @@ internal fun ReadestReaderScreen(
                                 }
                             } else if (!moved) {
                                 if (panel != ReadestPanel.NONE) {
+                                    // A center tap backs out one layer: dismiss the
+                                    // active feature panel and return to the reader toolbar.
                                     panel = ReadestPanel.NONE
-                                    setReaderChromeVisible(false)
+                                    setReaderChromeVisible(true)
                                 } else {
                                     val edge = size.width * 0.24f
                                     when {
