@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
@@ -88,7 +89,17 @@ internal fun ReadestHeaderBar(
             IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Outlined.MoreVert, contentDescription = "更多阅读操作", tint = contentColor)
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                shape = RoundedCornerShape(18.dp),
+                containerColor = readestChromeSurfaceColor(
+                    backgroundColor,
+                    backgroundColor.luminance() < .5f
+                ),
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp
+            ) {
                 DropdownMenuItem(text = { Text("目录") }, leadingIcon = { Icon(Icons.Outlined.FormatListBulleted, null) }, onClick = { menuExpanded = false; onOpenToc() })
                 DropdownMenuItem(text = { Text("搜索正文") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, onClick = { menuExpanded = false; onSearch() })
                 DropdownMenuItem(text = { Text(if (isBookmarked) "移除当前位置书签" else "添加当前位置书签") },
