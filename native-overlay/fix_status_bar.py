@@ -82,6 +82,15 @@ if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in s:
     if anchor not in s:
         raise SystemExit("MainActivity theme anchor missing")
     s = s.replace(anchor, anchor + "\n" + new_global, 1)
+
+route_marker = "                if (showSplash.value) {"
+if "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)" not in s:
+    if s.count(route_marker) != 1:
+        raise SystemExit("MainActivity route-render anchor missing")
+    s = s.replace(route_marker, """                if (vm.screen == "conversion" || vm.screen.startsWith("conversion:")) {
+                    com.shiwanju.app.ui.PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)
+                }
+""" + route_marker, 1)
 main.write_text(s, encoding="utf-8")
 
 home = UI / "HomeHubScreen.kt"
@@ -148,18 +157,6 @@ if "PageSystemBarAppearance(AppColors.Bg)" not in s:
         raise SystemExit("LayoutScreen entry anchor missing")
     s = s.replace(anchor, anchor + "\n    PageSystemBarAppearance(AppColors.Bg)", 1)
 layout.write_text(s, encoding="utf-8")
-
-conversion = UI / "ConversionHubScreen.kt"
-s = conversion.read_text(encoding="utf-8")
-for signature in (
-    "fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {",
-    "fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {",
-):
-    if "PageSystemBarAppearance(AppColors.MyBg)" not in s[s.index(signature):s.index(signature) + 240]:
-        if s.count(signature) != 1:
-            raise SystemExit(f"Conversion entry anchor missing: {signature}")
-        s = s.replace(signature, signature + "\n    PageSystemBarAppearance(AppColors.MyBg)", 1)
-conversion.write_text(s, encoding="utf-8")
 
 xingtu = UI / "XingtuEditorScreenV4.kt"
 s = xingtu.read_text(encoding="utf-8")
@@ -234,8 +231,8 @@ for path, marker in (
     (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
     (official, ".background(Color(0xFFF0F0F0)).systemBarsPadding()"),
     (home, "topStatusSurface.luminance() > 0.5f"),
+    (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),
-    (conversion, "PageSystemBarAppearance(AppColors.MyBg)"),
     (xingtu, "PageSystemBarAppearance(XingtuV4FixedDark.bg)"),
     (quotes, "PageSystemBarAppearance(pageBackground)"),
 ):
