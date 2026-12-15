@@ -333,7 +333,10 @@ internal fun ReadestLibraryScreen(
                         expanded = sortMenu,
                         onDismissRequest = { sortMenu = false },
                         shape = RoundedCornerShape(18.dp),
-                        containerColor = colors.surface,
+                        containerColor = readestChromeSurfaceColor(
+                            colors.background,
+                            colors.background.luminance() < .5f
+                        ),
                         tonalElevation = 3.dp,
                         shadowElevation = 8.dp
                     ) {
