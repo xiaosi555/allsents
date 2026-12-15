@@ -66,4 +66,31 @@ quotes = (UI / "QuoteCardsPage.kt").read_text(encoding="utf-8")
 if "PageSystemBarAppearance(pageBackground)" not in quotes:
     raise SystemExit("Quote cards page does not adapt system icon contrast to its selected visual background.")
 
+readest_reader = UI / "ReadestReaderScreen.kt"
+reader_source = readest_reader.read_text(encoding="utf-8")
+for marker in (
+    "window.statusBarColor = android.graphics.Color.TRANSPARENT",
+    "statusBarWindow?.statusBarColor = android.graphics.Color.TRANSPARENT",
+    "MaterialTheme(colorScheme = readerColorScheme)",
+    "window.isStatusBarContrastEnforced = false",
+):
+    if marker not in reader_source:
+        raise SystemExit(f"Readest reader is missing transparent/themed chrome behavior: {marker}")
+
+readest_library = UI / "ReadestLibraryScreen.kt"
+library_source = readest_library.read_text(encoding="utf-8")
+for marker in (
+    "window.statusBarColor = android.graphics.Color.TRANSPARENT",
+    "window.isStatusBarContrastEnforced = false",
+    "val searchSurface = palette.foreground.copy(",
+    "MaterialTheme(colorScheme = colors) {",
+):
+    if marker not in library_source:
+        raise SystemExit(f"Readest library is missing transparent/theme-aware UI behavior: {marker}")
+
+readest_side_panel = UI / "ReadestSidePanel.kt"
+side_source = readest_side_panel.read_text(encoding="utf-8")
+if "primary = MaterialTheme.colorScheme.primary" not in side_source:
+    raise SystemExit("Readest TOC selected state does not use the active reading accent.")
+
 print("Verified page-owned backgrounds and icon contrast; transparent system bars; Readest library, reader and PDF surfaces extend behind status insets.")
