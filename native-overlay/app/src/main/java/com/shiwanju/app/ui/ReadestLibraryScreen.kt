@@ -341,6 +341,7 @@ internal fun ReadestLibraryScreen(
         }
     }
 
+    MaterialTheme(colorScheme = colors) {
     itemMenuBook?.let { book ->
         AlertDialog(
             onDismissRequest = { itemMenuBook = null },
@@ -382,6 +383,7 @@ internal fun ReadestLibraryScreen(
             },
             dismissButton = { TextButton(onClick = { pendingRemoval = emptyList() }) { Text("取消") } }
         )
+    }
     }
     }
 }
