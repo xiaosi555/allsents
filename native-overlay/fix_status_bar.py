@@ -1,31 +1,65 @@
 from pathlib import Path
 import re
 
-p = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/MainActivity.kt")
-s = p.read_text(encoding="utf-8")
+ROOT = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app")
+UI = ROOT / "ui"
 
-# Use AndroidX edge-to-edge consistently. Do not override its decor-fitting
-# policy with setDecorFitsSystemWindows(true); Compose routes reserve insets.
+
+def replace_once(path: Path, old: str, new: str, label: str):
+    source = path.read_text(encoding="utf-8")
+    if new in source:
+        return source
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected one patch anchor, found {count}: {old[:100]!r}")
+    source = source.replace(old, new, 1)
+    path.write_text(source, encoding="utf-8")
+    return source
+
+
+# Each page supplies the surface color actually painted behind its status icons.
+helper = UI / "PageSystemBarAppearance.kt"
+helper.write_text('''package com.shiwanju.app.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowInsetsControllerCompat
+
+@Composable
+internal fun PageSystemBarAppearance(surfaceColor: Color) {
+    val context = LocalContext.current
+    val activity = remember(context) {
+        var current: Context = context
+        while (current is ContextWrapper) {
+            if (current is Activity) return@remember current
+            current = current.baseContext
+        }
+        current as? Activity
+    }
+    val useDarkIcons = surfaceColor.luminance() > 0.5f
+    SideEffect {
+        activity?.window?.let { window ->
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            controller.isAppearanceLightStatusBars = useDarkIcons
+            controller.isAppearanceLightNavigationBars = useDarkIcons
+        }
+    }
+}
+''', encoding="utf-8")
+
+# MainActivity owns transparent bars only; it no longer guesses every page's
+# icon contrast from the global MaterialTheme background.
+main = ROOT / "MainActivity.kt"
+s = main.read_text(encoding="utf-8")
 s = re.sub(r"(?m)^\s*WindowCompat\.setDecorFitsSystemWindows\(window,\s*(?:true|false)\)\s*\n?", "", s)
-
-if "import androidx.compose.runtime.SideEffect" not in s:
-    anchor = "import androidx.compose.runtime.LaunchedEffect\n"
-    if anchor not in s: raise SystemExit("Missing Compose SideEffect import anchor")
-    s = s.replace(anchor, anchor + "import androidx.compose.runtime.SideEffect\n", 1)
-if "import androidx.core.view.WindowCompat" not in s:
-    anchor = "import androidx.activity.enableEdgeToEdge\n"
-    if anchor not in s: raise SystemExit("Missing WindowCompat import anchor")
-    s = s.replace(anchor, anchor + "import androidx.core.view.WindowCompat\n", 1)
-if "import androidx.compose.ui.graphics.luminance" not in s:
-    anchor = "import androidx.compose.runtime.SideEffect\n"
-    if anchor not in s: raise SystemExit("Missing Compose SideEffect import anchor")
-    s = s.replace(anchor, anchor + "import androidx.compose.ui.graphics.luminance\n", 1)
-
-anchor = '            ShiWanJuTheme(dark = vm.screen == "layout") {'
-if "isAppearanceLightStatusBars" not in s:
-    if anchor not in s: raise SystemExit("Missing theme anchor for status bar contrast")
-    s = s.replace(anchor, anchor + """
-                // Read Compose theme values in the composable scope, not inside SideEffect.
+old_global = '''                // Read Compose theme values in the composable scope, not inside SideEffect.
                 val systemBarSurface = androidx.compose.material3.MaterialTheme.colorScheme.background
                 val useDarkSystemBarIcons = systemBarSurface.luminance() > 0.5f
                 SideEffect {
@@ -36,21 +70,177 @@ if "isAppearanceLightStatusBars" not in s:
                     val insetsController = WindowCompat.getInsetsController(window, window.decorView)
                     insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
                     insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
-                }""", 1)
+                }'''
+new_global = '''                SideEffect {
+                    // Page roots draw their own surface behind transparent system bars.
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                }'''
+if old_global in s:
+    s = s.replace(old_global, new_global, 1)
+elif "val systemBarSurface" in s or "useDarkSystemBarIcons" in s:
+    raise SystemExit("Unrecognized global system-bar contrast block; refusing a broad replacement")
+if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in s:
+    anchor = '            ShiWanJuTheme(dark = vm.screen == "layout") {'
+    if anchor not in s:
+        raise SystemExit("MainActivity theme anchor missing")
+    s = s.replace(anchor, anchor + "\n" + new_global, 1)
+main.write_text(s, encoding="utf-8")
 
-if "enableEdgeToEdge()" not in s:
-    raise SystemExit("Edge-to-edge setup is missing")
-if "WindowCompat.setDecorFitsSystemWindows(window, true)" in s:
-    raise SystemExit("Conflicting decorFitsSystemWindows(true) remains")
-p.write_text(s, encoding="utf-8")
-final = p.read_text(encoding="utf-8")
-if ("isAppearanceLightStatusBars" not in final or "isAppearanceLightNavigationBars" not in final
-        or "systemBarSurface.luminance()" not in final or "SideEffect {" not in final
-        or "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final
-        or "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final):
-    raise SystemExit("Final MainActivity is missing transparent edge-to-edge system bars.")
-if "window.decorView.setBackgroundColor(systemBarColor)" in final or "window.statusBarColor = systemBarColor" in final:
-    raise SystemExit("A separately-painted status-bar background remains.")
-if "WindowCompat.setDecorFitsSystemWindows(window, true)" in final:
-    raise SystemExit("Conflicting decorFitsSystemWindows(true) remains in final MainActivity.")
-print("Verified final MainActivity: transparent edge-to-edge system bars; icon contrast follows theme-surface luminance.")
+# Home hero uses the active banner's sampled dominant color. Sticky/My states
+# use the real page background instead of inheriting the hero's icon mode.
+home = UI / "HomeHubScreen.kt"
+s = home.read_text(encoding="utf-8")
+old_home = """    SideEffect {
+        context.findHomeActivity()?.window?.let { window ->
+            // The expanded hero uses white icons; the sticky surface switches to
+            // theme-aware status-bar contrast as it fades in below the safe area.
+            val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
+            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
+        }
+    }
+"""
+new_home = """    // The hero's active image supplies the best available estimate of the
+    // actual top-edge background; the sticky/My state uses its page surface.
+"""
+if old_home in s:
+    s = s.replace(old_home, new_home, 1)
+elif "val useDarkIcons = if (isMySection)" in s:
+    raise SystemExit("Unrecognized HomeHub status-bar block; refusing a broad replacement")
+marker = "    val cardEnd = lerp(activeTheme, Color.Black, 0.06f)"
+if "val topStatusSurface = if (isMySection || collapseProgress >= 0.5f)" not in s:
+    if s.count(marker) != 1:
+        raise SystemExit("HomeHub active banner surface anchor missing")
+    s = s.replace(marker, marker + """
+    val topStatusSurface = if (isMySection || collapseProgress >= 0.5f) AppColors.MyBg else activeTheme
+    SideEffect {
+        context.findHomeActivity()?.window?.let { window ->
+            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars =
+                topStatusSurface.luminance() > 0.5f
+        }
+    }""", 1)
+home.write_text(s, encoding="utf-8")
+
+# My child routes use their own root surface; Official Account is fixed light.
+my_screens = UI / "MyScreens.kt"
+s = my_screens.read_text(encoding="utf-8")
+route_marker = "    val route = routeStack.last()"
+if "PageSystemBarAppearance(if (route == \"official\")" not in s:
+    if s.count(route_marker) != 1:
+        raise SystemExit("MyScreen route-state anchor missing")
+    s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)", 1)
+my_screens.write_text(s, encoding="utf-8")
+
+layout = UI / "LayoutScreen.kt"
+s = layout.read_text(encoding="utf-8")
+anchor = "fun LayoutScreen(vm: AppViewModel) {"
+if "PageSystemBarAppearance(AppColors.Bg)" not in s:
+    if s.count(anchor) != 1:
+        raise SystemExit("LayoutScreen entry anchor missing")
+    s = s.replace(anchor, anchor + "\n    PageSystemBarAppearance(AppColors.Bg)", 1)
+layout.write_text(s, encoding="utf-8")
+
+conversion = UI / "ConversionHubScreen.kt"
+s = conversion.read_text(encoding="utf-8")
+for signature in (
+    "fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {",
+    "fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {",
+):
+    if "PageSystemBarAppearance(AppColors.MyBg)" not in s[s.index(signature):s.index(signature) + 240]:
+        if s.count(signature) != 1:
+            raise SystemExit(f"Conversion entry anchor missing: {signature}")
+        s = s.replace(signature, signature + "\n    PageSystemBarAppearance(AppColors.MyBg)", 1)
+conversion.write_text(s, encoding="utf-8")
+
+xingtu = UI / "XingtuEditorScreenV4.kt"
+s = xingtu.read_text(encoding="utf-8")
+anchor = "fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {"
+if "PageSystemBarAppearance(XingtuV4FixedDark.bg)" not in s:
+    if s.count(anchor) != 1:
+        raise SystemExit("Xingtu editor entry anchor missing")
+    s = s.replace(anchor, anchor + "\n    PageSystemBarAppearance(XingtuV4FixedDark.bg)", 1)
+xingtu.write_text(s, encoding="utf-8")
+
+quotes = UI / "QuoteCardsPage.kt"
+s = quotes.read_text(encoding="utf-8")
+anchor = "fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {"
+if "PageSystemBarAppearance(pageBackground)" not in s:
+    if s.count(anchor) != 1:
+        raise SystemExit("QuoteCardsPage entry anchor missing")
+    s = s.replace(anchor, anchor + "\n", 1)
+    marker = "    val pageBackground = if (isDarkAppearance) visualStyle.darkBackground else visualStyle.lightBackground"
+    if s.count(marker) != 1:
+        raise SystemExit("Quote page background anchor missing")
+    s = s.replace(marker, marker + "\n    PageSystemBarAppearance(pageBackground)", 1)
+quotes.write_text(s, encoding="utf-8")
+
+# Readest library surface itself fills the status-bar inset.
+library = UI / "ReadestLibraryScreen.kt"
+replace_once(library,
+'''            val barColor = colors.background.toArgb()
+            window.statusBarColor = barColor
+            // Keep the edge-to-edge area behind status icons identical to the library surface.
+            window.decorView.setBackgroundColor(barColor)
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
+                colors.background.luminance() > .5f''',
+'''            // The library surface itself draws behind the transparent status bar.
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
+                colors.background.luminance() > .5f''', "Readest library")
+
+# Reflowable Readest: keep bars transparent and extend the visible toolbar's
+# own surface into the status-bar inset while chrome is shown.
+reader = UI / "ReadestReaderScreen.kt"
+s = reader.read_text(encoding="utf-8")
+s = s.replace("statusBarWindow?.statusBarColor = color.toArgb()", "statusBarWindow?.statusBarColor = android.graphics.Color.TRANSPARENT")
+s = s.replace("statusBarWindow?.navigationBarColor = color.toArgb()", "statusBarWindow?.navigationBarColor = android.graphics.Color.TRANSPARENT")
+s = s.replace("window.statusBarColor = activeSystemBarColor.toArgb()", "window.statusBarColor = android.graphics.Color.TRANSPARENT")
+s = s.replace("window.navigationBarColor = activeSystemBarColor.toArgb()", "window.navigationBarColor = android.graphics.Color.TRANSPARENT")
+old = ".zIndex(3f).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),"
+new = ".zIndex(3f).background(chromeBg).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility),"
+if new not in s:
+    if s.count(old) != 1:
+        raise SystemExit("Readest reader top chrome inset anchor missing")
+    s = s.replace(old, new, 1)
+reader.write_text(s, encoding="utf-8")
+
+# Fixed-layout PDF/CBZ: transparent bars and a top-app-bar surface that also
+# paints the status-bar inset.
+fixed = UI / "ReadestFixedLayoutScreen.kt"
+s = fixed.read_text(encoding="utf-8")
+s = s.replace("readerWindow?.statusBarColor = chromeBackground.toArgb()", "readerWindow?.statusBarColor = android.graphics.Color.TRANSPARENT")
+s = s.replace("readerWindow?.navigationBarColor = chromeBackground.toArgb()", "readerWindow?.navigationBarColor = android.graphics.Color.TRANSPARENT")
+old_topbar = "            TopAppBar(\n                colors = TopAppBarDefaults.topAppBarColors("
+new_topbar = "            TopAppBar(\n                modifier = Modifier.background(chromeBackground),\n                colors = TopAppBarDefaults.topAppBarColors("
+if new_topbar not in s:
+    if s.count(old_topbar) != 1:
+        raise SystemExit("Readest PDF/CBZ top app bar anchor missing")
+    s = s.replace(old_topbar, new_topbar, 1)
+fixed.write_text(s, encoding="utf-8")
+
+final_main = main.read_text(encoding="utf-8")
+if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity status bar is not transparent")
+if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity navigation bar is not transparent")
+if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
+    raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
+for path, marker in (
+    (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
+    (home, "topStatusSurface.luminance() > 0.5f"),
+    (layout, "PageSystemBarAppearance(AppColors.Bg)"),
+    (conversion, "PageSystemBarAppearance(AppColors.MyBg)"),
+    (xingtu, "PageSystemBarAppearance(XingtuV4FixedDark.bg)"),
+    (quotes, "PageSystemBarAppearance(pageBackground)"),
+):
+    if marker not in path.read_text(encoding="utf-8"):
+        raise SystemExit(f"Missing page-owned system-bar contrast: {path.name}")
+for path in (library, reader, fixed):
+    source = path.read_text(encoding="utf-8")
+    if "statusBarColor = " in source and "Color.TRANSPARENT" not in source:
+        raise SystemExit(f"Non-transparent status-bar fill remains in {path.name}")
+if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding="utf-8"):
+    raise SystemExit("Readest library still paints an independent status-bar background")
+
+print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
