@@ -473,6 +473,10 @@ internal fun ReadestLibraryScreen(
     if (showGroupDialog) {
         AlertDialog(
             onDismissRequest = { showGroupDialog = false; newGroupName = "" },
+            containerColor = colors.surface.copy(alpha = if (systemDark) .98f else .96f),
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurface,
+            tonalElevation = 4.dp,
             title = { Text("移动到分组", fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -512,6 +516,10 @@ internal fun ReadestLibraryScreen(
     if (pendingRemoval.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { pendingRemoval = emptyList() },
+            containerColor = colors.surface.copy(alpha = if (systemDark) .98f else .96f),
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurface,
+            tonalElevation = 4.dp,
             title = { Text(if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },
             text = {
                 Text(if (pendingRemoval.size == 1) "“${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"
@@ -607,9 +615,9 @@ private fun ReadestWeReadGridBookItem(
         Box {
             ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(.69f), selected)
             if (book.pinned) {
-                Surface(Modifier.align(Alignment.TopStart).padding(5.dp),
-                    color = Color.Black.copy(alpha = .42f), shape = RoundedCornerShape(5.dp)) {
-                    Icon(Icons.Outlined.PushPin, "已置顶", tint = Color.White, modifier = Modifier.padding(4.dp).size(12.dp))
+                Surface(Modifier.align(Alignment.TopEnd).padding(5.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = .88f), shape = RoundedCornerShape(5.dp)) {
+                    Icon(Icons.Outlined.PushPin, "已置顶", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(4.dp).size(12.dp))
                 }
             }
         }
