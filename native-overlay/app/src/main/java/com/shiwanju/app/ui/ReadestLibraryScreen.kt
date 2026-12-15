@@ -70,7 +70,7 @@ internal fun ReadestLibraryScreen(
         onSecondaryContainer = palette.foreground
     )
     val searchSurface = if (palette.background.luminance() > .5f) Color(0xFFE9EAEC) else Color(0xFF30343A)
-    val importSurface = if (palette.background.luminance() > .5f) Color(0xFFE1E3E6) else Color(0xFF3A3F45)
+    val importSurface = palette.accent.copy(alpha = if (systemDark) 0.22f else 0.14f)
     var query by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
