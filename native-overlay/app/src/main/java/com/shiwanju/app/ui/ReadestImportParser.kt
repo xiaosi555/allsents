@@ -432,6 +432,21 @@ internal object ReadestImportParser {
     }
 
 
+    /**
+     * Reuse an already-read Markdown/HTML source when the original-format
+     * renderer is enabled, avoiding a second provider stream read on open.
+     */
+    fun readTextSource(source: String, extension: String): String {
+        val text = when (extension.lowercase()) {
+            "md", "markdown" -> source
+            "html", "htm", "xhtml" -> htmlToText(source)
+            else -> error("不支持从原始文本读取 .$extension 格式。")
+        }
+        return normalizeImportedDocument(text).also {
+            require(it.isNotBlank()) { "未能从文件中提取正文。" }
+        }
+    }
+
     /** Read the source bytes without passing them through the reflow conversion pipeline. */
     fun readOriginalSource(context: Context, uri: Uri): String {
         val bytes = context.contentResolver.openInputStream(uri)?.use {
