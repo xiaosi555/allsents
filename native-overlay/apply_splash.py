@@ -60,11 +60,11 @@ cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_widt
 drawable_xml = res / "drawable"
 drawable_xml.mkdir(parents=True, exist_ok=True)
 (drawable_xml / "splash_window_layer.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<?xml version="1.0" encoding="utf-8"?>\n'
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">'
     '<item android:drawable="@color/splash_window_background" />'
     '<item><bitmap android:src="@drawable/icon_style_original" android:gravity="center" android:filter="true" /></item>'
-    '</layer-list>\\n',
+    '</layer-list>\n',
     encoding="utf-8"
 )
 shutil.copy2(overlay / "ui/IconSplashScreen.kt", java / "ui/IconSplashScreen.kt")
