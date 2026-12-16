@@ -951,16 +951,21 @@ internal fun ReadestReaderScreen(
                         Box(
                             Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
                                 val top = coordinates.positionInParent().y.roundToInt()
-                                blockBounds[block.line] = top to (top + coordinates.size.height)
-                                scheduleMeasurementRefresh()
+                                val measuredBounds = top to (top + coordinates.size.height)
+                                if (blockBounds[block.line] != measuredBounds) {
+                                    blockBounds[block.line] = measuredBounds
+                                    scheduleMeasurementRefresh()
+                                }
                             }
                         ) {
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
                             maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
                             onParagraphLines = { measuredLines ->
-                                paragraphLineBounds[block.line] = measuredLines
-                                scheduleMeasurementRefresh()
+                                if (paragraphLineBounds[block.line] != measuredLines) {
+                                    paragraphLineBounds[block.line] = measuredLines
+                                    scheduleMeasurementRefresh()
+                                }
                             },
                             onLongPress = { excerpt, line, anchor ->
                                 selectedSpeakLine = line
