@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReadestLibraryPage(onBack: () -> Unit) {
@@ -30,88 +31,97 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     var loadError by remember { mutableStateOf("") }
     var importError by remember { mutableStateOf("") }
 
+    val importScope = rememberCoroutineScope()
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
-            val imported = mutableListOf<ReadestBook>()
-            val failures = mutableListOf<String>()
-            uris.forEach { uri ->
-                runCatching {
-                    runCatching {
-                        context.contentResolver.takePersistableUriPermission(
-                            uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
+            importScope.launch {
+                val (imported, failures) = withContext(Dispatchers.IO) {
+                    val imported = mutableListOf<ReadestBook>()
+                    val failures = mutableListOf<String>()
+                    uris.forEach { uri ->
+                        runCatching {
+                            runCatching {
+                                context.contentResolver.takePersistableUriPermission(
+                                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                )
+                            }
+                            val displayName = context.contentResolver.query(
+                                uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                            )?.use { cursor ->
+                                if (cursor.moveToFirst()) cursor.getString(0) else null
+                            } ?: (uri.lastPathSegment ?: "未命名文档")
+                            val supportedExtensions = setOf(
+                                "md", "markdown", "txt", "html", "htm", "xhtml", "mht", "mhtml",
+                                "epub", "epub3", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "prc", "pdf", "cbz", "zip"
+                            )
+                            // Providers may expose a missing/generic extension. Prefer a
+                            // recognized filename extension, then fall back to MIME type.
+                            // Strip duplicate-download suffixes such as "book.epub (1)".
+                            val fileExtension = displayName
+                                .replace(Regex("(?i)\\s*\\(\\d+\\)$"), "")
+                                .substringAfterLast('.', "")
+                                .lowercase()
+                            val mimeExtension = when (context.contentResolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase()) {
+                                "text/html", "application/xhtml+xml" -> "html"
+                                "text/markdown" -> "markdown"
+                                "application/epub+zip", "application/x-epub+zip" -> "epub"
+                                "application/x-markdown", "text/x-markdown" -> "markdown"
+                                "message/rfc822", "application/x-mimearchive" -> "mhtml"
+                                "application/rtf", "text/rtf" -> "rtf"
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
+                                "text/plain" -> "txt"
+                                "application/x-fictionbook+xml" -> "fb2"
+                                "application/x-zip-compressed-fb2" -> "fbz"
+                                "application/vnd.comicbook+zip", "application/x-cbz" -> "cbz"
+                                "application/pdf" -> "pdf"
+                                "application/x-mobipocket-ebook" -> "mobi"
+                                "application/vnd.amazon.ebook" -> "azw"
+                                "application/vnd.amazon.mobi8-ebook", "application/x-mobi8-ebook" -> "azw3"
+                                "application/zip", "application/x-zip-compressed" -> "zip"
+                                else -> ""
+                            }
+                            val extension = fileExtension.takeIf { it in supportedExtensions } ?: mimeExtension
+                            val resolvedExtension = when {
+                                extension == "zip" -> ReadestImportParser.detectZipFormat(context, uri)
+                                extension == "epub3" -> "epub"
+                                // Some cloud/document providers return application/octet-stream
+                                // and omit the filename suffix. Recover EPUB/FBZ/CBZ from the
+                                // ZIP container instead of rejecting a valid selected book.
+                                extension.isBlank() -> runCatching {
+                                    ReadestImportParser.detectZipFormat(context, uri)
+                                }.getOrDefault("")
+                                else -> extension
+                            }
+                            require(resolvedExtension in supportedExtensions - "zip") {
+                                "$displayName：支持 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2/FBZ、MOBI/AZW/AZW3、PDF、CBZ。"
+                            }
+                            val cleanDisplayName = displayName.replace(Regex("(?i)\\s*\\(\\d+\\)$"), "")
+                            val bookMetadata = ReadestImportParser.readBookMetadata(context, uri, resolvedExtension)
+                            imported += ReadestBook(
+                                uri = uri.toString(),
+                                title = bookMetadata.title.ifBlank { cleanDisplayName.substringBeforeLast('.', cleanDisplayName) },
+                                format = resolvedExtension.uppercase(),
+                                addedAt = System.currentTimeMillis() + imported.size,
+                                author = bookMetadata.author,
+                                coverPath = bookMetadata.coverPath
+                            )
+                        }.onFailure { failures += it.message ?: "文件导入失败" }
                     }
-                    val displayName = context.contentResolver.query(
-                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
-                    )?.use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    } ?: (uri.lastPathSegment ?: "未命名文档")
-                    val supportedExtensions = setOf(
-                        "md", "markdown", "txt", "html", "htm", "xhtml", "mht", "mhtml",
-                        "epub", "epub3", "docx", "rtf", "fb2", "fbz", "mobi", "azw", "azw3", "prc", "pdf", "cbz", "zip"
-                    )
-                    // Providers may expose a missing/generic extension. Prefer a
-                    // recognized filename extension, then fall back to MIME type.
-                    // Strip duplicate-download suffixes such as "book.epub (1)".
-                    val fileExtension = displayName
-                        .replace(Regex("(?i)\\s*\\(\\d+\\)$"), "")
-                        .substringAfterLast('.', "")
-                        .lowercase()
-                    val mimeExtension = when (context.contentResolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase()) {
-                        "text/html", "application/xhtml+xml" -> "html"
-                        "text/markdown" -> "markdown"
-                        "application/epub+zip", "application/x-epub+zip" -> "epub"
-                        "application/x-markdown", "text/x-markdown" -> "markdown"
-                        "message/rfc822", "application/x-mimearchive" -> "mhtml"
-                        "application/rtf", "text/rtf" -> "rtf"
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
-                        "text/plain" -> "txt"
-                        "application/x-fictionbook+xml" -> "fb2"
-                        "application/x-zip-compressed-fb2" -> "fbz"
-                        "application/vnd.comicbook+zip", "application/x-cbz" -> "cbz"
-                        "application/pdf" -> "pdf"
-                        "application/x-mobipocket-ebook" -> "mobi"
-                        "application/vnd.amazon.ebook" -> "azw"
-                        "application/vnd.amazon.mobi8-ebook", "application/x-mobi8-ebook" -> "azw3"
-                        "application/zip", "application/x-zip-compressed" -> "zip"
-                        else -> ""
-                    }
-                    val extension = fileExtension.takeIf { it in supportedExtensions } ?: mimeExtension
-                    val resolvedExtension = when {
-                        extension == "zip" -> ReadestImportParser.detectZipFormat(context, uri)
-                        extension == "epub3" -> "epub"
-                        // Some cloud/document providers return application/octet-stream
-                        // and omit the filename suffix. Recover EPUB/FBZ/CBZ from the
-                        // ZIP container instead of rejecting a valid selected book.
-                        extension.isBlank() -> runCatching {
-                            ReadestImportParser.detectZipFormat(context, uri)
-                        }.getOrDefault("")
-                        else -> extension
-                    }
-                    require(resolvedExtension in supportedExtensions - "zip") {
-                        "$displayName：支持 TXT、Markdown、HTML/MHT、EPUB、DOCX、RTF、FB2/FBZ、MOBI/AZW/AZW3、PDF、CBZ。"
-                    }
-                    val cleanDisplayName = displayName.replace(Regex("(?i)\\s*\\(\\d+\\)$"), "")
-                    val bookMetadata = ReadestImportParser.readBookMetadata(context, uri, resolvedExtension)
-                    imported += ReadestBook(
-                        uri = uri.toString(),
-                        title = bookMetadata.title.ifBlank { cleanDisplayName.substringBeforeLast('.', cleanDisplayName) },
-                        format = resolvedExtension.uppercase(),
-                        addedAt = System.currentTimeMillis() + imported.size,
-                        author = bookMetadata.author,
-                        coverPath = bookMetadata.coverPath
-                    )
-                }.onFailure { failures += it.message ?: "文件导入失败" }
-            }
-            if (imported.isNotEmpty()) {
-                val existing = books.filterNot { old -> imported.any { it.uri == old.uri } }
-                books = (existing + imported).sortedByDescending { it.addedAt }
-                ReadestLocalStore.saveBooks(context, books)
-            }
-            importError = when {
-                failures.isEmpty() -> ""
-                imported.isEmpty() -> failures.take(3).joinToString("\n")
-                else -> "已导入 ${imported.size} 个文件；另有 ${failures.size} 个文件未导入。\n" + failures.take(2).joinToString("\n")
+                    imported to failures
+                }
+                if (imported.isNotEmpty()) {
+                    val existing = books.filterNot { old -> imported.any { it.uri == old.uri } }
+                    books = (existing + imported).sortedByDescending { it.addedAt }
+                    ReadestLocalStore.saveBooks(context, books)
+                }
+                importError = when {
+                    failures.isEmpty() -> ""
+                    imported.isEmpty() -> failures.take(3).joinToString("\n")
+                    else -> "已导入 ${imported.size} 个文件；另有 ${failures.size} 个文件未导入。\n" + failures.take(2).joinToString("\n")
+                }
+        }
+    }
+
             }
         }
     }
