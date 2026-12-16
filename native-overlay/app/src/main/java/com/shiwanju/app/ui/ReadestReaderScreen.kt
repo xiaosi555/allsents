@@ -453,7 +453,7 @@ internal fun ReadestReaderScreen(
             // imports with many short blocks look uneven.
             paragraphGapPx = 0
         )
-    }
+    } else emptyList()
     val pageStartOffsets = if (pagingMode == "page") buildList {
         pageLayout.forEachIndexed { pageIndex, page ->
             val pageStart = if (pageIndex == 0) {
@@ -480,7 +480,6 @@ internal fun ReadestReaderScreen(
             }
             add(pageStart)
         }
-    }
     } else listOf(0)
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
