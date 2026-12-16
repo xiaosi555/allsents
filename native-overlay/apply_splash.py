@@ -115,22 +115,7 @@ if marker not in source:
         // AppViewModel until after the splash has been drawn for at least 1.55s.
         val splashStyle = getSharedPreferences("shiwanju", MODE_PRIVATE)
             .getString("icon_style", "original") ?: "original"
-        val splashWindowColor = when (splashStyle) {
-            "cowboy" -> android.graphics.Color.rgb(23, 59, 88)
-            "code" -> android.graphics.Color.rgb(6, 20, 14)
-            "line" -> android.graphics.Color.rgb(248, 247, 241)
-            "plush" -> android.graphics.Color.rgb(199, 125, 145)
-            "sky" -> android.graphics.Color.rgb(121, 199, 239)
-            "space" -> android.graphics.Color.rgb(5, 8, 18)
-            "graffiti" -> android.graphics.Color.rgb(220, 238, 255)
-            "playful" -> android.graphics.Color.rgb(255, 217, 93)
-            "8bit" -> android.graphics.Color.rgb(119, 113, 141)
-            "sketch" -> android.graphics.Color.rgb(18, 59, 45)
-            "classic" -> android.graphics.Color.rgb(23, 105, 194)
-            else -> android.graphics.Color.rgb(1, 204, 122)
-        }
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(splashWindowColor))
-        setContent {
+        // Keep the themed layer-list window background intact until Compose draws.\n        setContent {
             val showSplash = androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateOf(true)
             }
