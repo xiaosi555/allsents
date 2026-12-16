@@ -414,7 +414,9 @@ internal fun ReadestReaderScreen(
     }
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
-    val pageLayout = remember(
+    // Scroll mode does not need page pagination. Avoid rebuilding the complete
+    // page map whenever block measurement changes; that work belongs only to page mode.
+    val pageLayout = if (pagingMode == "page") remember(
         bookUri, viewport, margin, fontSize, lineSpacing, fontFamilyId,
         blockBounds.toMap(), paragraphLineBounds.toMap()
     ) {
@@ -452,7 +454,7 @@ internal fun ReadestReaderScreen(
             paragraphGapPx = 0
         )
     }
-    val pageStartOffsets = buildList {
+    val pageStartOffsets = if (pagingMode == "page") buildList {
         pageLayout.forEachIndexed { pageIndex, page ->
             val pageStart = if (pageIndex == 0) {
                 0
@@ -479,6 +481,7 @@ internal fun ReadestReaderScreen(
             add(pageStart)
         }
     }
+    } else listOf(0)
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
         .coerceIn(1, totalScreens)
