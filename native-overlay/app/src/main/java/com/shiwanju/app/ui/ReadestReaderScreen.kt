@@ -480,7 +480,17 @@ internal fun ReadestReaderScreen(
             }
             add(pageStart)
         }
-    } else listOf(0)
+    } else buildList {
+        // In continuous-scroll mode, use viewport-sized anchors for the
+        // progress display and previous/next controls without paginating every block.
+        val step = viewport.coerceAtLeast(1)
+        var offset = 0
+        add(0)
+        while (offset + step < scroll.maxValue) {
+            offset += step
+            add(offset)
+        }
+    }
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
         .coerceIn(1, totalScreens)
