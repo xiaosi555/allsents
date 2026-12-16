@@ -118,6 +118,11 @@ internal fun ReadestReaderScreen(
     }
     val lines = parsedDocument.first
     val documentBlocks = parsedDocument.second
+    // Build a bounded source-line index once per parsed document. Large books
+    // are split into 256 KiB logical chunks after the 512 KiB threshold.
+    val documentChunkIndex = remember(documentBlocks) {
+        ReadestDocumentChunkIndex(documentBlocks)
+    }
     val characterCount = parsedDocument.third
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
     var fontFamilyId by remember(bookUri) { mutableStateOf(ReadestLocalStore.fontFamily(context, bookUri)) }
@@ -301,9 +306,8 @@ internal fun ReadestReaderScreen(
             // Store the actual parsed document-block index, not the ordinal
             // position in the TOC list. A book may contain many paragraphs
             // between headings, and multiple headings may share nearby lines.
-            val matchingBlockIndex = documentBlocks.indexOfFirst { it.line == entry.first }
+            val matchingBlockIndex = documentChunkIndex.findBlockIndexAtOrAfter(entry.first)
                 .takeIf { it >= 0 }
-                ?: documentBlocks.indexOfFirst { it.line > entry.first }.takeIf { it >= 0 }
                 ?: documentBlocks.lastIndex.coerceAtLeast(0)
             ReadestTocEntry(
                 sourceLine = entry.first,
@@ -587,7 +591,7 @@ internal fun ReadestReaderScreen(
                 snapshotFlow { blockBounds[line]?.first }
                     .first { it != null }
             }
-            val nextMeasuredBlock = documentBlocks.firstOrNull { it.line >= line }
+            val nextMeasuredBlock = documentChunkIndex.findBlockAtOrAfter(line)
                 ?.let { block -> blockBounds[block.line]?.first }
             val target = if (pagingMode == "page") {
                 pageTarget ?: measuredTarget ?: nextMeasuredBlock
@@ -1008,7 +1012,7 @@ internal fun ReadestReaderScreen(
                             ) {
                                 val visibleFragments = pageLayout.getOrNull(currentScreen - 1)?.fragments.orEmpty()
                                 visibleFragments.forEach { fragment ->
-                                    val block = documentBlocks.firstOrNull { it.line == fragment.sourceLine }
+                                    val block = documentChunkIndex.findBlockAtLine(fragment.sourceLine)
                                     if (block != null) {
                                         Box(Modifier.fillMaxWidth()) {
                                             ReadestDocumentBlock(
