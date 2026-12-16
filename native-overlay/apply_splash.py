@@ -23,6 +23,42 @@ values.mkdir(parents=True, exist_ok=True)
     '<resources><color name="splash_window_background">#01CC7A</color></resources>\n',
     encoding="utf-8"
 )
+
+# Android 12+ displays the system splash before Compose can draw. Keep a real
+# launcher mark there so a slow ViewModel/store initialization never leaves a
+# blank primary-color screen. The layer-list is also the pre-Android-12 fallback.
+logo_source = res / "drawable-nodpi" / "app_logo.png"
+if not logo_source.is_file():
+    raise SystemExit("Missing generated app logo for splash screen: " + str(logo_source))
+from PIL import Image
+splash_logo = drawable / "splash_logo.png"
+with Image.open(logo_source) as image:
+    image.convert("RGBA").resize((256, 256), Image.Resampling.LANCZOS).save(splash_logo, optimize=True)
+(res / "drawable" / "splash_window_background.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+    '    <item android:drawable="@color/splash_window_background" />\\n'
+    '    <item android:width="112dp" android:height="112dp" android:gravity="center">\\n'
+    '        <bitmap android:src="@drawable/splash_logo" android:gravity="fill" />\\n'
+    '    </item>\\n'
+    '</layer-list>\\n',
+    encoding="utf-8"
+)
+v31 = res / "values-v31"
+v31.mkdir(parents=True, exist_ok=True)
+(v31 / "themes.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<resources>\\n'
+    '    <style name="Theme.ShiWanJu" parent="android:Theme.Material.NoActionBar">\\n'
+    '        <item name="android:windowBackground">@drawable/splash_window_background</item>\\n'
+    '        <item name="android:windowSplashScreenBackground">@color/splash_window_background</item>\\n'
+    '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>\\n'
+    '        <item name="android:statusBarColor">@android:color/black</item>\\n'
+    '        <item name="android:navigationBarColor">@android:color/black</item>\\n'
+    '    </style>\\n'
+    '</resources>\\n',
+    encoding="utf-8"
+)
 manifest = project / "src/main/AndroidManifest.xml"
 if manifest.is_file():
     tree = ET.parse(manifest)
