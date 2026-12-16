@@ -42,7 +42,11 @@ internal object ReadestDocumentLoader {
             null
         }
 
-        val readingContent = ReadestImportParser.read(context, uri, normalizedFormat)
+        val readingContent = if (originalSource != null && normalizedFormat in nativeWebFormats) {
+            ReadestImportParser.readTextSource(originalSource, normalizedFormat)
+        } else {
+            ReadestImportParser.read(context, uri, normalizedFormat)
+        }
         val originalHtml = when (normalizedFormat) {
             "html", "htm", "xhtml" -> originalSource
             "md", "markdown" -> originalSource?.let(::renderReadestMarkdownHtml)
