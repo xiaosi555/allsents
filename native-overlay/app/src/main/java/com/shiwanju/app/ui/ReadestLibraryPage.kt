@@ -119,9 +119,6 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                     imported.isEmpty() -> failures.take(3).joinToString("\n")
                     else -> "已导入 ${imported.size} 个文件；另有 ${failures.size} 个文件未导入。\n" + failures.take(2).joinToString("\n")
                 }
-        }
-    }
-
             }
         }
     }
