@@ -6,7 +6,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui"
 TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
-FILES = ("ReadestDocumentModel.kt", "ReadestMarkdownParser.kt", "ReadestTypography.kt", "ReadestTocEntry.kt", "ReadestDocumentLoader.kt")
+FILES = ("ReadestDocumentModel.kt", "ReadestMarkdownParser.kt", "ReadestTypography.kt", "ReadestTocEntry.kt", "ReadestDocumentLoader.kt", "ReadestDocumentChunkIndex.kt")
 
 if not (ROOT / "source/ShiWanJu-Android/app/build.gradle.kts").is_file():
     raise SystemExit("Extracted Android project is missing; cannot install Readest sources.")
