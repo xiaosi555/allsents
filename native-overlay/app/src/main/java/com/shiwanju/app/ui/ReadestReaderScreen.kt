@@ -162,10 +162,23 @@ internal fun ReadestReaderScreen(
         }
     }
     val headingOffsets = remember(bookUri, fontFamilyId) { mutableStateMapOf<Int, Int>() }
-    // Measurements are invalidated when the typeface changes so pagination and
-    // chapter anchors are recalculated using the exact visible font metrics.
-    val blockBounds = remember(bookUri, fontFamilyId) { mutableStateMapOf<Int, Pair<Int, Int>>() }
-    val paragraphLineBounds = remember(bookUri, fontFamilyId) { mutableStateMapOf<Int, List<ReadestMeasuredLine>>() }
+    // Keep high-frequency layout callbacks out of Compose snapshot state. A large
+    // book can report thousands of block measurements; publishing every write
+    // would repeatedly recompose the entire reader and delay toolbar input.
+    val blockBounds = remember(bookUri, fontFamilyId) { HashMap<Int, Pair<Int, Int>>() }
+    val paragraphLineBounds = remember(bookUri, fontFamilyId) { HashMap<Int, List<ReadestMeasuredLine>>() }
+    var measurementRevision by remember(bookUri, fontFamilyId) { mutableIntStateOf(0) }
+    var measurementUpdatePending by remember(bookUri, fontFamilyId) { mutableStateOf(false) }
+    fun scheduleMeasurementRefresh() {
+        if (!measurementUpdatePending) {
+            measurementUpdatePending = true
+            scope.launch {
+                delay(120)
+                measurementUpdatePending = false
+                measurementRevision++
+            }
+        }
+    }
     var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
     var chromeVisible by remember(bookUri) { mutableStateOf(false) }
     var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
@@ -418,7 +431,7 @@ internal fun ReadestReaderScreen(
     // page map whenever block measurement changes; that work belongs only to page mode.
     val pageLayout = if (pagingMode == "page") remember(
         bookUri, viewport, margin, fontSize, lineSpacing, fontFamilyId,
-        blockBounds.toMap(), paragraphLineBounds.toMap()
+        measurementRevision
     ) {
         val measuredBlocks = documentBlocks.mapNotNull { block ->
             val bounds = blockBounds[block.line] ?: return@mapNotNull null
@@ -939,12 +952,16 @@ internal fun ReadestReaderScreen(
                             Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
                                 val top = coordinates.positionInParent().y.roundToInt()
                                 blockBounds[block.line] = top to (top + coordinates.size.height)
+                                scheduleMeasurementRefresh()
                             }
                         ) {
                         ReadestDocumentBlock(
                             block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
                             maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
-                            onParagraphLines = { measuredLines -> paragraphLineBounds[block.line] = measuredLines },
+                            onParagraphLines = { measuredLines ->
+                                paragraphLineBounds[block.line] = measuredLines
+                                scheduleMeasurementRefresh()
+                            },
                             onLongPress = { excerpt, line, anchor ->
                                 selectedSpeakLine = line
                                 selectedExcerpt = excerpt.trim()
