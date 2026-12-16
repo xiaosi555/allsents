@@ -39,48 +39,67 @@ if manifest.is_file():
                 changed = False
                 for style in theme_tree.getroot().findall("style"):
                     if style.get("name") == theme_name:
-                        for item_name in ("android:windowBackground", "android:windowSplashScreenBackground"):
+                        theme_items = {
+                            "android:windowBackground": "@drawable/splash_window_layer",
+                            "android:windowSplashScreenBackground": "@color/splash_window_background",
+                            "android:windowSplashScreenAnimatedIcon": "@drawable/icon_style_original",
+                        }
+                        for item_name, item_value in theme_items.items():
                             item = next((node for node in style.findall("item") if node.get("name") == item_name), None)
                             if item is None:
                                 item = ET.SubElement(style, "item", {"name": item_name})
-                            item.text = "@color/splash_window_background"
+                            item.text = item_value
                         changed = True
                 if changed:
                     theme_tree.write(theme_file, encoding="utf-8", xml_declaration=True)
 
 cairosvg.svg2png(url=str(svg), write_to=str(drawable / "logo2.png"), output_width=2200, output_height=792)
+
+# Use the square, mask-safe app mark for the native launch window. The
+# horizontal Logo 2 remains in the Compose splash screen.
+drawable_xml = res / "drawable"
+drawable_xml.mkdir(parents=True, exist_ok=True)
+(drawable_xml / "splash_window_layer.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">'
+    '<item android:drawable="@color/splash_window_background" />'
+    '<item><bitmap android:src="@drawable/icon_style_original" android:gravity="center" android:filter="true" /></item>'
+    '</layer-list>\\n',
+    encoding="utf-8"
+)
 shutil.copy2(overlay / "ui/IconSplashScreen.kt", java / "ui/IconSplashScreen.kt")
 main = java / "MainActivity.kt"
 source = main.read_text(encoding="utf-8")
 if "IconSplashScreen(vm.iconStyle)" not in source:
     start = source.index("        setContent {")
     end = source.index("\n        }\n    }\n}", start) + len("\n        }")
-    replacement = """        val splashWindowColor = when (vm.iconStyle) {
-            "cowboy" -> android.graphics.Color.rgb(23, 59, 88)
-            "code" -> android.graphics.Color.rgb(6, 20, 14)
-            "line" -> android.graphics.Color.rgb(248, 247, 241)
-            "plush" -> android.graphics.Color.rgb(199, 125, 145)
-            "sky" -> android.graphics.Color.rgb(121, 199, 239)
-            "space" -> android.graphics.Color.rgb(5, 8, 18)
-            "graffiti" -> android.graphics.Color.rgb(220, 238, 255)
-            "playful" -> android.graphics.Color.rgb(255, 217, 93)
-            "8bit" -> android.graphics.Color.rgb(119, 113, 141)
-            "sketch" -> android.graphics.Color.rgb(18, 59, 45)
-            "classic" -> android.graphics.Color.rgb(23, 105, 194)
-            else -> android.graphics.Color.rgb(1, 204, 122)
-        }
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(splashWindowColor))
+    replacement = """        // Do not access AppViewModel before the first frame. Previously
+        // vm.iconStyle/vm.screen were read before the splash could draw, so a
+        // stalled homepage initialization left only the window's solid color.
+        window.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(1, 204, 122))
+        )
         setContent {
-            val showSplash = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
-            ShiWanJuTheme(dark = vm.screen == "layout") {
+            val showSplash = androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf(true)
+            }
+            ShiWanJuTheme {
                 if (showSplash.value) {
-                    com.shiwanju.app.ui.IconSplashScreen(vm.iconStyle) { showSplash.value = false }
+                    com.shiwanju.app.ui.IconSplashScreen("original") {
+                        showSplash.value = false
+                    }
                 } else {
-                    LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
-                    if (vm.screen == "layout") LayoutScreen(vm) else MyScreen(vm)
+                    ShiWanJuTheme(dark = vm.screen == "layout") {
+                        LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
+                        if (vm.screen == "layout") LayoutScreen(vm) else MyScreen(vm)
+                    }
                 }
             }
         }"""
     source = source[:start] + replacement + source[end:]
     main.write_text(source, encoding="utf-8")
-print("Logo 2 rendered into drawable resources; splash uses the image in the original text block.")
+if not (drawable_xml / "splash_window_layer.xml").is_file():
+    raise SystemExit("Pre-Compose splash logo layer was not generated")
+if not (drawable / "icon_style_original.png").is_file():
+    raise SystemExit("Original splash mark drawable is missing")
+print("Splash window displays the square brand mark; Compose splash is independent of homepage ViewModel startup.")
