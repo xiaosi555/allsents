@@ -324,11 +324,11 @@ internal object ReadestImportParser {
                 while (enumeration.hasMoreElements()) {
                     val entry = enumeration.nextElement()
                     if (!entry.isDirectory) {
-                        entriesByPath[entry.name.replace('\\\\', '/').trimStart('/').lowercase()] = entry
+                        entriesByPath[entry.name.replace('\\', '/').trimStart('/').lowercase()] = entry
                     }
                 }
                 fun entryBytes(path: String, limit: Long = MAX_ARCHIVE_BYTES.toLong()): ByteArray? {
-                    val normalized = path.replace('\\\\', '/').trimStart('/').lowercase()
+                    val normalized = path.replace('\\', '/').trimStart('/').lowercase()
                     val entry = entriesByPath[normalized] ?: return null
                     return archive.getInputStream(entry).use { stream ->
                         readBoundedBytes(stream, limit, "EPUB 解压资源过大，已停止读取以保护设备内存。")
