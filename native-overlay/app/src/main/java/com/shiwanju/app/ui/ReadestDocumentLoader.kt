@@ -31,6 +31,11 @@ internal object ReadestDocumentLoader {
      */
     fun openInitial(context: Context, uri: Uri, format: String): ReadestLoadedDocument? {
         if (format.trim().removePrefix(".").equals("epub", ignoreCase = true)) {
+            val cacheBase = documentCacheBase(context, uri, "epub")
+            val fullTextCache = java.io.File(cacheBase.parentFile, cacheBase.name + ".text")
+            // A warm full-document cache is already faster than rebuilding a
+            // one-chapter preview; let the normal cache path handle that case.
+            if (fullTextCache.isFile && fullTextCache.length() <= MAX_CACHED_TEXT_BYTES) return null
             return ReadestLoadedDocument(
                 readingContent = ReadestImportParser.readEpubFirstChapter(context, uri)
             )
