@@ -88,20 +88,24 @@ fun XingtuOverlayPanel(
             Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Text("关闭", color = Theme.dim, fontSize = 12.sp)
             }
-            Row(
-                Modifier.weight(1f).fillMaxHeight().horizontalScroll(tabScrollState),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tabs.forEach { name ->
-                    val active = tab == name
-                    Column(
-                        Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(name) }.padding(horizontal = 3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(name, color = if (active) Theme.accent else Theme.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) Theme.accent else Color.Transparent))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val minTabsWidth = (tabs.size * 50 + (tabs.size - 1).coerceAtLeast(0) * 14).dp
+                val needsScroll = minTabsWidth > maxWidth
+                Row(
+                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(tabScrollState) else Modifier),
+                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEach { name ->
+                        val active = tab == name
+                        Column(
+                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(name) }.padding(horizontal = 3.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(name, color = if (active) Theme.accent else Theme.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) Theme.accent else Color.Transparent))
+                        }
                     }
                 }
             }
