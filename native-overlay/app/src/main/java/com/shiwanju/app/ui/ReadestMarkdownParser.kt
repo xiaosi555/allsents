@@ -205,12 +205,13 @@ internal fun readestMarkdownChunkRanges(
             if (safeEnds[candidate]) { endExclusive = candidate; break }
         }
         if (endExclusive < 0) {
-            val upper = (start + targetSize * 2).coerceAtMost(lines.size)
-            for (candidate in (ideal + 1)..upper) {
+            // A long code fence or unbroken paragraph may exceed the target.
+            // Keep it intact rather than splitting syntax across parser chunks.
+            for (candidate in (ideal + 1)..lines.size) {
                 if (safeEnds[candidate]) { endExclusive = candidate; break }
             }
         }
-        if (endExclusive <= start) endExclusive = ideal.coerceAtLeast(start + 1)
+        if (endExclusive <= start) endExclusive = lines.size
         ranges += start until endExclusive
         start = endExclusive
     }
