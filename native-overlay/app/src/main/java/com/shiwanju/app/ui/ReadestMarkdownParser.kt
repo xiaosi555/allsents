@@ -4,6 +4,24 @@ package com.shiwanju.app.ui
  * Converts normalized Markdown-like import text into semantic Readest blocks.
  * Kept independent from Compose so format adapters and pagination can share it.
  */
+private object ReadestMarkdownPatterns {
+    val toc = Regex("^\\[\\[READest_TOC:[1-6]\\|.*]]$")
+    val align = Regex("^\\[\\[READest_ALIGN:(left|right|center|justify)]]$")
+    val font = Regex("^\\[\\[READest_FONT:[0-9.]+]]$")
+    val layout = Regex("^\\[\\[READest_LAYOUT:[0-9.]+\\|[0-9.]+\\|[0-9.]+]]$")
+    val color = Regex("^\\[\\[READest_COLOR:(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)]]$")
+    val family = Regex("^\\[\\[READest_FAMILY:(serif|sans-serif|monospace|cursive)]]$")
+    val fontFile = Regex("^\\[\\[READest_FONT_FILE:[A-Za-z0-9_./-]+]]$")
+    val image = Regex("^\\[\\[READest_IMAGE:(.+?)\\|(.*?)]]$")
+    val tableSeparator = Regex("\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?")
+    val bullet = Regex("^[-*+]\\s+")
+    val numbered = Regex("^\\d+[.)]\\s+")
+    val task = Regex("^\\[([ xX])\\]\\s*(.*)$")
+    val numberedParts = Regex("^(\\d+)[.)]\\s+(.*)$")
+    val setextH1 = Regex("={3,}")
+    val setextH2 = Regex("-{3,}")
+}
+
 internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBlock> {
     val result = mutableListOf<ReadestMarkdownBlock>()
     var index = 0
@@ -20,32 +38,32 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
         val value = lines[index].trim()
         if (value.isBlank()) { index++; continue }
         // Source anchors are invisible navigation metadata, not document paragraphs.
-        if (Regex("^\\[\\[READest_TOC:[1-6]\\|.*]]$").matches(value)) {
+        if (ReadestMarkdownPatterns.toc.matches(value)) {
             index++
             continue
         }
-        val alignMatch = Regex("^\\[\\[READest_ALIGN:(left|right|center|justify)]]$").matchEntire(value)
+        val alignMatch = ReadestMarkdownPatterns.align.matchEntire(value)
         if (alignMatch != null) { pendingTextAlign = alignMatch.groupValues[1]; index++; continue }
         // Reader typography is authoritative for all reflowable formats.
         // Ignore source-book font-size, line-height and margin metadata,
         // including markers already stored by older imports.
-        if (Regex("^\\[\\[READest_FONT:[0-9.]+]]$").matches(value) ||
-            Regex("^\\[\\[READest_LAYOUT:[0-9.]+\\|[0-9.]+\\|[0-9.]+]]$").matches(value)
+        if (ReadestMarkdownPatterns.font.matches(value) ||
+            ReadestMarkdownPatterns.layout.matches(value)
         ) {
             index++
             continue
         }
-        val colorMatch = Regex("^\\[\\[READest_COLOR:(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)]]$").matchEntire(value)
+        val colorMatch = ReadestMarkdownPatterns.color.matchEntire(value)
         if (colorMatch != null) { pendingTextColor = colorMatch.groupValues[1]; index++; continue }
         // The reader-selected font is used for all formats; skip embedded
         // EPUB font-family markers instead of allowing source books to override it.
-        if (Regex("^\\[\\[READest_FAMILY:(serif|sans-serif|monospace|cursive)]]$").matches(value) ||
-            Regex("^\\[\\[READest_FONT_FILE:[A-Za-z0-9_./-]+]]$").matches(value)
+        if (ReadestMarkdownPatterns.family.matches(value) ||
+            ReadestMarkdownPatterns.fontFile.matches(value)
         ) {
             index++
             continue
         }
-        val imageMatch = Regex("^\\[\\[READest_IMAGE:(.+?)\\|(.*?)]]$").matchEntire(value)
+        val imageMatch = ReadestMarkdownPatterns.image.matchEntire(value)
         if (imageMatch != null) {
             result += ReadestMarkdownBlock(index, ReadestBlockType.IMAGE, imageMatch.groupValues[2], imagePath = imageMatch.groupValues[1])
             index++
@@ -68,8 +86,8 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
         if (index + 1 < lines.size) {
             val underline = lines[index + 1].trim()
             val setextLevel = when {
-                underline.matches(Regex("={3,}")) -> 1
-                underline.matches(Regex("-{3,}")) -> 2
+                ReadestMarkdownPatterns.setextH1.matches(underline) -> 1
+                ReadestMarkdownPatterns.setextH2.matches(underline) -> 2
                 else -> 0
             }
             if (setextLevel > 0 && value.isNotBlank()) {
@@ -79,7 +97,7 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
             }
         }
         if (value.startsWith("|") && index + 1 < lines.size &&
-            lines[index + 1].trim().matches(Regex("\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?"))) {
+            ReadestMarkdownPatterns.tableSeparator.matches(lines[index + 1].trim())) {
             val startLine = index; val rows = mutableListOf<List<String>>()
             rows += value.trim('|').split('|').map { it.trim() }; index += 2
             while (index < lines.size && lines[index].trim().startsWith("|")) {
@@ -97,21 +115,21 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
                 }
                 result += ReadestMarkdownBlock(startLine, ReadestBlockType.QUOTE, quote.joinToString("\n"))
             }
-            Regex("^[-*+]\\s+").containsMatchIn(value) -> {
+            ReadestMarkdownPatterns.bullet.containsMatchIn(value) -> {
                 val raw = lines[index]
                 val indent = raw.takeWhile { it == ' ' || it == '\t' }.fold(0) { total: Int, character: Char -> total + if (character == '\t') 4 else 1 }
                 val content = raw.trim().replace(Regex("^[-*+]\\s+"), "")
-                val task = Regex("^\\[([ xX])\\]\\s*(.*)$").find(content)
+                val task = ReadestMarkdownPatterns.task.find(content)
                 val display = if (task != null) {
                     (if (task.groupValues[1].equals("x", true)) "☑ " else "☐ ") + task.groupValues[2]
                 } else content
                 result += ReadestMarkdownBlock(index, ReadestBlockType.BULLET, display, depth = indent / 2)
                 index++
             }
-            Regex("^\\d+[.)]\\s+").containsMatchIn(value) -> {
+            ReadestMarkdownPatterns.numbered.containsMatchIn(value) -> {
                 val raw = lines[index]
                 val indent = raw.takeWhile { it == ' ' || it == '\t' }.fold(0) { total: Int, character: Char -> total + if (character == '\t') 4 else 1 }
-                val match = Regex("^(\\d+)[.)]\\s+(.*)$").find(value)
+                val match = ReadestMarkdownPatterns.numberedParts.find(value)
                 result += ReadestMarkdownBlock(
                     index, ReadestBlockType.NUMBERED,
                     match?.groupValues?.get(2) ?: value,
