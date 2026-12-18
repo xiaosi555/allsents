@@ -19,7 +19,6 @@ private object ReadestMarkdownPatterns {
     val task = Regex("^\\[([ xX])\\]\\s*(.*)$")
     val numberedParts = Regex("^(\\d+)[.)]\\s+(.*)$")
     val bulletPrefix = Regex("^[-*+]\\s+")
-    val numberedPrefix = Regex("^\\d+[.)]\\s+")
     val setextH1 = Regex("={3,}")
     val setextH2 = Regex("-{3,}")
 }
