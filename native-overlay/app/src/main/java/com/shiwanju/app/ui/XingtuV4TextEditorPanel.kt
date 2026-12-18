@@ -40,7 +40,7 @@ private fun XingtuV4Parameter(
 ) {
     val display = (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 42.dp),
+        Modifier.fillMaxWidth().heightIn(min = 36.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
@@ -149,10 +149,10 @@ fun XingtuV4TextEditorPanel(
 
     Column(
         Modifier.fillMaxWidth().fillMaxHeight().background(AppColors.MyCard).padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().height(38.dp).horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().height(34.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -171,8 +171,8 @@ fun XingtuV4TextEditorPanel(
         }
         if (tab == "样式") {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(34.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(30.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
@@ -187,7 +187,7 @@ fun XingtuV4TextEditorPanel(
         }
         Column(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             when (tab) {
                 "字体" -> {
@@ -196,7 +196,7 @@ fun XingtuV4TextEditorPanel(
                     FlowRowCompat {
                         fonts.forEach { font ->
                             Box(
-                                Modifier.widthIn(min = 78.dp).weight(1f).height(40.dp)
+                                Modifier.widthIn(min = 78.dp).weight(1f).height(36.dp)
                                     .clip(RoundedCornerShape(7.dp)).background(AppColors.Field)
                                     .then(if (selectedFont == font) Modifier.border(1.5.dp, Color(0xFF3987F7), RoundedCornerShape(7.dp)) else Modifier)
                                     .clickable {
@@ -223,10 +223,10 @@ fun XingtuV4TextEditorPanel(
                         }
                     }
                     XingtuV4Parameter("字号", fontSize, 8f..136f, "", showStepButtons = true) { fontSize = it; onCss("font-size", "${it.toInt()}px") }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
+                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -253,10 +253,10 @@ fun XingtuV4TextEditorPanel(
                     XingtuV4ColorPalette(selectedColor) { applyStyleColor(it) }
                     when (styleTab) {
                         "文本" -> {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                                     Column(
-                                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 8.dp),
+                                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 6.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
@@ -301,7 +301,7 @@ fun XingtuV4TextEditorPanel(
                 }
                 "排版" -> {
                     Text("段落对齐", color = AppColors.MyDim, fontSize = 11.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("左对齐" to ("≡" to "justifyLeft"), "居中" to ("☰" to "justifyCenter"), "右对齐" to ("≡" to "justifyRight"), "两端对齐" to ("☷" to "justifyFull")).forEach { (label, pair) ->
                             Column(
                                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(AppColors.Field).clickable { onCommand(pair.second, null) }.padding(vertical = 9.dp),
@@ -367,7 +367,7 @@ private fun FlowRowCompat(content: @Composable androidx.compose.foundation.layou
     androidx.compose.foundation.layout.FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
         content = content
     )
 }
