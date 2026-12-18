@@ -1012,7 +1012,26 @@ internal fun ReadestReaderScreen(
 
                                 )
                         ) {
+                    // First perform one complete measurement pass so every source
+                    // anchor has a stable height. After that, continuous-scroll
+                    // mode keeps only the viewport plus a one-viewport buffer as
+                    // real Compose content; off-screen blocks become height
+                    // placeholders. This preserves ScrollState and source offsets
+                    // while avoiding thousands of expensive text/layout nodes on
+                    // every subsequent frame. Paged mode still measures the full
+                    // document because its page map depends on those line boxes.
+                    val viewportRenderingReady =
+                        pagingMode != "page" &&
+                            measurementRevision > 0 &&
+                            blockBounds.size >= documentBlocks.size
+                    val visibleContentTop = (scroll.value - viewport).coerceAtLeast(0)
+                    val visibleContentBottom = scroll.value + viewport * 2
                     documentBlocks.forEach { block ->
+                        val measured = blockBounds[block.line]
+                        val shouldRenderBlock = !viewportRenderingReady ||
+                            measured == null ||
+                            (measured.second >= visibleContentTop &&
+                                measured.first <= visibleContentBottom)
                         Box(
                             Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
                                 val top = coordinates.positionInParent().y.roundToInt()
@@ -1023,36 +1042,46 @@ internal fun ReadestReaderScreen(
                                 }
                             }
                         ) {
-                        ReadestDocumentBlock(
-                            block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
-                            maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
-                            onParagraphLines = { measuredLines ->
-                                if (paragraphLineBounds[block.line] != measuredLines) {
-                                    paragraphLineBounds[block.line] = measuredLines
-                                    scheduleMeasurementRefresh()
-                                }
-                            },
-                            onLongPress = { excerpt, line, anchor ->
-                                selectedSpeakLine = line
-                                selectedExcerpt = excerpt.trim()
-                                selectionAnchor = anchor
-                                if (selectedExcerpt.isNotEmpty()) {
-                                    selectionToolbarVisible = true
-                                    setReaderChromeVisible(true)
-                                    panel = ReadestPanel.NONE
-                                }
-                            },
-                            onAnnotationTap = { annotation, anchor ->
-                                selectedExcerpt = annotation.excerpt
-                                selectedSpeakLine = block.line
-                                selectionAnchor = anchor
-                                selectedAnnotationStyle = annotation.kind
-                                selectedAnnotationColor = annotation.color
-                                selectionToolbarVisible = true
-                                setReaderChromeVisible(true)
-                                panel = ReadestPanel.NONE
+                            if (shouldRenderBlock) {
+                                ReadestDocumentBlock(
+                                    block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
+                                    maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
+                                    onParagraphLines = { measuredLines ->
+                                        if (paragraphLineBounds[block.line] != measuredLines) {
+                                            paragraphLineBounds[block.line] = measuredLines
+                                            scheduleMeasurementRefresh()
+                                        }
+                                    },
+                                    onLongPress = { excerpt, line, anchor ->
+                                        selectedSpeakLine = line
+                                        selectedExcerpt = excerpt.trim()
+                                        selectionAnchor = anchor
+                                        if (selectedExcerpt.isNotEmpty()) {
+                                            selectionToolbarVisible = true
+                                            setReaderChromeVisible(true)
+                                            panel = ReadestPanel.NONE
+                                        }
+                                    },
+                                    onAnnotationTap = { annotation, anchor ->
+                                        selectedExcerpt = annotation.excerpt
+                                        selectedSpeakLine = block.line
+                                        selectionAnchor = anchor
+                                        selectedAnnotationStyle = annotation.kind
+                                        selectedAnnotationColor = annotation.color
+                                        selectionToolbarVisible = true
+                                        setReaderChromeVisible(true)
+                                        panel = ReadestPanel.NONE
+                                    }
+                                )
+                            } else {
+                                Spacer(
+                                    Modifier.height(
+                                        with(density) {
+                                            (measured!!.second - measured.first).coerceAtLeast(1).toDp()
+                                        }
+                                    )
+                                )
                             }
-                        )
                         }
                     }
                     }
