@@ -18,6 +18,8 @@ private object ReadestMarkdownPatterns {
     val numbered = Regex("^\\d+[.)]\\s+")
     val task = Regex("^\\[([ xX])\\]\\s*(.*)$")
     val numberedParts = Regex("^(\\d+)[.)]\\s+(.*)$")
+    val bulletPrefix = Regex("^[-*+]\\s+")
+    val numberedPrefix = Regex("^\\d+[.)]\\s+")
     val setextH1 = Regex("={3,}")
     val setextH2 = Regex("-{3,}")
 }
@@ -118,7 +120,7 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
             ReadestMarkdownPatterns.bullet.containsMatchIn(value) -> {
                 val raw = lines[index]
                 val indent = raw.takeWhile { it == ' ' || it == '\t' }.fold(0) { total: Int, character: Char -> total + if (character == '\t') 4 else 1 }
-                val content = raw.trim().replace(Regex("^[-*+]\\s+"), "")
+                val content = raw.trim().replaceFirst(ReadestMarkdownPatterns.bulletPrefix, "")
                 val task = ReadestMarkdownPatterns.task.find(content)
                 val display = if (task != null) {
                     (if (task.groupValues[1].equals("x", true)) "☑ " else "☐ ") + task.groupValues[2]
@@ -144,8 +146,8 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
                 while (index < lines.size && lines[index].isNotBlank()) {
                     val next = lines[index].trim()
                     if (next.startsWith("#") || next.startsWith(">") || next.startsWith(fence) || next.startsWith("~~~") ||
-                        next.startsWith("|") || next == "---" || Regex("^[-*+]\\s+").containsMatchIn(next) ||
-                        Regex("^\\d+[.)]\\s+").containsMatchIn(next)) break
+                        next.startsWith("|") || next == "---" || ReadestMarkdownPatterns.bullet.containsMatchIn(next) ||
+                        ReadestMarkdownPatterns.numbered.containsMatchIn(next)) break
                     paragraph += next
                     index++
                 }
