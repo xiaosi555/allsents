@@ -103,7 +103,9 @@ fun XingtuV4TextEditorPanel(
     tab: String,
     onCommand: (String, String?) -> Unit,
     onCss: (String, String) -> Unit,
-    onTab: (String) -> Unit = {}
+    onTab: (String) -> Unit = {},
+    onClose: () -> Unit = {},
+    onConfirm: () -> Unit = {}
 ) {
     var styleTab by rememberSaveable { mutableStateOf("文本") }
     var selectedColor by rememberSaveable { mutableStateOf("#222222") }
@@ -151,24 +153,6 @@ fun XingtuV4TextEditorPanel(
         Modifier.fillMaxWidth().fillMaxHeight().background(AppColors.MyCard).padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(34.dp).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf("字体", "样式", "排版", "透明度").forEach { item ->
-                val active = tab == item
-                Column(
-                    Modifier.clickable { onTab(item) }.padding(horizontal = 10.dp).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(19.dp))
-                    Text(item, color = if (active) AppColors.MyText else AppColors.MyDim, fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                    Box(Modifier.padding(top = 3.dp).width(22.dp).height(2.dp).clip(CircleShape).background(if (active) Color(0xFF80B5FF) else Color.Transparent))
-                }
-            }
-        }
         if (tab == "样式") {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(30.dp),
@@ -333,6 +317,41 @@ fun XingtuV4TextEditorPanel(
                     XingtuV4Parameter("透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("opacity", (it / 100f).toString()) }
                     Text("此项会直接调整当前选中文字对象的整体透明度。", color = AppColors.MyDim, fontSize = 10.sp)
                 }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().height(42.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose),
+                contentAlignment = Alignment.Center
+            ) {
+                XingtuV4DockIcon("关闭", AppColors.MyDim, Modifier.size(20.dp))
+            }
+            Row(
+                Modifier.weight(1f).fillMaxHeight(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf("字体", "样式", "排版", "透明度").forEach { item ->
+                    val active = tab == item
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clickable { onTab(item) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(18.dp))
+                        Text(item, color = if (active) AppColors.MyText else AppColors.MyDim, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        Box(Modifier.padding(top = 2.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) Color(0xFF80B5FF) else Color.Transparent))
+                    }
+                }
+            }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onConfirm),
+                contentAlignment = Alignment.Center
+            ) {
+                XingtuV4DockIcon("确认", Color(0xFF80B5FF), Modifier.size(20.dp))
             }
         }
     }
