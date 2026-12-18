@@ -36,12 +36,38 @@ internal object ReadestDocumentLoader {
         val normalizedFormat = format.trim().removePrefix(".").lowercase()
         require(normalizedFormat.isNotBlank()) { "无法识别文档格式。" }
 
+        val originalFormat = when (normalizedFormat) {
+            "html", "htm", "xhtml" -> "HTML"
+            "md", "markdown" -> "MD"
+            else -> null
+        }
+        val cacheBase = documentCacheBase(context, uri, normalizedFormat)
+        val readingCache = java.io.File(cacheBase.parentFile, cacheBase.name + ".text")
+        val originalCache = java.io.File(cacheBase.parentFile, cacheBase.name + ".source")
+        val cacheable = normalizedFormat !in setOf("pdf", "cbz")
+
+        // The initial decode still runs once, but reopening an unchanged book no
+        // longer repeats archive inflation, MOBI record decoding or HTML cleanup.
+        if (cacheable && readingCache.isFile &&
+            readingCache.length() <= MAX_CACHED_TEXT_BYTES &&
+            (originalFormat == null || originalCache.isFile &&
+                originalCache.length() <= MAX_CACHED_SOURCE_BYTES)
+        ) {
+            val readingContent = readingCache.readText(Charsets.UTF_8)
+            val originalSource = if (originalFormat != null) originalCache.readText(Charsets.UTF_8) else null
+            val originalHtml = when (normalizedFormat) {
+                "html", "htm", "xhtml" -> originalSource
+                "md", "markdown" -> originalSource?.let(::renderReadestMarkdownHtml)
+                else -> null
+            }
+            return ReadestLoadedDocument(readingContent, originalHtml, originalFormat)
+        }
+
         val originalSource = if (normalizedFormat in nativeWebFormats) {
             ReadestImportParser.readOriginalSource(context, uri)
         } else {
             null
         }
-
         val readingContent = if (originalSource != null && normalizedFormat in nativeWebFormats) {
             ReadestImportParser.readTextSource(originalSource, normalizedFormat)
         } else {
@@ -53,14 +79,47 @@ internal object ReadestDocumentLoader {
             else -> null
         }
 
-        return ReadestLoadedDocument(
-            readingContent = readingContent,
-            originalHtml = originalHtml,
-            originalFormat = when (normalizedFormat) {
-                "html", "htm", "xhtml" -> "HTML"
-                "md", "markdown" -> "MD"
-                else -> null
+        if (cacheable && readingContent.toByteArray(Charsets.UTF_8).size <= MAX_CACHED_TEXT_BYTES &&
+            (originalSource == null || originalSource.toByteArray(Charsets.UTF_8).size <= MAX_CACHED_SOURCE_BYTES)
+        ) {
+            runCatching {
+                cacheBase.parentFile?.mkdirs()
+                writeCacheAtomically(readingCache, readingContent)
+                if (originalSource != null) writeCacheAtomically(originalCache, originalSource)
             }
-        )
+        }
+
+        return ReadestLoadedDocument(readingContent, originalHtml, originalFormat)
     }
+
+    private fun documentCacheBase(context: Context, uri: Uri, format: String): java.io.File {
+        val sourceVersion = runCatching {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.SIZE, android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+                null, null, null
+            )?.use { cursor ->
+                val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                val modifiedIndex = cursor.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                if (cursor.moveToFirst()) {
+                    "${if (sizeIndex >= 0) cursor.getLong(sizeIndex) else -1L}:" +
+                        "${if (modifiedIndex >= 0) cursor.getLong(modifiedIndex) else -1L}"
+                } else "unknown"
+            } ?: "unknown"
+        }.getOrDefault("unknown")
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("${uri}|${format}|${sourceVersion}".toByteArray(Charsets.UTF_8))
+            .take(16).joinToString("") { "%02x".format(it) }
+        return java.io.File(context.cacheDir, "readest_documents/$digest")
+    }
+
+    private fun writeCacheAtomically(target: java.io.File, content: String) {
+        val temporary = java.io.File(target.parentFile, target.name + ".tmp")
+        temporary.writeText(content, Charsets.UTF_8)
+        if (target.exists()) target.delete()
+        check(temporary.renameTo(target)) { "无法保存阅读缓存。" }
+    }
+
+    private const val MAX_CACHED_TEXT_BYTES = 16L * 1024 * 1024
+    private const val MAX_CACHED_SOURCE_BYTES = 8L * 1024 * 1024
 }
