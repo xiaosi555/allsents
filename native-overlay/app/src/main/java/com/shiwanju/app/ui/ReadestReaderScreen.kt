@@ -101,25 +101,41 @@ internal fun ReadestReaderScreen(
     val pageOffset = remember(bookUri) { Animatable(0f) }
     var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
     var pageTurning by remember(bookUri) { mutableStateOf(false) }
-    // Parse large EPUB/TXT/MD documents away from the main thread so reader
-    // chrome and panels remain responsive while the document model is prepared.
+    // Publish a small first-screen model before parsing the complete book.
+    // The old single assignment withheld every paragraph until the entire
+    // Markdown-like document had been tokenized, leaving the reader surface
+    // visually empty even though parsing already ran off the UI thread.
     val parsedDocument by produceState(
         initialValue = Triple(emptyList<String>(), emptyList<ReadestMarkdownBlock>(), 0),
         bookContent
     ) {
-        value = withContext(Dispatchers.Default) {
-            // Count reading characters while splitting lines. A separate
-            // full-string count walked every character a second time before
-            // the parser even started, which was noticeable on large books.
-            var parsedCharacterCount = 0
-            val parsedLines = bookContent.lineSequence().onEach { line ->
-                parsedCharacterCount += line.count { !it.isWhitespace() }
-            }.toList()
+        val firstChunk = withContext(Dispatchers.Default) {
+            val sampledLines = bookContent.lineSequence().take(701).toList()
+            val hasMore = sampledLines.size > 700
+            val initialLines = if (hasMore) sampledLines.take(700) else sampledLines
+            val initialCharacterCount = initialLines.sumOf { line ->
+                line.count { !it.isWhitespace() }
+            }
             Triple(
-                parsedLines,
-                readestParseMarkdown(parsedLines),
-                parsedCharacterCount
-            )
+                initialLines,
+                readestParseMarkdown(initialLines),
+                initialCharacterCount
+            ) to hasMore
+        }
+        value = firstChunk.first
+
+        if (firstChunk.second) {
+            value = withContext(Dispatchers.Default) {
+                var parsedCharacterCount = 0
+                val parsedLines = bookContent.lineSequence().onEach { line ->
+                    parsedCharacterCount += line.count { !it.isWhitespace() }
+                }.toList()
+                Triple(
+                    parsedLines,
+                    readestParseMarkdown(parsedLines),
+                    parsedCharacterCount
+                )
+            }
         }
     }
     val lines = parsedDocument.first
