@@ -33,6 +33,7 @@ import com.taoo.xiutu.tools.adjust.*
 import com.taoo.xiutu.tools.color.CurveShape
 import com.taoo.xiutu.tools.color.V3
 import com.shiwanju.app.xingtu.overlay.ui.sym
+import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -276,51 +277,32 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             }
         }
 
-        Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clickable(onClick = onCancel), contentAlignment = Alignment.Center) {
-                Icon(sym("xmark"), contentDescription = "关闭", tint = adjustMuted, modifier = Modifier.size(20.dp))
-            }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val categoryCount = AdjustGroup.entries.size
-                val minTabsWidth = (categoryCount * 50 + (categoryCount - 1) * 14).dp
-                val needsScroll = minTabsWidth > maxWidth
-                Row(
-                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth().fillMaxHeight()),
-                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AdjustGroup.entries.forEach { item ->
-                        val active = group == item
-                        Column(
-                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable {
-                                group = item
-                                selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS
-                                sub = null
-                            }.padding(horizontal = 3.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(item.title, color = if (active) adjustAccent else adjustMuted, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) adjustAccent else Color.Transparent))
-                        }
+        XingtuV4CategoryActionDock(
+            tabs = AdjustGroup.entries.map { it.title },
+            selectedTab = group.title,
+            onTab = { title ->
+                AdjustGroup.entries.firstOrNull { it.title == title }?.let { item ->
+                    group = item
+                    selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS
+                    sub = null
+                }
+            },
+            onClose = onCancel,
+            onConfirm = {
+                scope.launch {
+                    rendering = true
+                    try {
+                        val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
+                        onConfirm(result)
+                    } finally {
+                        rendering = false
                     }
                 }
-            }
-            Box(
-                Modifier.size(40.dp).clickable(enabled = !rendering) {
-                    scope.launch {
-                        rendering = true
-                        try {
-                            val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                            onConfirm(result)
-                        } finally { rendering = false }
-                    }
-                },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(sym("checkmark"), contentDescription = if (rendering) "处理中" else "确定", tint = if (rendering) adjustMuted else adjustAccent, modifier = Modifier.size(20.dp))
-            }
-        }
+            },
+            accent = adjustAccent,
+            muted = adjustMuted,
+            confirmEnabled = !rendering
+        )
     }
 }
 
