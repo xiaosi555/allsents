@@ -88,6 +88,7 @@ private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Xing
 }
 
 
+// Shared category dock: consistent 13sp labels with horizontal scrolling for long tab sets.
 @Composable
 private fun XingtuV4PanelActionBar(
     onClose: () -> Unit,
