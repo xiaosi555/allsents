@@ -334,19 +334,19 @@ internal fun ReadestLibraryScreen(
                     TextButton(onClick = onImport, modifier = Modifier.width(68.dp).height(36.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
-                        Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("导入", fontSize = 15.sp)
+                        Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("导入", fontSize = 13.sp)
                     }
                 }
                 TextButton(onClick = {
                     val targets = if (activeGroup == null) filtered else filtered.filter { it.group == activeGroup }
                     if (targets.isNotEmpty()) selectedUris = targets.map { it.uri }.toSet()
-                }, contentPadding = PaddingValues(horizontal = 8.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)) {
-                    Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(21.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("选择", fontSize = 15.sp)
+                }, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 6.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                    Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text("选择", fontSize = 13.sp)
                 }
                 Box {
                     IconButton(onClick = { sortMenu = true }, modifier = Modifier.size(38.dp)) {
