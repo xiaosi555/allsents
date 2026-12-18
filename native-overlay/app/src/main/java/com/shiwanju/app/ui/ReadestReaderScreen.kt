@@ -101,42 +101,35 @@ internal fun ReadestReaderScreen(
     val pageOffset = remember(bookUri) { Animatable(0f) }
     var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
     var pageTurning by remember(bookUri) { mutableStateOf(false) }
-    // Publish a small first-screen model before parsing the complete book.
-    // The old single assignment withheld every paragraph until the entire
-    // Markdown-like document had been tokenized, leaving the reader surface
-    // visually empty even though parsing already ran off the UI thread.
+    // Parse and publish source-safe chunks incrementally. Each block keeps its
+    // absolute source line so TOC, annotations, selection and saved positions do
+    // not shift as later chunks are appended.
     val parsedDocument by produceState(
         initialValue = Triple(emptyList<String>(), emptyList<ReadestMarkdownBlock>(), 0),
         bookContent
     ) {
-        val firstChunk = withContext(Dispatchers.Default) {
-            val sampledLines = bookContent.lineSequence().take(701).toList()
-            val hasMore = sampledLines.size > 700
-            val initialLines = if (hasMore) sampledLines.take(700) else sampledLines
-            val initialCharacterCount = initialLines.sumOf { line ->
-                line.count { !it.isWhitespace() }
-            }
-            Triple(
-                initialLines,
-                readestParseMarkdown(initialLines),
-                initialCharacterCount
-            ) to hasMore
+        val parsedLines = withContext(Dispatchers.Default) {
+            bookContent.lineSequence().toList()
         }
-        value = firstChunk.first
-
-        if (firstChunk.second) {
-            value = withContext(Dispatchers.Default) {
-                var parsedCharacterCount = 0
-                val parsedLines = bookContent.lineSequence().onEach { line ->
-                    parsedCharacterCount += line.count { !it.isWhitespace() }
-                }.toList()
-                Triple(
-                    parsedLines,
-                    readestParseMarkdown(parsedLines),
-                    parsedCharacterCount
-                )
-            }
+        val chunkRanges = withContext(Dispatchers.Default) {
+            readestMarkdownChunkRanges(parsedLines, maxChunkLines = 700)
         }
+        val parsedBlocks = ArrayList<ReadestMarkdownBlock>()
+        var parsedCharacterCount = 0
+        for (range in chunkRanges) {
+            val chunkBlocks = withContext(Dispatchers.Default) {
+                readestParseMarkdown(parsedLines.subList(range.first, range.last + 1))
+                    .map { block -> block.copy(line = block.line + range.first) }
+            }
+            parsedBlocks.addAll(chunkBlocks)
+            parsedCharacterCount += parsedLines.subList(range.first, range.last + 1)
+                .sumOf { line -> line.count { !it.isWhitespace() } }
+            value = Triple(parsedLines, parsedBlocks.toList(), parsedCharacterCount)
+            // Yield between chunks so Compose can display the newly available
+            // content before the background parser proceeds with the next batch.
+            kotlinx.coroutines.yield()
+        }
+        if (chunkRanges.isEmpty()) value = Triple(parsedLines, emptyList(), 0)
     }
     val lines = parsedDocument.first
     val documentBlocks = parsedDocument.second
