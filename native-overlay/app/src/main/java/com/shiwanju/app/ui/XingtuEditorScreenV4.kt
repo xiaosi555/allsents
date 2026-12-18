@@ -61,6 +61,7 @@ import org.json.JSONObject
 import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
+import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import java.io.File
 import java.util.Locale
 
@@ -97,39 +98,17 @@ private fun XingtuV4PanelActionBar(
     selectedTab: String = "",
     onTab: (String) -> Unit = {}
 ) {
-    val tabScrollState = rememberScrollState()
-    Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-            XingtuV4DockIcon("关闭", XingtuV4FixedDark.dim, Modifier.size(19.dp))
-        }
-        if (tabs.isNotEmpty()) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val minTabsWidth = (tabs.size * 50 + (tabs.size - 1).coerceAtLeast(0) * 14).dp
-                val needsScroll = minTabsWidth > maxWidth
-                Row(
-                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(tabScrollState) else Modifier.fillMaxWidth().fillMaxHeight()),
-                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    tabs.forEach { item ->
-                        val active = selectedTab == item
-                        Column(
-                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) AppColors.Theme else Color.Transparent))
-                        }
-                    }
-                }
-            }
-        } else Spacer(Modifier.weight(1f))
-        Box(Modifier.size(40.dp).clickable(onClick = onConfirm), contentAlignment = Alignment.Center) {
-            XingtuV4DockIcon("确认", AppColors.Theme, Modifier.size(19.dp))
-        }
-    }
+    XingtuV4CategoryActionDock(
+        tabs = tabs,
+        selectedTab = selectedTab,
+        onTab = onTab,
+        onClose = onClose,
+        onConfirm = onConfirm,
+        accent = AppColors.Theme,
+        muted = XingtuV4FixedDark.dim
+    )
 }
+
 
 private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
 
