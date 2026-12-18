@@ -18,9 +18,8 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.window.Dialog
@@ -916,7 +915,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = panelVisible,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = ExitTransition.None
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
             Column {
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
