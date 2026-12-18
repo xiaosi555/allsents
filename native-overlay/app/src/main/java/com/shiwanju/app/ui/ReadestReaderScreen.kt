@@ -1932,7 +1932,7 @@ private fun readestAnnotatedText(source: String, annotations: List<ReadestAnnota
 // every paragraph and again during layout. Compiling the same expression per block
 // created avoidable allocation/CPU pressure on large books and toolbar recompositions.
 private val READEST_INLINE_TEXT_PATTERN = Regex(
-    """(\\[\\[READest_SPAN_START:[^\\]]+]]|\\[\\[READest_SPAN_END]]|\\*\\*.+?\\*\\*|__.+?__|\\*[^*]+\\*|`[^`]+`)"""
+    """(\[\[READest_SPAN_START:[^\]]+]]|\[\[READest_SPAN_END]]|\*\*.+?\*\*|__.+?__|\*[^*]+\*|`[^`]+`)"""
 )
 
 private fun readestInlineText(source: String): androidx.compose.ui.text.AnnotatedString =
