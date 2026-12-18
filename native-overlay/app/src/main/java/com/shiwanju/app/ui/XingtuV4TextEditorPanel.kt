@@ -341,9 +341,8 @@ fun XingtuV4TextEditorPanel(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        XingtuV4DockIcon(item, if (active) Color(0xFF80B5FF) else AppColors.MyDim, Modifier.size(18.dp))
-                        Text(item, color = if (active) AppColors.MyText else AppColors.MyDim, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                        Box(Modifier.padding(top = 2.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) Color(0xFF80B5FF) else Color.Transparent))
+                        Text(item, color = if (active) AppColors.Theme else AppColors.MyDim, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        Box(Modifier.padding(top = 4.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) AppColors.Theme else Color.Transparent))
                     }
                 }
             }
