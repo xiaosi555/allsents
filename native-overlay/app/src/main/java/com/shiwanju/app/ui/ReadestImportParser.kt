@@ -295,6 +295,99 @@ internal object ReadestImportParser {
         return target.absolutePath
     }
 
+    private fun readEpubArchiveEntries(context: Context, uri: Uri): Map<String, ByteArray> {
+        // ZipInputStream + unzip() inflated every archive entry into a ByteArray map,
+        // including unused media and duplicate assets. ZipFile provides random access:
+        // stage the compressed source once, then inflate only resources declared by OPF.
+        val staged = java.io.File.createTempFile("readest_epub_", ".zip", context.cacheDir)
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: error("无法打开 EPUB 文件。")
+            input.use { source ->
+                java.io.FileOutputStream(staged).use { output ->
+                    val buffer = ByteArray(32 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_ARCHIVE_BYTES.toLong()) {
+                            "EPUB 文件超过 64 MB，已停止读取以保护设备内存。"
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+
+            java.util.zip.ZipFile(staged).use { archive ->
+                val entriesByPath = linkedMapOf<String, java.util.zip.ZipEntry>()
+                val enumeration = archive.entries()
+                while (enumeration.hasMoreElements()) {
+                    val entry = enumeration.nextElement()
+                    if (!entry.isDirectory) {
+                        entriesByPath[entry.name.replace('\\\\', '/').trimStart('/').lowercase()] = entry
+                    }
+                }
+                fun entryBytes(path: String, limit: Long = MAX_ARCHIVE_BYTES.toLong()): ByteArray? {
+                    val normalized = path.replace('\\\\', '/').trimStart('/').lowercase()
+                    val entry = entriesByPath[normalized] ?: return null
+                    return archive.getInputStream(entry).use { stream ->
+                        readBoundedBytes(stream, limit, "EPUB 解压资源过大，已停止读取以保护设备内存。")
+                    }
+                }
+
+                val container = entryBytes("META-INF/container.xml", 2 * 1024 * 1024L)
+                    ?: error("EPUB 缺少 container.xml，文件可能已损坏。")
+                val containerParser = parser(container)
+                val rootfiles = mutableListOf<Pair<String, String>>()
+                var event = containerParser.eventType
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    if (event == XmlPullParser.START_TAG && containerParser.name.substringAfter(':') == "rootfile") {
+                        val fullPath = containerParser.getAttributeValue(null, "full-path").orEmpty()
+                        val media = containerParser.getAttributeValue(null, "media-type").orEmpty()
+                        if (fullPath.isNotBlank()) rootfiles += fullPath to media
+                    }
+                    event = containerParser.next()
+                }
+                val rawPackagePath = rootfiles.firstOrNull {
+                    it.second.equals("application/oebps-package+xml", true)
+                }?.first ?: rootfiles.firstOrNull()?.first
+                    ?: error("EPUB 未找到书籍目录文件。")
+                val packagePath = normalizeEpubPath(decodeEpubUriPath(rawPackagePath))
+                val opf = entryBytes(packagePath, 8 * 1024 * 1024L)
+                    ?: error("EPUB 书籍目录文件缺失：$packagePath")
+
+                val resourcePaths = linkedSetOf("META-INF/container.xml", packagePath)
+                val packageParser = parser(opf)
+                event = packageParser.eventType
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    if (event == XmlPullParser.START_TAG &&
+                        packageParser.name.substringAfter(':').equals("item", true)
+                    ) {
+                        val href = packageParser.getAttributeValue(null, "href").orEmpty()
+                        if (href.isNotBlank()) resourcePaths += resolveEpubHref(packagePath, href)
+                    }
+                    event = packageParser.next()
+                }
+
+                val files = linkedMapOf<String, ByteArray>()
+                var totalExpanded = 0L
+                resourcePaths.forEach { path ->
+                    val remaining = MAX_ARCHIVE_BYTES.toLong() - totalExpanded
+                    if (remaining <= 0L) error("EPUB 解压后超过 64 MB，已停止读取以保护设备内存。")
+                    val data = entryBytes(path, remaining) ?: return@forEach
+                    totalExpanded += data.size
+                    files[path] = data
+                }
+                require(files.containsKey("META-INF/container.xml") && files.containsKey(packagePath)) {
+                    "EPUB 目录文件不完整，无法读取。"
+                }
+                return files
+            }
+        } finally {
+            staged.delete()
+        }
+    }
+
     fun readEpubMetadata(context: Context, uri: Uri): EpubMetadata {
         // Metadata import must not inflate every chapter, image, font and stylesheet
         // just to obtain a title and cover. Stream only container.xml, the OPF package,
@@ -432,7 +525,9 @@ internal object ReadestImportParser {
         val normalizedExtension = extension.lowercase()
         // MOBI/AZW is streamed through ParcelFileDescriptor; do not duplicate the
         // complete book in memory before the record parser reads it.
-        val bytes = if (normalizedExtension in setOf("mobi", "azw", "azw3", "prc")) {
+        val bytes = if (normalizedExtension in setOf("mobi", "azw", "azw3", "prc", "epub")) {
+            // MOBI is record-streamed and EPUB is read through ZipFile below;
+            // neither needs a second full archive ByteArray in memory.
             ByteArray(0)
         } else {
             context.contentResolver.openInputStream(uri)?.use {
@@ -446,7 +541,7 @@ internal object ReadestImportParser {
             "mht", "mhtml" -> mhtmlToText(decodeText(bytes))
             "rtf" -> rtfToText(decodeText(bytes))
             "docx" -> docxToText(unzip(bytes))
-            "epub" -> epubToText(context, unzip(bytes))
+            "epub" -> epubToText(context, readEpubArchiveEntries(context, uri))
             "fb2" -> fb2ToText(bytes)
             "fbz" -> fb2ToText(findFb2Entry(unzip(bytes)))
             "zip" -> zipToText(context, unzip(bytes))
