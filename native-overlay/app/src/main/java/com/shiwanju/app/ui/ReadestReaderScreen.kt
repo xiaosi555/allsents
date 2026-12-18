@@ -606,9 +606,12 @@ internal fun ReadestReaderScreen(
     // current reading block in logarithmic time instead of scanning the book
     // on every scroll update. During the first incomplete layout, retain the
     // conservative linear fallback.
+    // First/last anchors alone do not prove that every intermediate block
+    // has a measured coordinate. Require a complete index before binary search;
+    // otherwise a missing middle entry can be treated as +infinity and report
+    // the wrong chapter while the first layout is still settling.
     val allBlockCoordinatesReady = documentBlocks.isNotEmpty() &&
-        blockBounds.containsKey(documentBlocks.first().line) &&
-        blockBounds.containsKey(documentBlocks.last().line)
+        blockBounds.size >= documentBlocks.size
     val currentReadLine = if (allBlockCoordinatesReady) {
         val blockIndex = lastPositionIndex(documentBlocks.size) { index ->
             blockBounds[documentBlocks[index].line]?.first ?: Int.MAX_VALUE
