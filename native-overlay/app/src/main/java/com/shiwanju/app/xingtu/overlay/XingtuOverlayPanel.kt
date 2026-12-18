@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -53,29 +57,13 @@ fun XingtuOverlayPanel(
     tab: String,
     onTab: (String) -> Unit,
     onFinish: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
         Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Theme.panel).navigationBarsPadding().padding(top = 6.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val symbols = mapOf(
-                    "文字" to "textformat", "贴纸" to "photo.stack", "形状" to "square.grid.2x2",
-                    "涂鸦" to "paintbrush.pointed", "标记" to "highlighter", "马赛克" to "checkerboard.rectangle",
-                    "边框" to "photo.artframe", "背景" to "rectangle.portrait", "样式" to "slider.horizontal.3", "图层" to "square.stack.3d.up",
-                )
-                tabs.forEach { name ->
-                    IconTile(symbols[name] ?: "sparkles", name, selected = tab == name) { onTab(name) }
-                }
-            }
-            TextButton(onClick = onFinish) { Text("完成", color = Theme.accent) }
-        }
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
         Column(
             Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
@@ -92,6 +80,23 @@ fun XingtuOverlayPanel(
                 "背景" -> XingtuBackdropPanel(session)
                 "图层" -> OverlayLayerPanel(session)
                 else -> OverlayStyleControls(session)
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                Text("关闭", color = Theme.dim, fontSize = 10.sp)
+            }
+            Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEach { name ->
+                    val active = tab == name
+                    Column(Modifier.weight(1f).fillMaxHeight().clickable { onTab(name) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(name, color = if (active) Theme.accent else Theme.dim, fontSize = 9.sp, maxLines = 1)
+                        Box(Modifier.padding(top = 3.dp).width(16.dp).height(2.dp).background(if (active) Theme.accent else Color.Transparent))
+                    }
+                }
+            }
+            Box(Modifier.size(40.dp).clickable(onClick = onFinish), contentAlignment = Alignment.Center) {
+                Text("确定", color = Theme.accent, fontSize = 10.sp)
             }
         }
     }
