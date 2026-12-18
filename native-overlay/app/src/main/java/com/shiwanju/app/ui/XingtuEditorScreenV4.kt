@@ -885,16 +885,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (!panelVisible && (selected == XingtuV4Selection.TEXT || selected == XingtuV4Selection.IMAGE)) {
             Column {
-        AnimatedVisibility(
-            visible = selected == XingtuV4Selection.TEXT,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
-            AnimatedVisibility(
-                visible = !panelVisible,
-                enter = EnterTransition.None,
-                exit = ExitTransition.None
-            ) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (selected == XingtuV4Selection.TEXT) {
+            if (!panelVisible) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
                 listOf("字体", "样式", "排版", "透明度").forEach { item ->
                     XingtuV4ToolButton(when(item){"字体"->"文";"样式"->"✎";"排版"->"☷";else->"◐"}, item, if (panelTab == item) accent else Color.White) {
@@ -904,16 +896,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedText()", null); selected = XingtuV4Selection.NONE; textEditing = false }
             } }
         }
-        AnimatedVisibility(
-            visible = selected == XingtuV4Selection.IMAGE,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
-            AnimatedVisibility(
-            visible = !panelVisible,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (selected == XingtuV4Selection.IMAGE) {
+            if (!panelVisible) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
                 XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⌗", "裁剪", accent) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
@@ -935,11 +919,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             exit = ExitTransition.None
         ) {
             Column {
-        AnimatedVisibility(
-            visible = panelVisible && selected == XingtuV4Selection.DECORATION,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
+        if (panelVisible && selected == XingtuV4Selection.DECORATION) {
             XingtuOverlayPanel(
                 session = overlaySession,
                 tab = panelTab,
@@ -963,11 +943,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             )
         }
-        AnimatedVisibility(
-            visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
+        if (panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION) {
             Column(
                 Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 320.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1065,11 +1041,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        AnimatedVisibility(
-            visible = panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
+        if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("画布设置", color = XingtuV4FixedDark.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -1136,11 +1108,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
 
-        AnimatedVisibility(
-            visible = panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
+        if (panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE) {
             val favoriteItems = vm.data.styles.filter { it.isFavorite }
             val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
             fun categoryOf(style: StyleModule): String {
@@ -1219,11 +1187,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
         if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
-                AnimatedVisibility(
-            visible = panelVisible,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
+                if (panelVisible) {
                     Column(Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 390.dp).background(XingtuV4FixedDark.card).border(0.5.dp, XingtuV4FixedDark.line).navigationBarsPadding()) {
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(panelTab, color = XingtuV4FixedDark.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -1245,11 +1209,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        AnimatedVisibility(
-            visible = panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None
-        ) {
+        if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon("设置", Color.White, Modifier.size(17.dp)); Text("调整", color = XingtuV4FixedDark.text, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
