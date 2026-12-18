@@ -58,14 +58,14 @@ fun XingtuV4CategoryActionDock(
         if (tabs.isNotEmpty()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                 val tabWidths = tabs.map { maxOf(50, it.length * 13 + 8) }
-                val requiredWidth = (tabWidths.sum() + (tabs.size - 1).coerceAtLeast(0) * 14).dp
+                val requiredWidth = (tabWidths.sum() + (tabs.size - 1).coerceAtLeast(0) * 12).dp
                 val needsScroll = requiredWidth > maxWidth
                 Row(
                     Modifier.then(
                         if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(scrollState)
                         else Modifier.fillMaxWidth().fillMaxHeight()
                     ),
-                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(12.dp) else Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEachIndexed { index, label ->
