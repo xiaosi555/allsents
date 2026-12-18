@@ -180,6 +180,18 @@ internal fun ReadestReaderScreen(
     val paragraphLineBounds = remember(bookUri, fontFamilyId) { HashMap<Int, List<ReadestMeasuredLine>>() }
     var measurementRevision by remember(bookUri, fontFamilyId) { mutableIntStateOf(0) }
     var measurementUpdatePending by remember(bookUri, fontFamilyId) { mutableStateOf(false) }
+    var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
+    var chromeVisible by remember(bookUri) { mutableStateOf(false) }
+    var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
+    var searchOpen by remember(bookUri) { mutableStateOf(false) }
+    var searchQuery by remember(bookUri) { mutableStateOf("") }
+    var showInfo by remember(bookUri) { mutableStateOf(false) }
+    var originalFormatOpen by remember(bookUri) { mutableStateOf(false) }
+    var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
+    var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
+    var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
+    remember(context, bookUri) { ReadestLocalStore.migratePagingDefaults(context, bookUri) }
+    var pagingMode by remember(bookUri) { mutableStateOf(ReadestLocalStore.pagingMode(context, bookUri)) }
     fun scheduleMeasurementRefresh() {
         // Scroll mode reads the live ScrollState and does not consume the page
         // map. Publishing a measurement revision for every batch of visible
@@ -195,18 +207,6 @@ internal fun ReadestReaderScreen(
             }
         }
     }
-    var panel by remember(bookUri) { mutableStateOf(ReadestPanel.NONE) }
-    var chromeVisible by remember(bookUri) { mutableStateOf(false) }
-    var sideTab by remember(bookUri) { mutableStateOf(ReadestSideTab.TOC) }
-    var searchOpen by remember(bookUri) { mutableStateOf(false) }
-    var searchQuery by remember(bookUri) { mutableStateOf("") }
-    var showInfo by remember(bookUri) { mutableStateOf(false) }
-    var originalFormatOpen by remember(bookUri) { mutableStateOf(false) }
-    var fontSize by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.fontSize(context, bookUri)) }
-    var lineSpacing by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.lineSpacing(context, bookUri)) }
-    var margin by remember(bookUri) { mutableFloatStateOf(ReadestLocalStore.pageMargin(context, bookUri)) }
-    remember(context, bookUri) { ReadestLocalStore.migratePagingDefaults(context, bookUri) }
-    var pagingMode by remember(bookUri) { mutableStateOf(ReadestLocalStore.pagingMode(context, bookUri)) }
     LaunchedEffect(pagingMode) {
         pageTurning = false
         pageOffset.snapTo(0f)
