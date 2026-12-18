@@ -88,7 +88,7 @@ private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Xing
 }
 
 
-// Shared category dock: consistent 13sp labels with horizontal scrolling for long tab sets.
+// Shared category dock: short sets spread evenly; long sets scroll without shrinking labels.
 @Composable
 private fun XingtuV4PanelActionBar(
     onClose: () -> Unit,
@@ -103,20 +103,24 @@ private fun XingtuV4PanelActionBar(
             XingtuV4DockIcon("关闭", XingtuV4FixedDark.dim, Modifier.size(19.dp))
         }
         if (tabs.isNotEmpty()) {
-            Row(
-                Modifier.weight(1f).fillMaxHeight().horizontalScroll(tabScrollState),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tabs.forEach { item ->
-                    val active = selectedTab == item
-                    Column(
-                        Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) AppColors.Theme else Color.Transparent))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val minTabsWidth = (tabs.size * 50 + (tabs.size - 1).coerceAtLeast(0) * 14).dp
+                val needsScroll = minTabsWidth > maxWidth
+                Row(
+                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(tabScrollState) else Modifier),
+                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEach { item ->
+                        val active = selectedTab == item
+                        Column(
+                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) AppColors.Theme else Color.Transparent))
+                        }
                     }
                 }
             }
