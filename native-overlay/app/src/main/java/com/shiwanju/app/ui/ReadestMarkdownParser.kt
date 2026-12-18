@@ -165,3 +165,54 @@ internal fun readestParseMarkdown(lines: List<String>): List<ReadestMarkdownBloc
     }
     return result
 }
+
+/**
+ * Split a source document at Markdown-safe paragraph boundaries. A chunk never
+ * ends inside a fenced code block or immediately after a Readest metadata marker,
+ * so each chunk can be parsed independently while source-line anchors stay stable.
+ */
+internal fun readestMarkdownChunkRanges(
+    lines: List<String>,
+    maxChunkLines: Int = 700
+): List<IntRange> {
+    if (lines.isEmpty()) return emptyList()
+    val targetSize = maxChunkLines.coerceAtLeast(100)
+    val safeEnds = BooleanArray(lines.size + 1)
+    var inFence = false
+    var fenceMarker = ""
+    for (index in lines.indices) {
+        val trimmed = lines[index].trim()
+        if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+            val marker = trimmed.take(3)
+            if (!inFence) { inFence = true; fenceMarker = marker }
+            else if (marker == fenceMarker) { inFence = false; fenceMarker = "" }
+        }
+        if (trimmed.isBlank() && !inFence) {
+            var previous = index - 1
+            while (previous >= 0 && lines[previous].isBlank()) previous--
+            val previousLine = lines.getOrNull(previous)?.trim().orEmpty()
+            if (!previousLine.startsWith("[[READest_")) safeEnds[index + 1] = true
+        }
+    }
+    safeEnds[lines.size] = true
+    val ranges = ArrayList<IntRange>()
+    var start = 0
+    while (start < lines.size) {
+        val ideal = (start + targetSize).coerceAtMost(lines.size)
+        var endExclusive = -1
+        val lower = (start + targetSize / 2).coerceAtMost(ideal)
+        for (candidate in ideal downTo lower) {
+            if (safeEnds[candidate]) { endExclusive = candidate; break }
+        }
+        if (endExclusive < 0) {
+            val upper = (start + targetSize * 2).coerceAtMost(lines.size)
+            for (candidate in (ideal + 1)..upper) {
+                if (safeEnds[candidate]) { endExclusive = candidate; break }
+            }
+        }
+        if (endExclusive <= start) endExclusive = ideal.coerceAtLeast(start + 1)
+        ranges += start until endExclusive
+        start = endExclusive
+    }
+    return ranges
+}
