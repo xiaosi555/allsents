@@ -295,16 +295,22 @@ internal fun ReadestReaderScreen(
         val sourceHrefByTarget = markerTargets.associate { (line, href, title) ->
             (line to title) to href
         }
+        // Keep an O(1) lookup for each generated EPUB anchor. Searching the
+        // marker list again for every marker made large, chapter-heavy books
+        // quadratic even after the next-content-line pass was optimized.
+        val markerTargetBySource = markerTargets.associate { (line, href, title) ->
+            (href to title) to line
+        }
         val detected = lines.mapIndexedNotNull { i, line ->
             val t = line.trim()
             val level = t.takeWhile { it == '#' }.length
             val sourceAnchor = markerPattern.matchEntire(t)
             when {
                 sourceAnchor != null -> {
-                    val targetLine = markerTargets.firstOrNull {
-                        it.second == android.net.Uri.decode(sourceAnchor.groupValues[2]) &&
-                            it.third == android.net.Uri.decode(sourceAnchor.groupValues[3])
-                    }?.first ?: i
+                    val targetLine = markerTargetBySource[
+                        android.net.Uri.decode(sourceAnchor.groupValues[2]) to
+                            android.net.Uri.decode(sourceAnchor.groupValues[3])
+                    ] ?: i
                     Triple(targetLine, sourceAnchor.groupValues[1].toInt(),
                         android.net.Uri.decode(sourceAnchor.groupValues[3]))
                 }
