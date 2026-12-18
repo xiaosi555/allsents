@@ -205,17 +205,6 @@ internal fun ReadestReaderScreen(
             }
         }
     }
-    // Measured coordinates are document-layout dependent. Font size, line
-    // spacing, page margin and viewport changes invalidate both block and line
-    // anchors; retaining the old values can leave off-screen placeholders with
-    // stale heights and send TOC/search navigation to incorrect positions.
-    LaunchedEffect(bookUri, fontSize, lineSpacing, margin, viewport) {
-        blockBounds.clear()
-        paragraphLineBounds.clear()
-        headingOffsets.clear()
-        measurementUpdatePending = false
-        measurementRevision = 0
-    }
     LaunchedEffect(pagingMode) {
         pageTurning = false
         pageOffset.snapTo(0f)
@@ -466,6 +455,17 @@ internal fun ReadestReaderScreen(
     }
     val progress = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
     val viewport = scroll.viewportSize.coerceAtLeast(1)
+    // Measured coordinates are document-layout dependent. Font size, line
+    // spacing, page margin and viewport changes invalidate both block and line
+    // anchors; retaining the old values can leave off-screen placeholders with
+    // stale heights and send TOC/search navigation to incorrect positions.
+    LaunchedEffect(bookUri, fontSize, lineSpacing, margin, viewport) {
+        blockBounds.clear()
+        paragraphLineBounds.clear()
+        headingOffsets.clear()
+        measurementUpdatePending = false
+        measurementRevision = 0
+    }
     // Scroll mode does not need page pagination. Avoid rebuilding the complete
     // page map whenever block measurement changes; that work belongs only to page mode.
     val pageLayout = if (pagingMode == "page") remember(
