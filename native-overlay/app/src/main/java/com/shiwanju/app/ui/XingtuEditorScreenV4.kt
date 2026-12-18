@@ -882,13 +882,19 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         }
         AnimatedVisibility(
-            visible = selected == XingtuV4Selection.TEXT,
+            visible = !panelVisible && (selected == XingtuV4Selection.TEXT || selected == XingtuV4Selection.IMAGE),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = ExitTransition.None
+        ) {
+            Column {
+        AnimatedVisibility(
+            visible = selected == XingtuV4Selection.TEXT,
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             AnimatedVisibility(
                 visible = !panelVisible,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                enter = EnterTransition.None,
                 exit = ExitTransition.None
             ) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
@@ -902,12 +908,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(
             visible = selected == XingtuV4Selection.IMAGE,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             AnimatedVisibility(
             visible = !panelVisible,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
@@ -923,9 +929,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         }
+            }
+        }
+        AnimatedVisibility(
+            visible = panelVisible,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = ExitTransition.None
+        ) {
+            Column {
         AnimatedVisibility(
             visible = panelVisible && selected == XingtuV4Selection.DECORATION,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             XingtuOverlayPanel(
@@ -953,7 +967,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(
             visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             Column(
@@ -1055,7 +1069,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(
             visible = panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1126,7 +1140,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
         AnimatedVisibility(
             visible = panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             val favoriteItems = vm.data.styles.filter { it.isFavorite }
@@ -1209,7 +1223,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 AnimatedVisibility(
             visible = panelVisible,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
                     Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(XingtuV4FixedDark.card).border(0.5.dp, XingtuV4FixedDark.line).navigationBarsPadding()) {
@@ -1235,7 +1249,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(
             visible = panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            enter = EnterTransition.None,
             exit = ExitTransition.None
         ) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1260,6 +1274,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 var borderWidth by remember { mutableFloatStateOf(0f) }
                 Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("边框", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("边框", color = XingtuV4FixedDark.text, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
                 Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f)
+            }
+        }
             }
         }
         AnimatedVisibility(
