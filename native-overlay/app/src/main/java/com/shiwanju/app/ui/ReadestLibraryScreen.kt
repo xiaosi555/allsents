@@ -611,18 +611,29 @@ private fun ReadestGroupFolderItem(
                 )
                 .padding(8.dp)
         ) {
-            // Show up to four real book covers in one horizontal row.
-            // Missing slots are omitted rather than rendered as decorative color blocks.
-            Row(
+            // Folder artwork is a fixed 2 × 2 cover grid, matching the
+            // bookshelf group treatment. Empty cells stay transparent.
+            Column(
                 Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                books.take(4).forEach { preview ->
-                    ReadestBookCover(
-                        preview,
-                        Modifier.weight(1f).fillMaxHeight()
-                    )
+                repeat(2) { rowIndex ->
+                    Row(
+                        Modifier.weight(1f).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        repeat(2) { columnIndex ->
+                            val preview = books.getOrNull(rowIndex * 2 + columnIndex)
+                            if (preview != null) {
+                                ReadestBookCover(
+                                    preview,
+                                    Modifier.weight(1f).fillMaxHeight()
+                                )
+                            } else {
+                                Spacer(Modifier.weight(1f).fillMaxHeight())
+                            }
+                        }
+                    }
                 }
             }
             if (selectionMode && selected) {
