@@ -44,6 +44,14 @@ internal object ReadestDocumentLoader {
     }
 
     /**
+     * Reads one EPUB spine chapter without converting the remaining chapters.
+     * The parser reuses the staged archive cache across chapter requests.
+     */
+    fun openEpubChapter(context: Context, uri: Uri, chapterIndex: Int): String {
+        return ReadestImportParser.readEpubChapter(context, uri, chapterIndex)
+    }
+
+    /**
      * Opens a document through its format adapter. MD and HTML retain a
      * separate source-rendered view; all other supported formats use the
      * existing format-specific extraction/conversion adapter.
