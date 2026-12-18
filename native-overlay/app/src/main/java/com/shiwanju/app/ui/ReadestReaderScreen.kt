@@ -124,10 +124,16 @@ internal fun ReadestReaderScreen(
     }
     val lines = parsedDocument.first
     val documentBlocks = parsedDocument.second
-    // Build a bounded source-line index once per parsed document. Large books
-    // are split into 256 KiB logical chunks after the 512 KiB threshold.
-    val documentChunkIndex = remember(documentBlocks) {
-        ReadestDocumentChunkIndex(documentBlocks)
+    // Build the source-line chunk index away from the UI thread. The index
+    // walks every parsed block to estimate chunk weights; doing that inside
+    // remember() made large-book composition pay an avoidable main-thread cost.
+    val documentChunkIndex by produceState(
+        initialValue = ReadestDocumentChunkIndex(emptyList()),
+        documentBlocks
+    ) {
+        value = withContext(Dispatchers.Default) {
+            ReadestDocumentChunkIndex(documentBlocks)
+        }
     }
     val characterCount = parsedDocument.third
     val estimatedMinutes = (characterCount / 450).coerceAtLeast(1)
@@ -262,7 +268,7 @@ internal fun ReadestReaderScreen(
 
     val headings by produceState(
         initialValue = emptyList<ReadestTocEntry>(),
-        lines, bookUri, documentBlocks, bookTitle
+        lines, bookUri, documentBlocks, documentChunkIndex, bookTitle
     ) {
         value = withContext(Dispatchers.Default) {
         // Semantic headings are emitted by format parsers; this conservative
