@@ -18,8 +18,8 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.window.Dialog
@@ -884,12 +884,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = selected == XingtuV4Selection.TEXT,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             AnimatedVisibility(
                 visible = !panelVisible,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                exit = ExitTransition.None
             ) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
                 listOf("字体", "样式", "排版", "透明度").forEach { item ->
@@ -903,12 +903,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = selected == XingtuV4Selection.IMAGE,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             AnimatedVisibility(
             visible = !panelVisible,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换") { imagePicker.launch(arrayOf("image/*")) }
                 XingtuV4ToolButton("☼", "调色", accent) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
@@ -926,7 +926,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = panelVisible && selected == XingtuV4Selection.DECORATION,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             XingtuOverlayPanel(
                 session = overlaySession,
@@ -954,7 +954,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             Column(
                 Modifier.fillMaxWidth().heightIn(min = 190.dp, max = 340.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1056,7 +1056,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1127,7 +1127,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             val favoriteItems = vm.data.styles.filter { it.isFavorite }
             val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
@@ -1210,7 +1210,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 AnimatedVisibility(
             visible = panelVisible,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
                     Column(Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 430.dp).background(XingtuV4FixedDark.card).border(0.5.dp, XingtuV4FixedDark.line).navigationBarsPadding()) {
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1236,7 +1236,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1265,7 +1265,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(
             visible = selected == XingtuV4Selection.NONE,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            exit = ExitTransition.None
         ) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp),
