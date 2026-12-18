@@ -953,6 +953,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 session = overlaySession,
                 tab = panelTab,
                 onTab = { panelTab = it },
+                onClose = { panelVisible = false },
                 onFinish = {
                     val sourceBitmap = overlayBitmap
                     if (sourceBitmap != null) {
