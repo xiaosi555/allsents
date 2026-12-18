@@ -175,6 +175,11 @@ internal fun ReadestReaderScreen(
     var measurementRevision by remember(bookUri, fontFamilyId) { mutableIntStateOf(0) }
     var measurementUpdatePending by remember(bookUri, fontFamilyId) { mutableStateOf(false) }
     fun scheduleMeasurementRefresh() {
+        // Scroll mode reads the live ScrollState and does not consume the page
+        // map. Publishing a measurement revision for every batch of visible
+        // blocks needlessly recomposes the complete reader while scrolling.
+        // Pagination is the only consumer that needs a batched revision.
+        if (pagingMode != "page") return
         if (!measurementUpdatePending) {
             measurementUpdatePending = true
             scope.launch {
