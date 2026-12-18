@@ -1037,12 +1037,58 @@ internal fun ReadestReaderScreen(
                             blockBounds.size >= documentBlocks.size
                     val visibleContentTop = (scroll.value - viewport).coerceAtLeast(0)
                     val visibleContentBottom = scroll.value + viewport * 2
-                    documentBlocks.forEach { block ->
-                        val measured = blockBounds[block.line]
-                        val shouldRenderBlock = !viewportRenderingReady ||
-                            measured == null ||
-                            (measured.second >= visibleContentTop &&
-                                measured.first <= visibleContentBottom)
+
+                    // Once every block has a measured position, binary-search the
+                    // source-ordered bounds to find the viewport window. A single
+                    // leading/trailing spacer preserves the document's scroll height,
+                    // so off-screen blocks no longer need individual Compose nodes.
+                    var renderStartIndex = 0
+                    var renderEndIndex = documentBlocks.size
+                    var canUseViewportRange = viewportRenderingReady && documentBlocks.isNotEmpty()
+                    if (canUseViewportRange) {
+                        var low = 0
+                        var high = documentBlocks.size
+                        while (low < high) {
+                            val middle = (low + high) ushr 1
+                            val bounds = blockBounds[documentBlocks[middle].line]
+                            if (bounds == null) {
+                                canUseViewportRange = false
+                                break
+                            }
+                            if (bounds.second < visibleContentTop) low = middle + 1 else high = middle
+                        }
+                        if (canUseViewportRange) {
+                            renderStartIndex = low.coerceIn(0, documentBlocks.lastIndex)
+                            low = renderStartIndex
+                            high = documentBlocks.size
+                            while (low < high) {
+                                val middle = (low + high) ushr 1
+                                val bounds = blockBounds[documentBlocks[middle].line]
+                                if (bounds == null) {
+                                    canUseViewportRange = false
+                                    break
+                                }
+                                if (bounds.first <= visibleContentBottom) low = middle + 1 else high = middle
+                            }
+                            if (canUseViewportRange) {
+                                renderEndIndex = low.coerceIn(renderStartIndex + 1, documentBlocks.size)
+                            }
+                        }
+                    }
+
+                    if (canUseViewportRange) {
+                        val firstBounds = blockBounds[documentBlocks[renderStartIndex].line]
+                        if (firstBounds != null && firstBounds.first > 0) {
+                            Spacer(
+                                Modifier.height(
+                                    with(density) { firstBounds.first.toDp() }
+                                )
+                            )
+                        }
+                    }
+
+                    for (blockIndex in renderStartIndex until renderEndIndex) {
+                        val block = documentBlocks[blockIndex]
                         Box(
                             Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
                                 val top = coordinates.positionInParent().y.roundToInt()
@@ -1053,43 +1099,48 @@ internal fun ReadestReaderScreen(
                                 }
                             }
                         ) {
-                            if (shouldRenderBlock) {
-                                ReadestDocumentBlock(
-                                    block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
-                                    maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
-                                    onParagraphLines = { measuredLines ->
-                                        if (paragraphLineBounds[block.line] != measuredLines) {
-                                            paragraphLineBounds[block.line] = measuredLines
-                                            scheduleMeasurementRefresh()
-                                        }
-                                    },
-                                    onLongPress = { excerpt, line, anchor ->
-                                        selectedSpeakLine = line
-                                        selectedExcerpt = excerpt.trim()
-                                        selectionAnchor = anchor
-                                        if (selectedExcerpt.isNotEmpty()) {
-                                            selectionToolbarVisible = true
-                                            setReaderChromeVisible(true)
-                                            panel = ReadestPanel.NONE
-                                        }
-                                    },
-                                    onAnnotationTap = { annotation, anchor ->
-                                        selectedExcerpt = annotation.excerpt
-                                        selectedSpeakLine = block.line
-                                        selectionAnchor = anchor
-                                        selectedAnnotationStyle = annotation.kind
-                                        selectedAnnotationColor = annotation.color
+                            ReadestDocumentBlock(
+                                block, fontSize, lineSpacing, readerFontFamily, fg, annotations, headingOffsets,
+                                maxBlockHeight = with(density) { viewport.coerceAtLeast(160).toDp() },
+                                onParagraphLines = { measuredLines ->
+                                    if (paragraphLineBounds[block.line] != measuredLines) {
+                                        paragraphLineBounds[block.line] = measuredLines
+                                        scheduleMeasurementRefresh()
+                                    }
+                                },
+                                onLongPress = { excerpt, line, anchor ->
+                                    selectedSpeakLine = line
+                                    selectedExcerpt = excerpt.trim()
+                                    selectionAnchor = anchor
+                                    if (selectedExcerpt.isNotEmpty()) {
                                         selectionToolbarVisible = true
                                         setReaderChromeVisible(true)
                                         panel = ReadestPanel.NONE
                                     }
-                                )
-                            } else {
+                                },
+                                onAnnotationTap = { annotation, anchor ->
+                                    selectedExcerpt = annotation.excerpt
+                                    selectedSpeakLine = block.line
+                                    selectionAnchor = anchor
+                                    selectedAnnotationStyle = annotation.kind
+                                    selectedAnnotationColor = annotation.color
+                                    selectionToolbarVisible = true
+                                    setReaderChromeVisible(true)
+                                    panel = ReadestPanel.NONE
+                                }
+                            )
+                        }
+                    }
+
+                    if (canUseViewportRange && renderEndIndex < documentBlocks.size) {
+                        val lastVisibleBounds = blockBounds[documentBlocks[renderEndIndex - 1].line]
+                        val lastDocumentBounds = blockBounds[documentBlocks.last().line]
+                        if (lastVisibleBounds != null && lastDocumentBounds != null) {
+                            val trailingHeight = (lastDocumentBounds.second - lastVisibleBounds.second).coerceAtLeast(0)
+                            if (trailingHeight > 0) {
                                 Spacer(
                                     Modifier.height(
-                                        with(density) {
-                                            (measured!!.second - measured.first).coerceAtLeast(1).toDp()
-                                        }
+                                        with(density) { trailingHeight.toDp() }
                                     )
                                 )
                             }
