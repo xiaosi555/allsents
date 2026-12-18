@@ -922,6 +922,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
+        }
         AnimatedVisibility(
             visible = panelVisible && selected == XingtuV4Selection.DECORATION,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
