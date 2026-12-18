@@ -325,13 +325,13 @@ internal fun ReadestLibraryScreen(
             }
         } else if (books.isNotEmpty()) {
             Row(
-                Modifier.fillMaxWidth().height(68.dp).padding(start = 20.dp, end = 15.dp),
+                Modifier.fillMaxWidth().height(54.dp).padding(start = 18.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(activeGroup ?: "阅读", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
+                Text(activeGroup ?: "阅读", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
                 if (activeGroup == null) {
-                    TextButton(onClick = onImport, modifier = Modifier.width(76.dp),
+                    TextButton(onClick = onImport, modifier = Modifier.width(68.dp).height(36.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
                         Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(22.dp))
@@ -349,8 +349,8 @@ internal fun ReadestLibraryScreen(
                     Text("选择", fontSize = 15.sp)
                 }
                 Box {
-                    IconButton(onClick = { sortMenu = true }) {
-                        Icon(Icons.Outlined.Sort, "排序", tint = colors.onSurfaceVariant)
+                    IconButton(onClick = { sortMenu = true }, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Outlined.Sort, "排序", tint = colors.onSurfaceVariant.copy(alpha = 0.78f), modifier = Modifier.size(19.dp))
                     }
                     DropdownMenu(
                         expanded = sortMenu,
