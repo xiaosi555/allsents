@@ -87,6 +87,36 @@ private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Xing
     }
 }
 
+
+@Composable
+private fun XingtuV4PanelActionBar(
+    onClose: () -> Unit,
+    onConfirm: () -> Unit,
+    tabs: List<String> = emptyList(),
+    selectedTab: String = "",
+    onTab: (String) -> Unit = {}
+) {
+    Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            XingtuV4DockIcon("关闭", XingtuV4FixedDark.dim, Modifier.size(19.dp))
+        }
+        if (tabs.isNotEmpty()) {
+            Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEach { item ->
+                    val active = selectedTab == item
+                    Column(Modifier.weight(1f).fillMaxHeight().clickable { onTab(item) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) AppColors.Theme else Color.Transparent))
+                    }
+                }
+            }
+        } else Spacer(Modifier.weight(1f))
+        Box(Modifier.size(40.dp).clickable(onClick = onConfirm), contentAlignment = Alignment.Center) {
+            XingtuV4DockIcon("确认", AppColors.Theme, Modifier.size(19.dp))
+        }
+    }
+}
+
 private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
 
 private data class XingtuV4Layer(
@@ -947,12 +977,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 320.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("图层", color = XingtuV4FixedDark.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    Text("选择对象并调整顺序", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
-                    TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("完成", color = accent, fontSize = 11.sp) }
-                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("全选" to "☑", "收藏" to "☆").forEach { (label, symbol) ->
                         TextButton(onClick = {
@@ -1038,22 +1062,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         }
                     }
                 }
+                XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false })
             }
         }
         if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("画布设置", color = XingtuV4FixedDark.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { panelVisible = false }) { Text("完成", color = accent) }
-                }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(XingtuV4FixedDark.field).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("画布", "背景").forEach { tab ->
-                        Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSubTab == tab) AppColors.Theme.copy(alpha = .20f) else Color.Transparent).clickable { canvasSubTab = tab }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { XingtuV4DockIcon(if (tab == "画布") "画布" else "背景", if(canvasSubTab == tab) Color.White else XingtuV4FixedDark.dim, Modifier.size(17.dp)); Text(tab, color = if(canvasSubTab == tab) Color.White else XingtuV4FixedDark.dim, fontSize = 12.sp) }
-                        }
-                    }
-                }
                 if (canvasSubTab == "画布") {
                 Text("画布颜色", color = Color(0xFFBBBBBB), fontSize = 11.sp)
                 val canvasColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
@@ -1104,6 +1117,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                     Text("选择背景图片后，背景颜色自动停用；移除图片后恢复颜色背景。", color = Color(0xFF858585), fontSize = 9.sp)
                 }
+                XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false }, tabs = listOf("画布", "背景"), selectedTab = canvasSubTab, onTab = { canvasSubTab = it })
             }
         }
 
