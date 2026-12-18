@@ -108,11 +108,17 @@ internal fun ReadestReaderScreen(
         bookContent
     ) {
         value = withContext(Dispatchers.Default) {
-            val parsedLines = bookContent.lineSequence().toList()
+            // Count reading characters while splitting lines. A separate
+            // full-string count walked every character a second time before
+            // the parser even started, which was noticeable on large books.
+            var parsedCharacterCount = 0
+            val parsedLines = bookContent.lineSequence().onEach { line ->
+                parsedCharacterCount += line.count { !it.isWhitespace() }
+            }.toList()
             Triple(
                 parsedLines,
                 readestParseMarkdown(parsedLines),
-                bookContent.count { !it.isWhitespace() }
+                parsedCharacterCount
             )
         }
     }
