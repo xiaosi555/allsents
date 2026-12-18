@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import java.util.Locale
 
 private val XingtuV4Palette = listOf(
@@ -319,46 +320,15 @@ fun XingtuV4TextEditorPanel(
                 }
             }
         }
-        val tabScrollState = rememberScrollState()
-        Row(
-            Modifier.fillMaxWidth().height(46.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose),
-                contentAlignment = Alignment.Center
-            ) {
-                XingtuV4DockIcon("关闭", AppColors.MyDim, Modifier.size(20.dp))
-            }
-            val categories = listOf("字体", "样式", "排版", "透明度")
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val minTabsWidth = (categories.size * 50 + (categories.size - 1) * 14).dp
-                val needsScroll = minTabsWidth > maxWidth
-                Row(
-                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(tabScrollState) else Modifier.fillMaxWidth().fillMaxHeight()),
-                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    categories.forEach { item ->
-                        val active = tab == item
-                        Column(
-                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(item, color = if (active) AppColors.Theme else AppColors.MyDim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) AppColors.Theme else Color.Transparent))
-                        }
-                    }
-                }
-            }
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onConfirm),
-                contentAlignment = Alignment.Center
-            ) {
-                XingtuV4DockIcon("确认", Color(0xFF80B5FF), Modifier.size(20.dp))
-            }
-        }
+        XingtuV4CategoryActionDock(
+            tabs = listOf("字体", "样式", "排版", "透明度"),
+            selectedTab = tab,
+            onTab = onTab,
+            onClose = onClose,
+            onConfirm = onConfirm,
+            accent = AppColors.Theme,
+            muted = AppColors.MyDim
+        )
     }
     if (showColorEditor) {
         AlertDialog(
