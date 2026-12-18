@@ -335,7 +335,7 @@ fun XingtuV4TextEditorPanel(
                 val minTabsWidth = (categories.size * 50 + (categories.size - 1) * 14).dp
                 val needsScroll = minTabsWidth > maxWidth
                 Row(
-                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(tabScrollState) else Modifier),
+                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(tabScrollState) else Modifier.fillMaxWidth().fillMaxHeight()),
                     horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
