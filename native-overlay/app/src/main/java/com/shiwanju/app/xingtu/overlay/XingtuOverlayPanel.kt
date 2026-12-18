@@ -56,8 +56,8 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Theme.panel).navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Theme.panel).navigationBarsPadding().padding(top = 6.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -78,8 +78,8 @@ fun XingtuOverlayPanel(
         }
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 410.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             when (tab) {
                 "文字" -> TextPanel(session)
@@ -100,7 +100,7 @@ fun XingtuOverlayPanel(
 @Composable
 private fun OverlayLayerPanel(session: XingtuOverlaySession) {
     var copiedId by remember(session) { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip("上移", false) { session.selectedId?.let { session.move(it, 1) } }
             Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
@@ -123,7 +123,7 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     Modifier.fillMaxWidth().clip(CircleShape)
                         .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .18f) else Theme.chip)
                         .clickable { session.selectedId = item.id }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
@@ -145,7 +145,7 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
     val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         uris.forEach { uri -> FontStore.importFonts(context, listOf(uri))?.let { choice -> session.change { it.copy(fontID = choice.id) } } }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         TextField(
             value = draft,
             onValueChange = { value ->
@@ -211,7 +211,7 @@ private fun OverlayStickerControls(session: XingtuOverlaySession) {
         }.getOrNull()?.let { session.addImageSticker(it, dieCut = true) }
     }
     val stickers = listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "☀️", "🌙", "💎", "👑", "⚡")
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             stickers.forEach { sticker ->
                 TextButton(onClick = { session.addSticker(sticker) }) { Text(sticker, fontSize = 26.sp) }
@@ -242,7 +242,7 @@ private fun OverlayStickerControls(session: XingtuOverlaySession) {
 @Composable
 private fun OverlayStyleControls(session: XingtuOverlaySession) {
     val selected = session.selected
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         if (selected == null) {
             Text("先在画布中选中一个装饰对象", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
         } else {
