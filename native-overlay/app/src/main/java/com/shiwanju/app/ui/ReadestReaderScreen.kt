@@ -521,20 +521,23 @@ internal fun ReadestReaderScreen(
             }
             add(pageStart)
         }
-    } else buildList {
-        // In continuous-scroll mode, use viewport-sized anchors for the
-        // progress display and previous/next controls without paginating every block.
-        val step = viewport.coerceAtLeast(1)
-        var offset = 0
-        add(0)
-        while (offset + step < scroll.maxValue) {
-            offset += step
-            add(offset)
-        }
+    } else emptyList()
+    // In continuous-scroll mode the viewport index is arithmetic. Building a
+    // complete list of viewport offsets and scanning it on every scroll frame
+    // made progress updates O(document height / viewport) even though no page
+    // map is needed in this mode.
+    val scrollStep = viewport.coerceAtLeast(1)
+    val totalScreens = if (pagingMode == "page") {
+        pageStartOffsets.size.coerceAtLeast(1)
+    } else {
+        ((scroll.maxValue.toLong() + scrollStep - 1L) / scrollStep).toInt().coerceAtLeast(1)
     }
-    val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
-    val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
-        .coerceIn(1, totalScreens)
+    val currentScreen = if (pagingMode == "page") {
+        (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
+            .coerceIn(1, totalScreens)
+    } else {
+        (scroll.value / scrollStep + 1).coerceIn(1, totalScreens)
+    }
     // Coordinates are stable for a given parsed document/font layout. Cache
     // heading anchors so ordinary scrolling does not rebuild and sort the TOC.
     val measuredHeadingPositions = remember(headings, measurementRevision) {
