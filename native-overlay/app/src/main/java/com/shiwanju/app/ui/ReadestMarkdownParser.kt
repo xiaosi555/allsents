@@ -180,6 +180,7 @@ internal fun readestMarkdownChunkRanges(
     val safeEnds = BooleanArray(lines.size + 1)
     var inFence = false
     var fenceMarker = ""
+    var previousNonBlankLine = ""
     for (index in lines.indices) {
         val trimmed = lines[index].trim()
         if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
@@ -188,10 +189,9 @@ internal fun readestMarkdownChunkRanges(
             else if (marker == fenceMarker) { inFence = false; fenceMarker = "" }
         }
         if (trimmed.isBlank() && !inFence) {
-            var previous = index - 1
-            while (previous >= 0 && lines[previous].isBlank()) previous--
-            val previousLine = lines.getOrNull(previous)?.trim().orEmpty()
-            if (!previousLine.startsWith("[[READest_")) safeEnds[index + 1] = true
+            if (!previousNonBlankLine.startsWith("[[READest_")) safeEnds[index + 1] = true
+        } else if (trimmed.isNotBlank()) {
+            previousNonBlankLine = trimmed
         }
     }
     safeEnds[lines.size] = true
