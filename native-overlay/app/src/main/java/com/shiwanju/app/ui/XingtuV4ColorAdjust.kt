@@ -135,6 +135,19 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     }
                 }, contentScale = ContentScale.Fit)
 
+        Row(
+            Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = { params = AdjustParams(); sub = null; selectedLocal = null },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+            ) {
+                Text("重置全部", color = adjustMuted, fontSize = 11.sp)
+            }
+        }
+
         if (sub == null) {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 val range = if (selectedKey.bipolar) -1f..1f else 0f..1f
