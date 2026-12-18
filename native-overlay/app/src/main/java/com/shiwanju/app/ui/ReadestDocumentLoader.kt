@@ -25,6 +25,20 @@ internal object ReadestDocumentLoader {
     private val nativeWebFormats = setOf("html", "htm", "xhtml", "md", "markdown")
 
     /**
+     * Fast first-paint path for EPUB: decode the first spine chapter only.
+     * ReadestLibraryPage follows this with [open] in the background, so the
+     * complete document still replaces this preview before normal use continues.
+     */
+    fun openInitial(context: Context, uri: Uri, format: String): ReadestLoadedDocument? {
+        if (format.trim().removePrefix(".").equals("epub", ignoreCase = true)) {
+            return ReadestLoadedDocument(
+                readingContent = ReadestImportParser.readEpubFirstChapter(context, uri)
+            )
+        }
+        return null
+    }
+
+    /**
      * Opens a document through its format adapter. MD and HTML retain a
      * separate source-rendered view; all other supported formats use the
      * existing format-specific extraction/conversion adapter.
