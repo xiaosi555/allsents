@@ -285,7 +285,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 val minTabsWidth = (categoryCount * 50 + (categoryCount - 1) * 14).dp
                 val needsScroll = minTabsWidth > maxWidth
                 Row(
-                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth().fillMaxHeight()),
                     horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
