@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -155,15 +156,27 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     }
 
     if (currentBook != null) {
+        // Keep the opening/loading surface on the exact same saved reading theme
+        // as the reader itself; MaterialTheme's app-level default may be black.
+        val loadingPalette = readestThemePalette(
+            normalizeReadestTheme(ReadestLocalStore.theme(context, currentBook.uri)),
+            isSystemInDarkTheme()
+        )
         if (currentBook.format in setOf("PDF", "CBZ")) {
             ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })
             return
         }
         val content = body
         if (content == null) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-                if (loadError.isBlank()) CircularProgressIndicator()
-                else Text(loadError, color = MaterialTheme.colorScheme.error)
+            Box(
+                Modifier.fillMaxSize().background(loadingPalette.background),
+                contentAlignment = Alignment.Center
+            ) {
+                if (loadError.isBlank()) {
+                    CircularProgressIndicator(color = loadingPalette.accent)
+                } else {
+                    Text(loadError, color = loadingPalette.foreground)
+                }
             }
         } else {
             ReadestReaderScreen(
