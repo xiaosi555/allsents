@@ -139,6 +139,21 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
         originalFormat = null
         loadError = ""
         if (currentBook != null && currentBook.format !in setOf("PDF", "CBZ")) {
+            // EPUB first-paint path: show the first spine chapter as soon as it
+            // has been decoded, then continue with the complete document off the
+            // UI thread. Other formats keep their existing single-pass loader.
+            if (currentBook.format.equals("EPUB", ignoreCase = true)) {
+                val preview = runCatching {
+                    withContext(Dispatchers.IO) {
+                        ReadestDocumentLoader.openInitial(
+                            context,
+                            Uri.parse(currentBook.uri),
+                            currentBook.format
+                        )
+                    }
+                }.getOrNull()
+                if (preview != null) body = preview.readingContent
+            }
             runCatching {
                 withContext(Dispatchers.IO) {
                     ReadestDocumentLoader.open(
