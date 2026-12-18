@@ -98,21 +98,6 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(XingtuV4FixedDark.bg)) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onCancel) { Text("取消", color = XingtuV4FixedDark.text) }
-            Spacer(Modifier.weight(1f))
-            Text("调色", color = XingtuV4FixedDark.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = {
-                scope.launch {
-                    rendering = true
-                    val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                    onConfirm(result)
-                    rendering = false
-                }
-            }, enabled = !rendering) { Text(if (rendering) "处理中…" else "确定", color = adjustAccent, fontWeight = FontWeight.SemiBold) }
-        }
-
         Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
                 .pointerInput(sub, source.width, source.height) {
@@ -151,13 +136,6 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
         if (sub == null) {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    AdjustGroup.entries.forEach { item ->
-                        TextButton(onClick = { group = item; selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS }) {
-                            Text(item.title, color = if (group == item) adjustAccent else XingtuV4FixedDark.dim, fontSize = 13.sp)
-                        }
-                    }
-                }
                 val range = if (selectedKey.bipolar) -1f..1f else 0f..1f
                 // photo 原版布局：上方只显示当前选中项目的滑块，下方横向排列这一组的全部工具。
                 XingtuAdjustSlider(selectedKey.title, params[selectedKey], range) { params = params.with(selectedKey, it) }
@@ -298,8 +276,50 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             }
         }
 
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { params = AdjustParams(); sub = null; selectedLocal = null }) { Text("重置全部", color = adjustMuted) }
+        Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clickable(onClick = onCancel), contentAlignment = Alignment.Center) {
+                Icon(sym("xmark"), contentDescription = "关闭", tint = adjustMuted, modifier = Modifier.size(20.dp))
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val categoryCount = AdjustGroup.entries.size
+                val minTabsWidth = (categoryCount * 50 + (categoryCount - 1) * 14).dp
+                val needsScroll = minTabsWidth > maxWidth
+                Row(
+                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AdjustGroup.entries.forEach { item ->
+                        val active = group == item
+                        Column(
+                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable {
+                                group = item
+                                selectedKey = item.keys.firstOrNull() ?: AdjustKey.BRIGHTNESS
+                                sub = null
+                            }.padding(horizontal = 3.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(item.title, color = if (active) adjustAccent else adjustMuted, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) adjustAccent else Color.Transparent))
+                        }
+                    }
+                }
+            }
+            Box(
+                Modifier.size(40.dp).clickable(enabled = !rendering) {
+                    scope.launch {
+                        rendering = true
+                        try {
+                            val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
+                            onConfirm(result)
+                        } finally { rendering = false }
+                    }
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(sym("checkmark"), contentDescription = if (rendering) "处理中" else "确定", tint = if (rendering) adjustMuted else adjustAccent, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
