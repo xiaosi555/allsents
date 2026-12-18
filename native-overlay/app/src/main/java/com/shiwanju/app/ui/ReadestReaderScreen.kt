@@ -193,11 +193,9 @@ internal fun ReadestReaderScreen(
     remember(context, bookUri) { ReadestLocalStore.migratePagingDefaults(context, bookUri) }
     var pagingMode by remember(bookUri) { mutableStateOf(ReadestLocalStore.pagingMode(context, bookUri)) }
     fun scheduleMeasurementRefresh() {
-        // Scroll mode reads the live ScrollState and does not consume the page
-        // map. Publishing a measurement revision for every batch of visible
-        // blocks needlessly recomposes the complete reader while scrolling.
-        // Pagination is the only consumer that needs a batched revision.
-        if (pagingMode != "page") return
+        // Block coordinates are collected outside snapshot state. Publish one
+        // debounced revision after the initial layout so derived chapter anchors
+        // can be cached instead of rebuilt on every scroll tick.
         if (!measurementUpdatePending) {
             measurementUpdatePending = true
             scope.launch {
@@ -531,19 +529,36 @@ internal fun ReadestReaderScreen(
     val totalScreens = pageStartOffsets.size.coerceAtLeast(1)
     val currentScreen = (pageStartOffsets.indexOfLast { it <= scroll.value }.coerceAtLeast(0) + 1)
         .coerceIn(1, totalScreens)
-    val chapterPositions = headings.mapNotNull { (line, _, title) ->
-        blockBounds[line]?.first?.let { title to it }
-    }.distinctBy { it.second }.sortedBy { it.second }
-    val currentChapterIndex = chapterPositions.indexOfLast { it.second <= scroll.value }
-    val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
-    // The quiet running chapter label follows only level-one headings,
-    // independently from the full multi-level TOC used by navigation.
-    val currentTopChapterTitle = headings.asSequence()
-        .filter { it.second == 1 }
-        .mapNotNull { (line, _, title) ->
-            blockBounds[line]?.first?.takeIf { it <= scroll.value }?.let { it to title }
+    // Coordinates are stable for a given parsed document/font layout. Cache
+    // heading anchors so ordinary scrolling does not rebuild and sort the TOC.
+    val measuredHeadingPositions = remember(headings, measurementRevision) {
+        headings.mapNotNull { entry ->
+            blockBounds[entry.sourceLine]?.first?.let { entry to it }
+        }.distinctBy { it.second }.sortedBy { it.second }
+    }
+    val chapterPositions = remember(measuredHeadingPositions) {
+        measuredHeadingPositions.map { (entry, top) -> entry.title to top }
+    }
+    fun lastPositionIndex(count: Int, positionAt: (Int) -> Int): Int {
+        var low = 0
+        var high = count
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (positionAt(middle) <= scroll.value) low = middle + 1 else high = middle
         }
-        .maxByOrNull { it.first }?.second.orEmpty()
+        return low - 1
+    }
+    val currentChapterIndex = lastPositionIndex(chapterPositions.size) { chapterPositions[it].second }
+    val currentChapter = chapterPositions.getOrNull(currentChapterIndex)?.first ?: "开篇"
+    // The quiet running chapter label follows only level-one headings.
+    val topChapterPositions = remember(measuredHeadingPositions) {
+        measuredHeadingPositions.filter { it.first.level == 1 }
+    }
+    val currentTopChapterIndex = lastPositionIndex(topChapterPositions.size) {
+        topChapterPositions[it].second
+    }
+    val currentTopChapterTitle = topChapterPositions.getOrNull(currentTopChapterIndex)
+        ?.first?.title.orEmpty()
     // Match a book-reading viewport: reserve the full system-bar safe areas plus
     // the actual chrome heights even while Android bars/chrome are temporarily hidden.
     // This keeps the text column inside one stable reading rectangle.
@@ -555,8 +570,25 @@ internal fun ReadestReaderScreen(
     // Keep the status/navigation safe areas, but do not permanently deduct full toolbar heights.
     val topChromeInset = statusBarReserve
     val bottomChromeInset = navigationBarReserve + 44.dp
-    val activeHeadingLine = headings.filter { (line, _, _) -> (blockBounds[line]?.first ?: Int.MAX_VALUE) <= scroll.value }.lastOrNull()?.first
-    val currentReadLine = documentBlocks.lastOrNull { block -> (blockBounds[block.line]?.first ?: Int.MAX_VALUE) <= scroll.value }?.line ?: 0
+    val activeHeadingLine = measuredHeadingPositions
+        .getOrNull(currentChapterIndex)?.first?.sourceLine
+    // Once layout has populated the ordered block coordinates, locate the
+    // current reading block in logarithmic time instead of scanning the book
+    // on every scroll update. During the first incomplete layout, retain the
+    // conservative linear fallback.
+    val allBlockCoordinatesReady = documentBlocks.isNotEmpty() &&
+        blockBounds.containsKey(documentBlocks.first().line) &&
+        blockBounds.containsKey(documentBlocks.last().line)
+    val currentReadLine = if (allBlockCoordinatesReady) {
+        val blockIndex = lastPositionIndex(documentBlocks.size) { index ->
+            blockBounds[documentBlocks[index].line]?.first ?: Int.MAX_VALUE
+        }
+        documentBlocks.getOrNull(blockIndex)?.line ?: 0
+    } else {
+        documentBlocks.lastOrNull { block ->
+            (blockBounds[block.line]?.first ?: Int.MAX_VALUE) <= scroll.value
+        }?.line ?: 0
+    }
     fun speechTextFromLine(startLine: Int, endLine: Int = lines.size): String = documentBlocks.asSequence()
         .filter { it.line >= startLine && it.line < endLine }
         .mapNotNull { block -> if (block.type == ReadestBlockType.RULE) null else if (block.type == ReadestBlockType.TABLE) block.rows.joinToString("；") { it.joinToString("，") } else block.text }
