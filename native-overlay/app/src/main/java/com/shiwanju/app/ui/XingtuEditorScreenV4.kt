@@ -96,16 +96,25 @@ private fun XingtuV4PanelActionBar(
     selectedTab: String = "",
     onTab: (String) -> Unit = {}
 ) {
-    Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+    val tabScrollState = rememberScrollState()
+    Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             XingtuV4DockIcon("关闭", XingtuV4FixedDark.dim, Modifier.size(19.dp))
         }
         if (tabs.isNotEmpty()) {
-            Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).fillMaxHeight().horizontalScroll(tabScrollState),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 tabs.forEach { item ->
                     val active = selectedTab == item
-                    Column(Modifier.weight(1f).fillMaxHeight().clickable { onTab(item) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                    Column(
+                        Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                         Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) AppColors.Theme else Color.Transparent))
                     }
                 }

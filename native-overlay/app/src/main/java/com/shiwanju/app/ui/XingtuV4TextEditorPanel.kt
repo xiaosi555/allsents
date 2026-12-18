@@ -319,8 +319,9 @@ fun XingtuV4TextEditorPanel(
                 }
             }
         }
+        val tabScrollState = rememberScrollState()
         Row(
-            Modifier.fillMaxWidth().height(42.dp),
+            Modifier.fillMaxWidth().height(46.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -330,19 +331,19 @@ fun XingtuV4TextEditorPanel(
                 XingtuV4DockIcon("关闭", AppColors.MyDim, Modifier.size(20.dp))
             }
             Row(
-                Modifier.weight(1f).fillMaxHeight(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                Modifier.weight(1f).fillMaxHeight().horizontalScroll(tabScrollState),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf("字体", "样式", "排版", "透明度").forEach { item ->
                     val active = tab == item
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().clickable { onTab(item) },
+                        Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(item, color = if (active) AppColors.Theme else AppColors.MyDim, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                        Box(Modifier.padding(top = 4.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) AppColors.Theme else Color.Transparent))
+                        Text(item, color = if (active) AppColors.Theme else AppColors.MyDim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) AppColors.Theme else Color.Transparent))
                     }
                 }
             }

@@ -82,21 +82,30 @@ fun XingtuOverlayPanel(
                 else -> OverlayStyleControls(session)
             }
         }
-        Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+        val tabScrollState = rememberScrollState()
+        Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-                Text("关闭", color = Theme.dim, fontSize = 10.sp)
+                Text("关闭", color = Theme.dim, fontSize = 12.sp)
             }
-            Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).fillMaxHeight().horizontalScroll(tabScrollState),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 tabs.forEach { name ->
                     val active = tab == name
-                    Column(Modifier.weight(1f).fillMaxHeight().clickable { onTab(name) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(name, color = if (active) Theme.accent else Theme.dim, fontSize = 9.sp, maxLines = 1)
-                        Box(Modifier.padding(top = 3.dp).width(16.dp).height(2.dp).background(if (active) Theme.accent else Color.Transparent))
+                    Column(
+                        Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(name) }.padding(horizontal = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(name, color = if (active) Theme.accent else Theme.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) Theme.accent else Color.Transparent))
                     }
                 }
             }
             Box(Modifier.size(40.dp).clickable(onClick = onFinish), contentAlignment = Alignment.Center) {
-                Text("确定", color = Theme.accent, fontSize = 10.sp)
+                Text("确定", color = Theme.accent, fontSize = 12.sp)
             }
         }
     }
