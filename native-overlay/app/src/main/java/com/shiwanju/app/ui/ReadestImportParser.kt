@@ -295,7 +295,7 @@ internal object ReadestImportParser {
         return target.absolutePath
     }
 
-    private fun readEpubArchiveEntries(context: Context, uri: Uri): Map<String, ByteArray> {
+    private fun readEpubArchiveEntries(context: Context, uri: Uri, chapterRange: IntRange? = null): Map<String, ByteArray> {
         // Stage the compressed archive once, then inflate only the package document,
         // spine chapters, navigation files and resources actually referenced by those
         // chapters. The old implementation inflated every manifest item, including
@@ -393,6 +393,8 @@ internal object ReadestImportParser {
                     .map { it.first }
                 require(chapterPaths.isNotEmpty()) { "EPUB 没有可读取的章节正文。" }
 
+                val selectedChapterPaths = if (chapterRange == null) chapterPaths else chapterPaths.slice(chapterRange)
+                require(selectedChapterPaths.isNotEmpty()) { "EPUB 章节范围无效或没有可读取的章节。" }
                 val files = linkedMapOf<String, ByteArray>()
                 var totalExpanded = 0L
                 fun addEntry(path: String, limit: Long = MAX_ARCHIVE_BYTES.toLong()): ByteArray? {
@@ -463,7 +465,7 @@ internal object ReadestImportParser {
                         }
                 }
 
-                chapterPaths.forEach { chapterPath ->
+                selectedChapterPaths.forEach { chapterPath ->
                     val chapter = addEntry(chapterPath, 12 * 1024 * 1024L)
                         ?: error("EPUB 章节文件缺失：$chapterPath")
                     collectReferences(chapterPath, chapter.toString(Charsets.UTF_8))
@@ -615,6 +617,15 @@ internal object ReadestImportParser {
             names.any { it.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif", "avif") } -> "cbz"
             else -> error("ZIP 中没有识别到 EPUB、FB2 或漫画图片。")
         }
+    }
+
+    /**
+     * Decode only the first EPUB spine chapter for an immediate first-paint preview.
+     * The full document is loaded separately and remains the authoritative source.
+     */
+    fun readEpubFirstChapter(context: Context, uri: Uri): String {
+        val entries = readEpubArchiveEntries(context, uri, 0..0)
+        return epubToText(context, entries)
     }
 
     fun read(context: Context, uri: Uri, extension: String): String {
