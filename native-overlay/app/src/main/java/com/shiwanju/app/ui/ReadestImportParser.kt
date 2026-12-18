@@ -385,12 +385,12 @@ internal object ReadestImportParser {
                     event = packageParser.next()
                 }
 
-                val chapterPaths = spineIds.mapNotNull { manifest[it]?.first }
-                    .filter { path ->
-                        val media = manifest.values.firstOrNull { it.first == path }?.second.orEmpty()
+                val chapterPaths = spineIds.mapNotNull { manifest[it] }
+                    .filter { (path, media) ->
                         media.contains("html", true) || path.endsWith(".xhtml", true) ||
                             path.endsWith(".html", true) || path.endsWith(".htm", true)
                     }
+                    .map { it.first }
                 require(chapterPaths.isNotEmpty()) { "EPUB 没有可读取的章节正文。" }
 
                 val files = linkedMapOf<String, ByteArray>()
