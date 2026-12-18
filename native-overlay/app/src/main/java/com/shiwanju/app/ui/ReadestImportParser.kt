@@ -372,12 +372,12 @@ internal object ReadestImportParser {
         requestedPath: String,
         maxEntryBytes: Int
     ): ByteArray? {
-        val normalizedTarget = requestedPath.replace('\\\\', '/').trimStart('/')
+        val normalizedTarget = requestedPath.replace('\\', '/').trimStart('/')
         val input = context.contentResolver.openInputStream(uri) ?: error("无法读取 EPUB 文件。")
         ZipInputStream(input).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory && entry.name.replace('\\\\', '/').trimStart('/') == normalizedTarget) {
+                if (!entry.isDirectory && entry.name.replace('\\', '/').trimStart('/') == normalizedTarget) {
                     return readBoundedBytes(
                         zip,
                         maxEntryBytes.toLong(),
