@@ -295,16 +295,36 @@ internal object ReadestImportParser {
         return target.absolutePath
     }
 
-    private fun readEpubArchiveEntries(context: Context, uri: Uri, chapterRange: IntRange? = null): Map<String, ByteArray> {
-        // Stage the compressed archive once, then inflate only the package document,
-        // spine chapters, navigation files and resources actually referenced by those
-        // chapters. The old implementation inflated every manifest item, including
-        // unused full-size artwork and fonts, before the first page could be shown.
-        val staged = java.io.File.createTempFile("readest_epub_", ".zip", context.cacheDir)
+    private fun stagedEpubArchive(context: Context, uri: Uri): java.io.File {
+        val sourceVersion = runCatching {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.SIZE, android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+                null, null, null
+            )?.use { cursor ->
+                val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                val modifiedIndex = cursor.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                if (cursor.moveToFirst()) {
+                    "${if (sizeIndex >= 0) cursor.getLong(sizeIndex) else -1L}:" +
+                        "${if (modifiedIndex >= 0) cursor.getLong(modifiedIndex) else -1L}"
+                } else null
+            }
+        }.getOrNull()
+        val version = sourceVersion?.takeIf { it != "-1:-1" } ?: "uncached:${System.nanoTime()}"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("${uri}:${version}".toByteArray(Charsets.UTF_8))
+            .take(16).joinToString("") { "%02x".format(it) }
+        val directory = java.io.File(context.cacheDir, "readest_epub_archives")
+        if (!directory.exists()) check(directory.mkdirs()) { "无法创建 EPUB 缓存目录。" }
+        val target = java.io.File(directory, "$digest.epub")
+        if (target.isFile && target.length() in 1..MAX_ARCHIVE_BYTES.toLong()) return target
+
+        val temporary = java.io.File(directory, "$digest.tmp")
+        temporary.delete()
         try {
             val input = context.contentResolver.openInputStream(uri) ?: error("无法打开 EPUB 文件。")
             input.use { source ->
-                java.io.FileOutputStream(staged).use { output ->
+                java.io.FileOutputStream(temporary).use { output ->
                     val buffer = ByteArray(32 * 1024)
                     var total = 0L
                     while (true) {
@@ -316,9 +336,25 @@ internal object ReadestImportParser {
                         }
                         output.write(buffer, 0, count)
                     }
+                    output.fd.sync()
                 }
             }
+            require(temporary.isFile && temporary.length() > 0L) { "EPUB 文件为空或无法读取。" }
+            if (target.exists()) target.delete()
+            check(temporary.renameTo(target)) { "无法保存 EPUB 缓存。" }
+            return target
+        } finally {
+            temporary.delete()
+        }
+    }
 
+    private fun readEpubArchiveEntries(context: Context, uri: Uri, chapterRange: IntRange? = null): Map<String, ByteArray> {
+        // Stage the compressed archive once, then inflate only the package document,
+        // spine chapters, navigation files and resources actually referenced by those
+        // chapters. The old implementation inflated every manifest item, including
+        // unused full-size artwork and fonts, before the first page could be shown.
+        val staged = stagedEpubArchive(context, uri)
+        try {
             java.util.zip.ZipFile(staged).use { archive ->
                 val entriesByPath = linkedMapOf<String, java.util.zip.ZipEntry>()
                 val enumeration = archive.entries()
@@ -482,7 +518,9 @@ internal object ReadestImportParser {
                 return files
             }
         } finally {
-            staged.delete()
+            // Keep the validated archive in the app cache. First-chapter preview,
+            // full-document fallback and subsequent chapter reads can reuse this
+            // single staged copy instead of reopening the content-provider stream.
         }
     }
 
@@ -623,8 +661,16 @@ internal object ReadestImportParser {
      * Decode only the first EPUB spine chapter for an immediate first-paint preview.
      * The full document is loaded separately and remains the authoritative source.
      */
-    fun readEpubFirstChapter(context: Context, uri: Uri): String {
-        val entries = readEpubArchiveEntries(context, uri, 0..0)
+    fun readEpubFirstChapter(context: Context, uri: Uri): String =
+        readEpubChapter(context, uri, 0)
+
+    /**
+     * Decode a single EPUB spine chapter while retaining the package/navigation
+     * metadata and only the assets referenced by that chapter.
+     */
+    fun readEpubChapter(context: Context, uri: Uri, chapterIndex: Int): String {
+        require(chapterIndex >= 0) { "EPUB 章节索引不能小于零。" }
+        val entries = readEpubArchiveEntries(context, uri, chapterIndex..chapterIndex)
         return epubToText(context, entries)
     }
 
