@@ -883,11 +883,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         }
-        AnimatedVisibility(
-            visible = !panelVisible && (selected == XingtuV4Selection.TEXT || selected == XingtuV4Selection.IMAGE),
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = ExitTransition.None
-        ) {
+        if (!panelVisible && (selected == XingtuV4Selection.TEXT || selected == XingtuV4Selection.IMAGE)) {
             Column {
         AnimatedVisibility(
             visible = selected == XingtuV4Selection.TEXT,
@@ -1280,11 +1276,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
             }
         }
-        AnimatedVisibility(
-            visible = selected == XingtuV4Selection.NONE,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = ExitTransition.None
-        ) {
+        if (selected == XingtuV4Selection.NONE) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
