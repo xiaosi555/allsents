@@ -445,7 +445,7 @@ internal object ReadestImportParser {
                             }
                         }
                     }
-                    Regex("(?is)(?:src|xlink:href|poster|data)\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
+                    Regex("(?is)(?:src|href|xlink:href|poster|data)\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
                         .findAll(source).forEach { match ->
                             resolveReference(sourcePath, match.groupValues[1])?.let { asset ->
                                 if (asset.endsWith(".css", true)) {
