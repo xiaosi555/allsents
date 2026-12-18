@@ -1928,10 +1928,17 @@ private fun readestAnnotatedText(source: String, annotations: List<ReadestAnnota
     }
 }
 
+// Shared immutable matcher: this renderer calls readestInlineText repeatedly for
+// every paragraph and again during layout. Compiling the same expression per block
+// created avoidable allocation/CPU pressure on large books and toolbar recompositions.
+private val READEST_INLINE_TEXT_PATTERN = Regex(
+    "(\\\\[\\\\[READest_SPAN_START:[^\\\\]]+]]|\\\\[\\\\[READest_SPAN_END]]|\\\\*\\\\*.+?\\\\*\\\\*|__.+?__|\\\\*[^*]+\\\\*|\\\\x60[^\\\\x60]+\\\\x60)"
+)
+
 private fun readestInlineText(source: String): androidx.compose.ui.text.AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
         val tick = 96.toChar()
-        val pattern = Regex("(\\[\\[READest_SPAN_START:[^\\]]+]]|\\[\\[READest_SPAN_END]]|\\*\\*.+?\\*\\*|__.+?__|\\*[^*]+\\*|\\x60[^\\x60]+\\x60)")
+        val pattern = READEST_INLINE_TEXT_PATTERN
         var cursor = 0
         pattern.findAll(source).forEach { match ->
             append(source.substring(cursor, match.range.first))
