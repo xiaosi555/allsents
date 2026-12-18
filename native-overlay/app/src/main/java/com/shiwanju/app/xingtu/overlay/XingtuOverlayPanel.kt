@@ -92,7 +92,7 @@ fun XingtuOverlayPanel(
                 val minTabsWidth = (tabs.size * 50 + (tabs.size - 1).coerceAtLeast(0) * 14).dp
                 val needsScroll = minTabsWidth > maxWidth
                 Row(
-                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(tabScrollState) else Modifier),
+                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(tabScrollState) else Modifier.fillMaxWidth().fillMaxHeight()),
                     horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
