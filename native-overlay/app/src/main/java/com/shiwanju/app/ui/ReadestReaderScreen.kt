@@ -263,13 +263,22 @@ internal fun ReadestReaderScreen(
             """^(第[0-9０-９零〇○一二两三四五六七八九十百千万亿]+[章节回卷部篇节](?:\s*[:：、.．-]\s*[^。！？!?；;]{1,72}|\s+[^。！？!?；;]{1,72})?|(?:序章|楔子|引子|前言|后记|结语|尾声|番外(?:篇)?|附录)(?:\s*[:：、.．-]\s*[^。！？!?；;]{1,72}|\s+[^。！？!?；;]{1,72})?|(?:chapter|part|book|volume|section)\s+(?:[0-9０-９]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72}|\s+(?-i:[A-Z])[^.!?;]{0,71})?|(?:prologue|epilogue|preface|foreword|afterword|appendix)(?:\s*[:：.\-–—]\s*[^.!?;]{1,72})?)$""",
             RegexOption.IGNORE_CASE
         )
-        val markerPattern = Regex("^\\[\\[READest_TOC:([1-6])\\|([^|]*)\\|(.*)]]$")
+        val markerPattern = Regex("^\\\\[\\\\[READest_TOC:([1-6])\\\\|([^|]*)\\\\|(.*)]]$")
+        // Resolve each marker's next content line in one reverse pass. Repeated
+        // forward scans made generated EPUBs with many anchors quadratic.
+        val nextContentLine = IntArray(lines.size) { -1 }
+        var nextContent = -1
+        for (lineIndex in lines.lastIndex downTo 0) {
+            val candidateText = lines[lineIndex].trim()
+            if (candidateText.isNotBlank() && !markerPattern.matches(candidateText)) {
+                nextContent = lineIndex
+            }
+            nextContentLine[lineIndex] = nextContent
+        }
         val markerTargets = lines.indices.mapNotNull { markerIndex ->
             val match = markerPattern.matchEntire(lines[markerIndex].trim()) ?: return@mapNotNull null
-            val targetLine = (markerIndex + 1 until lines.size).firstOrNull { candidate ->
-                val candidateText = lines[candidate].trim()
-                candidateText.isNotBlank() && !markerPattern.matches(candidateText)
-            } ?: markerIndex
+            val targetLine = nextContentLine.getOrElse(markerIndex + 1) { -1 }
+                .takeIf { it >= 0 } ?: markerIndex
             Triple(targetLine, android.net.Uri.decode(match.groupValues[2]),
                 android.net.Uri.decode(match.groupValues[3]))
         }
