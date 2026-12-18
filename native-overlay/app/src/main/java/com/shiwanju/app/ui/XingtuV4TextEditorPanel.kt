@@ -330,20 +330,25 @@ fun XingtuV4TextEditorPanel(
             ) {
                 XingtuV4DockIcon("关闭", AppColors.MyDim, Modifier.size(20.dp))
             }
-            Row(
-                Modifier.weight(1f).fillMaxHeight().horizontalScroll(tabScrollState),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf("字体", "样式", "排版", "透明度").forEach { item ->
-                    val active = tab == item
-                    Column(
-                        Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(item, color = if (active) AppColors.Theme else AppColors.MyDim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) AppColors.Theme else Color.Transparent))
+            val categories = listOf("字体", "样式", "排版", "透明度")
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val minTabsWidth = (categories.size * 50 + (categories.size - 1) * 14).dp
+                val needsScroll = minTabsWidth > maxWidth
+                Row(
+                    Modifier.fillMaxWidth().fillMaxHeight().then(if (needsScroll) Modifier.horizontalScroll(tabScrollState) else Modifier),
+                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    categories.forEach { item ->
+                        val active = tab == item
+                        Column(
+                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(item) }.padding(horizontal = 3.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(item, color = if (active) AppColors.Theme else AppColors.MyDim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).clip(CircleShape).background(if (active) AppColors.Theme else Color.Transparent))
+                        }
                     }
                 }
             }
