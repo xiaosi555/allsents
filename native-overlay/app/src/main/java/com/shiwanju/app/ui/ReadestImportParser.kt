@@ -296,9 +296,10 @@ internal object ReadestImportParser {
     }
 
     private fun readEpubArchiveEntries(context: Context, uri: Uri): Map<String, ByteArray> {
-        // ZipInputStream + unzip() inflated every archive entry into a ByteArray map,
-        // including unused media and duplicate assets. ZipFile provides random access:
-        // stage the compressed source once, then inflate only resources declared by OPF.
+        // Stage the compressed archive once, then inflate only the package document,
+        // spine chapters, navigation files and resources actually referenced by those
+        // chapters. The old implementation inflated every manifest item, including
+        // unused full-size artwork and fonts, before the first page could be shown.
         val staged = java.io.File.createTempFile("readest_epub_", ".zip", context.cacheDir)
         try {
             val input = context.contentResolver.openInputStream(uri) ?: error("无法打开 EPUB 文件。")
@@ -356,28 +357,123 @@ internal object ReadestImportParser {
                 val opf = entryBytes(packagePath, 8 * 1024 * 1024L)
                     ?: error("EPUB 书籍目录文件缺失：$packagePath")
 
-                val resourcePaths = linkedSetOf("META-INF/container.xml", packagePath)
+                val manifest = linkedMapOf<String, Pair<String, String>>()
+                val spineIds = mutableListOf<String>()
+                val navigationPaths = linkedSetOf<String>()
                 val packageParser = parser(opf)
                 event = packageParser.eventType
                 while (event != XmlPullParser.END_DOCUMENT) {
-                    if (event == XmlPullParser.START_TAG &&
-                        packageParser.name.substringAfter(':').equals("item", true)
-                    ) {
-                        val href = packageParser.getAttributeValue(null, "href").orEmpty()
-                        if (href.isNotBlank()) resourcePaths += resolveEpubHref(packagePath, href)
+                    if (event == XmlPullParser.START_TAG) {
+                        when (packageParser.name.substringAfter(':').lowercase()) {
+                            "item" -> {
+                                val id = packageParser.getAttributeValue(null, "id").orEmpty()
+                                val href = packageParser.getAttributeValue(null, "href").orEmpty()
+                                val media = packageParser.getAttributeValue(null, "media-type").orEmpty()
+                                val properties = packageParser.getAttributeValue(null, "properties").orEmpty()
+                                if (id.isNotBlank() && href.isNotBlank()) {
+                                    val resolved = resolveEpubHref(packagePath, href)
+                                    manifest[id] = resolved to media
+                                    if (properties.split(Regex("\\s+")).contains("nav") ||
+                                        media.equals("application/x-dtbncx+xml", true)
+                                    ) navigationPaths += resolved
+                                }
+                            }
+                            "itemref" -> packageParser.getAttributeValue(null, "idref")
+                                ?.takeIf(String::isNotBlank)?.let(spineIds::add)
+                        }
                     }
                     event = packageParser.next()
                 }
 
+                val chapterPaths = spineIds.mapNotNull { manifest[it] }
+                    .filter { (path, media) ->
+                        media.contains("html", true) || path.endsWith(".xhtml", true) ||
+                            path.endsWith(".html", true) || path.endsWith(".htm", true)
+                    }
+                    .map { it.first }
+                require(chapterPaths.isNotEmpty()) { "EPUB 没有可读取的章节正文。" }
+
                 val files = linkedMapOf<String, ByteArray>()
                 var totalExpanded = 0L
-                resourcePaths.forEach { path ->
-                    val remaining = MAX_ARCHIVE_BYTES.toLong() - totalExpanded
+                fun addEntry(path: String, limit: Long = MAX_ARCHIVE_BYTES.toLong()): ByteArray? {
+                    val normalized = normalizeEpubPath(path)
+                    if (normalized.isBlank()) return null
+                    files[normalized]?.let { return it }
+                    val remaining = (MAX_ARCHIVE_BYTES.toLong() - totalExpanded).coerceAtLeast(0L)
                     if (remaining <= 0L) error("EPUB 解压后超过 64 MB，已停止读取以保护设备内存。")
-                    val data = entryBytes(path, remaining) ?: return@forEach
-                    totalExpanded += data.size
-                    files[path] = data
+                    val bytes = entryBytes(normalized, minOf(limit, remaining)) ?: return null
+                    totalExpanded += bytes.size
+                    files[normalized] = bytes
+                    return bytes
                 }
+
+                addEntry("META-INF/container.xml", 2 * 1024 * 1024L)
+                addEntry(packagePath, 8 * 1024 * 1024L)
+                navigationPaths.forEach { addEntry(it, 8 * 1024 * 1024L) }
+
+                val styleQueue = java.util.ArrayDeque<String>()
+                val queuedStyles = linkedSetOf<String>()
+                val assetExtensions = setOf(
+                    "jpg", "jpeg", "png", "gif", "webp", "avif", "svg",
+                    "ttf", "otf", "ttc", "woff", "woff2", "css"
+                )
+                fun resolveReference(sourcePath: String, rawReference: String): String? {
+                    val reference = rawReference.trim().substringBefore('#').substringBefore('?')
+                    if (reference.isBlank() || reference.startsWith("#") ||
+                        reference.startsWith("data:", true) || reference.startsWith("http:", true) ||
+                        reference.startsWith("https:", true) || reference.startsWith("file:", true) ||
+                        reference.startsWith("//")
+                    ) return null
+                    val resolved = resolveEpubHref(sourcePath, reference)
+                    val extension = resolved.substringAfterLast('.', "").lowercase()
+                    return resolved.takeIf { extension in assetExtensions }
+                }
+                fun collectReferences(sourcePath: String, source: String) {
+                    // Stylesheets are discovered from link elements; image/font
+                    // dependencies are discovered from XHTML attributes and CSS url().
+                    Regex("(?is)<link\\b([^>]+)>").findAll(source).forEach { match ->
+                        val attributes = match.groupValues[1]
+                        val rel = Regex("(?i)rel\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
+                            .find(attributes)?.groupValues?.get(1).orEmpty()
+                        val href = Regex("(?i)href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
+                            .find(attributes)?.groupValues?.get(1)
+                        if (rel.split(Regex("\\s+")).any { it.equals("stylesheet", true) } && !href.isNullOrBlank()) {
+                            resolveReference(sourcePath, href)?.let { cssPath ->
+                                if (cssPath.endsWith(".css", true) && queuedStyles.add(cssPath)) {
+                                    styleQueue.addLast(cssPath)
+                                }
+                            }
+                        }
+                    }
+                    Regex("(?is)(?:src|href|xlink:href|poster|data)\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
+                        .findAll(source).forEach { match ->
+                            resolveReference(sourcePath, match.groupValues[1])?.let { asset ->
+                                if (asset.endsWith(".css", true)) {
+                                    if (queuedStyles.add(asset)) styleQueue.addLast(asset)
+                                } else addEntry(asset, 8 * 1024 * 1024L)
+                            }
+                        }
+                    Regex("(?is)url\\(\\s*['\\\"]?([^)'\\\"\\s]+)")
+                        .findAll(source).forEach { match ->
+                            resolveReference(sourcePath, match.groupValues[1])?.let { asset ->
+                                if (asset.endsWith(".css", true)) {
+                                    if (queuedStyles.add(asset)) styleQueue.addLast(asset)
+                                } else addEntry(asset, 8 * 1024 * 1024L)
+                            }
+                        }
+                }
+
+                chapterPaths.forEach { chapterPath ->
+                    val chapter = addEntry(chapterPath, 12 * 1024 * 1024L)
+                        ?: error("EPUB 章节文件缺失：$chapterPath")
+                    collectReferences(chapterPath, chapter.toString(Charsets.UTF_8))
+                }
+                while (styleQueue.isNotEmpty()) {
+                    val cssPath = styleQueue.removeFirst()
+                    val css = addEntry(cssPath, 4 * 1024 * 1024L) ?: continue
+                    collectReferences(cssPath, css.toString(Charsets.UTF_8))
+                }
+
                 require(files.containsKey("META-INF/container.xml") && files.containsKey(packagePath)) {
                     "EPUB 目录文件不完整，无法读取。"
                 }
