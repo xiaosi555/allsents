@@ -279,6 +279,10 @@ internal fun ReadestReaderScreen(
             RegexOption.IGNORE_CASE
         )
         val markerPattern = Regex("^\\[\\[READest_TOC:([1-6])\\|([^|]*)\\|(.*)]]$")
+        // Reuse these matchers for every candidate line. Compiling a Regex
+        // inside mapIndexedNotNull created new patterns repeatedly on large books.
+        val setextH1Pattern = Regex("={3,}")
+        val setextH2Pattern = Regex("-{3,}")
         // Resolve each marker's next content line in one reverse pass. Repeated
         // forward scans made generated EPUBs with many anchors quadratic.
         val nextContentLine = IntArray(lines.size) { -1 }
@@ -321,8 +325,8 @@ internal fun ReadestReaderScreen(
                         android.net.Uri.decode(sourceAnchor.groupValues[3]))
                 }
                 i !in anchoredTargetLines && level in 1..6 && t.length > level -> Triple(i, level, t.drop(level).trim())
-                i !in anchoredTargetLines && i + 1 < lines.size && lines[i + 1].trim().matches(Regex("={3,}")) -> Triple(i, 1, t)
-                i !in anchoredTargetLines && i + 1 < lines.size && lines[i + 1].trim().matches(Regex("-{3,}")) -> Triple(i, 2, t)
+                i !in anchoredTargetLines && i + 1 < lines.size && setextH1Pattern.matches(lines[i + 1].trim()) -> Triple(i, 1, t)
+                i !in anchoredTargetLines && i + 1 < lines.size && setextH2Pattern.matches(lines[i + 1].trim()) -> Triple(i, 2, t)
                 i !in anchoredTargetLines && t.length <= 96 && chapterPattern.matches(t) -> Triple(i, 1, t)
                 else -> null
             }
