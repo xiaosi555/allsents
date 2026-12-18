@@ -1188,11 +1188,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
                     Column(Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 390.dp).background(XingtuV4FixedDark.card).border(0.5.dp, XingtuV4FixedDark.line).navigationBarsPadding()) {
-                        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(panelTab, color = XingtuV4FixedDark.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { panelVisible = false }, contentPadding = PaddingValues(0.dp)) { Text("收起", color = accent, fontSize = 11.sp) }
-                        }
                         XingtuV4TextEditorPanel(
                             tab = panelTab,
                             onCommand = { name, value ->
@@ -1202,7 +1197,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             onCss = { property, value ->
                                 webView?.evaluateJavascript("xingtuApplyTextStyle(${JSONObject.quote(property)},${JSONObject.quote(value)})", null)
                             },
-                            onTab = { nextTab -> panelTab = nextTab }
+                            onTab = { nextTab -> panelTab = nextTab },
+                            onClose = { panelVisible = false },
+                            onConfirm = { panelVisible = false }
                         )
                     }
                 }
