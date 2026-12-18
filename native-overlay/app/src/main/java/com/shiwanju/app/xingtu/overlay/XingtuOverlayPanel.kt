@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.shiwanju.app.xingtu.overlay.ui.IconTile
+import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.BitmapImage
@@ -84,36 +85,15 @@ fun XingtuOverlayPanel(
                 else -> OverlayStyleControls(session)
             }
         }
-        val tabScrollState = rememberScrollState()
-        Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-                Text("关闭", color = Theme.dim, fontSize = 12.sp)
-            }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val minTabsWidth = (tabs.size * 50 + (tabs.size - 1).coerceAtLeast(0) * 14).dp
-                val needsScroll = minTabsWidth > maxWidth
-                Row(
-                    Modifier.then(if (needsScroll) Modifier.fillMaxHeight().horizontalScroll(tabScrollState) else Modifier.fillMaxWidth().fillMaxHeight()),
-                    horizontalArrangement = if (needsScroll) Arrangement.spacedBy(14.dp) else Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    tabs.forEach { name ->
-                        val active = tab == name
-                        Column(
-                            Modifier.widthIn(min = 50.dp).fillMaxHeight().clickable { onTab(name) }.padding(horizontal = 3.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(name, color = if (active) Theme.accent else Theme.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                            Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(if (active) Theme.accent else Color.Transparent))
-                        }
-                    }
-                }
-            }
-            Box(Modifier.size(40.dp).clickable(onClick = onFinish), contentAlignment = Alignment.Center) {
-                Text("确定", color = Theme.accent, fontSize = 12.sp)
-            }
-        }
+        XingtuV4CategoryActionDock(
+            tabs = tabs,
+            selectedTab = tab,
+            onTab = onTab,
+            onClose = onClose,
+            onConfirm = onFinish,
+            accent = Theme.accent,
+            muted = Theme.dim
+        )
     }
 }
 
