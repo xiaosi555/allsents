@@ -304,13 +304,14 @@ internal object ReadestImportParser {
             )?.use { cursor ->
                 val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
                 val modifiedIndex = cursor.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-                if (cursor.moveToFirst()) {
-                    "${if (sizeIndex >= 0) cursor.getLong(sizeIndex) else -1L}:" +
-                        "${if (modifiedIndex >= 0) cursor.getLong(modifiedIndex) else -1L}"
+                if (cursor.moveToFirst() && sizeIndex >= 0 && modifiedIndex >= 0) {
+                    val size = cursor.getLong(sizeIndex)
+                    val modified = cursor.getLong(modifiedIndex)
+                    if (size >= 0L && modified >= 0L) "$size:$modified" else null
                 } else null
             }
         }.getOrNull()
-        val version = sourceVersion?.takeIf { it != "-1:-1" } ?: "uncached:${System.nanoTime()}"
+        val version = sourceVersion ?: "uncached:${System.nanoTime()}"
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest("${uri}:${version}".toByteArray(Charsets.UTF_8))
             .take(16).joinToString("") { "%02x".format(it) }
@@ -354,8 +355,7 @@ internal object ReadestImportParser {
         // chapters. The old implementation inflated every manifest item, including
         // unused full-size artwork and fonts, before the first page could be shown.
         val staged = stagedEpubArchive(context, uri)
-        try {
-            java.util.zip.ZipFile(staged).use { archive ->
+        java.util.zip.ZipFile(staged).use { archive ->
                 val entriesByPath = linkedMapOf<String, java.util.zip.ZipEntry>()
                 val enumeration = archive.entries()
                 while (enumeration.hasMoreElements()) {
@@ -517,11 +517,6 @@ internal object ReadestImportParser {
                 }
                 return files
             }
-        } finally {
-            // Keep the validated archive in the app cache. First-chapter preview,
-            // full-document fallback and subsequent chapter reads can reuse this
-            // single staged copy instead of reopening the content-provider stream.
-        }
     }
 
     fun readEpubMetadata(context: Context, uri: Uri): EpubMetadata {
