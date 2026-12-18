@@ -296,11 +296,12 @@ internal object ReadestImportParser {
     }
 
     fun readEpubMetadata(context: Context, uri: Uri): EpubMetadata {
-        val bytes = context.contentResolver.openInputStream(uri)?.use {
-            readBoundedBytes(it, MAX_ARCHIVE_BYTES.toLong(), "EPUB 文件超过 64 MB，无法读取元数据。")
-        } ?: error("无法读取 EPUB 文件。")
-        val entries = unzip(bytes)
-        val container = epubFile(entries, "META-INF/container.xml") ?: return EpubMetadata()
+        // Metadata import must not inflate every chapter, image, font and stylesheet
+        // just to obtain a title and cover. Stream only container.xml, the OPF package,
+        // and the selected cover entry; the full archive is decoded only when the
+        // reader actually opens the book.
+        val container = readZipEntry(context, uri, "META-INF/container.xml", 2 * 1024 * 1024)
+            ?: return EpubMetadata()
         val cp = parser(container)
         val rootfiles = mutableListOf<Pair<String, String>>()
         var event = cp.eventType
@@ -315,7 +316,9 @@ internal object ReadestImportParser {
         val rawPath = rootfiles.firstOrNull { it.second.equals("application/oebps-package+xml", true) }?.first
             ?: rootfiles.firstOrNull()?.first ?: return EpubMetadata()
         val packagePath = normalizeEpubPath(decodeEpubUriPath(rawPath))
-        val opf = epubFile(entries, packagePath) ?: return EpubMetadata()
+        val opf = readZipEntry(context, uri, packagePath, 8 * 1024 * 1024)
+            ?: return EpubMetadata()
+
         val manifest = linkedMapOf<String, Pair<String, String>>()
         var legacyCoverId = ""
         var title = ""
@@ -344,21 +347,47 @@ internal object ReadestImportParser {
             }
             event = pp.next()
         }
+
         val coverEntry = manifest[legacyCoverId]
         val coverPath = coverEntry?.let { (path, media) ->
-            val imageBytes = epubFile(entries, path)
-            if (imageBytes != null && media.startsWith("image/", true) && isSafeEpubImage(path, imageBytes)) {
-                val ext = path.substringAfterLast('.', "img").lowercase()
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(uri.toString().toByteArray(Charsets.UTF_8))
-                    .take(12).joinToString("") { "%02x".format(it) }
-                val directory = java.io.File(context.filesDir, "readest_covers").apply { mkdirs() }
-                val target = java.io.File(directory, "$digest.$ext")
-                if (!target.exists() || target.length() != imageBytes.size.toLong()) target.writeBytes(imageBytes)
-                target.absolutePath
-            } else ""
+            if (!media.startsWith("image/", true)) return@let ""
+            val imageBytes = readZipEntry(context, uri, path, 16 * 1024 * 1024)
+                ?: return@let ""
+            if (!isSafeEpubImage(path, imageBytes)) return@let ""
+            val ext = path.substringAfterLast('.', "img").lowercase()
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(uri.toString().toByteArray(Charsets.UTF_8))
+                .take(12).joinToString("") { "%02x".format(it) }
+            val directory = java.io.File(context.filesDir, "readest_covers").apply { mkdirs() }
+            val target = java.io.File(directory, "$digest.$ext")
+            if (!target.exists() || target.length() != imageBytes.size.toLong()) target.writeBytes(imageBytes)
+            target.absolutePath
         }.orEmpty()
         return EpubMetadata(title, author, coverPath)
+    }
+
+    private fun readZipEntry(
+        context: Context,
+        uri: Uri,
+        requestedPath: String,
+        maxEntryBytes: Int
+    ): ByteArray? {
+        val normalizedTarget = requestedPath.replace('\\\\', '/').trimStart('/')
+        val input = context.contentResolver.openInputStream(uri) ?: error("无法读取 EPUB 文件。")
+        ZipInputStream(input).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory && entry.name.replace('\\\\', '/').trimStart('/') == normalizedTarget) {
+                    return readBoundedBytes(
+                        zip,
+                        maxEntryBytes.toLong(),
+                        "EPUB 元数据条目过大，已停止读取以保护设备内存。"
+                    )
+                }
+                zip.closeEntry()
+            }
+        }
+        return null
     }
 
     private data class EpubNavigationTarget(
