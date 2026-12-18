@@ -101,6 +101,7 @@ internal fun ReadestReaderScreen(
     val pageOffset = remember(bookUri) { Animatable(0f) }
     var pageWidthPx by remember(bookUri) { mutableFloatStateOf(1f) }
     var pageTurning by remember(bookUri) { mutableStateOf(false) }
+    var documentParsingComplete by remember(bookUri, bookContent) { mutableStateOf(false) }
     // Parse and publish source-safe chunks incrementally. Each block keeps its
     // absolute source line so TOC, annotations, selection and saved positions do
     // not shift as later chunks are appended.
@@ -130,6 +131,7 @@ internal fun ReadestReaderScreen(
             kotlinx.coroutines.yield()
         }
         if (chunkRanges.isEmpty()) value = Triple(parsedLines, emptyList(), 0)
+        documentParsingComplete = true
     }
     val lines = parsedDocument.first
     val documentBlocks = parsedDocument.second
@@ -138,10 +140,13 @@ internal fun ReadestReaderScreen(
     // remember() made large-book composition pay an avoidable main-thread cost.
     val documentChunkIndex by produceState(
         initialValue = ReadestDocumentChunkIndex(emptyList()),
-        documentBlocks
+        documentParsingComplete,
+        bookUri
     ) {
-        value = withContext(Dispatchers.Default) {
-            ReadestDocumentChunkIndex(documentBlocks)
+        value = if (documentParsingComplete) {
+            withContext(Dispatchers.Default) { ReadestDocumentChunkIndex(documentBlocks) }
+        } else {
+            ReadestDocumentChunkIndex(emptyList())
         }
     }
     val characterCount = parsedDocument.third
