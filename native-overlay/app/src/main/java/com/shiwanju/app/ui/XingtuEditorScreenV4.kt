@@ -727,6 +727,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
+    val decorationTabHistory = remember { mutableStateListOf<String>() }
     var favoriteCategoryDialog by remember { mutableStateOf(false) }
     var favoritePreviewOpen by remember { mutableStateOf(false) }
     var favoriteCodeVisible by remember { mutableStateOf(false) }
@@ -818,17 +819,19 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
-    BackHandler(enabled = cropActive) { cropActive = false }
-    BackHandler(enabled = adjustActive) {
-        val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
-        val url = "https://xingtu.local/assets/" + original.name
-        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
-        adjustActive = false
-    }
-
     BackHandler(enabled = true) {
         when {
+            cropActive -> cropActive = false
+            adjustActive -> {
+                val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
+                val url = "https://xingtu.local/assets/" + original.name
+                webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
+                adjustActive = false
+            }
             textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
+            panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
+                panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
+            }
             panelVisible -> panelVisible = false
             selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
             else -> onBack()
@@ -991,7 +994,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ToolButton("⌫", "删除", Color(0xFFE58A8A)) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
                 XingtuV4ToolButton("⇧", "导出", accent) { if (webReady) webView?.evaluateJavascript("xingtuExportImage()", null) else vm.toast("画布正在加载") }
                 XingtuV4ToolButton("✧", "装饰", accent) {
-                    if (overlayBitmap != null) { selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }
+                    if (overlayBitmap != null) { decorationTabHistory.clear(); selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }
                     else vm.toast("图片读取失败，请重新选择图片")
                 }
             }
@@ -1002,7 +1005,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxWidth()) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-                val panelAvailableHeight = (screenHeight * if (selected == XingtuV4Selection.DECORATION) 0.58f else 0.78f).coerceAtLeast(168.dp).let { if (selected == XingtuV4Selection.DECORATION) it.coerceAtMost(420.dp) else it }
+                val panelAvailableHeight = (screenHeight * 0.58f).coerceAtLeast(168.dp).coerceAtMost(420.dp)
                 Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = panelVisible,
@@ -1021,7 +1024,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             XingtuOverlayPanel(
                 session = overlaySession,
                 tab = panelTab,
-                onTab = { panelTab = it },
+                onTab = { nextTab ->
+                    if (nextTab != panelTab) decorationTabHistory.add(panelTab)
+                    panelTab = nextTab
+                },
                 onClose = { panelVisible = false },
                 onFinish = {
                     val sourceBitmap = overlayBitmap
@@ -1044,7 +1050,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(
-                Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 360.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1101,7 +1107,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (layerItems.isEmpty()) {
                         Text("画布中还没有可管理的图层", color = XingtuV4FixedDark.dim, fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
                     } else {
@@ -1136,9 +1142,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         AnimatedVisibility(visible = panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                 if (canvasSubTab == "画布") {
@@ -1207,9 +1213,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             val categoryItems = favoriteItems.filter { categoryOf(it) == favoriteCategory }
             val categoryCounts = categories.associateWith { category -> favoriteItems.count { categoryOf(it) == category } }
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1246,7 +1252,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(visible = panelVisible && selected == XingtuV4Selection.TEXT && panelTab != "图层", enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
-                    Column(Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 360.dp)) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                         XingtuV4TextEditorPanel(
                             tab = panelTab,
                             onCommand = { name, value ->
@@ -1265,9 +1271,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         AnimatedVisibility(visible = panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                 XingtuV4ImageParameter("透明度", imageOpacity, 0f..100f) { value ->
@@ -1307,7 +1313,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     webView?.evaluateJavascript("xingtuSetImageBorder($value,'#ffffff')", null)
                 }
                 }
-                XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false })
+                XingtuV4PanelActionBar(
+                    onClose = { panelVisible = false },
+                    onConfirm = { panelVisible = false },
+                    tabs = listOf("图片", "调整"),
+                    selectedTab = panelTab,
+                    onTab = { panelTab = it }
+                )
             }
         }
                             }
@@ -1458,7 +1470,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         )
     }
 
-    if (cropActive) {
+    AnimatedVisibility(
+        visible = cropActive,
+        modifier = Modifier.fillMaxSize().zIndex(10f),
+        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+    ) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
         val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
         if (cropBitmap != null) {
@@ -1481,7 +1498,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
-    if (adjustActive) {
+    AnimatedVisibility(
+        visible = adjustActive,
+        modifier = Modifier.fillMaxSize().zIndex(10f),
+        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+    ) {
         val originalFile = remember(adjustSourceFile) { File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile) }
         val originalBitmap = remember(adjustSourceFile) { runCatching { BitmapFactory.decodeFile(originalFile.absolutePath) }.getOrNull() }
         if (originalBitmap != null) {
