@@ -1109,7 +1109,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                 if (canvasSubTab == "画布") {
                 Text("画布颜色", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                 val canvasColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
@@ -1157,6 +1161,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         }
                     }
                      
+                }
                 }
                 XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false }, tabs = listOf("画布", "背景"), selectedTab = canvasSubTab, onTab = { canvasSubTab = it })
             }
@@ -1233,7 +1238,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                 XingtuV4ImageParameter("透明度", imageOpacity, 0f..100f) { value ->
                     imageOpacity = value
                     webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${value / 100f})", null)
@@ -1257,6 +1266,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4ImageParameter("边框", borderWidth, 0f..12f, "px") { value ->
                     borderWidth = value
                     webView?.evaluateJavascript("xingtuSetImageBorder($value,'#ffffff')", null)
+                }
                 }
                 XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false })
             }
