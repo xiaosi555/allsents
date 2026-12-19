@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
@@ -937,7 +938,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         Column(Modifier.fillMaxWidth()) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val panelAvailableHeight = this@BoxWithConstraints.maxHeight * 0.55f
+                val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+                val panelAvailableHeight = (screenHeight * 0.78f).coerceAtLeast(168.dp)
                 Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = panelVisible,
@@ -947,9 +949,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     ) {
                         Column(
                             Modifier.fillMaxWidth()
-                                .background(XingtuV4FixedDark.card)
-                                .border(0.5.dp, XingtuV4FixedDark.line)
                                 .navigationBarsPadding()
+                                .background(XingtuV4FixedDark.card)
                         ) {
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
             XingtuOverlayPanel(
