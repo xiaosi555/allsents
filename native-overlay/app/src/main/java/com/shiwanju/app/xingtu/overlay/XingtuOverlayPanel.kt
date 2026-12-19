@@ -63,13 +63,14 @@ fun XingtuOverlayPanel(
     onClose: () -> Unit,
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    val panelMaxHeight = (screenHeight * 0.78f).coerceAtLeast(168.dp)
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 480.dp).padding(top = 6.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().heightIn(max = panelMaxHeight),
     ) {
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             when (tab) {
