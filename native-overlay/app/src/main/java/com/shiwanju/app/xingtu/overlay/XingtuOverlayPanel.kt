@@ -75,7 +75,7 @@ fun XingtuOverlayPanel(
     ) {
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             AnimatedContent(
