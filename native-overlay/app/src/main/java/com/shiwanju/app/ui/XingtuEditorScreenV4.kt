@@ -975,7 +975,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxWidth()) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-                val panelAvailableHeight = (screenHeight * 0.78f).coerceAtLeast(168.dp)
+                val panelAvailableHeight = (screenHeight * if (selected == XingtuV4Selection.DECORATION) 0.58f else 0.78f).coerceAtLeast(168.dp).let { if (selected == XingtuV4Selection.DECORATION) it.coerceAtMost(420.dp) else it }
                 Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = panelVisible,
