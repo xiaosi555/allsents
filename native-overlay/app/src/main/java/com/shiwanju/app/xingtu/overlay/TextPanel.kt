@@ -119,32 +119,19 @@ fun TextPanel(s: XingtuOverlaySession) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when (primary) {
-                    "花字" -> "花字效果"
-                    "字体" -> "字体选择"
-                    "排版" -> "文字排版"
-                    else -> when (activeTab) {
-                        TextTab.COLOR -> "文本"
-                        TextTab.STROKE -> "描边"
-                        TextTab.SHADOW -> "阴影"
-                        TextTab.GLOW -> "发光"
-                        TextTab.BOX -> "背景"
-                        else -> "文字样式"
-                    }
-                },
-                color = Theme.text, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.weight(1f))
-            if (primary == "字体") {
+        if (primary == "字体") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     "导入字体",
                     color = Theme.accent,
                     fontSize = 12.sp,
                     modifier = Modifier.clickable {
                         importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
-                    }.padding(4.dp),
+                    }.padding(horizontal = 4.dp, vertical = 2.dp),
                 )
             }
         }
