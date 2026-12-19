@@ -2,6 +2,7 @@ package com.shiwanju.app.xingtu.overlay
 
 import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -35,7 +36,17 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
         PanelSectionTitle("边框外观", "设置边框颜色与内框效果")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             colors.forEach { color ->
-                Box(Modifier.size(25.dp).clip(CircleShape).background(Color(color.r,color.g,color.b)).tap{session.frameParams=session.frameParams.copy(color=color)})
+                val selected = color == session.frameParams.color
+                Box(
+                    Modifier.size(25.dp).clip(CircleShape)
+                        .background(Color(color.r, color.g, color.b))
+                        .border(
+                            if (selected) 2.dp else 1.dp,
+                            if (selected) Theme.accent else Theme.dim.copy(alpha = 0.35f),
+                            CircleShape,
+                        )
+                        .tap { session.frameParams = session.frameParams.copy(color = color) },
+                )
             }
             Chip("内框",session.frameParams.inside){session.frameParams=session.frameParams.copy(inside=!session.frameParams.inside)}
         }
