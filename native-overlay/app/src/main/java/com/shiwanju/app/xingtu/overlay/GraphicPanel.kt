@@ -46,7 +46,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
         // 进来时还没有形状就先放一条横条，直接就能拖、能改。
         if (s.items.none { it.isGraphic }) s.addGraphic(GraphicKind.RECT)
     }
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 Modifier.clip(CircleShape).background(Theme.accent)
@@ -60,7 +60,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     for (item in GraphicTab.entries) {
                         IconTile(item.symbol, item.title, selected = tab == item) { tab = item }
@@ -116,11 +116,11 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
             ) {
                 val fg = if (on) Theme.accent else Theme.text
                 Box(
-                    Modifier.size(64.dp, 56.dp).clip(RoundedCornerShape(12.dp)).background(Theme.chip)
+                    Modifier.size(58.dp, 48.dp).clip(RoundedCornerShape(12.dp)).background(Theme.chip)
                         .border(2.dp, if (on) Theme.accent else Color.Transparent, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(sym(kind.symbol), null, tint = fg, modifier = Modifier.size(26.dp)) }
-                Text(kind.title, fontSize = 12.sp, color = fg, maxLines = 1)
+                ) { Icon(sym(kind.symbol), null, tint = fg, modifier = Modifier.size(23.dp)) }
+                Text(kind.title, fontSize = 11.sp, color = fg, maxLines = 1)
             }
         }
     }
@@ -132,7 +132,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
     val pad = Modifier.padding(horizontal = 16.dp)
     when (tab) {
         GraphicTab.KIND -> Unit
-        GraphicTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GraphicTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // "关掉" = 不填充，只留描边。
             OverlayColorRow(if (g.fill) item.color else null, allowsNone = true) { c ->
                 s.change { i ->
@@ -156,11 +156,11 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             }
             MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
-        GraphicTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        GraphicTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
                 MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             }
@@ -169,7 +169,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                 MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
             }
         }
-        GraphicTab.SIZE -> Column(pad.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             MiniSlider("宽", item.size * item.scale, 0.03f..1.4f) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
             // 高按"高 / 宽"调，滑条用对数刻度：细长的字幕条和瘦高的竖条都好调。
             MiniSlider("高", log2(max(g.aspect, 0.05f)), -4.3f..2f) { v -> s.changeGraphic { it.copy(aspect = 2f.pow(v)) } }
