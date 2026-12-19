@@ -156,16 +156,33 @@ fun XingtuV4TextEditorPanel(
     ) {
         if (tab == "样式") {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(30.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                Modifier.fillMaxWidth().height(40.dp),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
-                    val active = styleTab == item
-                    Column(Modifier.clickable { styleTab = item }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        XingtuV4DockIcon(when(item) { "文本" -> "文字"; "描边" -> "边框"; "阴影" -> "阴影"; "发光" -> "装饰"; else -> "背景" }, if (active) Color(0xFF80B5FF) else XingtuV4FixedDark.subText, Modifier.size(17.dp))
-                        Text(item, color = if (active) XingtuV4FixedDark.text else XingtuV4FixedDark.subText, fontSize = 10.sp)
-                        Box(Modifier.padding(top = 1.dp).width(20.dp).height(2.dp).background(if (active) Color(0xFF4A91FF) else Color.Transparent))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
+                        val active = styleTab == item
+                        Column(
+                            Modifier.height(40.dp).clickable { styleTab = item },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                item,
+                                color = if (active) XingtuV4FixedDark.text else XingtuV4FixedDark.subText,
+                                fontSize = 13.sp,
+                                fontWeight = if (active) FontWeight.Medium else FontWeight.Normal
+                            )
+                            Box(
+                                Modifier.padding(top = 5.dp).width(18.dp).height(2.dp)
+                                    .clip(RoundedCornerShape(1.dp))
+                                    .background(if (active) Color(0xFF80B5FF) else Color.Transparent)
+                            )
+                        }
                     }
                 }
             }
