@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,10 +45,6 @@ private enum class GraphicTab(val title: String, val symbol: String) {
 fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
-    LaunchedEffect(Unit) {
-        // 进来时还没有形状就先放一条横条，直接就能拖、能改。
-        if (s.items.none { it.isGraphic }) s.addGraphic(GraphicKind.RECT)
-    }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -90,11 +89,17 @@ private fun XingtuOverlaySession.changeGraphic(body: (GraphicStyle) -> GraphicSt
 /** 选中了形状就换它的种类，没选中就加一个新的。 */
 @Composable
 private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
-    EdgeRow(spacing = 10.dp, verticalAlignment = Alignment.Top) {
-        for (kind in GraphicKind.entries) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        items(GraphicKind.entries, key = { it.name }) { kind ->
             val on = selected?.graphic?.kind == kind
             Column(
-                Modifier.padding(vertical = 2.dp).press {
+                Modifier.fillMaxWidth().press {
                     if (selected != null) {
                         s.change { item ->
                             var g = item.graphic ?: return@change item
@@ -102,7 +107,6 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
                             g = g.copy(kind = kind)
                             if (kind == GraphicKind.STAR) g = g.copy(sides = max(g.sides, 5))
                             if (kind != GraphicKind.RECT && g.aspect < 0.35f) {
-                                // 从细长的横条换成别的形状：比例和大小都换成这个形状合适的。
                                 g = g.copy(aspect = if (kind == GraphicKind.ARROW) 0.45f else 1f)
                                 size = 0.35f / max(item.scale, 0.01f)
                             }
@@ -112,14 +116,19 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
                         s.addGraphic(kind)
                     }
                 },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val fg = if (on) Theme.accent else Theme.text
                 Box(
-                    Modifier.size(58.dp, 48.dp).clip(RoundedCornerShape(12.dp)).background(Theme.chip)
-                        .border(2.dp, if (on) Theme.accent else Color.Transparent, RoundedCornerShape(12.dp)),
+                    Modifier.fillMaxWidth().height(42.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Theme.chip)
+                        .border(1.dp, if (on) Theme.accent else Color.Transparent, RoundedCornerShape(9.dp)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(sym(kind.symbol), null, tint = fg, modifier = Modifier.size(23.dp)) }
+                ) {
+                    Icon(sym(kind.symbol), null, tint = fg, modifier = Modifier.size(21.dp))
+                }
                 Text(kind.title, fontSize = 11.sp, color = fg, maxLines = 1)
             }
         }
