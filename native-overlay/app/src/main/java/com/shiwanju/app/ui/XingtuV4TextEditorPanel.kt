@@ -151,7 +151,7 @@ fun XingtuV4TextEditorPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (tab == "样式") {
@@ -188,7 +188,7 @@ fun XingtuV4TextEditorPanel(
             }
         }
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+            Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             when (tab) {
