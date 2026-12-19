@@ -133,7 +133,7 @@ private fun BackdropColorRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(label, color = Theme.dim, fontSize = 11.sp, modifier = Modifier.width(38.dp))
+        Text(label, color = Theme.dim, fontSize = 11.sp, modifier = Modifier.width(48.dp))
         Row(
             Modifier.weight(1f).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -142,7 +142,7 @@ private fun BackdropColorRow(
             colors.forEach { color ->
                 val chosen = color == selected
                 Box(
-                    Modifier.size(25.dp).clip(CircleShape)
+                    Modifier.size(26.dp).clip(CircleShape)
                         .background(Color(color.r, color.g, color.b))
                         .border(
                             if (chosen) 2.dp else 1.dp,
