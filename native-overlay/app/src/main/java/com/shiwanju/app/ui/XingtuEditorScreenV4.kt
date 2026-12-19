@@ -1041,7 +1041,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     if (nextTab != panelTab) decorationTabHistory.add(panelTab)
                     panelTab = nextTab
                 },
-                onClose = { panelVisible = false },
+                onClose = { handleEditorBack() },
                 onFinish = {
                     val sourceBitmap = overlayBitmap
                     if (sourceBitmap != null) {
