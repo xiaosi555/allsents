@@ -1175,7 +1175,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             val categoryItems = favoriteItems.filter { categoryOf(it) == favoriteCategory }
             val categoryCounts = categories.associateWith { category -> favoriteItems.count { categoryOf(it) == category } }
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(favoriteCategory, color = XingtuV4FixedDark.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(5.dp))
@@ -1200,6 +1204,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             XingtuV4DockIcon("预览", accent, Modifier.size(14.dp))
                         }
                     }
+                }
                 }
                 XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false }, tabs = categories, selectedTab = favoriteCategory, onTab = { favoriteCategory = it })
             }
