@@ -41,16 +41,16 @@ private fun XingtuV4Parameter(
 ) {
     val display = (if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)) + suffix
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 36.dp),
+        Modifier.fillMaxWidth().heightIn(min = 38.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(58.dp))
+        Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValue,
             valueRange = range,
-            modifier = Modifier.weight(1f).height(32.dp),
+            modifier = Modifier.weight(1f).height(30.dp),
             colors = SliderDefaults.colors(
                 thumbColor = XingtuV4FixedDark.text,
                 activeTrackColor = Color(0xFF80B5FF),
@@ -63,7 +63,7 @@ private fun XingtuV4Parameter(
             }
         }
         Box(
-            Modifier.width(if (showStepButtons) 42.dp else 34.dp).height(28.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
+            Modifier.width(if (showStepButtons) 42.dp else 42.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
             contentAlignment = Alignment.Center
         ) { Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1) }
         if (showStepButtons) {
