@@ -1015,7 +1015,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             )
         }
-        if (panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION) {
+        AnimatedVisibility(visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1108,7 +1108,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false })
             }
         }
-        if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
+        AnimatedVisibility(visible = panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                 Column(
                     Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
@@ -1167,7 +1167,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
 
-        if (panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE) {
+        AnimatedVisibility(visible = panelVisible && panelTab == "图文收藏" && selected == XingtuV4Selection.NONE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             val favoriteItems = vm.data.styles.filter { it.isFavorite }
             val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
             fun categoryOf(style: StyleModule): String {
@@ -1216,7 +1216,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
 
 
-        if (selected == XingtuV4Selection.TEXT && panelTab != "图层") {
+        AnimatedVisibility(visible = panelVisible && selected == XingtuV4Selection.TEXT && panelTab != "图层", enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
                     Column(Modifier.fillMaxWidth().heightIn(max = 390.dp)) {
@@ -1237,7 +1237,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
+        AnimatedVisibility(visible = panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                 Column(
                     Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
