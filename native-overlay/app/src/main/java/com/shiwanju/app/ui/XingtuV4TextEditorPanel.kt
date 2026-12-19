@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
@@ -102,6 +103,7 @@ private fun XingtuV4ColorPalette(
 @Composable
 fun XingtuV4TextEditorPanel(
     tab: String,
+    contentMaxHeight: Dp = 300.dp,
     onCommand: (String, String?) -> Unit,
     onCss: (String, String) -> Unit,
     onTab: (String) -> Unit = {},
@@ -188,7 +190,7 @@ fun XingtuV4TextEditorPanel(
             }
         }
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+            Modifier.fillMaxWidth().heightIn(max = contentMaxHeight).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             when (tab) {
