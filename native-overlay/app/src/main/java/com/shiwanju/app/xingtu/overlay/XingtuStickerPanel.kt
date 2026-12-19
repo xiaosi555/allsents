@@ -105,17 +105,11 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 IconTile(symbol, set.first, selected = category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
-        PanelSectionTitle("素材库", when (val c = category) {
-            XingtuStickerCategory.Mine -> "我的贴纸与相册导入"
-            XingtuStickerCategory.Shapes -> "选择图形素材，点击即可添加"
-            XingtuStickerCategory.Labels -> "选择文字标签与装饰标题"
-            is XingtuStickerCategory.Emoji -> xingtuEmojiSets[c.index].first + "表情素材"
-        })
         LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding=PaddingValues(horizontal=12.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
-                        Column(Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{picker.launch(arrayOf("image/*"))},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                        Column(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{picker.launch(arrayOf("image/*"))},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                             Icon(sym("plus"),null,tint=Theme.accent,modifier=Modifier.size(18.dp))
                             Text("相册",fontSize=10.sp,color=Theme.accent)
                         }
@@ -151,7 +145,6 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 }
             }
         }
-        if (session.selected?.let { it.isImage || it.isSticker } == true) PanelSectionTitle("选中对象")
         Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             if(busy)Text("正在导入…",fontSize=12.sp,color=Color.White)
             issue?.let{Text(it,fontSize=12.sp,color=Color(1f,.45f,.4f),maxLines=1)}
