@@ -1077,7 +1077,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (canvasSubTab == "画布") {
-                Text("画布颜色", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                Text("画布颜色", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                 val canvasColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     canvasColorPalette.forEach { (hex, label) ->
@@ -1087,17 +1087,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         }
                     }
                 }
-                    Text("画布大小", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                    Text("画布大小", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf("原始" to "original", "95％" to "95", "全宽" to "full").forEach { (label, mode) ->
-                            Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSizeMode == mode) Color(0xFF354456) else Color(0xFF252525)).clickable { canvasSizeMode = mode; persistCanvasSettings() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSizeMode == mode) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field).clickable { canvasSizeMode = mode; persistCanvasSettings() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                                 Text(label, color = if(canvasSizeMode == mode) Color(0xFFBBD7FF) else Color.White, fontSize = 11.sp)
                             }
                         }
                     }
                     Text("宽度与高度按相同比例同步调整，保持画布比例。", color = Color(0xFF858585), fontSize = 9.sp)
                 } else {
-                Text("背景颜色", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                Text("背景颜色", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                 val canvasBackgroundColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     canvasBackgroundColorPalette.forEach { (hex, label) ->
@@ -1108,7 +1108,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("背景图片", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                        Text("背景图片", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                         Spacer(Modifier.weight(1f))
                         Text(if(canvasBackgroundImageFile.isNotBlank()) "已添加" else "未添加", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
                     }
@@ -1155,7 +1155,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Text("这个分组还是空的。选择其他分组，或将已有收藏移动到这里。", color = XingtuV4FixedDark.dim, fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
                 } else {
                     categoryItems.forEach { style ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF252525)).clickable {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(9.dp)).background(XingtuV4FixedDark.field).clickable {
                             selectedFavorite = style
                             favoriteHtmlDraft = remapClassicEditorAssets(style.html)
                             favoriteCodeVisible = false
