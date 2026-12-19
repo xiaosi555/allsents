@@ -1187,7 +1187,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Text("这个分组还是空的。选择其他分组，或将已有收藏移动到这里。", color = XingtuV4FixedDark.dim, fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
                 } else {
                     categoryItems.forEach { style ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(XingtuV4FixedDark.field).clickable {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).background(XingtuV4FixedDark.field).clickable {
                             selectedFavorite = style
                             favoriteHtmlDraft = remapClassicEditorAssets(style.html)
                             favoriteCodeVisible = false
