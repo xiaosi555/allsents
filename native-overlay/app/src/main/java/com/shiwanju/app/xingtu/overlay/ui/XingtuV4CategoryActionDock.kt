@@ -57,7 +57,7 @@ fun XingtuV4CategoryActionDock(
 
         if (tabs.isNotEmpty()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val tabWidths = tabs.map { maxOf(50, it.length * 13 + 8) }
+                val tabWidths = tabs.map { maxOf(50, it.length * 14 + 8) }
                 val requiredWidth = (tabWidths.sum() + (tabs.size - 1).coerceAtLeast(0) * 12).dp
                 val needsScroll = requiredWidth > maxWidth
                 Row(
@@ -79,13 +79,13 @@ fun XingtuV4CategoryActionDock(
                             Text(
                                 label,
                                 color = if (active) accent else muted,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 maxLines = 1,
                                 softWrap = false,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                             )
                             Box(
-                                Modifier.padding(top = 3.dp).width(18.dp).height(2.dp)
+                                Modifier.padding(top = 3.dp).width(16.dp).height(2.dp)
                                     .background(if (active) accent else Color.Transparent)
                             )
                         }
