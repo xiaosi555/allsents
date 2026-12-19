@@ -1,5 +1,6 @@
 package com.shiwanju.app.ui
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
