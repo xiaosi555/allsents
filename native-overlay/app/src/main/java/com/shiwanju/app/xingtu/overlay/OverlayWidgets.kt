@@ -107,13 +107,35 @@ private fun ColorPickerDialog(initial: OverlayColor, onDismiss: () -> Unit, onPi
 /** 带名字的小滑块。两个并排放正好一行。 */
 @Composable
 fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier, labelWidth: Dp = 48.dp, onChange: (Float) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, fontSize = 12.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            val shown = if (value % 1f == 0f) value.toInt().toString() else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
-            Text(shown, fontSize = 11.sp, color = Theme.dim, maxLines = 1)
-        }
-        XSlider(value, onChange, range, Modifier.fillMaxWidth())
+    val shown = if (value % 1f == 0f) value.toInt().toString()
+    else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 38.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            title,
+            fontSize = 12.sp,
+            color = Theme.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(labelWidth),
+        )
+        XSlider(
+            value.coerceIn(range.start, range.endInclusive),
+            onChange,
+            range,
+            Modifier.weight(1f).height(30.dp),
+        )
+        Text(
+            shown,
+            fontSize = 11.sp,
+            color = Theme.dim,
+            maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.width(34.dp),
+        )
     }
 }
 
