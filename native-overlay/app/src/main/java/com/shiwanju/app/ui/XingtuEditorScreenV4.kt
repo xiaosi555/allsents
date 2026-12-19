@@ -20,6 +20,8 @@ import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.window.Dialog
@@ -943,14 +945,16 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = panelVisible,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight),
-                        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = panelAvailableHeight)
+                            .background(XingtuV4FixedDark.card),
+                        enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
+                        exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
                     ) {
                         Column(
                             Modifier.fillMaxWidth()
                                 .navigationBarsPadding()
-                                .background(XingtuV4FixedDark.card)
                         ) {
         if (panelVisible && selected == XingtuV4Selection.DECORATION) {
             XingtuOverlayPanel(
