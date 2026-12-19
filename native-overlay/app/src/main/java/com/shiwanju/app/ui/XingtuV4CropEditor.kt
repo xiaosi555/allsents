@@ -219,8 +219,8 @@ private fun CropPreviewCanvas(
 @Composable
 private fun CropActionButton(icon: String, label: String, onClick: () -> Unit) {
  TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)) {
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-   Icon(sym(icon), contentDescription = label, tint = XingtuV4FixedDark.subText, modifier = Modifier.size(17.dp))
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+   Icon(sym(icon), contentDescription = label, tint = XingtuV4FixedDark.subText, modifier = Modifier.size(19.dp))
    Text(label, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1)
   }
  }
