@@ -164,6 +164,7 @@ private class XingtuV4Bridge(
     private val onSelection: (String) -> Unit,
     private val onChanged: (String) -> Unit,
     private val onImageSelected: (String) -> Unit,
+    private val onImageStyle: (String) -> Unit,
     private val onLayersChanged: (String) -> Unit,
     private val onExport: (String) -> Unit
 ) {
@@ -171,6 +172,7 @@ private class XingtuV4Bridge(
     @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
     @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(Uri.parse(url).lastPathSegment.orEmpty()) } }
+    @JavascriptInterface fun imageStyleChanged(json: String) { main.post { onImageStyle(json) } }
     @JavascriptInterface fun layersChanged(json: String) { main.post { onLayersChanged(json) } }
     @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
 }
@@ -379,10 +381,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(command==='fontName')selectedText.style.fontFamily=value||'sans-serif';else if(css)selectedText.style.setProperty(css[0],css[1]);else return false;
   selectedText.getBoundingClientRect();notifyChanged();return true;
  };
- window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();return true;};
- window.xingtuAlignSelectedImage=function(mode){const frame=activeImageFrame();if(!frame||!selectedImage||!root.contains(selectedImage)||!['left','center','right'].includes(mode))return false;const img=selectedImage;frame.style.display='flex';frame.style.flexDirection='row';frame.style.justifyContent=mode==='left'?'flex-start':mode==='right'?'flex-end':'center';frame.style.alignItems='flex-start';frame.style.width='100%';frame.style.maxWidth='100%';frame.style.marginLeft='0';frame.style.marginRight='0';img.style.display='block';img.style.margin='0';img.style.maxWidth='100%';notifyChanged();return true;};
- window.xingtuSetImageRadius=function(value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.borderRadius=Math.max(0,Number(value)||0)+'px';notifyChanged();return true;};
- window.xingtuSetImageBorder=function(width,color){if(!selectedImage||!root.contains(selectedImage))return false;const img=selectedImage;img.style.boxSizing='border-box';img.style.borderWidth=Math.max(0,Math.min(12,Number(width)||0))+'px';img.style.borderStyle='solid';img.style.borderColor=color||'#ffffff';notifyChanged();return true;};
+ window.xingtuGetSelectedImageStyle=function(){const img=selectedImage;if(!img||!root.contains(img))return {};const frame=activeImageFrame(),parent=frame&&frame.parentElement,width=parseFloat(img.style.width)||((img.getBoundingClientRect().width/(parent&&parent.clientWidth||img.parentElement&&img.parentElement.clientWidth||1))*100);let alignment='center';if(frame){const jc=getComputedStyle(frame).justifyContent;if(jc==='flex-start'||jc==='start')alignment='left';else if(jc==='flex-end'||jc==='end')alignment='right';}return {opacity:img.style.opacity===''?1:Number(img.style.opacity),width:Number.isFinite(width)?width:100,radius:parseFloat(img.style.borderRadius)||0,borderWidth:parseFloat(img.style.borderWidth)||0,alignment};};
+ window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();if(window.XingtuBridge&&XingtuBridge.imageStyleChanged)XingtuBridge.imageStyleChanged(JSON.stringify(xingtuGetSelectedImageStyle()));return true;};
+ window.xingtuAlignSelectedImage=function(mode){const frame=activeImageFrame();if(!frame||!selectedImage||!root.contains(selectedImage)||!['left','center','right'].includes(mode))return false;const img=selectedImage;frame.style.display='flex';frame.style.flexDirection='row';frame.style.justifyContent=mode==='left'?'flex-start':mode==='right'?'flex-end':'center';frame.style.alignItems='flex-start';frame.style.width='100%';frame.style.maxWidth='100%';frame.style.marginLeft='0';frame.style.marginRight='0';img.style.display='block';img.style.margin='0';img.style.maxWidth='100%';notifyChanged();if(window.XingtuBridge&&XingtuBridge.imageStyleChanged)XingtuBridge.imageStyleChanged(JSON.stringify(xingtuGetSelectedImageStyle()));return true;};
+ window.xingtuSetImageRadius=function(value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.borderRadius=Math.max(0,Number(value)||0)+'px';notifyChanged();if(window.XingtuBridge&&XingtuBridge.imageStyleChanged)XingtuBridge.imageStyleChanged(JSON.stringify(xingtuGetSelectedImageStyle()));return true;};
+ window.xingtuSetImageBorder=function(width,color){if(!selectedImage||!root.contains(selectedImage))return false;const img=selectedImage;img.style.boxSizing='border-box';img.style.borderWidth=Math.max(0,Math.min(12,Number(width)||0))+'px';img.style.borderStyle='solid';img.style.borderColor=color||'#ffffff';notifyChanged();if(window.XingtuBridge&&XingtuBridge.imageStyleChanged)XingtuBridge.imageStyleChanged(JSON.stringify(xingtuGetSelectedImageStyle()));return true;};
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
  window.xingtuToggleMultiLayer=function(id){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);notifyLayers();};
@@ -734,6 +737,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var webReady by remember { mutableStateOf(false) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
+    var imageRadius by remember { mutableFloatStateOf(0f) }
+    var imageBorderWidth by remember { mutableFloatStateOf(0f) }
+    var imageAlignment by remember { mutableStateOf("center") }
     val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
     var canvasSizeMode by remember { mutableStateOf(canvasPrefs.getString("canvas_size_mode", "original") ?: "original") }
     var canvasColor by remember { mutableStateOf(canvasPrefs.getString("canvas_color", "#FFFFFF") ?: "#FFFFFF") }
@@ -882,6 +888,27 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         onImageSelected = { url ->
                             val fileName = Uri.parse(url).lastPathSegment.orEmpty()
                             if (fileName.matches(Regex("[A-Za-z0-9_.-]{1,160}")) && !fileName.startsWith("adjust_preview_")) selectedImageFile = fileName
+                            webView?.evaluateJavascript("JSON.stringify(xingtuGetSelectedImageStyle())") { encoded ->
+                                runCatching {
+                                    val raw = org.json.JSONTokener(encoded).nextValue() as? String ?: return@runCatching
+                                    val style = JSONObject(raw)
+                                    imageOpacity = (style.optDouble("opacity", 1.0) * 100.0).toFloat().coerceIn(0f, 100f)
+                                    imageWidth = style.optDouble("width", 100.0).toFloat().coerceIn(20f, 100f)
+                                    imageRadius = style.optDouble("radius", 0.0).toFloat().coerceIn(0f, 48f)
+                                    imageBorderWidth = style.optDouble("borderWidth", 0.0).toFloat().coerceIn(0f, 12f)
+                                    imageAlignment = style.optString("alignment", "center")
+                                }
+                            }
+                        },
+                        onImageStyle = { json ->
+                            runCatching {
+                                val style = JSONObject(json)
+                                imageOpacity = (style.optDouble("opacity", 1.0) * 100.0).toFloat().coerceIn(0f, 100f)
+                                imageWidth = style.optDouble("width", 100.0).toFloat().coerceIn(20f, 100f)
+                                imageRadius = style.optDouble("radius", 0.0).toFloat().coerceIn(0f, 48f)
+                                imageBorderWidth = style.optDouble("borderWidth", 0.0).toFloat().coerceIn(0f, 12f)
+                                imageAlignment = style.optString("alignment", "center")
+                            }
                         },
                         onLayersChanged = { json ->
                             val updated = runCatching {
@@ -1257,14 +1284,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         TextButton(onClick = { webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = accent, fontSize = 10.sp) }
                     }
                 }
-                var radius by remember { mutableFloatStateOf(0f) }
-                XingtuV4ImageParameter("圆角", radius, 0f..48f, "px") { value ->
-                    radius = value
+                XingtuV4ImageParameter("圆角", imageRadius, 0f..48f, "px") { value ->
+                    imageRadius = value
                     webView?.evaluateJavascript("xingtuSetImageRadius($value)", null)
                 }
-                var borderWidth by remember { mutableFloatStateOf(0f) }
-                XingtuV4ImageParameter("边框", borderWidth, 0f..12f, "px") { value ->
-                    borderWidth = value
+                XingtuV4ImageParameter("边框", imageBorderWidth, 0f..12f, "px") { value ->
+                    imageBorderWidth = value
                     webView?.evaluateJavascript("xingtuSetImageBorder($value,'#ffffff')", null)
                 }
                 }
