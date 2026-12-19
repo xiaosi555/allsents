@@ -76,7 +76,7 @@ fun TextPanel(s: XingtuOverlaySession) {
         "排版" -> TextTab.LAYOUT
         else -> styleTab
     }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,7 +89,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom,
                 ) {
-                    Text(label, color = if (on) Theme.text else Theme.dim, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(label, color = if (on) Theme.text else Theme.dim, fontSize = 13.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                     Spacer(Modifier.height(5.dp))
                     Box(Modifier.width(22.dp).height(2.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
                 }
@@ -114,7 +114,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                         color = if (on) Theme.text else Theme.dim,
                         fontSize = 13.sp,
                         fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                        modifier = Modifier.clickable { styleTab = item }.padding(horizontal = 9.dp, vertical = 7.dp),
+                        modifier = Modifier.clickable { styleTab = item }.padding(horizontal = 8.dp, vertical = 5.dp),
                     )
                 }
             }
@@ -148,7 +148,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 196.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 176.dp)) {
             if (selected != null) {
                 Content(s, activeTab, selected, fontCategory, { fontCategory = it }) {
                     importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
