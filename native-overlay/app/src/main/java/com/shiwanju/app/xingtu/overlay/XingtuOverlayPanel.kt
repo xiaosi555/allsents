@@ -123,8 +123,8 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
                         .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .16f) else Color.Transparent)
                         .clickable { session.selectedId = item.id }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                        .heightIn(min = 42.dp),
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val typeLabel = when {
