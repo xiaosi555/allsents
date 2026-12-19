@@ -151,23 +151,23 @@ fun XingtuV4TextEditorPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (tab == "样式") {
             Row(
-                Modifier.fillMaxWidth().height(40.dp),
+                Modifier.fillMaxWidth().height(36.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf("文本", "描边", "阴影", "发光", "背景").forEach { item ->
                         val active = styleTab == item
                         Column(
-                            Modifier.height(40.dp).clickable { styleTab = item },
+                            Modifier.height(36.dp).clickable { styleTab = item },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -178,7 +178,7 @@ fun XingtuV4TextEditorPanel(
                                 fontWeight = if (active) FontWeight.Medium else FontWeight.Normal
                             )
                             Box(
-                                Modifier.padding(top = 5.dp).width(18.dp).height(2.dp)
+                                Modifier.padding(top = 4.dp).width(16.dp).height(2.dp)
                                     .clip(RoundedCornerShape(1.dp))
                                     .background(if (active) Color(0xFF80B5FF) else Color.Transparent)
                             )
@@ -189,7 +189,7 @@ fun XingtuV4TextEditorPanel(
         }
         Column(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             when (tab) {
                 "字体" -> {
@@ -198,7 +198,7 @@ fun XingtuV4TextEditorPanel(
                     FlowRowCompat {
                         fonts.forEach { font ->
                             Box(
-                                Modifier.widthIn(min = 78.dp).weight(1f).height(36.dp)
+                                Modifier.widthIn(min = 68.dp).weight(1f).height(32.dp)
                                     .clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field)
                                     .then(if (selectedFont == font) Modifier.border(1.5.dp, Color(0xFF3987F7), RoundedCornerShape(7.dp)) else Modifier)
                                     .clickable {
@@ -228,12 +228,12 @@ fun XingtuV4TextEditorPanel(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(XingtuV4FixedDark.field).clickable { onCommand(pair.second, null) }.padding(vertical = 6.dp),
+                                Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(XingtuV4FixedDark.field).clickable { onCommand(pair.second, null) }.padding(vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(pair.first, color = XingtuV4FixedDark.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                                Text(label, color = XingtuV4FixedDark.subText, fontSize = 10.sp)
+                                Text(pair.first, color = XingtuV4FixedDark.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                                Text(label, color = XingtuV4FixedDark.subText, fontSize = 9.sp)
                             }
                         }
                     }
@@ -331,9 +331,7 @@ fun XingtuV4TextEditorPanel(
                     }
                 }
                 "透明度" -> {
-                    Text("文字整体透明度", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     XingtuV4Parameter("透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("opacity", (it / 100f).toString()) }
-                    Text("此项会直接调整当前选中文字对象的整体透明度。", color = XingtuV4FixedDark.subText, fontSize = 10.sp)
                 }
             }
         }
