@@ -337,31 +337,46 @@ private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatin
 }
 
 private fun adjustSymbol(title: String): String = when (title) {
+    // 光效
     "亮度" -> "adjust.brightness"
     "对比度" -> "adjust.contrast"
     "曝光" -> "adjust.exposure"
-    "白平衡" -> "adjust.white-balance"
-    "阴影" -> "adjust.shadows"
-    "自然饱和度" -> "adjust.vibrance"
-    "色彩" -> "adjust.color"
     "光感" -> "adjust.ambient-light"
     "高光" -> "adjust.highlights"
     "暗部" -> "adjust.blacks"
+    "氛围" -> "adjust.ambiance"
+    "智能补光" -> "adjust.fill-light"
+    "局部调色" -> "adjust.local"
+    // 色彩
     "饱和度" -> "adjust.saturation"
+    "自然饱和度" -> "adjust.vibrance"
     "色温" -> "adjust.temperature"
     "色调" -> "adjust.tint"
-    "清晰度" -> "adjust.clarity"
-    "锐化" -> "adjust.sharpen"
-    "细节" -> "adjust.detail"
+    "去灰" -> "adjust.dehaze"
     "褪色" -> "adjust.fade"
+    "HSL" -> "adjust.hsl"
+    "肤色调整" -> "adjust.skin-panel"
+    "色调分离" -> "adjust.split-tone"
+    "曲线" -> "adjust.curves"
+    // 细节
+    "锐化" -> "adjust.sharpen"
+    "清晰度" -> "adjust.clarity"
+    "降噪" -> "adjust.denoise"
     "颗粒" -> "adjust.grain"
+    "色散" -> "adjust.fringe"
+    "暗角" -> "adjust.vignette"
+    // 光影
+    "自然光" -> "adjust.natural-light"
+    "弱光" -> "adjust.low-light"
+    "逆光" -> "adjust.backlight"
+    "校正光" -> "adjust.even-light"
+    "氛围光" -> "adjust.mood-light"
+    "柔光" -> "adjust.bloom"
+    // 子面板内的独立调节项
     "色相" -> "adjust.hue"
     "明度" -> "adjust.luminance"
-    "曲线" -> "adjust.curves"
-    "分离色调" -> "adjust.split-tone"
     "肤色" -> "adjust.skin-tone"
     "白皙" -> "adjust.skin-whiten"
-    "局部" -> "adjust.local"
     else -> "slider.horizontal.3"
 }
 
