@@ -63,7 +63,7 @@ private fun XingtuV4Parameter(
             }
         }
         Box(
-            Modifier.width(if (showStepButtons) 42.dp else 42.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
+            Modifier.width(42.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
             contentAlignment = Alignment.Center
         ) { Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1) }
         if (showStepButtons) {
