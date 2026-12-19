@@ -154,7 +154,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                     }
                 }
             }
-            MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 56.dp) { v -> s.change { it.copy(opacity = v) } }
+            MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 48.dp) { v -> s.change { it.copy(opacity = v) } }
         }
         GraphicTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true) { c ->
