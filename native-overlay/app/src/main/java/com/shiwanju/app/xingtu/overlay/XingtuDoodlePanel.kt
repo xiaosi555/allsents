@@ -3,6 +3,7 @@ package com.shiwanju.app.xingtu.overlay
 import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -123,7 +124,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             DoodleColor.palette.forEach { color ->
                 Box(Modifier.size(27.dp).clip(CircleShape).background(Color(color.r,color.g,color.b))
-                    .then(if(color==session.doodleColor) Modifier.padding(3.dp).background(Theme.text,CircleShape) else Modifier)
+                    .border(if (color == session.doodleColor) 2.dp else 1.dp, if (color == session.doodleColor) Theme.accent else Theme.dim.copy(alpha = 0.35f), CircleShape)
                     .tap { session.doodleColor=color })
             }
             DoodleColorWell(session.doodleColor) { session.doodleColor = it }
