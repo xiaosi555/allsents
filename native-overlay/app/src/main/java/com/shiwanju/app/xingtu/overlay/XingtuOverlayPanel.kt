@@ -4,6 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,17 +78,23 @@ fun XingtuOverlayPanel(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            when (tab) {
-                "文字" -> TextPanel(session)
-                "贴纸" -> XingtuStickerPanel(session)
-                "形状" -> GraphicPanel(session)
-                "涂鸦" -> XingtuDoodlePanel(session)
-                "标记" -> XingtuDoodlePanel(session, markerOnly = true)
-                "马赛克" -> XingtuMosaicPanel(session)
-                "边框" -> XingtuFramePanel(session)
-                "背景" -> XingtuBackdropPanel(session)
-                "图层" -> OverlayLayerPanel(session)
-                else -> OverlayStyleControls(session)
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = { fadeIn(animationSpec = tween(160)) togetherWith ExitTransition.None },
+                label = "xingtu-decoration-tab-content"
+            ) { targetTab ->
+                when (targetTab) {
+                    "文字" -> TextPanel(session)
+                    "贴纸" -> XingtuStickerPanel(session)
+                    "形状" -> GraphicPanel(session)
+                    "涂鸦" -> XingtuDoodlePanel(session)
+                    "标记" -> XingtuDoodlePanel(session, markerOnly = true)
+                    "马赛克" -> XingtuMosaicPanel(session)
+                    "边框" -> XingtuFramePanel(session)
+                    "背景" -> XingtuBackdropPanel(session)
+                    "图层" -> OverlayLayerPanel(session)
+                    else -> OverlayStyleControls(session)
+                }
             }
         }
         XingtuV4CategoryActionDock(
