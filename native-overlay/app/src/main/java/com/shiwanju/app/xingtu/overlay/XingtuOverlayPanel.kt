@@ -123,13 +123,20 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
                         .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .16f) else Color.Transparent)
                         .clickable { session.selectedId = item.id }
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .heightIn(min = 42.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(if (item.isGraphic) "◇" else if (item.isSticker || item.isImage) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Theme.dim, fontSize = 13.sp)
-                    Spacer(Modifier.size(8.dp))
+                    val typeLabel = when {
+                        item.isGraphic -> "形状"
+                        item.isImage -> "图片"
+                        item.isSticker -> "贴纸"
+                        else -> "文字"
+                    }
+                    Text(typeLabel, color = if (session.selectedId == item.id) Theme.accent else Theme.dim, fontSize = 11.sp)
+                    Spacer(Modifier.size(10.dp))
                     Text(label, color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                    Text("第 ${session.items.size - index} 层", color = Theme.dim, fontSize = 10.sp)
+                    Text("${session.items.size - index}", color = Theme.dim, fontSize = 10.sp)
                 }
             }
         }
