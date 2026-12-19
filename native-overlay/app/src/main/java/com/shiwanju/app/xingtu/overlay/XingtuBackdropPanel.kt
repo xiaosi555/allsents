@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.tap
@@ -110,12 +111,12 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
                     session.backdropParams = p.copy(dim = it)
                 }
             }
+            BackdropFill.SOLID -> Unit
             else -> if (p.fill.isPattern) {
                 MiniSlider("图案大小", p.pattern, 0f..1f, Modifier.padding(horizontal = 14.dp)) {
                     session.backdropParams = p.copy(pattern = it)
                 }
             }
-            BackdropFill.SOLID -> Unit
         }
     }
 }
