@@ -111,13 +111,13 @@ fun Chip(title: String, selected: Boolean, symbol: String? = null, badge: String
                 .clip(CircleShape)
                 .background(if (selected) Theme.accent else Theme.chip)
                 .tap(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = 11.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             val fg = if (selected) Theme.onAccent else Theme.text
             if (symbol != null) Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(14.dp))
-            Text(title, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, color = fg, maxLines = 1)
+            Text(title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, color = fg, maxLines = 1)
         }
         if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-5).dp))
     }
@@ -136,7 +136,7 @@ fun IconTile(
 ) {
     val fg = if (selected) Theme.accent else Theme.text
     Column(
-        Modifier.widthIn(min = 60.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.widthIn(min = 54.dp).clip(RoundedCornerShape(10.dp))
             .background(if (selected) Theme.accent.copy(alpha = 0.16f) else Color.Transparent)
             .border(1.dp, if (selected) Theme.accent.copy(alpha = 0.72f) else Color.Transparent, RoundedCornerShape(10.dp))
             .alpha(if (enabled) 1f else 0.35f).tap(enabled) { onClick() }
@@ -144,7 +144,7 @@ fun IconTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.size(width = 42.dp, height = 30.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(width = 38.dp, height = 26.dp), contentAlignment = Alignment.Center) {
             Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(23.dp))
             if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp))
             else if (modified) Box(Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 2.dp).size(6.dp).background(Theme.accent, CircleShape))
@@ -157,15 +157,12 @@ fun IconTile(
 @Composable
 fun PanelSectionTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp),
+        modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.width(3.dp).height(15.dp).clip(CircleShape).background(Theme.accent))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Theme.text)
-            if (subtitle != null) Text(subtitle, fontSize = 10.sp, color = Theme.dim, maxLines = 1)
-        }
+        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Theme.text, maxLines = 1)
     }
 }
 
