@@ -56,6 +56,11 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                     Box(
                         Modifier.size(27.dp).clip(CircleShape)
                             .background(Color(color.r, color.g, color.b))
+                            .border(
+                                if (color == session.doodleColor) 2.dp else 1.dp,
+                                if (color == session.doodleColor) Theme.accent else Theme.dim.copy(alpha = 0.35f),
+                                CircleShape,
+                            )
                             .tap { session.doodleColor = color }
                     )
                 }
