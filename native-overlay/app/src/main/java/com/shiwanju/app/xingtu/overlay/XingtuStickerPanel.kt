@@ -12,7 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,8 +95,8 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
             busy=false
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top=14.dp,bottom=6.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().padding(top=6.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
             IconTile("photo.stack", "我的", selected = category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             IconTile("square.grid.2x2", "图形", selected = category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
             IconTile("tag", "标签", selected = category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
@@ -111,11 +111,11 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
             XingtuStickerCategory.Labels -> "选择文字标签与装饰标题"
             is XingtuStickerCategory.Emoji -> xingtuEmojiSets[c.index].first + "表情素材"
         })
-        LazyHorizontalGrid(rows=GridCells.Fixed(2),modifier=Modifier.fillMaxWidth().height(98.dp),contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding=PaddingValues(horizontal=12.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
-                        Column(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{picker.launch(arrayOf("image/*"))},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                        Column(Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{picker.launch(arrayOf("image/*"))},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                             Icon(sym("plus"),null,tint=Theme.accent,modifier=Modifier.size(18.dp))
                             Text("相册",fontSize=10.sp,color=Theme.accent)
                         }
@@ -147,12 +147,12 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                     },contentAlignment=Alignment.Center){Text(item.text,color=item.color.compose(),fontSize=10.sp,maxLines=1)}
                 }
                 is XingtuStickerCategory.Emoji -> items(xingtuEmojiSets[current.index].second) { emoji ->
-                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{session.addSticker(emoji)},contentAlignment=Alignment.Center){Text(emoji,fontSize=27.sp)}
+                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{session.addSticker(emoji)},contentAlignment=Alignment.Center){Text(emoji,fontSize=25.sp)}
                 }
             }
         }
-        if (session.selected?.let { it.isImage || it.isSticker } == true) PanelSectionTitle("选中对象", "可继续调整贴纸边缘与阴影")
-        Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        if (session.selected?.let { it.isImage || it.isSticker } == true) PanelSectionTitle("选中对象")
+        Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             if(busy)Text("正在导入…",fontSize=12.sp,color=Color.White)
             issue?.let{Text(it,fontSize=12.sp,color=Color(1f,.45f,.4f),maxLines=1)}
             session.selected?.takeIf{it.isImage}?.let{item->
