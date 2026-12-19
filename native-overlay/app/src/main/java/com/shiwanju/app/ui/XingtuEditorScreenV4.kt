@@ -113,6 +113,40 @@ private fun XingtuV4PanelActionBar(
 }
 
 
+@Composable
+private fun XingtuV4ImageParameter(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    suffix: String = "%",
+    onValue: (Float) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 38.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onValue,
+            valueRange = range,
+            modifier = Modifier.weight(1f).height(30.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = XingtuV4FixedDark.text,
+                activeTrackColor = Color(0xFF80B5FF),
+                inactiveTrackColor = XingtuV4FixedDark.line
+            )
+        )
+        Box(
+            Modifier.width(42.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("${value.toInt()}${suffix}", color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1)
+        }
+    }
+}
+
 private enum class XingtuV4Selection { NONE, TEXT, IMAGE, DECORATION }
 
 private data class XingtuV4Layer(
@@ -1197,10 +1231,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("透明度", color = XingtuV4FixedDark.text, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageOpacity.toInt()}%", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
-                Slider(value = imageOpacity, onValueChange = { imageOpacity = it; webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${it / 100f})", null) }, valueRange = 0f..100f, modifier = Modifier.height(34.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("大小", color = XingtuV4FixedDark.text, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("${imageWidth.toInt()}%", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
-                Slider(value = imageWidth, onValueChange = { imageWidth = it; webView?.evaluateJavascript("xingtuApplyImageStyle('width','${it.toInt()}%')", null) }, valueRange = 20f..100f, modifier = Modifier.height(34.dp))
+                XingtuV4ImageParameter("透明度", imageOpacity, 0f..100f) { value ->
+                    imageOpacity = value
+                    webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${value / 100f})", null)
+                }
+                XingtuV4ImageParameter("大小", imageWidth, 20f..100f) { value ->
+                    imageWidth = value
+                    webView?.evaluateJavascript("xingtuApplyImageStyle('width','${value.toInt()}%')", null)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("对齐", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("对齐", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
                     listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, mode) ->
@@ -1208,11 +1246,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }
                 var radius by remember { mutableFloatStateOf(0f) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("圆角", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("圆角", color = XingtuV4FixedDark.text, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${radius.toInt()} px", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
-                Slider(value = radius, onValueChange = { radius = it; webView?.evaluateJavascript("xingtuSetImageRadius($it)", null) }, valueRange = 0f..48f, modifier = Modifier.height(34.dp))
+                XingtuV4ImageParameter("圆角", radius, 0f..48f, "px") { value ->
+                    radius = value
+                    webView?.evaluateJavascript("xingtuSetImageRadius($value)", null)
+                }
                 var borderWidth by remember { mutableFloatStateOf(0f) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("边框", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("边框", color = XingtuV4FixedDark.text, fontSize = 11.sp) }; Spacer(Modifier.weight(1f)); Text("${borderWidth.toInt()} px", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
-                Slider(value = borderWidth, onValueChange = { borderWidth = it; webView?.evaluateJavascript("xingtuSetImageBorder($it,'#ffffff')", null) }, valueRange = 0f..12f, modifier = Modifier.height(34.dp))
+                XingtuV4ImageParameter("边框", borderWidth, 0f..12f, "px") { value ->
+                    borderWidth = value
+                    webView?.evaluateJavascript("xingtuSetImageBorder($value,'#ffffff')", null)
+                }
                 XingtuV4PanelActionBar(onClose = { panelVisible = false }, onConfirm = { panelVisible = false })
             }
         }
