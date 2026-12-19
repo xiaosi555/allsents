@@ -1086,7 +1086,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         selectedLayerId = item.id
                                         webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
                                     }
-                                    .padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
+                                    .heightIn(min = 44.dp).padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 XingtuV4DockIcon(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "间距" else "文字", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
@@ -1115,7 +1115,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 val canvasColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     canvasColorPalette.forEach { (hex, label) ->
-                        Column(Modifier.width(44.dp).clickable { canvasColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.width(42.dp).clickable { canvasColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasColor == hex) 2.dp else 1.dp, if(canvasColor == hex) accent else XingtuV4FixedDark.hint, RoundedCornerShape(7.dp)))
                             Text(label, color = XingtuV4FixedDark.dim, fontSize = 9.sp)
                         }
@@ -1124,7 +1124,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Text("画布大小", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf("原始" to "original", "95％" to "95", "全宽" to "full").forEach { (label, mode) ->
-                            Box(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(if(canvasSizeMode == mode) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field).clickable { canvasSizeMode = mode; persistCanvasSettings() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(7.dp)).background(if(canvasSizeMode == mode) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field).clickable { canvasSizeMode = mode; persistCanvasSettings() }, contentAlignment = Alignment.Center) {
                                 Text(label, color = if(canvasSizeMode == mode) Color(0xFFBBD7FF) else Color.White, fontSize = 11.sp)
                             }
                         }
@@ -1135,8 +1135,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 val canvasBackgroundColorPalette = listOf("#FFFFFF" to "纯白", "#FFFDF7" to "米白", "#F5F7FA" to "雾灰", "#F1F6F3" to "浅绿", "#F3F0FA" to "浅紫", "#FFF2F2" to "浅粉", "#EEF5FC" to "浅蓝")
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     canvasBackgroundColorPalette.forEach { (hex, label) ->
-                        Column(Modifier.width(48.dp).clickable(enabled = canvasBackgroundImageFile.isBlank()) { canvasBackgroundColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasBackgroundColor == hex) 2.dp else 1.dp, if(canvasBackgroundColor == hex) accent else XingtuV4FixedDark.hint, RoundedCornerShape(7.dp)))
+                        Column(Modifier.width(42.dp).clickable(enabled = canvasBackgroundImageFile.isBlank()) { canvasBackgroundColor = hex; persistCanvasSettings() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(Color(android.graphics.Color.parseColor(hex))).border(if(canvasBackgroundColor == hex) 2.dp else 1.dp, if(canvasBackgroundColor == hex) accent else XingtuV4FixedDark.hint, RoundedCornerShape(7.dp)))
                             Text(label, color = XingtuV4FixedDark.dim, fontSize = 9.sp)
                         }
                     }
@@ -1151,12 +1151,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         TextButton(onClick = { canvasBackgroundImageFile = ""; persistCanvasSettings() }, enabled = canvasBackgroundImageFile.isNotBlank()) { Text("移除图片", color = if(canvasBackgroundImageFile.isNotBlank()) Color(0xFFBBBBBB) else XingtuV4FixedDark.dim, fontSize = 11.sp) }
                     }
                     if(canvasBackgroundImageFile.isNotBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("图片透明度", color = XingtuV4FixedDark.text, fontSize = 10.sp)
-                            Spacer(Modifier.weight(1f))
-                            Text("${canvasBackgroundOpacity.toInt()}%", color = XingtuV4FixedDark.text, fontSize = 10.sp)
+                        XingtuV4ImageParameter("图片透明度", canvasBackgroundOpacity, 0f..100f) { value ->
+                            canvasBackgroundOpacity = value
+                            persistCanvasSettings()
                         }
-                        Slider(value = canvasBackgroundOpacity, onValueChange = { canvasBackgroundOpacity = it; persistCanvasSettings() }, valueRange = 0f..100f, modifier = Modifier.height(30.dp))
                     }
                      
                 }
