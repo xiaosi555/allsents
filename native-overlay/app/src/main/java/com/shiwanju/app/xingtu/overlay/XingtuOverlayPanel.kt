@@ -70,8 +70,8 @@ fun XingtuOverlayPanel(
     ) {
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
         Column(
-            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()) .padding(top = 4.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             when (tab) {
                 "文字" -> TextPanel(session)
@@ -121,10 +121,10 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     else -> item.text.ifBlank { "文字" }
                 }
                 Row(
-                    Modifier.fillMaxWidth().clip(CircleShape)
-                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .18f) else Theme.chip)
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .16f) else Color.Transparent)
                         .clickable { session.selectedId = item.id }
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
