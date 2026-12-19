@@ -101,13 +101,12 @@ fun XingtuOverlayPanel(
 @Composable
 private fun OverlayLayerPanel(session: XingtuOverlaySession) {
     var copiedId by remember(session) { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Chip("上移", false) { session.selectedId?.let { session.move(it, 1) } }
             Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
             Chip("复制", false) { copiedId = session.selectedId }
             Chip("粘贴", false) { copiedId?.let { session.duplicate(it) } }
-            Chip("创建副本", false) { session.selectedId?.let { session.duplicate(it) } }
             Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
         }
         if (session.items.isEmpty()) {
@@ -124,10 +123,10 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
                         .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .16f) else Color.Transparent)
                         .clickable { session.selectedId = item.id }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(if (item.isGraphic) "◇" else if (item.isSticker) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Color.LightGray, fontSize = 14.sp)
+                    Text(if (item.isGraphic) "◇" else if (item.isSticker || item.isImage) "✧" else "T", color = if (session.selectedId == item.id) Theme.accent else Theme.dim, fontSize = 13.sp)
                     Spacer(Modifier.size(8.dp))
                     Text(label, color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
                     Text("第 ${session.items.size - index} 层", color = Theme.dim, fontSize = 10.sp)
