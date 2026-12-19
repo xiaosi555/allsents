@@ -937,10 +937,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         Column(Modifier.fillMaxWidth()) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val panelAvailableHeight = this@BoxWithConstraints.maxHeight * 0.55f
                 Column(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = panelVisible,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.55f),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight),
                         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                     ) {
