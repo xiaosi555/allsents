@@ -819,22 +819,34 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
-    BackHandler(enabled = cropActive) { cropActive = false }
-    BackHandler(enabled = adjustActive) {
-        val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
-        val url = "https://xingtu.local/assets/" + original.name
-        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
-        adjustActive = false
-    }
-
-    BackHandler(enabled = true) {
+    // 所有返回行为集中处理，避免多个 BackHandler 抢占返回事件。
+    // 装饰面板先沿用户的标签访问路径逐级回退；历史为空时才关闭面板。
+    fun handleEditorBack() {
         when {
+            cropActive -> cropActive = false
+            adjustActive -> {
+                val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
+                val url = "https://xingtu.local/assets/" + original.name
+                webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
+                adjustActive = false
+            }
             textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
-            panelVisible -> panelVisible = false
-            selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
+            panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
+                panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
+            }
+            panelVisible -> {
+                panelVisible = false
+                decorationTabHistory.clear()
+            }
+            selected != XingtuV4Selection.NONE -> {
+                selected = XingtuV4Selection.NONE
+                decorationTabHistory.clear()
+            }
             else -> onBack()
         }
     }
+
+    BackHandler(enabled = true, onBack = { handleEditorBack() })
 
     val ink = XingtuV4FixedDark.text
     val muted = XingtuV4FixedDark.dim
