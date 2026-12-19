@@ -152,7 +152,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         when (kind) {
             "画布" -> { rect(.12f,.12f,.76f,.76f,.07f); line(.12f,.34f,.88f,.34f); line(.34f,.34f,.34f,.88f) }
             "文字","字体","标题" -> { line(.16f,.22f,.84f,.22f); line(.5f,.22f,.5f,.82f); line(.32f,.82f,.68f,.82f) }
-            "图片","相册" -> { rect(.10f,.14f,.80f,.72f,.07f); drawCircle(tint,w*.075f,Offset(w*.68f,h*.36f),style=stroke); path(.18f,.72f,.40f,.49f,.54f,.62f,.68f,.48f,.84f,.72f) }
+            "图片","相册" -> { rect(.18f,.22f,.70f,.66f,.07f); path(.10f,.34f,.10f,.12f,.34f,.12f); line(.10f,.12f,.34f,.12f); drawCircle(tint,w*.065f,Offset(w*.68f,h*.39f),style=stroke); path(.25f,.75f,.43f,.53f,.55f,.64f,.67f,.49f,.83f,.75f); line(.18f,.88f,.82f,.88f) }
             "图层","层级" -> { rect(.18f,.12f,.64f,.28f); rect(.18f,.36f,.64f,.28f); rect(.18f,.60f,.64f,.28f) }
             "图文收藏","收藏" -> { path(.5f,.12f,.82f,.28f,.76f,.86f,.5f,.68f,.24f,.86f,.18f,.28f,.5f,.12f) }
             "返回","后退" -> path(.62f,.16f,.30f,.50f,.62f,.84f)
