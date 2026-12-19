@@ -151,7 +151,7 @@ fun XingtuV4TextEditorPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().fillMaxHeight().background(AppColors.MyCard).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         if (tab == "样式") {

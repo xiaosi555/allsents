@@ -64,7 +64,7 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 480.dp).background(Theme.panel).navigationBarsPadding().padding(top = 6.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().heightIn(max = 480.dp).padding(top = 6.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
