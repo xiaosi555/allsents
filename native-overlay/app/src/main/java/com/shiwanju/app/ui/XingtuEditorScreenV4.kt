@@ -1281,7 +1281,21 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { XingtuV4DockIcon("对齐", Color(0xFFBBBBBB), Modifier.size(16.dp)); Text("对齐", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
                     listOf("左对齐" to "left", "居中" to "center", "右对齐" to "right").forEach { (label, mode) ->
-                        TextButton(onClick = { webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(label, color = accent, fontSize = 10.sp) }
+                        val isSelected = imageAlignment == mode
+                        TextButton(
+                            onClick = {
+                                imageAlignment = mode
+                                webView?.evaluateJavascript("xingtuAlignSelectedImage('$mode')", null)
+                            },
+                            contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                label,
+                                color = if (isSelected) accent else XingtuV4FixedDark.subText,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
                     }
                 }
                 XingtuV4ImageParameter("圆角", imageRadius, 0f..48f, "px") { value ->
