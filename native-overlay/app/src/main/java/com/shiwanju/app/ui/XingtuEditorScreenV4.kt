@@ -127,16 +127,11 @@ private fun XingtuV4ImageParameter(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
-        Slider(
+        XingtuV4StyledSlider(
             value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValue,
             valueRange = range,
-            modifier = Modifier.weight(1f).height(30.dp),
-            colors = SliderDefaults.colors(
-                thumbColor = XingtuV4FixedDark.text,
-                activeTrackColor = Color(0xFF80B5FF),
-                inactiveTrackColor = XingtuV4FixedDark.line
-            )
+            onValueChange = onValue,
+            modifier = Modifier.weight(1f)
         )
         Box(
             Modifier.width(42.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),

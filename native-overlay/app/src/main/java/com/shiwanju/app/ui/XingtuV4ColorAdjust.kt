@@ -319,12 +319,19 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
 @Composable
 private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = adjustText, fontSize = 12.sp)
-            Text((value * 100).roundToInt().toString(), color = XingtuV4FixedDark.text, fontSize = 11.sp)
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.clip(RoundedCornerShape(5.dp)).background(XingtuV4FixedDark.field)
+                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("${(value * 100).roundToInt()}%", color = adjustText, fontSize = 10.sp)
+            }
         }
-        Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.fillMaxWidth().height(32.dp))
+        XingtuV4StyledSlider(value = value.coerceIn(range), valueRange = range, onValueChange = onChange, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -332,13 +339,19 @@ private fun adjustSymbol(title: String): String = when (title) {
     "亮度" -> "sun.max"
     "对比度" -> "circle.lefthalf.filled"
     "曝光" -> "plusminus"
+    "白平衡" -> "thermometer.medium"
+    "阴影" -> "moon"
+    "自然饱和度" -> "paintpalette"
+    "色彩" -> "lightspectrum.horizontal"
     "光感" -> "sun.haze"
     "高光" -> "rays"
     "暗部" -> "moon.fill"
     "饱和度" -> "paintpalette"
     "色温" -> "thermometer.medium"
     "色调" -> "rainbow"
-    "清晰度", "锐化", "细节" -> "dial.medium"
+    "清晰度" -> "circle.dashed"
+    "锐化" -> "viewfinder"
+    "细节" -> "scope"
     "褪色" -> "sun.dust"
     "颗粒" -> "aqi.medium"
     else -> "slider.horizontal.3"
