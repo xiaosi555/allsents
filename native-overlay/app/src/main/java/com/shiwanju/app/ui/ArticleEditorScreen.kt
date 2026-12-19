@@ -1245,7 +1245,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         settings.javaScriptCanOpenWindowsAutomatically = false
                         isVerticalScrollBarEnabled = true
-                        setBackgroundColor(android.graphics.Color.WHITE)
+                        setBackgroundColor(pageBg.toArgb())
                         addJavascriptInterface(ArticleEditorBridge(
                             { value -> html = value; saved = false; pendingSave++ },
                             { value -> selectedBlockHtml = value },
