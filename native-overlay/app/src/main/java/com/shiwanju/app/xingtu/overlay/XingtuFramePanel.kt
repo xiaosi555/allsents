@@ -38,7 +38,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             colors.forEach { color ->
                 val selected = color == session.frameParams.color
                 Box(
-                    Modifier.size(25.dp).clip(CircleShape)
+                    Modifier.size(26.dp).clip(CircleShape)
                         .background(Color(color.r, color.g, color.b))
                         .border(
                             if (selected) 2.dp else 1.dp,
