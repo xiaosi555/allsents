@@ -1143,7 +1143,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             val categoryItems = favoriteItems.filter { categoryOf(it) == favoriteCategory }
             val categoryCounts = categories.associateWith { category -> favoriteItems.count { categoryOf(it) == category } }
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(favoriteCategory, color = XingtuV4FixedDark.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(5.dp))
@@ -1155,20 +1155,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Text("这个分组还是空的。选择其他分组，或将已有收藏移动到这里。", color = XingtuV4FixedDark.dim, fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
                 } else {
                     categoryItems.forEach { style ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(9.dp)).background(XingtuV4FixedDark.field).clickable {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(XingtuV4FixedDark.field).clickable {
                             selectedFavorite = style
                             favoriteHtmlDraft = remapClassicEditorAssets(style.html)
                             favoriteCodeVisible = false
                             favoriteCategory = categoryOf(style)
                             favoriteCategoryDialog = true
-                        }.padding(horizontal = 11.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(style.name.ifBlank { "未命名收藏" }, color = XingtuV4FixedDark.text, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                Text(categoryOf(style) + " · 点击管理", color = XingtuV4FixedDark.dim, fontSize = 9.sp, maxLines = 1)
-                            }
-                            Text("查看", color = accent, fontSize = 10.sp)
-                            Spacer(Modifier.width(3.dp))
-                            XingtuV4DockIcon("预览", accent, Modifier.size(16.dp))
+                        }.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(style.name.ifBlank { "未命名收藏" }, color = XingtuV4FixedDark.text, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(categoryOf(style), color = XingtuV4FixedDark.dim, fontSize = 9.sp, maxLines = 1)
+                            Spacer(Modifier.width(6.dp))
+                            XingtuV4DockIcon("预览", accent, Modifier.size(14.dp))
                         }
                     }
                 }
