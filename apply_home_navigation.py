@@ -291,6 +291,9 @@ new_v4_back = '''    fun handleEditorBack() {
                 adjustActive = false
             }
             textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
+            panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
+                panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
+            }
             panelVisible -> panelVisible = false
             selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
             else -> onBack()
@@ -303,6 +306,7 @@ if old_v4_back in v4:
 elif "fun handleEditorBack()" not in v4:
     raise SystemExit("Xingtu 4.0 back-handler anchor missing")
 v4 = v4.replace('TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 5.dp))', 'TextButton(onClick = { handleEditorBack() }, contentPadding = PaddingValues(horizontal = 5.dp))', 1)
+v4 = v4.replace('UnifiedBackButton(onClick = onBack, tint = XingtuV4FixedDark.dim)', 'UnifiedBackButton(onClick = { handleEditorBack() }, tint = XingtuV4FixedDark.dim)', 1)
 V4.write_text(v4, encoding="utf-8")
 
 article = ARTICLE.read_text(encoding="utf-8")
