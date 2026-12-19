@@ -131,13 +131,15 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
         }
         if (!markerOnly && session.doodleBrush.category == DoodleCategory.PATTERN) {
             PanelSectionTitle("图案参数", "控制图案分布、间距和方向")
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MiniSlider("间距", session.doodleJitter.spacing, 0.2f..4f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(spacing = it) }
                 MiniSlider("散布", session.doodleJitter.scatter, 0f..3f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(scatter = it) }
-                MiniSlider("大小抖动", session.doodleJitter.size, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(size = it) }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniSlider("大小抖动", session.doodleJitter.size, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(size = it) }
                 MiniSlider("角度", session.doodleJitter.angle, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(angle = it) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MiniSlider("数量", session.doodleJitter.count, 1f..8f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(count = it) }
             }
         }
