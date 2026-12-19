@@ -16,7 +16,7 @@ internal fun XingtuV4StyledSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    touchHeight: Dp = 36.dp
+    touchHeight: Dp = 40.dp
 ) {
     Slider(
         value = value.coerceIn(valueRange.start, valueRange.endInclusive),
