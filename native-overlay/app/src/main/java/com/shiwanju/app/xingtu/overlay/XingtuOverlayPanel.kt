@@ -64,7 +64,7 @@ fun XingtuOverlayPanel(
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-    val panelMaxHeight = (screenHeight * 0.78f).coerceAtLeast(168.dp)
+    val panelMaxHeight = (screenHeight * 0.58f).coerceAtLeast(168.dp).coerceAtMost(420.dp)
     Column(
         Modifier.fillMaxWidth().heightIn(max = panelMaxHeight),
     ) {
