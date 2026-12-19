@@ -159,32 +159,30 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                         when (item) {
                             is AdjustItem.Key -> {
                                 val key = item.key
-                                Surface(
-                                    color = if (selectedKey == key) adjustAccent.copy(alpha = .2f) else XingtuV4FixedDark.card,
-                                    shape = CircleShape, modifier = Modifier.widthIn(min = 62.dp).clickable { selectedKey = key }
+                                Column(
+                                    Modifier.widthIn(min = 58.dp).clickable { selectedKey = key }.padding(horizontal = 7.dp, vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.size(26.dp).clip(CircleShape).background(if (selectedKey == key) adjustAccent.copy(alpha = .18f) else XingtuV4FixedDark.field), contentAlignment = Alignment.Center) {
-                                            Icon(sym(adjustSymbol(key.title)), contentDescription = key.title, tint = if (selectedKey == key) adjustAccent else adjustMuted, modifier = Modifier.size(18.dp))
-                                        }
-                                        Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
-                                        if (params[key] != 0f) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
-                                    }
+                                    Icon(sym(adjustSymbol(key.title)), contentDescription = key.title,
+                                        tint = if (selectedKey == key) adjustAccent else adjustMuted,
+                                        modifier = Modifier.size(23.dp))
+                                    Text(key.title, color = if (selectedKey == key) adjustAccent else adjustText, fontSize = 11.sp)
+                                    Box(Modifier.width(16.dp).height(2.dp).background(if (selectedKey == key) adjustAccent else Color.Transparent))
                                 }
                             }
                             is AdjustItem.Sub -> {
                                 val itemSub = item.sub
-                                Surface(
-                                    color = XingtuV4FixedDark.field, shape = CircleShape,
-                                    modifier = Modifier.widthIn(min = 62.dp).clickable { sub = itemSub }
+                                Column(
+                                    Modifier.widthIn(min = 58.dp).clickable { sub = itemSub }.padding(horizontal = 7.dp, vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(Modifier.size(22.dp).clip(CircleShape).background(XingtuV4FixedDark.line), contentAlignment = Alignment.Center) {
-                                            Text(itemSub.title.take(1), color = adjustMuted, fontSize = 12.sp)
-                                        }
-                                        Text(itemSub.title, color = if (params.isChanged(itemSub)) adjustAccent else adjustText, fontSize = 11.sp)
-                                        if (params.isChanged(itemSub)) Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(adjustAccent))
-                                    }
+                                    Icon(sym(adjustSymbol(itemSub.title)), contentDescription = itemSub.title,
+                                        tint = if (params.isChanged(itemSub)) adjustAccent else adjustMuted,
+                                        modifier = Modifier.size(23.dp))
+                                    Text(itemSub.title, color = if (params.isChanged(itemSub)) adjustAccent else adjustText, fontSize = 11.sp)
+                                    Box(Modifier.width(16.dp).height(2.dp).background(if (params.isChanged(itemSub)) adjustAccent else Color.Transparent))
                                 }
                             }
                         }
