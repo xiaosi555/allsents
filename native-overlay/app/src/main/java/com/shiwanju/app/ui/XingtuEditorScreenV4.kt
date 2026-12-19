@@ -1017,7 +1017,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1219,7 +1219,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(visible = panelVisible && selected == XingtuV4Selection.TEXT && panelTab != "图层", enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             textPanelStateHolder.SaveableStateProvider("xingtu-v4-text-panel") {
                 if (panelVisible) {
-                    Column(Modifier.fillMaxWidth().heightIn(max = 390.dp)) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                         XingtuV4TextEditorPanel(
                             tab = panelTab,
                             onCommand = { name, value ->
