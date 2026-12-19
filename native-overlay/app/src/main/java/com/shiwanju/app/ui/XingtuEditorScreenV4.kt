@@ -819,19 +819,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
+    BackHandler(enabled = cropActive) { cropActive = false }
+    BackHandler(enabled = adjustActive) {
+        val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
+        val url = "https://xingtu.local/assets/" + original.name
+        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
+        adjustActive = false
+    }
+
     BackHandler(enabled = true) {
         when {
-            cropActive -> cropActive = false
-            adjustActive -> {
-                val original = File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile)
-                val url = "https://xingtu.local/assets/" + original.name
-                webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(original.name) + ",true)", null)
-                adjustActive = false
-            }
             textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
-            panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
-                panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
-            }
             panelVisible -> panelVisible = false
             selected != XingtuV4Selection.NONE -> selected = XingtuV4Selection.NONE
             else -> onBack()
