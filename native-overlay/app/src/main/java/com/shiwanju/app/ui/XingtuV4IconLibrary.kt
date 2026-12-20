@@ -151,7 +151,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             }
         }
         when (kind) {
-            "文字A" -> { path(.12f,.72f,.28f,.24f,.44f,.72f); line(.18f,.55f,.38f,.55f); path(.62f,.72f,.75f,.38f,.88f,.72f); line(.67f,.58f,.83f,.58f) }
+            "文字A" -> { path(.22f,.76f,.50f,.22f,.78f,.76f); line(.34f,.55f,.66f,.55f) }
             "样式" -> { line(.18f,.24f,.82f,.24f); line(.18f,.50f,.82f,.50f); line(.18f,.76f,.82f,.76f); drawCircle(tint,w*.085f,Offset(w*.38f,h*.24f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.66f,h*.50f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.44f,h*.76f),style=stroke) }
             "排版" -> { line(.20f,.20f,.80f,.20f); line(.20f,.38f,.68f,.38f); line(.20f,.56f,.80f,.56f); line(.20f,.74f,.58f,.74f); line(.12f,.14f,.12f,.82f) }
             "替换" -> { path(.18f,.34f,.34f,.18f,.50f,.34f); line(.34f,.18f,.34f,.58f); path(.82f,.66f,.66f,.82f,.50f,.66f); line(.66f,.82f,.66f,.42f) }
@@ -161,9 +161,9 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "上移" -> { line(.50f,.84f,.50f,.20f); path(.28f,.42f,.50f,.18f,.72f,.42f); line(.22f,.84f,.78f,.84f) }
             "下移" -> { line(.50f,.16f,.50f,.80f); path(.28f,.58f,.50f,.82f,.72f,.58f); line(.22f,.16f,.78f,.16f) }
             "画布" -> { rect(.14f,.14f,.72f,.72f,.07f); rect(.27f,.27f,.46f,.46f,.04f) }
-            "文字","字体","标题" -> { path(.12f,.72f,.28f,.24f,.44f,.72f); line(.18f,.55f,.38f,.55f); path(.62f,.72f,.75f,.38f,.88f,.72f); line(.67f,.58f,.83f,.58f) }
+            "文字","字体","标题" -> { path(.22f,.76f,.50f,.22f,.78f,.76f); line(.34f,.55f,.66f,.55f) }
             "图片","相册" -> { rect(.16f,.18f,.68f,.64f,.08f); drawCircle(tint,w*.055f,Offset(w*.67f,h*.36f),style=stroke); path(.22f,.72f,.40f,.52f,.53f,.63f,.66f,.48f,.80f,.72f) }
-            "图层","层级" -> { path(.50f,.16f,.82f,.33f,.50f,.50f,.18f,.33f,.50f,.16f); path(.18f,.49f,.50f,.66f,.82f,.49f); path(.18f,.65f,.50f,.82f,.82f,.65f) }
+            "图层","层级" -> { rect(.18f,.22f,.58f,.58f,.07f); rect(.34f,.38f,.48f,.44f,.07f) }
             "图文收藏","收藏" -> { path(.26f,.16f,.74f,.16f,.74f,.84f,.50f,.68f,.26f,.84f,.26f,.16f); path(.50f,.30f,.56f,.42f,.69f,.43f,.59f,.52f,.62f,.64f,.50f,.57f,.38f,.64f,.41f,.52f,.31f,.43f,.44f,.42f,.50f,.30f) }
             "返回","后退" -> path(.62f,.16f,.30f,.50f,.62f,.84f)
             "撤销" -> { path(.38f,.25f,.16f,.25f,.16f,.48f); path(.16f,.25f,.48f,.25f,.68f,.32f,.80f,.52f,.76f,.72f,.60f,.82f) }
