@@ -120,6 +120,8 @@ fun XingtuV4TextEditorPanel(
     var backgroundColor by rememberSaveable { mutableStateOf("#222222") }
     var selectedFont by rememberSaveable { mutableStateOf("系统默认") }
     var fontSize by rememberSaveable { mutableFloatStateOf(18f) }
+    var fontWeightValue by rememberSaveable { mutableFloatStateOf(activeFontWeight.toFloat()) }
+    LaunchedEffect(activeFontWeight) { fontWeightValue = activeFontWeight.toFloat() }
     var textOpacity by rememberSaveable { mutableFloatStateOf(100f) }
     var outlineWidth by rememberSaveable { mutableFloatStateOf(2f) }
     var outlineOpacity by rememberSaveable { mutableFloatStateOf(100f) }
@@ -191,8 +193,8 @@ fun XingtuV4TextEditorPanel(
     fun resetCurrentStyle() {
         when (styleTab) {
             "文本" -> {
-                textColor = "#222222"; fontSize = 18f; textOpacity = 100f
-                onCss("color", ""); onCss("font-size", "")
+                textColor = "#222222"; textOpacity = 100f
+                onCss("color", "")
                 onCss("background-image", ""); onCss("-webkit-background-clip", ""); onCss("-webkit-text-fill-color", "")
             }
             "描边" -> {
@@ -287,7 +289,8 @@ fun XingtuV4TextEditorPanel(
                 }
                 "字形" -> {
                     XingtuV4Parameter("字号", fontSize, 8f..136f, "px", showStepButtons = true) { fontSize = it; onCss("font-size", "\${it.toInt()}px") }
-                    XingtuV4Parameter("字重", activeFontWeight.toFloat(), 100f..900f, "", showStepButtons = true, step = 100f) {
+                    XingtuV4Parameter("字重", fontWeightValue, 100f..900f, "", showStepButtons = true, step = 100f) {
+                        fontWeightValue = it
                         onCommand("fontWeight", it.toInt().toString())
                     }
                     Text("文字格式", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
@@ -327,7 +330,6 @@ fun XingtuV4TextEditorPanel(
                     XingtuV4ColorPalette(currentStyleColor()) { applyStyleColor(it) }
                     when (styleTab) {
                         "文本" -> {
-                            XingtuV4Parameter("字号", fontSize, 8f..72f, "px") { fontSize = it; onCss("font-size", "${it.toInt()}px") }
                             XingtuV4Parameter("文字透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("color", rgba(textColor, it)) }
                         }
                         "描边" -> {
