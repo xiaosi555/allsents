@@ -144,7 +144,7 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { 
                         )
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackScreen() }
-                        vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
+                        vm.screen == "xingtu_article_editor_v4" || vm.screen.startsWith("xingtu_article_editor_v4:") -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
                         vm.screen == "layout" -> LayoutScreen(vm)
                         vm.screen == "my" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         vm.screen.startsWith("my:") -> HomeHubScreen(vm) { vm.navigateScreen(it) }
@@ -157,6 +157,8 @@ elif 'HomeHubScreen(vm) { vm.navigateScreen(it) }' not in main:
     raise SystemExit("MainActivity screen dispatcher anchor not found")
 if "HomeHubScreen(vm) { vm.navigateScreen(it) }" not in main or "vm.goBackScreen()" not in main:
     raise SystemExit("MainActivity root navigation/back-stack installation failed")
+if 'vm.screen.startsWith("xingtu_article_editor_v4:")' not in main:
+    raise SystemExit("MainActivity dedicated Xingtu tool route installation failed")
 MAIN.write_text(main, encoding="utf-8")
 
 # MyScreen stays visually unchanged; nested destinations now pop in entry order.
