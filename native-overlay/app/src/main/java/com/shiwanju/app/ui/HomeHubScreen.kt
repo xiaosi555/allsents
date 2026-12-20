@@ -195,10 +195,11 @@ private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 private fun homeFilledIcon(name: String): ImageVector {
     val shapes = when (name) {
         "copy-page" -> listOf(
-            "M6 2.8H14.7L20.5 8.6V20.8C20.5 21.5 20 22 19.3 22H6C5.2 22 4.6 21.4 4.6 20.6V4.2C4.6 3.4 5.2 2.8 6 2.8Z M14.2 4.4V9H18.8Z M8 11.2H16.8V13H8Z M8 15H16.8V16.8H8Z M8 18.8H14.2V20.5H8Z"
+            "M8 2.5H17.2L21 6.4V18.8H8C7.2 18.8 6.6 18.2 6.6 17.4V3.9C6.6 3.1 7.2 2.5 8 2.5Z M16.5 4.1V7H19.4Z",
+            "M5.2 5.2H14.4L18.2 9.1V20.1C18.2 20.9 17.6 21.5 16.8 21.5H5.2C4.4 21.5 3.8 20.9 3.8 20.1V6.6C3.8 5.8 4.4 5.2 5.2 5.2Z M13.7 6.8V9.7H16.6Z M6.7 12H15.3V13.4H6.7Z M6.7 15.2H15.3V16.6H6.7Z M6.7 18.4H12.8V19.8H6.7Z"
         )
         "article-page" -> listOf(
-            "M5.5 2.8H14.7L20.5 8.6V20.8C20.5 21.5 20 22 19.3 22H5.5C4.7 22 4.2 21.5 4.2 20.7V4.1C4.2 3.4 4.8 2.8 5.5 2.8Z M14.2 4.4V9H18.8Z M7.2 11H17.5V12.9H7.2Z M7.2 15H17.5V16.9H7.2Z M7.2 19H13.8V20.7H7.2Z"
+            "M4.2 3H19.8C20.5 3 21 3.5 21 4.2V19.8C21 20.5 20.5 21 19.8 21H4.2C3.5 21 3 20.5 3 19.8V4.2C3 3.5 3.5 3 4.2 3Z M5.5 5.2H18.5V7.2H5.5Z M5.5 8.8H10.8V14.8H5.5Z M12.2 8.8H18.5V10.1H12.2Z M12.2 11.4H18.5V12.7H12.2Z M12.2 14H18.5V15.3H12.2Z M5.5 16.2H18.5V17.6H5.5Z"
         )
         "wechat-bubbles" -> listOf(
             "M12 3.8C7.5 3.8 4 6.5 4 9.9C4 11.9 5.3 13.6 7.4 14.7L7 17.6L10.1 15.8C10.7 15.9 11.3 16 12 16C16.4 16 20 13.3 20 9.9C20 6.5 16.4 3.8 12 3.8Z M8 8.8A1 1 0 1 0 8 10.8A1 1 0 1 0 8 8.8Z M15 8.8A1 1 0 1 0 15 10.8A1 1 0 1 0 15 8.8Z"
@@ -873,15 +874,20 @@ private fun HomeSecondaryEntry(
     ) {
         if (title == "拾万句") {
             Box(
-                Modifier.size(29.dp).clip(CircleShape).background(Color(0xFF01CC7A)),
+                Modifier.size(24.dp)
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .clip(CircleShape)
+                    .background(Color(0xFF01CC7A)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(R.drawable.app_logo),
                     contentDescription = "拾万句",
                     contentScale = ContentScale.Fit,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
-                    modifier = Modifier.size(18.dp)
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                        Color.Black, androidx.compose.ui.graphics.BlendMode.DstOut
+                    ),
+                    modifier = Modifier.size(16.dp)
                 )
             }
         } else {
