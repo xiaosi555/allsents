@@ -147,19 +147,37 @@ fun XingtuV4TextEditorPanel(
         "背景" -> backgroundColor
         else -> textColor
     }
+    fun updateTextShadow() {
+        val shadows = mutableListOf<String>()
+        if (shadowBlur > 0f || shadowDistance > 0f) {
+            val angle = Math.toRadians(shadowAngle.toDouble())
+            shadows += "${kotlin.math.cos(angle) * shadowDistance}px ${kotlin.math.sin(angle) * shadowDistance}px ${shadowBlur}px ${rgba(shadowColor, shadowOpacity)}"
+        }
+        if (glowWidth > 0f && glowOpacity > 0f) {
+            shadows += "0 0 ${glowWidth}px ${rgba(glowColor, glowOpacity)}"
+        }
+        if (outlineMode == "多层" && outlineWidth > 0f && outlineOpacity > 0f) {
+            val width = outlineWidth
+            val color = rgba(outlineColor, outlineOpacity)
+            shadows += "${width}px 0 $color"
+            shadows += "-${width}px 0 $color"
+            shadows += "0 ${width}px $color"
+            shadows += "0 -${width}px $color"
+        }
+        onCss("text-shadow", shadows.joinToString(",").ifBlank { "none" })
+    }
     fun applyStyleColor(color: String) {
         when (styleTab) {
             "描边" -> {
                 outlineColor = color
                 onCss("-webkit-text-stroke-color", rgba(color, outlineOpacity))
-                if (outlineMode == "多层") onCss("text-shadow", "1px 0 ${rgba(color, outlineOpacity)},-1px 0 ${rgba(color, outlineOpacity)},0 1px ${rgba(color, outlineOpacity)},0 -1px ${rgba(color, outlineOpacity)}")
+                updateTextShadow()
             }
             "阴影" -> {
                 shadowColor = color
-                val r = Math.toRadians(shadowAngle.toDouble())
-                onCss("text-shadow", "${kotlin.math.cos(r) * shadowDistance}px ${kotlin.math.sin(r) * shadowDistance}px ${shadowBlur}px ${rgba(color, shadowOpacity)}")
+                updateTextShadow()
             }
-            "发光" -> { glowColor = color; onCss("text-shadow", "0 0 ${glowWidth}px ${rgba(color, glowOpacity)}") }
+            "发光" -> { glowColor = color; updateTextShadow() }
             "背景" -> { backgroundColor = color; onCss("background-color", rgba(color, backgroundOpacity)) }
             else -> { textColor = color; onCss("color", color) }
         }
@@ -177,11 +195,11 @@ fun XingtuV4TextEditorPanel(
             }
             "阴影" -> {
                 shadowColor = "#222222"; shadowBlur = 0f; shadowDistance = 0f; shadowAngle = 45f; shadowOpacity = 100f
-                onCss("text-shadow", "none")
+                updateTextShadow()
             }
             "发光" -> {
                 glowColor = "#222222"; glowWidth = 0f; glowOpacity = 100f
-                onCss("text-shadow", "none")
+                updateTextShadow()
             }
             "背景" -> {
                 backgroundColor = "#222222"; backgroundOpacity = 0f; backgroundRadius = 0f
@@ -316,7 +334,7 @@ fun XingtuV4TextEditorPanel(
                             XingtuV4Parameter("描边粗细", outlineWidth, 0f..12f, "px") {
                                 outlineWidth = it
                                 onCss("-webkit-text-stroke-width", "${it}px")
-                                if (outlineMode == "多层") onCss("text-shadow", "${it}px 0 ${rgba(textColor, outlineOpacity)},-${it}px 0 ${rgba(textColor, outlineOpacity)},0 ${it}px ${rgba(textColor, outlineOpacity)},0 -${it}px ${rgba(textColor, outlineOpacity)}")
+                                updateTextShadow()
                             }
                             XingtuV4Parameter("描边透明度", outlineOpacity, 0f..100f, "%") { outlineOpacity = it; applyStyleColor(currentStyleColor()) }
                         }
