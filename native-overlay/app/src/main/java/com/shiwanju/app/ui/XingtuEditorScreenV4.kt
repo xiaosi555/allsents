@@ -1396,7 +1396,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (selected == XingtuV4Selection.NONE && !panelVisible) {
             Row(
-                Modifier.fillMaxWidth().height(64.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1413,7 +1413,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(23.dp))
-                        Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
                 TextButton(onClick = {
