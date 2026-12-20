@@ -144,7 +144,7 @@ private fun CompactEditorSlider(
         modifier = modifier.height(12.dp),
         colors = SliderDefaults.colors(
             thumbColor = AppColors.MyText,
-            activeTrackColor = Color(0xFF4A91FF),
+            activeTrackColor = AppColors.Theme,
             inactiveTrackColor = AppColors.MyLine,
             activeTickColor = Color.Transparent,
             inactiveTickColor = Color.Transparent
@@ -253,9 +253,9 @@ private fun Text2EditorPanel(
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     fonts.forEach { font ->
                         Box(Modifier.weight(1f).widthIn(min = 76.dp).height(44.dp).clip(RoundedCornerShape(8.dp)).background(AppColors.Field)
-                            .then(if (selectedFont == font) Modifier.border(1.5.dp, Color(0xFF3987F7), RoundedCornerShape(8.dp)) else Modifier)
+                            .then(if (selectedFont == font) Modifier.border(1.5.dp, AppColors.Theme, RoundedCornerShape(8.dp)) else Modifier)
                             .clickable { selectedFont = font; onCommand("fontName", when (font) { "宋体" -> "SimSun, serif"; "楷体" -> "KaiTi, serif"; "黑体", "微软雅黑" -> "Microsoft YaHei, sans-serif"; "仿宋" -> "FangSong, serif"; "苹方" -> "PingFang SC, sans-serif"; "思源黑体" -> "Noto Sans CJK SC, sans-serif"; "圆体" -> "sans-serif-rounded"; "等宽" -> "monospace"; "衬线" -> "serif"; "无衬线" -> "sans-serif"; else -> "sans-serif" }) },
-                            contentAlignment = Alignment.Center) { Text(font, color = if (selectedFont == font) Color(0xFF80B5FF) else Color.White, fontSize = 12.sp, fontWeight = if (selectedFont == font) FontWeight.Bold else FontWeight.Normal) }
+                            contentAlignment = Alignment.Center) { Text(font, color = if (selectedFont == font) AppColors.Theme else AppColors.MyText, fontSize = 12.sp, fontWeight = if (selectedFont == font) FontWeight.Bold else FontWeight.Normal) }
                     }
                 }
             } else if (mainTab == "样式") {
@@ -324,7 +324,7 @@ private fun Text2EditorPanel(
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     alignItems.forEachIndexed { index, label ->
                         Column(Modifier.weight(1f).widthIn(min = 62.dp).clip(RoundedCornerShape(7.dp))
-                            .background(if (selectedAlignment == index) Color.Black else AppColors.Field)
+                            .background(if (selectedAlignment == index) AppColors.Theme.copy(alpha = 0.16f) else AppColors.Field)
                             .clickable {
                                 selectedAlignment = index
                                 when (index) {
@@ -339,7 +339,7 @@ private fun Text2EditorPanel(
                                 }
                             }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(listOf("☰", "≡", "☷", "↔", "↑", "↕", "↓", "↕")[index], color = AppColors.MyText, fontSize = 16.sp)
-                            Text(label, color = AppColors.MyDim, fontSize = 9.sp)
+                            Text(label, color = if (selectedAlignment == index) AppColors.Theme else AppColors.MyDim, fontSize = 9.sp)
                         }
                     }
                 }
