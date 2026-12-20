@@ -109,7 +109,8 @@ fun XingtuV4TextEditorPanel(
     onTab: (String) -> Unit = {},
     onClose: () -> Unit = {},
     onConfirm: () -> Unit = {},
-    activeFormats: Set<String> = emptySet()
+    activeFormats: Set<String> = emptySet(),
+    activeFontWeight: Int = 400
 ) {
     var styleTab by rememberSaveable { mutableStateOf("文本") }
     var textColor by rememberSaveable { mutableStateOf("#222222") }
@@ -191,12 +192,12 @@ fun XingtuV4TextEditorPanel(
         when (styleTab) {
             "文本" -> {
                 textColor = "#222222"; fontSize = 18f; textOpacity = 100f
-                onCss("color", "#222222"); onCss("font-size", "18px")
-                onCss("background-image", "none"); onCss("-webkit-background-clip", "initial")
+                onCss("color", ""); onCss("font-size", "")
+                onCss("background-image", ""); onCss("-webkit-background-clip", ""); onCss("-webkit-text-fill-color", "")
             }
             "描边" -> {
                 outlineColor = "#222222"; outlineWidth = 0f; outlineOpacity = 100f
-                onCss("-webkit-text-stroke-width", "0px"); onCss("-webkit-text-stroke-color", "transparent"); updateTextShadow()
+                onCss("-webkit-text-stroke-width", ""); onCss("-webkit-text-stroke-color", ""); updateTextShadow()
             }
             "阴影" -> {
                 shadowColor = "#222222"; shadowBlur = 0f; shadowDistance = 0f; shadowAngle = 45f; shadowOpacity = 100f
@@ -208,7 +209,7 @@ fun XingtuV4TextEditorPanel(
             }
             "背景" -> {
                 backgroundColor = "#222222"; backgroundOpacity = 0f; backgroundRadius = 0f
-                onCss("background-color", "transparent"); onCss("border-radius", "0px")
+                onCss("background-color", ""); onCss("border-radius", "")
             }
         }
     }
@@ -256,39 +257,40 @@ fun XingtuV4TextEditorPanel(
         ) {
             when (tab) {
                 "字体" -> {
-                    Text("选择字体", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                    val fonts = listOf("系统默认", "微软雅黑", "苹方", "思源黑体", "宋体", "楷体", "仿宋", "黑体", "圆体", "衬线", "无衬线", "等宽")
+                    Text("字体选择", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                    val fonts = listOf(
+                        "系统默认" to "-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",Arial,sans-serif",
+                        "微软雅黑" to "\"Microsoft YaHei\",\"微软雅黑\",Arial,sans-serif",
+                        "苹方" to "\"PingFang SC\",\"苹方\",sans-serif",
+                        "黑体" to "SimHei,\"黑体\",sans-serif",
+                        "宋体" to "SimSun,\"宋体\",serif",
+                        "楷体" to "KaiTi,\"楷体\",STKaiti,serif",
+                        "仿宋" to "FangSong,\"仿宋\",STFangsong,serif",
+                        "Arial" to "Arial,Helvetica,sans-serif",
+                        "Georgia" to "Georgia,serif",
+                        "等宽" to "\"Courier New\",Courier,monospace"
+                    )
                     FlowRowCompat {
-                        fonts.forEach { font ->
+                        fonts.forEach { (font, cssFont) ->
                             Box(
-                                Modifier.widthIn(min = 68.dp).weight(1f).height(32.dp)
+                                Modifier.widthIn(min = 68.dp).weight(1f).height(34.dp)
                                     .clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field)
                                     .then(if (selectedFont == font) Modifier.border(1.5.dp, AppColors.Theme, RoundedCornerShape(7.dp)) else Modifier)
-                                    .clickable {
-                                        selectedFont = font
-                                        val cssFont = when (font) {
-                                            "宋体" -> "SimSun, serif"
-                                            "楷体" -> "KaiTi, serif"
-                                            "黑体", "微软雅黑" -> "Microsoft YaHei, sans-serif"
-                                            "仿宋" -> "FangSong, serif"
-                                            "苹方" -> "PingFang SC, sans-serif"
-                                            "思源黑体" -> "Noto Sans CJK SC, sans-serif"
-                                            "圆体" -> "sans-serif-rounded"
-                                            "等宽" -> "monospace"
-                                            "衬线" -> "serif"
-                                            "无衬线" -> "sans-serif"
-                                            else -> "sans-serif"
-                                        }
-                                        onCommand("fontName", cssFont)
-                                    },
+                                    .clickable { selectedFont = font; onCommand("fontName", cssFont) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(font, color = if (selectedFont == font) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 11.sp)
                             }
                         }
                     }
-                    XingtuV4Parameter("字号", fontSize, 8f..136f, "", showStepButtons = true) { fontSize = it; onCss("font-size", "${it.toInt()}px") }
-                    Text("文字样式", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                    Text("采用常见系统字体及回退字体，导出到公众号后按阅读设备实际可用字体显示。", color = XingtuV4FixedDark.subText, fontSize = 10.sp)
+                }
+                "字形" -> {
+                    XingtuV4Parameter("字号", fontSize, 8f..136f, "px", showStepButtons = true) { fontSize = it; onCss("font-size", "\${it.toInt()}px") }
+                    XingtuV4Parameter("字重", activeFontWeight.toFloat(), 100f..900f, "", showStepButtons = true, step = 100f) {
+                        onCommand("fontWeight", it.toInt().toString())
+                    }
+                    Text("文字格式", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
                             val active = activeFormats.contains(pair.second)
@@ -394,7 +396,7 @@ fun XingtuV4TextEditorPanel(
             }
         }
         XingtuV4CategoryActionDock(
-            tabs = listOf("字体", "样式", "排版", "透明度"),
+            tabs = listOf("字体", "字形", "样式", "排版", "透明度"),
             selectedTab = tab,
             onTab = onTab,
             onClose = onClose,
