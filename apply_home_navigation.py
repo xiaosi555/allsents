@@ -19,13 +19,15 @@ QUOTE_SHARE_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/Qu
 QUOTE_SHARE_THEMES = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/QuoteShareOriginalThemes.kt")
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
+IMAGE_EDIT_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuImageEditScreen.kt")
 OFFICIAL_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, QUOTE_SHARE_PAGE, QUOTE_SHARE_THEMES, GRADLE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, QUOTE_SHARE_PAGE, QUOTE_SHARE_THEMES, GRADLE, IMAGE_EDIT_SOURCE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
+shutil.copy2(IMAGE_EDIT_SOURCE, ROOT / "ui/XingtuImageEditScreen.kt")
 shutil.copy2(OFFICIAL_PAGE, ROOT / "ui/OfficialAccountPage.kt")
 shutil.copy2(QUOTE_PAGE, ROOT / "ui/QuoteCardsPage.kt")
 shutil.copy2(QUOTE_SHARE_PAGE, ROOT / "ui/QuoteSharePage.kt")
@@ -103,6 +105,11 @@ if "import com.shiwanju.app.ui.HomeHubScreen" not in main:
     if anchor not in main:
         raise SystemExit("MainActivity MyScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.HomeHubScreen\n", 1)
+if "import com.shiwanju.app.ui.XingtuImageEditScreen" not in main:
+    anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
+    if anchor not in main:
+        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
+    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.XingtuImageEditScreen\n", 1)
 if "import com.shiwanju.app.ui.QuoteCardsPage" not in main:
     anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
     if anchor not in main:
@@ -142,9 +149,13 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { 
                             taskId = vm.screen.substringAfter("conversion:"),
                             onBack = { vm.goBackScreen() }
                         )
+                        vm.screen.startsWith("xingtu_image_editor:") -> {
+                            val imageEditRoute = vm.screen.split(":")
+                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty()) { vm.goBackScreen() }
+                        }
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackScreen() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackScreen() }
-                        vm.screen == "xingtu_article_editor_v4" || vm.screen.startsWith("xingtu_article_editor_v4:") -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
+                        vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
                         vm.screen == "layout" -> LayoutScreen(vm)
                         vm.screen == "my" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         vm.screen.startsWith("my:") -> HomeHubScreen(vm) { vm.navigateScreen(it) }
@@ -157,8 +168,8 @@ elif 'HomeHubScreen(vm) { vm.navigateScreen(it) }' not in main:
     raise SystemExit("MainActivity screen dispatcher anchor not found")
 if "HomeHubScreen(vm) { vm.navigateScreen(it) }" not in main or "vm.goBackScreen()" not in main:
     raise SystemExit("MainActivity root navigation/back-stack installation failed")
-if 'vm.screen.startsWith("xingtu_article_editor_v4:")' not in main:
-    raise SystemExit("MainActivity dedicated Xingtu tool route installation failed")
+if 'vm.screen.startsWith("xingtu_image_editor:")' not in main:
+    raise SystemExit("MainActivity standalone image editor route installation failed")
 MAIN.write_text(main, encoding="utf-8")
 
 # MyScreen stays visually unchanged; nested destinations now pop in entry order.
