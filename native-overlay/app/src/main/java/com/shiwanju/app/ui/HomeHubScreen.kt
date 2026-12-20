@@ -70,6 +70,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -873,21 +874,22 @@ private fun HomeSecondaryEntry(
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         if (title == "拾万句") {
-            Box(
+            val logoMask = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.app_logo)
+            Canvas(
                 Modifier.size(24.dp)
                     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .clip(CircleShape)
-                    .background(Color(0xFF01CC7A)),
-                contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(R.drawable.app_logo),
-                    contentDescription = "拾万句",
-                    contentScale = ContentScale.Fit,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                        Color.Black, androidx.compose.ui.graphics.BlendMode.DstOut
-                    ),
-                    modifier = Modifier.size(16.dp)
+                drawCircle(Color(0xFF01CC7A))
+                val maskSize = size.minDimension * (16f / 24f)
+                val offset = androidx.compose.ui.geometry.Offset(
+                    (size.width - maskSize) / 2f,
+                    (size.height - maskSize) / 2f
+                )
+                drawImage(
+                    image = logoMask,
+                    dstOffset = androidx.compose.ui.unit.IntOffset(offset.x.toInt(), offset.y.toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(maskSize.toInt(), maskSize.toInt()),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstOut
                 )
             }
         } else {
