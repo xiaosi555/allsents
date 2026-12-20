@@ -161,7 +161,7 @@ fun XingtuImageEditScreen(
             onPreview = {},
             onConfirm = { adjusted -> writeEditedImage(adjusted) },
             onSwitchTool = { activeTool = it },
-            onSave = { saveToGallery() }
+            onSave = if (articleSource) null else ({ bitmap -> writeEditedImage(bitmap); saveToGallery() })
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
