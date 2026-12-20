@@ -38,7 +38,7 @@ import com.shiwanju.app.ui.AppColors
 import com.shiwanju.app.ui.XingtuV4FixedDark
 
 object Theme {
-    val accent = Color(1.0f, 0.68f, 0.26f)
+    val accent: Color get() = AppColors.Theme
     // Share semantic surfaces with the main app so every Xingtu panel follows appearance changes.
     val bg: Color get() = XingtuV4FixedDark.bg
     val panel: Color get() = XingtuV4FixedDark.card
