@@ -780,7 +780,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("article-page"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(22.dp))
+                            Icon(homeFilledIcon("article-page"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
                             Text("文章页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
