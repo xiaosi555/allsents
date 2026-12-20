@@ -857,7 +857,7 @@ private fun HomePrimaryEntry(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
             Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
@@ -877,11 +877,11 @@ private fun HomeSecondaryEntry(
         if (title == "拾万句") {
             val logoMask = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.app_logo)
             Canvas(
-                Modifier.size(24.dp)
+                Modifier.size(26.dp)
                     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             ) {
-                drawCircle(Color(0xFF01CC7A))
-                val maskSize = size.minDimension * (16f / 24f)
+                drawCircle(Color.White)
+                val maskSize = size.minDimension * (17f / 26f)
                 val offset = androidx.compose.ui.geometry.Offset(
                     (size.width - maskSize) / 2f,
                     (size.height - maskSize) / 2f
