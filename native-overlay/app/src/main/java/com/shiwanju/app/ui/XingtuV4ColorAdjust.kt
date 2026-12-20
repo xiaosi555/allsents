@@ -52,6 +52,36 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
+    var undoParams by remember(source) { mutableStateOf(listOf<AdjustParams>()) }
+    var redoParams by remember(source) { mutableStateOf(listOf<AdjustParams>()) }
+    var lastParams by remember(source) { mutableStateOf(params) }
+    var historyAction by remember { mutableStateOf(false) }
+    LaunchedEffect(params) {
+        if (params != lastParams) {
+            if (!historyAction) {
+                undoParams = (undoParams + lastParams).takeLast(40)
+                redoParams = emptyList()
+            }
+            lastParams = params
+            historyAction = false
+        }
+    }
+    fun undoAdjust() {
+        if (undoParams.isNotEmpty()) {
+            redoParams = (redoParams + params).takeLast(40)
+            historyAction = true
+            params = undoParams.last()
+            undoParams = undoParams.dropLast(1)
+        } else onUndo()
+    }
+    fun redoAdjust() {
+        if (redoParams.isNotEmpty()) {
+            undoParams = (undoParams + params).takeLast(40)
+            historyAction = true
+            params = redoParams.last()
+            redoParams = redoParams.dropLast(1)
+        } else onRedo()
+    }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
     var hslColor by remember { mutableStateOf(HSLColor.RED) }
     var curveChannel by remember { mutableIntStateOf(0) }
@@ -101,7 +131,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)) {
         XingtuImageEditTopBar(
-            onBack = onCancel, onUndo = onUndo, onRedo = onRedo,
+            onBack = onCancel, onUndo = ::undoAdjust, onRedo = ::redoAdjust,
             onSave = {
                 if (!rendering) scope.launch {
                     rendering = true
@@ -111,7 +141,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     } finally { rendering = false }
                 }
             },
-            canUndo = canUndo, canRedo = canRedo
+            canUndo = undoParams.isNotEmpty() || canUndo, canRedo = redoParams.isNotEmpty() || canRedo
         )
         Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
