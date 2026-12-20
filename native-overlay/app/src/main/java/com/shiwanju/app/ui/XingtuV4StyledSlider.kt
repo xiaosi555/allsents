@@ -24,10 +24,10 @@ internal fun XingtuV4StyledSlider(
         valueRange = valueRange,
         modifier = modifier.height(touchHeight),
         colors = SliderDefaults.colors(
-            thumbColor = Color(0xFFBFD8FF),
-            activeTrackColor = Color(0xFF80B5FF),
+            thumbColor = AppColors.Theme,
+            activeTrackColor = AppColors.Theme,
             inactiveTrackColor = Color(0xFF3B4248),
-            activeTickColor = Color(0xFF80B5FF),
+            activeTickColor = AppColors.Theme,
             inactiveTickColor = Color(0xFF3B4248),
             disabledThumbColor = Color(0xFF68727B),
             disabledActiveTrackColor = Color(0xFF68727B),
