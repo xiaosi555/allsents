@@ -135,11 +135,11 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val sw = 1.5.dp.toPx()
+        val sw = 1.6.dp.toPx()
         val stroke = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
             drawLine(tint, Offset(w*x1,h*y1), Offset(w*x2,h*y2), sw, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        fun rect(x: Float, y: Float, rw: Float, rh: Float, r: Float = .08f) =
+        fun rect(x: Float, y: Float, rw: Float, rh: Float, r: Float = .13f) =
             drawRoundRect(tint, Offset(w*x,h*y), Size(w*rw,h*rh), androidx.compose.ui.geometry.CornerRadius(w*r), style = stroke)
         fun path(vararg p: Float) {
             val shape = androidx.compose.ui.graphics.Path()
