@@ -54,7 +54,7 @@ private fun XingtuV4Parameter(
             modifier = Modifier.weight(1f).height(30.dp),
             colors = SliderDefaults.colors(
                 thumbColor = XingtuV4FixedDark.text,
-                activeTrackColor = Color(0xFF80B5FF),
+                activeTrackColor = AppColors.Theme,
                 inactiveTrackColor = XingtuV4FixedDark.line
             )
         )
@@ -182,7 +182,7 @@ fun XingtuV4TextEditorPanel(
                             Box(
                                 Modifier.padding(top = 4.dp).width(16.dp).height(2.dp)
                                     .clip(RoundedCornerShape(1.dp))
-                                    .background(if (active) Color(0xFF80B5FF) else Color.Transparent)
+                                    .background(if (active) AppColors.Theme else Color.Transparent)
                             )
                         }
                     }
@@ -202,7 +202,7 @@ fun XingtuV4TextEditorPanel(
                             Box(
                                 Modifier.widthIn(min = 68.dp).weight(1f).height(32.dp)
                                     .clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field)
-                                    .then(if (selectedFont == font) Modifier.border(1.5.dp, Color(0xFF3987F7), RoundedCornerShape(7.dp)) else Modifier)
+                                    .then(if (selectedFont == font) Modifier.border(1.5.dp, AppColors.Theme, RoundedCornerShape(7.dp)) else Modifier)
                                     .clickable {
                                         selectedFont = font
                                         val cssFont = when (font) {
@@ -222,7 +222,7 @@ fun XingtuV4TextEditorPanel(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(font, color = if (selectedFont == font) Color(0xFF80B5FF) else XingtuV4FixedDark.text, fontSize = 11.sp)
+                                Text(font, color = if (selectedFont == font) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 11.sp)
                             }
                         }
                     }
@@ -276,7 +276,7 @@ fun XingtuV4TextEditorPanel(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 listOf("单层", "多层").forEach { mode ->
                                     TextButton(onClick = { outlineMode = mode; applyStyleColor(selectedColor) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
-                                        Text(mode, color = if (outlineMode == mode) Color(0xFF80B5FF) else XingtuV4FixedDark.text, fontSize = 10.sp)
+                                        Text(mode, color = if (outlineMode == mode) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 10.sp)
                                     }
                                 }
                             }
