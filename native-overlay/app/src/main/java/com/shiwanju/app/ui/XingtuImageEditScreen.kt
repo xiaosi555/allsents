@@ -112,8 +112,10 @@ fun XingtuImageEditScreen(
         }
         runCatching {
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "醒图_" + System.currentTimeMillis() + ".png")
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                val ext = file.extension.lowercase(Locale.ROOT).takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "png"
+                val mime = when (ext) { "jpg", "jpeg" -> "image/jpeg"; "webp" -> "image/webp"; "gif" -> "image/gif"; "heic", "heif" -> "image/heic"; else -> "image/png" }
+                put(MediaStore.Images.Media.DISPLAY_NAME, "醒图_" + System.currentTimeMillis() + "." + ext)
+                put(MediaStore.Images.Media.MIME_TYPE, mime)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/醒图")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
@@ -131,10 +133,7 @@ fun XingtuImageEditScreen(
         }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
     }
 
-    BackHandler(enabled = true) {
-        if (!articleSource && currentImageName.isNotBlank()) saveToGallery()
-        onBack()
-    }
+    BackHandler(enabled = true) { onBack() }
 
     if (sourceBitmap == null) {
         Column(
@@ -151,22 +150,18 @@ fun XingtuImageEditScreen(
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
             source = sourceBitmap,
-            onCancel = {
-                if (!articleSource && currentImageName.isNotBlank()) saveToGallery()
-                onBack()
-            },
+            onCancel = { onBack() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
-            onSwitchTool = { activeTool = it }
+            onSwitchTool = { activeTool = it },
+            onSave = { saveToGallery() }
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
-            onCancel = {
-                if (!articleSource && currentImageName.isNotBlank()) saveToGallery()
-                onBack()
-            },
+            onCancel = { onBack() },
             onPreview = {},
             onConfirm = { adjusted -> writeEditedImage(adjusted) },
-            onSwitchTool = { activeTool = it }
+            onSwitchTool = { activeTool = it },
+            onSave = { saveToGallery() }
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
@@ -176,10 +171,7 @@ fun XingtuImageEditScreen(
                 Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = {
-                    if (!articleSource) saveToGallery()
-                    onBack()
-                }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 5.dp)) {
                     Text("返回", color = XingtuV4FixedDark.dim, fontSize = 12.sp)
                 }
                 Spacer(Modifier.weight(1f))
@@ -200,6 +192,10 @@ fun XingtuImageEditScreen(
                             fontSize = 11.sp, fontWeight = if (activeTool == id) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { saveToGallery() }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                    Text("保存", color = XingtuV4FixedDark.text, fontSize = 11.sp)
+                }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
@@ -209,10 +205,7 @@ fun XingtuImageEditScreen(
                 sourceBitmap = sourceBitmap,
                 tab = decorationTab,
                 onTab = { decorationTab = it },
-                onClose = {
-                    if (!articleSource) saveToGallery()
-                    onBack()
-                },
+                onClose = { onBack() },
                 onFinish = {
                     runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
                         .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
