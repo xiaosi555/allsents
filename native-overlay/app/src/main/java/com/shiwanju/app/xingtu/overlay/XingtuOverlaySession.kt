@@ -54,6 +54,9 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     var mosaicErasing by mutableStateOf(false)
     var mosaicRevision by mutableIntStateOf(0)
     private val mosaicStrokes = ArrayList<MosaicStroke>()
+    private val redoMosaicStrokes = ArrayList<MosaicStroke>()
+    val canUndoMosaic: Boolean get() = mosaicStrokes.isNotEmpty()
+    val canRedoMosaic: Boolean get() = redoMosaicStrokes.isNotEmpty()
     private var mosaicMaskSet: MosaicMaskSet? = null
     private var activeMosaic: MosaicStroke? = null
     private var mosaicWidth = 1
@@ -183,6 +186,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
 
     fun beginMosaic(x: Float, y: Float) {
+        redoMosaicStrokes.clear()
         val stroke = MosaicStroke(mutableListOf(PointF(x, y)), mosaicBrushSize, mosaicErasing, mosaicStyle, mosaicStrength)
         activeMosaic = stroke
         mosaicStrokes += stroke
@@ -205,11 +209,18 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
     fun undoMosaic() {
         if (mosaicStrokes.isEmpty()) return
-        mosaicStrokes.removeAt(mosaicStrokes.lastIndex)
+        redoMosaicStrokes.add(mosaicStrokes.removeAt(mosaicStrokes.lastIndex))
+        activeMosaic = null
+        rebuildMosaic()
+    }
+    fun redoMosaic() {
+        if (redoMosaicStrokes.isEmpty()) return
+        mosaicStrokes.add(redoMosaicStrokes.removeAt(redoMosaicStrokes.lastIndex))
         activeMosaic = null
         rebuildMosaic()
     }
     fun clearMosaic() {
+        if (mosaicStrokes.isNotEmpty()) redoMosaicStrokes.clear()
         mosaicStrokes.clear()
         activeMosaic = null
         rebuildMosaic()
