@@ -53,17 +53,36 @@ fun XingtuImageEditScreen(
     var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
     var undoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
     var redoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
+    fun updateArticleImageReference(oldName: String, newName: String) {
+        if (!articleSource || oldName.isBlank() || newName.isBlank() || oldName == newName) return
+        runCatching {
+            val prefs = context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
+            val raw = prefs.getString("document_state", null) ?: return@runCatching
+            val state = JSONObject(raw)
+            val html = state.optString("html")
+            val oldUrl = "https://xingtu.local/assets/" + oldName
+            val newUrl = "https://xingtu.local/assets/" + newName
+            if (html.contains(oldUrl)) {
+                state.put("html", html.replace(oldUrl, newUrl))
+                prefs.edit().putString("document_state", state.toString()).apply()
+            }
+        }.onFailure { vm.toast("文章图片引用更新失败：" + (it.message ?: "未知错误")) }
+    }
     fun undoImage() {
         if (undoImages.isNotEmpty()) {
+            val previous = undoImages.last()
+            updateArticleImageReference(currentImageName, previous)
             redoImages = redoImages + currentImageName
-            currentImageName = undoImages.last()
+            currentImageName = previous
             undoImages = undoImages.dropLast(1)
         }
     }
     fun redoImage() {
         if (redoImages.isNotEmpty()) {
+            val next = redoImages.last()
+            updateArticleImageReference(currentImageName, next)
             undoImages = undoImages + currentImageName
-            currentImageName = redoImages.last()
+            currentImageName = next
             redoImages = redoImages.dropLast(1)
         }
     }
@@ -109,20 +128,7 @@ fun XingtuImageEditScreen(
             redoImages = emptyList()
         }
         currentImageName = output.name
-        if (articleSource && previousName.isNotBlank()) {
-            runCatching {
-                val prefs = context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
-                val raw = prefs.getString("document_state", null) ?: return@runCatching
-                val state = JSONObject(raw)
-                val html = state.optString("html")
-                val oldUrl = "https://xingtu.local/assets/" + previousName
-                val newUrl = "https://xingtu.local/assets/" + output.name
-                if (html.contains(oldUrl)) {
-                    state.put("html", html.replace(oldUrl, newUrl))
-                    prefs.edit().putString("document_state", state.toString()).apply()
-                }
-            }.onFailure { vm.toast("文章图片回写失败：" + (it.message ?: "未知错误")) }
-        }
+        updateArticleImageReference(previousName, output.name)
         return output.name
     }
 
