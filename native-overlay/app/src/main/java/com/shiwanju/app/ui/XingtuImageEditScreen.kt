@@ -175,7 +175,7 @@ fun XingtuImageEditScreen(
             onCancel = { onBack() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
             onSwitchTool = { activeTool = it },
-            onSave = if (articleSource) null else ({ bitmap -> writeEditedImage(bitmap); saveToGallery() })
+            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) onBack() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
@@ -189,41 +189,19 @@ fun XingtuImageEditScreen(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         ) {
-            Row(
-                Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 5.dp)) {
-                    Text("返回", color = XingtuV4FixedDark.dim, fontSize = 12.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                listOf("crop" to "裁剪", "color" to "调色", "decoration" to "装饰").forEach { (id, label) ->
-                    TextButton(
-                        onClick = {
-                            if (id != activeTool && sourceBitmap != null) {
-                                if (activeTool == "decoration") {
-                                    runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
-                                        .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
-                                }
-                                activeTool = id
-                            }
-                        },
-                        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
-                    ) {
-                        Text(label, color = if (activeTool == id) AppColors.Theme else XingtuV4FixedDark.dim,
-                            fontSize = 11.sp, fontWeight = if (activeTool == id) FontWeight.SemiBold else FontWeight.Normal)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                if (!articleSource) TextButton(onClick = {
+            XingtuImageEditTopBar(
+                onBack = onBack,
+                onUndo = ::undoImage,
+                onRedo = ::redoImage,
+                onSave = {
                     runCatching {
                         writeEditedImage(overlaySession.composite(sourceBitmap))
-                        saveToGallery()
+                        if (articleSource) onBack() else saveToGallery()
                     }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
-                }, contentPadding = PaddingValues(horizontal = 5.dp)) {
-                    Text("保存", color = XingtuV4FixedDark.text, fontSize = 11.sp)
-                }
-            }
+                },
+                canUndo = undoImages.isNotEmpty(),
+                canRedo = redoImages.isNotEmpty()
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
             }
@@ -240,6 +218,13 @@ fun XingtuImageEditScreen(
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp
             )
+            XingtuImageEditToolDock("decoration") { id ->
+                if (id != "decoration") {
+                    runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
+                        .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                    activeTool = id
+                }
+            }
         }
     }
 }
