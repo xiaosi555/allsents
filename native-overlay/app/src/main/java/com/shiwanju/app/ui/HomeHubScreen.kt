@@ -553,7 +553,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         items.forEachIndexed { itemIndex, (label, icon) ->
                             when {
                                 rowIndex == 0 && itemIndex == 0 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:account") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:accounts") }
                                 rowIndex == 0 && itemIndex == 1 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:texts") }
                                 rowIndex == 0 && itemIndex == 2 ->
@@ -561,11 +561,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
                                 rowIndex == 1 && itemIndex == 0 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4:crop") }
                                 rowIndex == 1 && itemIndex == 1 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4:color") }
                                 rowIndex == 1 && itemIndex == 2 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4:decoration") }
                                 else -> HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }
