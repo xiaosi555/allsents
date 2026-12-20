@@ -49,6 +49,22 @@ fun XingtuImageEditScreen(
     }
     val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
     var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
+    var undoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
+    var redoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
+    fun undoImage() {
+        if (undoImages.isNotEmpty()) {
+            redoImages = redoImages + currentImageName
+            currentImageName = undoImages.last()
+            undoImages = undoImages.dropLast(1)
+        }
+    }
+    fun redoImage() {
+        if (redoImages.isNotEmpty()) {
+            undoImages = undoImages + currentImageName
+            currentImageName = redoImages.last()
+            redoImages = redoImages.dropLast(1)
+        }
+    }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) {
             onBack()
@@ -86,6 +102,10 @@ fun XingtuImageEditScreen(
             if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) error("图片保存失败")
         }
         val previousName = currentImageName
+        if (previousName.isNotBlank() && previousName != output.name) {
+            undoImages = undoImages + previousName
+            redoImages = emptyList()
+        }
         currentImageName = output.name
         if (articleSource && previousName.isNotBlank()) {
             runCatching {
@@ -218,6 +238,60 @@ fun XingtuImageEditScreen(
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp
             )
+        }
+    }
+}
+
+
+@Composable
+private fun XingtuImageEditTopBar(
+    onBack: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onSave: () -> Unit,
+    canUndo: Boolean,
+    canRedo: Boolean
+) {
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).background(XingtuV4FixedDark.bg).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.IconButton(onClick = onBack) {
+            androidx.compose.material3.Icon(com.shiwanju.app.xingtu.overlay.ui.sym("xmark"), contentDescription = "关闭", tint = XingtuV4FixedDark.text)
+        }
+        Spacer(Modifier.weight(1f))
+        androidx.compose.material3.IconButton(onClick = onUndo, enabled = canUndo) {
+            androidx.compose.material3.Icon(com.shiwanju.app.xingtu.overlay.ui.sym("arrow.uturn.backward"), contentDescription = "撤销", tint = if (canUndo) XingtuV4FixedDark.text else XingtuV4FixedDark.dim.copy(alpha = .35f))
+        }
+        androidx.compose.material3.IconButton(onClick = onRedo, enabled = canRedo) {
+            androidx.compose.material3.Icon(com.shiwanju.app.xingtu.overlay.ui.sym("arrow.uturn.forward"), contentDescription = "重做", tint = if (canRedo) XingtuV4FixedDark.text else XingtuV4FixedDark.dim.copy(alpha = .35f))
+        }
+        Spacer(Modifier.weight(1f))
+        androidx.compose.material3.IconButton(onClick = onSave) {
+            androidx.compose.material3.Icon(com.shiwanju.app.xingtu.overlay.ui.sym("square.and.arrow.down"), contentDescription = "保存", tint = AppColors.Theme)
+        }
+    }
+}
+
+@Composable
+private fun XingtuImageEditToolDock(activeTool: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(58.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        listOf("crop" to "裁剪", "color" to "调色", "decoration" to "装饰").forEach { (id, label) ->
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clickable { if (id != activeTool) onSelect(id) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(label, color = if (activeTool == id) AppColors.Theme else XingtuV4FixedDark.dim,
+                    fontSize = 13.sp, fontWeight = if (activeTool == id) FontWeight.SemiBold else FontWeight.Normal)
+                Spacer(Modifier.height(5.dp))
+                Box(Modifier.width(22.dp).height(3.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                    .background(if (activeTool == id) AppColors.Theme else Color.Transparent))
+            }
         }
     }
 }
