@@ -231,36 +231,13 @@ private fun homeFilledIcon(name: String): ImageVector {
         viewportWidth = if (name in setOf("copy-page", "article-page", "swap-arrows")) 1024f else 24f,
         viewportHeight = if (name in setOf("copy-page", "article-page", "swap-arrows")) 1024f else 24f
     ).apply {
-        // Normalize only the three supplied homepage glyphs to the same optical
-        // footprint as the existing secondary-entry icons. Keep their 1024-unit
-        // artwork centered; do not change the Icon container or other glyphs.
-        val isSuppliedGlyph = name in setOf("copy-page", "article-page", "swap-arrows")
-        if (isSuppliedGlyph) {
-            addGroup(
-                name = "OpticalSizeNormalization",
-                pivotX = 512f,
-                pivotY = 512f,
-                scaleX = 0.68f,
-                scaleY = 0.68f
-            ) {
-                shapes.forEach { data ->
-                    addPath(
-                        pathData = PathParser().parsePathString(data).toNodes(),
-                        pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
-                        fill = SolidColor(Color.White),
-                        stroke = null
-                    )
-                }
-            }
-        } else {
-            shapes.forEach { data ->
-                addPath(
-                    pathData = PathParser().parsePathString(data).toNodes(),
-                    pathFillType = if (name in setOf("wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
-                    fill = SolidColor(Color.White),
-                    stroke = null
-                )
-            }
+        shapes.forEach { data ->
+            addPath(
+                pathData = PathParser().parsePathString(data).toNodes(),
+                pathFillType = if (name in setOf("copy-page", "article-page", "swap-arrows", "wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
+                fill = SolidColor(Color.White),
+                stroke = null
+            )
         }
     }.build()
 }
@@ -795,7 +772,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("copy-page"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(22.dp))
+                            Icon(homeFilledIcon("copy-page"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = 0.68f; scaleY = 0.68f })
                             Text("文案页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -886,7 +863,7 @@ private fun HomePrimaryEntry(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp).then(if (title == "文案页" || title == "文章页") Modifier.graphicsLayer { scaleX = 0.68f; scaleY = 0.68f } else Modifier))
             Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
@@ -923,7 +900,7 @@ private fun HomeSecondaryEntry(
                 )
             }
         } else {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp).then(if (title == "转换") Modifier.graphicsLayer { scaleX = 0.68f; scaleY = 0.68f } else Modifier))
         }
         Spacer(Modifier.height(3.dp))
         Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
