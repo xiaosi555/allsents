@@ -543,23 +543,29 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
-                    "图片工具" to homeLineIcon("photo"), "文案记录" to homeLineIcon("note"),
+                    "账号" to homeLineIcon("user"), "文案记录" to homeLineIcon("note"),
                     "版式" to homeLineIcon("quilt"), "更多" to homeLineIcon("apps"),
-                    "装饰" to homeLineIcon("sparkle"), "图层" to homeLineIcon("layers"),
-                    "版式" to homeLineIcon("dashboard"), "其他" to homeLineIcon("more")
+                    "裁剪" to homeLineIcon("crop"), "调色" to homeLineIcon("palette"),
+                    "装饰" to homeLineIcon("sparkle"), "其他" to homeLineIcon("more")
                 )
                 toolItems.chunked(4).forEachIndexed { rowIndex, items ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items.forEachIndexed { itemIndex, (label, icon) ->
                             when {
                                 rowIndex == 0 && itemIndex == 0 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f))
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:account") }
                                 rowIndex == 0 && itemIndex == 1 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:texts") }
                                 rowIndex == 0 && itemIndex == 2 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:layouts") }
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
+                                rowIndex == 1 && itemIndex == 0 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
+                                rowIndex == 1 && itemIndex == 1 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
+                                rowIndex == 1 && itemIndex == 2 ->
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4") }
                                 else -> HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }
