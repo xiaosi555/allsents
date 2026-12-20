@@ -68,10 +68,10 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
  Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(XingtuV4FixedDark.bg)){
-  Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onCancel){Text("取消",color=XingtuV4FixedDark.text)};Text("裁剪",color=XingtuV4FixedDark.text,fontSize=16.sp);Spacer(Modifier.weight(1f));TextButton(onClick={onConfirm(state.apply(source))}){Text("完成",color=Color(0xFF80B5FF))}}
+  Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onCancel){Text("取消",color=XingtuV4FixedDark.text)};Text("裁剪",color=XingtuV4FixedDark.text,fontSize=16.sp);Spacer(Modifier.weight(1f));TextButton(onClick={onConfirm(state.apply(source))}){Text("完成",color=AppColors.Theme)}}
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){state=state.copy(box=it)}
   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=XingtuV4FixedDark.text,fontSize=12.sp);XingtuV4StyledSlider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f));Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp);TextButton(onClick={state=CropState(box=initialBox);ratio=coverOption?:cropRatios[0]}){Text("还原",color=Color(0xFF80B5FF))}}
+   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=XingtuV4FixedDark.text,fontSize=12.sp);XingtuV4StyledSlider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f));Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp);TextButton(onClick={state=CropState(box=initialBox);ratio=coverOption?:cropRatios[0]}){Text("还原",color=AppColors.Theme)}}
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
     CropActionButton("rotate.right", "旋转") {
      state=state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w))
@@ -107,7 +107,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
          val top = (size.height - iconH.toPx()) / 2f
          val right = left + iconW.toPx()
          val bottom = top + iconH.toPx()
-         val ink = if (ratio == item) Color(0xFF80B5FF) else XingtuV4FixedDark.dim
+         val ink = if (ratio == item) AppColors.Theme else XingtuV4FixedDark.dim
          val stroke = if (ratio == item) 1.8.dp.toPx() else 1.2.dp.toPx()
          drawRect(ink.copy(alpha = .12f), Offset(left, top), Size(right-left, bottom-top))
          val corner = minOf(6.dp.toPx(), (right-left)/3f, (bottom-top)/3f)
@@ -116,7 +116,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
           drawLine(ink, p, Offset(p.x,p.y+sy*corner), stroke, cap=androidx.compose.ui.graphics.StrokeCap.Round)
          }
         }
-        Text(item.name, color = if (ratio == item) Color(0xFF80B5FF) else XingtuV4FixedDark.dim, fontSize = 10.sp, maxLines = 1)
+        Text(item.name, color = if (ratio == item) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 10.sp, maxLines = 1)
        }
       }
       repeat(5-row.size) { Spacer(Modifier.weight(1f)) }
