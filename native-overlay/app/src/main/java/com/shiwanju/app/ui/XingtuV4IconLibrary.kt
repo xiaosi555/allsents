@@ -152,8 +152,8 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         }
         when (kind) {
             "文字A" -> { path(.22f,.76f,.50f,.22f,.78f,.76f); line(.34f,.55f,.66f,.55f) }
-            "样式" -> { line(.18f,.24f,.82f,.24f); line(.18f,.50f,.82f,.50f); line(.18f,.76f,.82f,.76f); drawCircle(tint,w*.085f,Offset(w*.38f,h*.24f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.66f,h*.50f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.44f,h*.76f),style=stroke) }
-            "排版" -> { line(.20f,.20f,.80f,.20f); line(.20f,.38f,.68f,.38f); line(.20f,.56f,.80f,.56f); line(.20f,.74f,.58f,.74f); line(.12f,.14f,.12f,.82f) }
+            "样式" -> { path(.24f,.22f,.76f,.22f,.66f,.38f,.34f,.38f,.24f,.22f); line(.30f,.56f,.70f,.56f); line(.38f,.76f,.62f,.76f) }
+            "排版" -> { line(.20f,.22f,.80f,.22f); line(.20f,.42f,.66f,.42f); line(.20f,.62f,.80f,.62f); line(.20f,.82f,.58f,.82f) }
             "替换" -> { path(.18f,.34f,.34f,.18f,.50f,.34f); line(.34f,.18f,.34f,.58f); path(.82f,.66f,.66f,.82f,.50f,.66f); line(.66f,.82f,.66f,.42f) }
             "调整" -> { line(.18f,.30f,.82f,.30f); line(.18f,.70f,.82f,.70f); drawCircle(tint,w*.07f,Offset(w*.38f,h*.30f),style=stroke); drawCircle(tint,w*.07f,Offset(w*.64f,h*.70f),style=stroke) }
             "格式刷" -> { path(.18f,.68f,.48f,.38f,.70f,.60f,.40f,.88f,.18f,.68f); path(.48f,.38f,.62f,.24f,.82f,.44f,.70f,.60f); line(.14f,.88f,.58f,.88f) }
@@ -188,7 +188,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "对齐" -> { line(.5f,.12f,.5f,.88f); line(.18f,.28f,.42f,.28f); line(.58f,.48f,.82f,.48f); line(.18f,.70f,.42f,.70f) }
             "顺序" -> { line(.18f,.22f,.82f,.22f); line(.18f,.50f,.68f,.50f); line(.18f,.78f,.52f,.78f); path(.68f,.40f,.82f,.50f,.68f,.60f) }
             "透明度" -> { drawCircle(tint,w*.34f,Offset(w*.50f,h*.50f),style=stroke); line(.50f,.18f,.50f,.82f) }
-            "颜色","调色" -> { drawCircle(tint,w*.34f,Offset(w*.50f,h*.50f),style=stroke); line(.50f,.16f,.50f,.84f) }
+            "颜色","调色" -> { path(.50f,.14f,.72f,.20f,.86f,.38f,.86f,.60f,.72f,.78f,.50f,.86f,.28f,.78f,.14f,.60f,.14f,.38f,.28f,.20f,.50f,.14f); drawCircle(tint,w*.045f,Offset(w*.38f,h*.40f)); drawCircle(tint,w*.045f,Offset(w*.62f,h*.40f)); drawCircle(tint,w*.045f,Offset(w*.50f,h*.62f)) }
             "裁剪" -> { path(.18f,.38f,.18f,.18f,.38f,.18f); path(.62f,.18f,.82f,.18f,.82f,.38f); path(.18f,.62f,.18f,.82f,.38f,.82f); path(.62f,.82f,.82f,.82f,.82f,.62f) }
             "装饰" -> { drawCircle(tint,w*.25f,Offset(w*.50f,h*.50f),style=stroke); drawCircle(tint,w*.045f,Offset(w*.50f,h*.50f)) }
             "边框" -> rect(.20f,.20f,.60f,.60f,.04f)
@@ -198,10 +198,8 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "尺寸","缩放" -> { path(.16f,.38f,.16f,.16f,.38f,.16f); path(.62f,.16f,.84f,.16f,.84f,.38f); path(.16f,.62f,.16f,.84f,.38f,.84f); path(.62f,.84f,.84f,.84f,.84f,.62f) }
             "移动","拖动" -> { path(.50f,.08f,.50f,.92f); path(.34f,.24f,.50f,.08f,.66f,.24f); path(.34f,.76f,.50f,.92f,.66f,.76f); path(.08f,.50f,.92f,.50f); path(.24f,.34f,.08f,.50f,.24f,.66f); path(.76f,.34f,.92f,.50f,.76f,.66f) }
             "间距","空行" -> { line(.18f,.28f,.82f,.28f); line(.18f,.72f,.82f,.72f); path(.50f,.08f,.38f,.20f,.50f,.32f); path(.50f,.68f,.62f,.80f,.50f,.92f) }
-            "收藏" -> { path(.27f,.15f,.73f,.15f,.73f,.86f,.50f,.69f,.27f,.86f,.27f,.15f) }
             "组件" -> { rect(.12f,.12f,.32f,.32f); rect(.56f,.12f,.32f,.32f); rect(.12f,.56f,.32f,.32f); rect(.56f,.56f,.32f,.32f) }
             "列表" -> { line(.36f,.24f,.84f,.24f); line(.36f,.50f,.84f,.50f); line(.36f,.76f,.84f,.76f); drawCircle(tint,w*.045f,Offset(w*.18f,h*.24f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.50f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.76f)) }
-            "排版" -> { line(.22f,.20f,.78f,.20f); line(.22f,.38f,.78f,.38f); line(.22f,.56f,.62f,.56f); line(.22f,.74f,.70f,.74f) }
             "更多" -> { drawCircle(tint,w*.055f,Offset(w*.20f,h*.5f)); drawCircle(tint,w*.055f,Offset(w*.50f,h*.5f)); drawCircle(tint,w*.055f,Offset(w*.80f,h*.5f)) }
             "我的","公众号账号" -> { drawCircle(tint,w*.16f,Offset(w*.5f,h*.30f),style=stroke); path(.18f,.86f,.18f,.76f,.28f,.62f,.50f,.58f,.72f,.62f,.82f,.76f,.82f,.86f) }
             "悬浮窗" -> { rect(.12f,.18f,.62f,.62f); rect(.30f,.34f,.58f,.50f) }
