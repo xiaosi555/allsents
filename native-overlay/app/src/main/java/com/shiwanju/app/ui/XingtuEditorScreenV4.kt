@@ -806,6 +806,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
     var selectedImageFile by remember { mutableStateOf("") }
+    val initialTool = remember(vm.screen) {
+        vm.screen.substringAfter(":", "").takeIf { it == "crop" || it == "color" || it == "decoration" }
+    }
     var adjustPreviewFile by remember { mutableStateOf("") }
     val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
     val overlayBitmap = remember(selectedImageFile) {
@@ -859,6 +862,30 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             panelVisible = false
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
+    }
+
+    // Homepage tool shortcuts open the existing native tool directly after image selection.
+    LaunchedEffect(initialTool) {
+        if (initialTool != null) imagePicker.launch(arrayOf("image/*"))
+    }
+    LaunchedEffect(selectedImageFile, initialTool) {
+        if (selectedImageFile.isNotBlank()) {
+            when (initialTool) {
+                "crop" -> { selected = XingtuV4Selection.IMAGE; cropActive = true }
+                "color" -> {
+                    selected = XingtuV4Selection.IMAGE
+                    adjustSourceFile = selectedImageFile
+                    adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"
+                    adjustActive = true
+                }
+                "decoration" -> {
+                    decorationTabHistory.clear()
+                    selected = XingtuV4Selection.DECORATION
+                    panelTab = "贴纸"
+                    panelVisible = true
+                }
+            }
+        }
     }
 
     // 所有返回行为集中处理，避免多个 BackHandler 抢占返回事件。
