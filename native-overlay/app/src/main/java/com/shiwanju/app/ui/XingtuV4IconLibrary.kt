@@ -1,5 +1,7 @@
 package com.shiwanju.app.ui
 
+// Xingtu 4.0 dock icon definitions.
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
