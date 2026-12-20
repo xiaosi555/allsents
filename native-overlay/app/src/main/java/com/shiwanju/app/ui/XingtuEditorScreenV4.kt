@@ -1081,12 +1081,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             if (!panelVisible) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XingtuV4ToolButton("↻", "替换", Color.White) { imagePicker.launch(arrayOf("image/*")) }
                 XingtuV4ToolButton("◐", "调整", Color.White) { panelTab = "调整"; panelVisible = true }
-                XingtuV4ToolButton("⌗", "裁剪", Color.White) { if (selectedImageFile.isNotBlank()) cropActive = true else vm.toast("请先选中图片") }
-                XingtuV4ToolButton("☼", "调色", Color.White) { if (selectedImageFile.isNotBlank()) { adjustSourceFile = selectedImageFile; adjustPreviewFile = "adjust_preview_" + vm.newId() + ".png"; adjustActive = true } else vm.toast("请先选中图片") }
-                XingtuV4ToolButton("✧", "装饰", Color.White) {
-                    if (overlayBitmap != null) { decorationTabHistory.clear(); selected = XingtuV4Selection.DECORATION; panelTab = "贴纸"; panelVisible = true }
-                    else vm.toast("图片读取失败，请重新选择图片")
-                }
+                XingtuV4ToolButton("⌗", "裁剪", Color.White) { if (selectedImageFile.isNotBlank()) vm.navigateScreen("xingtu_image_editor:crop:$selectedImageFile") else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("☼", "调色", Color.White) { if (selectedImageFile.isNotBlank()) vm.navigateScreen("xingtu_image_editor:color:$selectedImageFile") else vm.toast("请先选中图片") }
+                XingtuV4ToolButton("✧", "装饰", Color.White) { if (selectedImageFile.isNotBlank()) vm.navigateScreen("xingtu_image_editor:decoration:$selectedImageFile") else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("⇧", "导出", Color.White) { if (webReady) webView?.evaluateJavascript("xingtuExportImage()", null) else vm.toast("画布正在加载") }
                 XingtuV4ToolButton("⌫", "删除", Color.White) { webView?.evaluateJavascript("xingtuDeleteSelectedImage()", null); selected = XingtuV4Selection.NONE }
             }
