@@ -167,7 +167,8 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "撤销" -> { path(.38f,.25f,.16f,.25f,.16f,.48f); path(.16f,.25f,.48f,.25f,.68f,.32f,.80f,.52f,.76f,.72f,.60f,.82f) }
             "重做" -> { path(.62f,.25f,.84f,.25f,.84f,.48f); path(.84f,.25f,.52f,.25f,.32f,.32f,.20f,.52f,.24f,.72f,.40f,.82f) }
             "编辑" -> { path(.18f,.72f,.22f,.52f,.65f,.09f,.86f,.30f,.43f,.73f,.18f,.78f); line(.58f,.17f,.80f,.39f) }
-            "关闭","删除" -> { line(.22f,.22f,.78f,.78f); line(.78f,.22f,.22f,.78f) }
+            "关闭" -> { line(.22f,.22f,.78f,.78f); line(.78f,.22f,.22f,.78f) }
+            "删除" -> { path(.18f,.28f,.82f,.28f); path(.34f,.20f,.34f,.12f,.66f,.12f,.66f,.20f); path(.28f,.30f,.32f,.84f,.68f,.84f,.72f,.30f); line(.43f,.40f,.43f,.72f); line(.57f,.40f,.57f,.72f) }
             "添加","新增" -> { line(.5f,.16f,.5f,.84f); line(.16f,.5f,.84f,.5f) }
             "复制" -> { rect(.28f,.28f,.58f,.58f); path(.18f,.62f,.12f,.62f,.12f,.12f,.62f,.12f,.62f,.18f) }
             "随机" -> { path(.16f,.28f,.36f,.28f,.64f,.72f,.84f,.72f); path(.66f,.54f,.84f,.72f,.66f,.88f); path(.16f,.72f,.36f,.72f,.64f,.28f,.84f,.28f); path(.66f,.12f,.84f,.28f,.66f,.46f) }
@@ -187,7 +188,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "透明度" -> { rect(.14f,.14f,.72f,.72f,.06f); line(.14f,.50f,.86f,.50f); line(.50f,.14f,.50f,.86f) }
             "颜色","调色" -> { drawCircle(tint,w*.34f,Offset(w*.48f,h*.48f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.36f,h*.34f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.60f,h*.34f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.38f,h*.60f),style=stroke) }
             "裁剪" -> { path(.18f,.38f,.18f,.18f,.38f,.18f); path(.62f,.18f,.82f,.18f,.82f,.38f); path(.18f,.62f,.18f,.82f,.38f,.82f); path(.62f,.82f,.82f,.82f,.82f,.62f) }
-            "装饰" -> { drawCircle(tint,w*.10f,Offset(w*.5f,h*.5f),style=stroke); line(.5f,.08f,.5f,.28f); line(.5f,.72f,.5f,.92f); line(.08f,.5f,.28f,.5f); line(.72f,.5f,.92f,.5f) }
+            "装饰" -> { path(.50f,.10f,.59f,.38f,.88f,.48f,.59f,.58f,.50f,.88f,.41f,.58f,.12f,.48f,.41f,.38f,.50f,.10f); drawCircle(tint,w*.055f,Offset(w*.78f,h*.22f),style=stroke); line(.18f,.18f,.18f,.30f); line(.12f,.24f,.24f,.24f) }
             "边框" -> rect(.12f,.12f,.76f,.76f,.05f)
             "圆角" -> { path(.18f,.82f,.18f,.38f,.38f,.18f,.82f,.18f); path(.18f,.82f,.82f,.82f,.82f,.18f) }
             "阴影" -> { rect(.12f,.12f,.62f,.62f); path(.28f,.28f,.88f,.28f,.88f,.88f,.28f,.88f) }
