@@ -67,7 +67,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
- Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(XingtuV4FixedDark.bg)){
+ Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)){
   XingtuImageEditTopBar(onBack=onCancel,onUndo=onUndo,onRedo=onRedo,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=canUndo,canRedo=canRedo)
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){state=state.copy(box=it)}
   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
