@@ -153,7 +153,7 @@ fun XingtuImageEditScreen(
             onCancel = { onBack() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
             onSwitchTool = { activeTool = it },
-            onSave = if (articleSource) null else ({ saveToGallery() })
+            onSave = if (articleSource) null else ({ bitmap -> writeEditedImage(bitmap); saveToGallery() })
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
@@ -193,7 +193,12 @@ fun XingtuImageEditScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                if (!articleSource) TextButton(onClick = { saveToGallery() }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                if (!articleSource) TextButton(onClick = {
+                    runCatching {
+                        writeEditedImage(overlaySession.composite(sourceBitmap))
+                        saveToGallery()
+                    }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
+                }, contentPadding = PaddingValues(horizontal = 5.dp)) {
                     Text("保存", color = XingtuV4FixedDark.text, fontSize = 11.sp)
                 }
             }
