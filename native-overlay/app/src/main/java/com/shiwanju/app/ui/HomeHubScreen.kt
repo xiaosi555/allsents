@@ -197,11 +197,14 @@ private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 private fun homeFilledIcon(name: String): ImageVector {
     val shapes = when (name) {
         "copy-page" -> listOf(
-            "M8 2.5H17.2L21 6.4V18.8H8C7.2 18.8 6.6 18.2 6.6 17.4V3.9C6.6 3.1 7.2 2.5 8 2.5Z M16.5 4.1V7H19.4Z",
-            "M5.2 5.2H14.4L18.2 9.1V20.1C18.2 20.9 17.6 21.5 16.8 21.5H5.2C4.4 21.5 3.8 20.9 3.8 20.1V6.6C3.8 5.8 4.4 5.2 5.2 5.2Z M13.7 6.8V9.7H16.6Z M6.7 12H15.3V13.4H6.7Z M6.7 15.2H15.3V16.6H6.7Z M6.7 18.4H12.8V19.8H6.7Z"
+            // User-provided rounded document glyph, normalized in a 1024×1024 viewport.
+            "M513.92 53.312c78.336 0 139.776 0 188.544 5.312 49.728 5.376 89.984 16.576 124.416 41.6 20.8 15.104 39.104 33.408 54.272 54.208 24.96 34.432 36.16 74.752 41.6 124.48 5.248 48.704 5.248 110.08 5.248 188.48v89.216c0 78.336 0 139.776-5.248 188.48-5.44 49.728-16.64 90.048-41.6 124.416a245.248 245.248 0 0 1-54.272 54.272c-34.432 25.024-74.688 36.224-124.416 41.6-48.768 5.312-110.144 5.312-188.544 5.312h-3.84c-78.4 0-139.776 0-188.544-5.312-49.728-5.376-89.984-16.576-124.416-41.6a245.312 245.312 0 0 1-54.272-54.272c-24.96-34.368-36.16-74.688-41.6-124.416-5.248-48.704-5.248-110.08-5.248-188.48V467.392c0-78.336 0-139.776 5.248-188.48 5.44-49.728 16.64-90.048 41.6-124.48 15.168-20.8 33.472-39.104 54.272-54.272 34.432-24.96 74.688-36.16 124.416-41.6C370.304 53.376 431.68 53.376 510.08 53.376h3.84zM256 405.312c0 23.616 19.072 42.688 42.688 42.688H640a42.688 42.688 0 1 0 0-85.312H298.688A42.688 42.688 0 0 0 256 405.312z m0 213.376c0 23.552 19.072 42.624 42.688 42.624h128a42.688 42.688 0 0 0 0-85.312h-128A42.688 42.688 0 0 0 256 618.688z"
         )
         "article-page" -> listOf(
-            "M4.2 3H19.8C20.5 3 21 3.5 21 4.2V19.8C21 20.5 20.5 21 19.8 21H4.2C3.5 21 3 20.5 3 19.8V4.2C3 3.5 3.5 3 4.2 3Z M5.5 5.2H18.5V7.2H5.5Z M5.5 8.8H10.8V14.8H5.5Z M12.2 8.8H18.5V10.1H12.2Z M12.2 11.4H18.5V12.7H12.2Z M12.2 14H18.5V15.3H12.2Z M5.5 16.2H18.5V17.6H5.5Z"
+            // User-provided layered article glyph; all colored regions are rendered white.
+            "M682.666667 204.8h238.933333a34.133333 34.133333 0 0 1 34.133333 34.133333v648.533334a68.266667 68.266667 0 0 1-68.266666 68.266666h-204.8V204.8z",
+            "M68.266667 921.6a34.133333 34.133333 0 0 0 34.133333 34.133333h785.066667a68.266667 68.266667 0 0 1-68.266667-68.266666V102.4a34.133333 34.133333 0 0 0-34.133333-34.133333H102.4a34.133333 34.133333 0 0 0-34.133333 34.133333v819.2z",
+            "M238.933333 307.2a34.133333 34.133333 0 0 0 0 68.266667h136.533334a34.133333 34.133333 0 1 0 0-68.266667H238.933333z m0 204.8a34.133333 34.133333 0 1 0 0 68.266667h409.6a34.133333 34.133333 0 1 0 0-68.266667H238.933333z m0 204.8a34.133333 34.133333 0 1 0 0 68.266667h204.8a34.133333 34.133333 0 1 0 0-68.266667H238.933333z"
         )
         "wechat-bubbles" -> listOf(
             "M12 3.8C7.5 3.8 4 6.5 4 9.9C4 11.9 5.3 13.6 7.4 14.7L7 17.6L10.1 15.8C10.7 15.9 11.3 16 12 16C16.4 16 20 13.3 20 9.9C20 6.5 16.4 3.8 12 3.8Z M8 8.8A1 1 0 1 0 8 10.8A1 1 0 1 0 8 8.8Z M15 8.8A1 1 0 1 0 15 10.8A1 1 0 1 0 15 8.8Z"
@@ -222,14 +225,14 @@ private fun homeFilledIcon(name: String): ImageVector {
         name = "HomeFilled_" + name,
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f
+        viewportWidth = if (name == "copy-page" || name == "article-page") 1024f else 24f,
+        viewportHeight = if (name == "copy-page" || name == "article-page") 1024f else 24f
     ).apply {
         shapes.forEach { data ->
             addPath(
                 pathData = PathParser().parsePathString(data).toNodes(),
-                pathFillType = if (name in setOf("copy-page", "article-page", "wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
-                fill = SolidColor(Color.Black),
+                pathFillType = if (name in setOf("wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
+                fill = SolidColor(Color.White),
                 stroke = null
             )
         }
