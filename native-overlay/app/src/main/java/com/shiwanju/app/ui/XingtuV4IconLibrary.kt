@@ -198,7 +198,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "尺寸","缩放" -> { path(.16f,.38f,.16f,.16f,.38f,.16f); path(.62f,.16f,.84f,.16f,.84f,.38f); path(.16f,.62f,.16f,.84f,.38f,.84f); path(.62f,.84f,.84f,.84f,.84f,.62f) }
             "移动","拖动" -> { path(.50f,.08f,.50f,.92f); path(.34f,.24f,.50f,.08f,.66f,.24f); path(.34f,.76f,.50f,.92f,.66f,.76f); path(.08f,.50f,.92f,.50f); path(.24f,.34f,.08f,.50f,.24f,.66f); path(.76f,.34f,.92f,.50f,.76f,.66f) }
             "间距","空行" -> { line(.18f,.28f,.82f,.28f); line(.18f,.72f,.82f,.72f); path(.50f,.08f,.38f,.20f,.50f,.32f); path(.50f,.68f,.62f,.80f,.50f,.92f) }
-            "收藏" -> { path(.50f,.12f,.82f,.28f,.76f,.86f,.50f,.68f,.24f,.86f,.18f,.28f,.50f,.12f) }
+            "收藏" -> { path(.27f,.15f,.73f,.15f,.73f,.86f,.50f,.69f,.27f,.86f,.27f,.15f) }
             "组件" -> { rect(.12f,.12f,.32f,.32f); rect(.56f,.12f,.32f,.32f); rect(.12f,.56f,.32f,.32f); rect(.56f,.56f,.32f,.32f) }
             "列表" -> { line(.36f,.24f,.84f,.24f); line(.36f,.50f,.84f,.50f); line(.36f,.76f,.84f,.76f); drawCircle(tint,w*.045f,Offset(w*.18f,h*.24f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.50f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.76f)) }
             "排版" -> { line(.22f,.20f,.78f,.20f); line(.22f,.38f,.78f,.38f); line(.22f,.56f,.62f,.56f); line(.22f,.74f,.70f,.74f) }
