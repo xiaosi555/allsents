@@ -1,0 +1,193 @@
+package com.shiwanju.app.ui
+
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
+import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
+import org.json.JSONObject
+import java.io.File
+import java.util.Locale
+
+@Composable
+fun XingtuImageEditScreen(
+    vm: AppViewModel,
+    initialTool: String,
+    sourceImageName: String,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
+    var currentImageName by remember { mutableStateOf(sourceImageName) }
+    var activeTool by remember(initialTool) {
+        mutableStateOf(initialTool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop")
+    }
+    val articleSource = sourceImageName.isNotBlank()
+    val sourceFile = remember(currentImageName) { File(mediaDir, currentImageName) }
+    val sourceBitmap = remember(currentImageName) {
+        if (currentImageName.isBlank()) null
+        else runCatching { BitmapFactory.decodeFile(sourceFile.absolutePath) }.getOrNull()
+    }
+    val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
+    var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
+
+    fun writeEditedImage(bitmap: Bitmap): String {
+        val output = File(mediaDir, "image_edit_" + vm.newId() + ".png")
+        output.outputStream().use { stream ->
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) error("图片保存失败")
+        }
+        val previousName = currentImageName
+        currentImageName = output.name
+        if (articleSource && previousName.isNotBlank()) {
+            runCatching {
+                val prefs = context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
+                val raw = prefs.getString("document_state", null) ?: return@runCatching
+                val state = JSONObject(raw)
+                val html = state.optString("html")
+                val oldUrl = "https://xingtu.local/assets/" + previousName
+                val newUrl = "https://xingtu.local/assets/" + output.name
+                if (html.contains(oldUrl)) {
+                    state.put("html", html.replace(oldUrl, newUrl))
+                    prefs.edit().putString("document_state", state.toString()).apply()
+                }
+            }.onFailure { vm.toast("文章图片回写失败：" + (it.message ?: "未知错误")) }
+        }
+        return output.name
+    }
+
+    fun saveToGallery() {
+        val file = File(mediaDir, currentImageName)
+        if (!file.isFile) {
+            vm.toast("当前图片尚未准备好")
+            return
+        }
+        runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "醒图_" + System.currentTimeMillis() + ".png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/醒图")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: error("无法创建相册文件")
+            context.contentResolver.openOutputStream(uri)?.use { output -> file.inputStream().use { it.copyTo(output) } }
+                ?: error("无法写入图片")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                context.contentResolver.update(uri, done, null, null)
+            }
+            vm.toast("图片已保存到相册 / Pictures/醒图")
+        }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
+    }
+
+    BackHandler(enabled = true) {
+        if (!articleSource && currentImageName.isNotBlank()) saveToGallery()
+        onBack()
+    }
+
+    if (sourceBitmap == null) {
+        Column(
+            Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(if (currentImageName.isBlank()) "请选择要编辑的图片" else "无法读取当前图片", color = XingtuV4FixedDark.text)
+            TextButton(onClick = onBack) { Text("返回", color = AppColors.Theme) }
+        }
+        return
+    }
+
+    when (activeTool) {
+        "crop" -> XingtuV4CropEditor(
+            source = sourceBitmap,
+            onCancel = {
+                if (!articleSource && currentImageName.isNotBlank()) saveToGallery()
+                onBack()
+            },
+            onConfirm = { cropped -> writeEditedImage(cropped) },
+            onSwitchTool = { activeTool = it }
+        )
+        "color" -> XingtuV4ColorAdjustEditor(
+            source = sourceBitmap,
+            onCancel = {
+                if (!articleSource && currentImageName.isNotBlank()) saveToGallery()
+                onBack()
+            },
+            onPreview = {},
+            onConfirm = { adjusted -> writeEditedImage(adjusted) },
+            onSwitchTool = { activeTool = it }
+        )
+        else -> Column(
+            Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = {
+                    if (!articleSource) saveToGallery()
+                    onBack()
+                }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                    Text("返回", color = XingtuV4FixedDark.dim, fontSize = 12.sp)
+                }
+                Spacer(Modifier.weight(1f))
+                listOf("crop" to "裁剪", "color" to "调色", "decoration" to "装饰").forEach { (id, label) ->
+                    TextButton(
+                        onClick = {
+                            if (id != activeTool && sourceBitmap != null) {
+                                if (activeTool == "decoration") {
+                                    runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
+                                        .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                                }
+                                activeTool = id
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                    ) {
+                        Text(label, color = if (activeTool == id) AppColors.Theme else XingtuV4FixedDark.dim,
+                            fontSize = 11.sp, fontWeight = if (activeTool == id) FontWeight.SemiBold else FontWeight.Normal)
+                    }
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
+            }
+            XingtuOverlayPanel(
+                session = overlaySession,
+                sourceBitmap = sourceBitmap,
+                tab = decorationTab,
+                onTab = { decorationTab = it },
+                onClose = {
+                    if (!articleSource) saveToGallery()
+                    onBack()
+                },
+                onFinish = {
+                    runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
+                        .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                },
+                maxHeight = 360.dp,
+                contentMaxHeight = 250.dp
+            )
+        }
+    }
+}
