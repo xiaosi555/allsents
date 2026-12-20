@@ -151,7 +151,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             }
         }
         when (kind) {
-            "文字A" -> { path(.18f,.78f,.40f,.22f,.60f,.78f); line(.28f,.58f,.52f,.58f) }
+            "文字A" -> { path(.28f,.78f,.50f,.22f,.72f,.78f); line(.38f,.58f,.62f,.58f) }
             "样式" -> { path(.18f,.28f,.30f,.18f,.70f,.18f,.82f,.28f); path(.18f,.50f,.30f,.40f,.70f,.40f,.82f,.50f); path(.18f,.72f,.30f,.62f,.70f,.62f,.82f,.72f); line(.50f,.18f,.50f,.82f) }
             "排版" -> { line(.18f,.22f,.82f,.22f); line(.18f,.40f,.72f,.40f); line(.18f,.58f,.82f,.58f); line(.18f,.76f,.62f,.76f) }
             "替换" -> { path(.18f,.34f,.34f,.18f,.50f,.34f); line(.34f,.18f,.34f,.58f); path(.82f,.66f,.66f,.82f,.50f,.66f); line(.66f,.82f,.66f,.42f) }
