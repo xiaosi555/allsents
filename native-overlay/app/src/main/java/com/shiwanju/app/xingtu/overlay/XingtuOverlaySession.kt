@@ -24,6 +24,27 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     var backdropParams by mutableStateOf(BackdropParams())
     var items by mutableStateOf(initial)
         private set
+    private val itemUndoStack = ArrayList<List<OverlayItem>>()
+    private val itemRedoStack = ArrayList<List<OverlayItem>>()
+    val canUndoItems: Boolean get() = itemUndoStack.isNotEmpty()
+    val canRedoItems: Boolean get() = itemRedoStack.isNotEmpty()
+    private fun recordItemChange() {
+        itemUndoStack.add(items.toList())
+        if (itemUndoStack.size > 40) itemUndoStack.removeAt(0)
+        itemRedoStack.clear()
+    }
+    fun undoItems() {
+        if (itemUndoStack.isEmpty()) return
+        itemRedoStack.add(items.toList())
+        items = itemUndoStack.removeAt(itemUndoStack.lastIndex)
+        selectedId = selectedId?.takeIf { id -> items.any { it.id == id } } ?: items.lastOrNull()?.id
+    }
+    fun redoItems() {
+        if (itemRedoStack.isEmpty()) return
+        itemUndoStack.add(items.toList())
+        items = itemRedoStack.removeAt(itemRedoStack.lastIndex)
+        selectedId = selectedId?.takeIf { id -> items.any { it.id == id } } ?: items.lastOrNull()?.id
+    }
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
     var doodleMode by mutableStateOf(false)
     var mosaicMode by mutableStateOf(false)
@@ -55,6 +76,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     val selected: OverlayItem? get() = selectedId?.let { id -> items.firstOrNull { it.id == id } }
 
     fun replace(items: List<OverlayItem>, selectId: String? = null) {
+        recordItemChange()
         this.items = items
         selectedId = selectId?.takeIf { id -> items.any { it.id == id } }
     }
@@ -65,6 +87,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     private fun append(item: OverlayItem): String {
+        recordItemChange()
         items = items + item
         selectedId = item.id
         return item.id
@@ -112,7 +135,11 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     fun update(id: String, change: (OverlayItem) -> OverlayItem) {
-        items = items.map { if (it.id == id) change(it) else it }
+        val next = items.map { if (it.id == id) change(it) else it }
+        if (next != items) {
+            recordItemChange()
+            items = next
+        }
     }
 
     fun change(change: (OverlayItem) -> OverlayItem) { changeSelected(change) }
@@ -122,6 +149,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     fun remove(id: String) {
+        if (items.none { it.id == id }) return
+        recordItemChange()
         items = items.filterNot { it.id == id }
         if (selectedId == id) selectedId = null
     }
@@ -141,6 +170,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         if (from < 0) return false
         val to = (from + direction.coerceIn(-1, 1)).coerceIn(0, items.lastIndex)
         if (from == to) return false
+        recordItemChange()
         val reordered = items.toMutableList()
         val item = reordered.removeAt(from)
         reordered.add(to, item)
