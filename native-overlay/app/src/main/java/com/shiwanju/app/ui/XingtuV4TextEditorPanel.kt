@@ -191,7 +191,7 @@ fun XingtuV4TextEditorPanel(
             }
             "描边" -> {
                 outlineColor = "#222222"; outlineWidth = 0f; outlineOpacity = 100f
-                onCss("-webkit-text-stroke-width", "0px"); onCss("-webkit-text-stroke-color", "transparent")
+                onCss("-webkit-text-stroke-width", "0px"); onCss("-webkit-text-stroke-color", "transparent"); updateTextShadow()
             }
             "阴影" -> {
                 shadowColor = "#222222"; shadowBlur = 0f; shadowDistance = 0f; shadowAngle = 45f; shadowOpacity = 100f
