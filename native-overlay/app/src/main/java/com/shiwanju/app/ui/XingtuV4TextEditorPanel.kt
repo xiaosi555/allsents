@@ -179,7 +179,12 @@ fun XingtuV4TextEditorPanel(
             }
             "发光" -> { glowColor = color; updateTextShadow() }
             "背景" -> { backgroundColor = color; onCss("background-color", rgba(color, backgroundOpacity)) }
-            else -> { textColor = color; onCss("color", color) }
+            else -> {
+                textColor = color
+                onCss("background-image", "none")
+                onCss("-webkit-background-clip", "initial")
+                onCss("color", rgba(color, textOpacity))
+            }
         }
     }
     fun resetCurrentStyle() {
