@@ -183,7 +183,7 @@ fun XingtuImageEditScreen(
             onPreview = {},
             onConfirm = { adjusted -> writeEditedImage(adjusted) },
             onSwitchTool = { activeTool = it },
-            onSave = if (articleSource) null else ({ bitmap -> writeEditedImage(bitmap); saveToGallery() })
+            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) onBack() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
