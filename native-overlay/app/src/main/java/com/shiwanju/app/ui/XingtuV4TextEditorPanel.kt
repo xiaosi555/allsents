@@ -285,7 +285,7 @@ fun XingtuV4TextEditorPanel(
                             }
                         }
                     }
-                    Text("采用常见系统字体及回退字体，导出到公众号后按阅读设备实际可用字体显示。", color = XingtuV4FixedDark.subText, fontSize = 10.sp)
+                    Text("仅使用常见系统字体与通用回退族；设备未安装时自动回退，公众号端以实际阅读设备显示为准。", color = XingtuV4FixedDark.subText, fontSize = 10.sp)
                 }
                 "字形" -> {
                     Text("文字格式", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
