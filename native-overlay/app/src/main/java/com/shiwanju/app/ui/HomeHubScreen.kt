@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -194,10 +195,10 @@ private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 private fun homeFilledIcon(name: String): ImageVector {
     val shapes = when (name) {
         "copy-page" -> listOf(
-            "M6 3.5H14.5L19 8V20.5H6Z M14.5 3.5V8H19Z M9 11H16V12.6H9Z M9 14.3H16V15.9H9Z M9 17.6H14V19.2H9Z"
+            "M6 2.8H14.7L20.5 8.6V20.8C20.5 21.5 20 22 19.3 22H6C5.2 22 4.6 21.4 4.6 20.6V4.2C4.6 3.4 5.2 2.8 6 2.8Z M14.2 4.4V9H18.8Z M8 11.2H16.8V13H8Z M8 15H16.8V16.8H8Z M8 18.8H14.2V20.5H8Z"
         )
         "article-page" -> listOf(
-            "M5.5 3.5H14.5L19 8V20.5H5.5Z M14.5 3.5V8H19Z M8.5 10.5H16V12.1H8.5Z M8.5 13.8H16V15.4H8.5Z M8.5 17.1H14V18.7H8.5Z"
+            "M5.5 2.8H14.7L20.5 8.6V20.8C20.5 21.5 20 22 19.3 22H5.5C4.7 22 4.2 21.5 4.2 20.7V4.1C4.2 3.4 4.8 2.8 5.5 2.8Z M14.2 4.4V9H18.8Z M7.2 11H17.5V12.9H7.2Z M7.2 15H17.5V16.9H7.2Z M7.2 19H13.8V20.7H7.2Z"
         )
         "wechat-bubbles" -> listOf(
             "M12 3.8C7.5 3.8 4 6.5 4 9.9C4 11.9 5.3 13.6 7.4 14.7L7 17.6L10.1 15.8C10.7 15.9 11.3 16 12 16C16.4 16 20 13.3 20 9.9C20 6.5 16.4 3.8 12 3.8Z M8 8.8A1 1 0 1 0 8 10.8A1 1 0 1 0 8 8.8Z M15 8.8A1 1 0 1 0 15 10.8A1 1 0 1 0 15 8.8Z"
@@ -870,7 +871,22 @@ private fun HomeSecondaryEntry(
             .clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp))
+        if (title == "拾万句") {
+            Box(
+                Modifier.size(29.dp).clip(CircleShape).background(Color(0xFF01CC7A)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.app_logo),
+                    contentDescription = "拾万句",
+                    contentScale = ContentScale.Fit,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        } else {
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp))
+        }
         Spacer(Modifier.height(3.dp))
         Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
