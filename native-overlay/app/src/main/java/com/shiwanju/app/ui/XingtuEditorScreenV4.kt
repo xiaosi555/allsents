@@ -83,10 +83,27 @@ object XingtuV4FixedDark {
 
 @Composable
 private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = XingtuV4FixedDark.text, onClick: () -> Unit) {
-    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 3.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            XingtuV4DockIcon(xingtuV4IconForLabel(label), tint, Modifier.size(22.dp))
-            Text(label, color = tint, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            XingtuV4DockIcon(
+                xingtuV4IconForLabel(label),
+                tint,
+                Modifier.size(23.dp)
+            )
+            Text(
+                label,
+                color = tint,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
         }
     }
 }
