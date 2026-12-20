@@ -215,8 +215,12 @@ private fun homeFilledIcon(name: String): ImageVector {
             "M12 6.2C9.6 4.5 6.4 4.2 3.5 5.2V18.8C6.5 17.8 9.5 18.2 12 20C14.5 18.2 17.5 17.8 20.5 18.8V5.2C17.6 4.2 14.4 4.5 12 6.2Z M11.2 7.4V18.2H12.8V7.4Z"
         )
         "swap-arrows" -> listOf(
-            "M4 7.2H17L13.7 3.9L15.1 2.5L20.8 8.2L15.1 13.9L13.7 12.5L17 9.2H4Z",
-            "M20 16.8H7L10.3 20.1L8.9 21.5L3.2 15.8L8.9 10.1L10.3 11.5L7 14.8H20Z"
+            // User-provided conversion glyph, normalized to the same 1024×1024 canvas.
+            "M0 517.12V148.48C0 66.56 66.56 0 148.48 0h368.64c81.92 0 148.48 66.56 148.48 148.48v368.64c0 81.92-66.56 148.48-148.48 148.48H148.48C66.56 665.6 0 599.04 0 517.12z",
+            "M538.624 406.528c12.288 24.064-4.096 53.76-30.208 53.76H342.528c-26.112 0-42.496-29.696-30.208-53.76l82.944-160.256c8.192-16.384 28.16-23.552 44.544-15.36 6.656 3.072 12.288 8.704 15.36 15.36l83.456 160.256z",
+            "M419.84 408.576c17.408 36.352-5.632 80.896-41.472 80.896H149.504c-35.84 0-58.368-44.544-41.472-80.896l114.176-240.64c17.92-37.888 64.512-37.888 82.432 0l115.2 240.64z",
+            "M966.144 225.28c-5.12 22.528-27.648 35.84-50.176 30.72s-35.84-27.648-30.72-50.176c0.512-1.536 1.024-3.584 1.536-5.12 6.656-22.016 5.12-38.4-5.12-48.64-14.336-14.848-43.52-25.088-87.04-29.696-23.04-1.024-40.96-20.48-39.936-43.008 1.024-23.04 20.48-40.96 43.008-39.936 2.048 0 4.096 0.512 5.632 0.512 64 7.168 109.568 25.6 137.728 54.784 32.768 33.792 40.96 77.312 25.088 130.56zM325.632 888.832V460.8c0-74.752 60.416-135.168 135.168-135.168h428.032c74.752 0 135.168 60.416 135.168 135.168v428.032c0 74.752-60.416 135.168-135.168 135.168H460.8c-74.752 0-135.168-60.416-135.168-135.168zM55.296 761.856c5.12-22.528 27.648-35.84 50.176-30.72s35.84 27.648 30.72 50.176c-0.512 1.536-1.024 3.584-1.536 5.12-6.656 22.016-5.12 38.4 5.12 48.64 14.336 14.848 43.52 24.576 87.04 29.696 23.04 1.024 40.96 20.48 39.936 43.008-1.024 23.04-20.48 40.96-43.008 39.936-2.048 0-4.096-0.512-5.632-0.512-64-7.168-109.568-25.6-137.728-54.784-33.28-34.304-40.96-77.312-25.088-130.56z",
+            "M834.56 574.464V501.76h-316.928v72.704h115.2v272.896h86.528v-272.896H834.56z"
         )
         else -> listOf("M12 3L21 12L12 21L3 12Z")
     }
@@ -224,13 +228,13 @@ private fun homeFilledIcon(name: String): ImageVector {
         name = "HomeFilled_" + name,
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
-        viewportWidth = if (name == "copy-page" || name == "article-page") 1024f else 24f,
-        viewportHeight = if (name == "copy-page" || name == "article-page") 1024f else 24f
+        viewportWidth = if (name in setOf("copy-page", "article-page", "swap-arrows")) 1024f else 24f,
+        viewportHeight = if (name in setOf("copy-page", "article-page", "swap-arrows")) 1024f else 24f
     ).apply {
         shapes.forEach { data ->
             addPath(
                 pathData = PathParser().parsePathString(data).toNodes(),
-                pathFillType = if (name in setOf("copy-page", "article-page", "wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
+                pathFillType = if (name in setOf("copy-page", "article-page", "swap-arrows", "wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
                 fill = SolidColor(Color.White),
                 stroke = null
             )
@@ -882,8 +886,8 @@ private fun HomeSecondaryEntry(
                 Modifier.size(26.dp)
                     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             ) {
-                drawCircle(Color.White)
-                val maskSize = size.minDimension * (17f / 26f)
+                drawCircle(Color.White, radius = size.minDimension * 0.43f)
+                val maskSize = size.minDimension * (14.5f / 26f)
                 val offset = androidx.compose.ui.geometry.Offset(
                     (size.width - maskSize) / 2f,
                     (size.height - maskSize) / 2f
