@@ -1791,7 +1791,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                 listOf("字体", "样式", "排版").forEach { tab ->
                                     Column(Modifier.weight(1f).clickable { text2MainTab = tab }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(tab, color = if (text2MainTab == tab) Color.White else AppColors.MyDim, fontSize = 15.sp, fontWeight = if (text2MainTab == tab) FontWeight.Bold else FontWeight.Normal)
+                                        Text(tab, color = if (text2MainTab == tab) AppColors.Theme else AppColors.MyDim, fontSize = 15.sp, fontWeight = if (text2MainTab == tab) FontWeight.Bold else FontWeight.Normal)
                                         Box(Modifier.padding(top = 2.dp).width(20.dp).height(2.dp).clip(RoundedCornerShape(4.dp)).background(if (text2MainTab == tab) AppColors.Theme else Color.Transparent))
                                     }
                                 }
@@ -1802,7 +1802,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 listOf(EditorPanel.TITLE, EditorPanel.CARD, EditorPanel.IMAGE, EditorPanel.LAYOUT, EditorPanel.SVG, EditorPanel.COMPONENT).forEach { sub ->
                                     Column(Modifier.clickable { templateSubPanel = sub; activePanel = sub }.padding(horizontal = 7.dp, vertical = 5.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(sub.label, color = if (activePanel == sub) Color.White else AppColors.MyDim,
+                                        Text(sub.label, color = if (activePanel == sub) AppColors.Theme else AppColors.MyDim,
                                             fontSize = 15.sp, fontWeight = if (activePanel == sub) FontWeight.Bold else FontWeight.Normal,
                                             maxLines = 1)
                                         Box(Modifier.padding(top = 2.dp).width(20.dp).height(2.dp).clip(RoundedCornerShape(4.dp))
