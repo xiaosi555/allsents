@@ -48,7 +48,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: (() -> Unit)? = null) {
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
@@ -115,6 +115,10 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     }, enabled = !rendering, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)) {
                         Text(label, color = if (id == "color") AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 11.sp)
                     }
+                }
+                Spacer(Modifier.weight(1f))
+                if (onSave != null) TextButton(onClick = onSave, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                    Text("保存", color = XingtuV4FixedDark.text, fontSize = 11.sp)
                 }
             }
         }
