@@ -10,6 +10,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -244,7 +246,7 @@ fun XingtuImageEditScreen(
 
 
 @Composable
-private fun XingtuImageEditTopBar(
+internal fun XingtuImageEditTopBar(
     onBack: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
@@ -274,7 +276,7 @@ private fun XingtuImageEditTopBar(
 }
 
 @Composable
-private fun XingtuImageEditToolDock(activeTool: String, onSelect: (String) -> Unit) {
+internal fun XingtuImageEditToolDock(activeTool: String, onSelect: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(58.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
