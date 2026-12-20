@@ -231,13 +231,36 @@ private fun homeFilledIcon(name: String): ImageVector {
         viewportWidth = if (name in setOf("copy-page", "article-page", "swap-arrows")) 1024f else 24f,
         viewportHeight = if (name in setOf("copy-page", "article-page", "swap-arrows")) 1024f else 24f
     ).apply {
-        shapes.forEach { data ->
-            addPath(
-                pathData = PathParser().parsePathString(data).toNodes(),
-                pathFillType = if (name in setOf("copy-page", "article-page", "swap-arrows", "wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
-                fill = SolidColor(Color.White),
-                stroke = null
-            )
+        // Normalize only the three supplied homepage glyphs to the same optical
+        // footprint as the existing secondary-entry icons. Keep their 1024-unit
+        // artwork centered; do not change the Icon container or other glyphs.
+        val isSuppliedGlyph = name in setOf("copy-page", "article-page", "swap-arrows")
+        if (isSuppliedGlyph) {
+            addGroup(
+                name = "OpticalSizeNormalization",
+                pivotX = 512f,
+                pivotY = 512f,
+                scaleX = 0.68f,
+                scaleY = 0.68f
+            ) {
+                shapes.forEach { data ->
+                    addPath(
+                        pathData = PathParser().parsePathString(data).toNodes(),
+                        pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
+                        fill = SolidColor(Color.White),
+                        stroke = null
+                    )
+                }
+            }
+        } else {
+            shapes.forEach { data ->
+                addPath(
+                    pathData = PathParser().parsePathString(data).toNodes(),
+                    pathFillType = if (name in setOf("wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
+                    fill = SolidColor(Color.White),
+                    stroke = null
+                )
+            }
         }
     }.build()
 }
