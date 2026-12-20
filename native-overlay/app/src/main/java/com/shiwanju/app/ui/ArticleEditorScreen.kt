@@ -242,7 +242,7 @@ private fun Text2EditorPanel(
         if (mainTab == "样式") {
             Row(Modifier.fillMaxWidth().height(28.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 listOf("文本", "描边", "阴影", "发光", "背景").forEach { tab ->
-                    Text(tab, Modifier.clickable { styleTab = tab }.padding(vertical = 4.dp), color = if (styleTab == tab) Color.White else AppColors.MyDim, fontSize = 13.sp, fontWeight = if (styleTab == tab) FontWeight.Bold else FontWeight.Normal)
+                    Text(tab, Modifier.clickable { styleTab = tab }.padding(vertical = 4.dp), color = if (styleTab == tab) AppColors.Theme else AppColors.MyDim, fontSize = 13.sp, fontWeight = if (styleTab == tab) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
@@ -263,7 +263,7 @@ private fun Text2EditorPanel(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         listOf("单层", "多层").forEach { label ->
                             TextButton(onClick = { outlineMode = label }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)) {
-                                Text(label, color = if (outlineMode == label) Color.White else AppColors.MyDim, fontSize = 11.sp)
+                                Text(label, color = if (outlineMode == label) AppColors.Theme else AppColors.MyDim, fontSize = 11.sp)
                             }
                         }
                     }
@@ -1283,7 +1283,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                             #editor img{max-width:100%;height:auto;display:block;margin:12px auto}
                             #editor table{width:100%;border-collapse:collapse;table-layout:fixed}#editor td,#editor th{border:1px solid #dfe4e0;padding:8px;min-width:24px;vertical-align:top}
                             #editor a{color:#16865a;text-decoration:underline}#editor hr{border:0;border-top:1px solid #e1e5e2;margin:22px 0}
-                            #editor .selected-block{outline:1px dashed #159765;outline-offset:3px}#editor .text2-selection-preview{outline:1px dashed rgba(57,135,247,.92);outline-offset:2px;border-radius:2px}
+                            #editor .selected-block{outline:1px dashed #159765;outline-offset:3px}#editor .text2-selection-preview{outline:1px dashed ACCENT_THEME_COLOR;outline-offset:2px;border-radius:2px}
                             #editor .drop-before{position:relative}
                             #editor .drop-before::before{content:"";display:block;height:3px;background:#159765;border-radius:3px;margin:0 0 5px}
                             #editor .drop-after{position:relative}
@@ -1538,6 +1538,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                         """.trimIndent()
                             .replace("#159765", accentHex)
                             .replace("#16865a", accentHex)
+                            .replace("ACCENT_THEME_COLOR", accentHex)
                         loadDataWithBaseURL("https://editor.local/", page, "text/html", "UTF-8", null)
                         editor = this
                         tag = "article-editor"
@@ -2860,7 +2861,7 @@ when (activePanel) {
                                 val handleRadius = 6.dp.toPx()
                                 listOf(Offset(l, t), Offset(r, t), Offset(l, b), Offset(r, b)).forEach { handle ->
                                     drawCircle(Color.White, handleRadius + 2.dp.toPx(), handle)
-                                    drawCircle(Color(0xFF159765), handleRadius, handle)
+                                    drawCircle(AppColors.Theme, handleRadius, handle)
                                 }
                             }
                         }
