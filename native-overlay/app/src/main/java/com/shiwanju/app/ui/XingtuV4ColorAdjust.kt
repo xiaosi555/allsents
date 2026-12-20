@@ -48,7 +48,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null) {
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
@@ -100,6 +100,24 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(XingtuV4FixedDark.bg)) {
+        if (onSwitchTool != null) {
+            Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("crop" to "裁剪", "color" to "调色", "decoration" to "装饰").forEach { (id, label) ->
+                    TextButton(onClick = {
+                        if (id != "color" && !rendering) scope.launch {
+                            rendering = true
+                            try {
+                                val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
+                                onConfirm(result)
+                                onSwitchTool(id)
+                            } finally { rendering = false }
+                        }
+                    }, enabled = !rendering, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)) {
+                        Text(label, color = if (id == "color") AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
         Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
                 .pointerInput(sub, source.width, source.height) {
