@@ -288,11 +288,6 @@ fun XingtuV4TextEditorPanel(
                     Text("采用常见系统字体及回退字体，导出到公众号后按阅读设备实际可用字体显示。", color = XingtuV4FixedDark.subText, fontSize = 10.sp)
                 }
                 "字形" -> {
-                    XingtuV4Parameter("字号", fontSize, 8f..136f, "px", showStepButtons = true) { fontSize = it; onCss("font-size", "\${it.toInt()}px") }
-                    XingtuV4Parameter("字重", fontWeightValue, 100f..900f, "", showStepButtons = true, step = 100f) {
-                        fontWeightValue = it
-                        onCommand("fontWeight", it.toInt().toString())
-                    }
                     Text("文字格式", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("粗体" to ("B" to "bold"), "斜体" to ("I" to "italic"), "下划线" to ("U" to "underline"), "删除线" to ("S" to "strikeThrough")).forEach { (label, pair) ->
@@ -330,6 +325,11 @@ fun XingtuV4TextEditorPanel(
                     XingtuV4ColorPalette(currentStyleColor()) { applyStyleColor(it) }
                     when (styleTab) {
                         "文本" -> {
+                            XingtuV4Parameter("字号", fontSize, 8f..136f, "px", showStepButtons = true) { fontSize = it; onCss("font-size", "${it.toInt()}px") }
+                            XingtuV4Parameter("粗细", fontWeightValue, 100f..900f, "", showStepButtons = true, step = 100f) {
+                                fontWeightValue = it
+                                onCommand("fontWeight", it.toInt().toString())
+                            }
                             XingtuV4Parameter("文字透明度", textOpacity, 0f..100f, "%") { textOpacity = it; onCss("color", rgba(textColor, it)) }
                         }
                         "描边" -> {
