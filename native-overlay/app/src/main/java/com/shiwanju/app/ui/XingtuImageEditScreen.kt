@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -47,6 +49,36 @@ fun XingtuImageEditScreen(
     }
     val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
     var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) {
+            onBack()
+        } else runCatching {
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (!mime.startsWith("image/")) error("请选择图片文件")
+            val ext = when (mime.lowercase(Locale.ROOT)) {
+                "image/png" -> "png"
+                "image/webp" -> "webp"
+                "image/gif" -> "gif"
+                "image/heic" -> "heic"
+                else -> "jpg"
+            }
+            val target = File(mediaDir, "image_edit_source_" + vm.newId() + "." + ext)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: error("无法读取图片")
+            if (target.length() > 25L * 1024 * 1024) {
+                target.delete()
+                error("图片文件过大（最大 25 MB）")
+            }
+            currentImageName = target.name
+        }.onFailure {
+            vm.toast("图片导入失败：" + (it.message ?: "无法读取图片"))
+            onBack()
+        }
+    }
+    LaunchedEffect(sourceImageName) {
+        if (sourceImageName.isBlank()) imagePicker.launch(arrayOf("image/*"))
+    }
 
     fun writeEditedImage(bitmap: Bitmap): String {
         val output = File(mediaDir, "image_edit_" + vm.newId() + ".png")
