@@ -89,24 +89,25 @@ object XingtuV4IconCatalog {
 }
 
 internal fun xingtuV4IconForLabel(label: String): String = when (label) {
-    "Aa" -> "文字"
+    "Aa", "编辑" -> "文字编辑"
     "字体" -> "字体"
-    "样式" -> "编辑"
-    "排版" -> "列表"
+    "样式" -> "样式"
+    "排版" -> "排版"
     "透明度" -> "透明度"
-    "删除", "删除多选" -> "删除"
-    "替换", "图片" -> "图片"
+    "删除", "删除多选", "移除", "移除图片" -> "删除"
+    "替换" -> "替换"
+    "图片" -> "图片"
     "调色" -> "调色"
     "裁剪" -> "裁剪"
-    "调整" -> "设置"
+    "调整" -> "调整"
     "装饰" -> "装饰"
     "导出" -> "导出"
-    "上移", "前插空行" -> "顺序"
-    "下移", "后插空行" -> "顺序"
+    "上移", "前插空行" -> "上移"
+    "下移", "后插空行" -> "下移"
     "复制", "创建副本" -> "复制"
-    "粘贴", "应用格式" -> "确认"
-    "格式刷" -> "编辑"
-    "全选" -> "列表"
+    "粘贴", "应用格式", "完成", "确认" -> "确认"
+    "格式刷" -> "格式刷"
+    "全选" -> "全选"
     "收藏", "图文收藏" -> "收藏"
     "显示" -> "显示"
     "隐藏" -> "隐藏"
@@ -118,10 +119,8 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "阴影" -> "阴影"
     "背景", "背景图片" -> "背景"
     "画布" -> "画布"
-    "完成", "确认" -> "确认"
     "收起", "关闭" -> "关闭"
     "添加", "添加图片" -> "添加"
-    "移除", "移除图片" -> "删除"
     "重置", "恢复默认" -> "刷新"
     "原始", "95％", "全宽", "尺寸", "大小" -> "尺寸"
     "颜色", "画布颜色", "背景颜色" -> "颜色"
@@ -150,6 +149,15 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             }
         }
         when (kind) {
+            "文字编辑" -> { path(.18f,.78f,.18f,.22f,.58f,.22f,.72f,.30f,.72f,.42f,.58f,.50f,.18f,.50f); line(.18f,.64f,.52f,.64f); path(.56f,.82f,.84f,.54f,.90f,.60f,.62f,.88f,.52f,.90f,.56f,.82f) }
+            "样式" -> { line(.18f,.24f,.82f,.24f); line(.18f,.50f,.82f,.50f); line(.18f,.76f,.82f,.76f); drawCircle(tint,w*.085f,Offset(w*.38f,h*.24f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.66f,h*.50f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.44f,h*.76f),style=stroke) }
+            "排版" -> { line(.20f,.20f,.80f,.20f); line(.20f,.38f,.68f,.38f); line(.20f,.56f,.80f,.56f); line(.20f,.74f,.58f,.74f); line(.12f,.14f,.12f,.82f) }
+            "替换" -> { path(.18f,.34f,.34f,.18f,.50f,.34f); line(.34f,.18f,.34f,.58f); path(.82f,.66f,.66f,.82f,.50f,.66f); line(.66f,.82f,.66f,.42f) }
+            "调整" -> { line(.16f,.24f,.84f,.24f); line(.16f,.50f,.84f,.50f); line(.16f,.76f,.84f,.76f); drawCircle(tint,w*.085f,Offset(w*.38f,h*.24f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.66f,h*.50f),style=stroke); drawCircle(tint,w*.085f,Offset(w*.46f,h*.76f),style=stroke) }
+            "格式刷" -> { path(.18f,.68f,.48f,.38f,.70f,.60f,.40f,.88f,.18f,.68f); path(.48f,.38f,.62f,.24f,.82f,.44f,.70f,.60f); line(.14f,.88f,.58f,.88f) }
+            "全选" -> { rect(.18f,.18f,.64f,.64f,.06f); path(.30f,.50f,.44f,.64f,.72f,.34f) }
+            "上移" -> { line(.50f,.84f,.50f,.20f); path(.28f,.42f,.50f,.18f,.72f,.42f); line(.22f,.84f,.78f,.84f) }
+            "下移" -> { line(.50f,.16f,.50f,.80f); path(.28f,.58f,.50f,.82f,.72f,.58f); line(.22f,.16f,.78f,.16f) }
             "画布" -> { rect(.12f,.12f,.76f,.76f,.07f); line(.12f,.34f,.88f,.34f); line(.34f,.34f,.34f,.88f) }
             "文字","字体","标题" -> { line(.16f,.22f,.84f,.22f); line(.5f,.22f,.5f,.82f); line(.32f,.82f,.68f,.82f) }
             "图片","相册" -> { rect(.18f,.22f,.70f,.66f,.07f); path(.10f,.34f,.10f,.12f,.34f,.12f); line(.10f,.12f,.34f,.12f); drawCircle(tint,w*.065f,Offset(w*.68f,h*.39f),style=stroke); path(.25f,.75f,.43f,.53f,.55f,.64f,.67f,.49f,.83f,.75f); line(.18f,.88f,.82f,.88f) }
