@@ -160,6 +160,7 @@ private class XingtuV4Bridge(
     private val onChanged: (String) -> Unit,
     private val onImageSelected: (String) -> Unit,
     private val onImageStyle: (String) -> Unit,
+    private val onTextFormatState: (String) -> Unit,
     private val onLayersChanged: (String) -> Unit,
     private val onExport: (String) -> Unit
 ) {
@@ -168,6 +169,7 @@ private class XingtuV4Bridge(
     @JavascriptInterface fun contentChanged(html: String) { main.post { onChanged(html) } }
     @JavascriptInterface fun imageSelected(url: String) { main.post { onImageSelected(Uri.parse(url).lastPathSegment.orEmpty()) } }
     @JavascriptInterface fun imageStyleChanged(json: String) { main.post { onImageStyle(json) } }
+    @JavascriptInterface fun textFormatState(json: String) { main.post { onTextFormatState(json) } }
     @JavascriptInterface fun layersChanged(json: String) { main.post { onLayersChanged(json) } }
     @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
 }
@@ -228,6 +230,14 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   window.xingtuUndo=function(){clearTimeout(historyTimer);historyTimer=null;if(historyIndex>0)restoreHistory(historyIndex-1);};
   window.xingtuRedo=function(){clearTimeout(historyTimer);historyTimer=null;if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
 
+ function notifyTextFormatState(){
+  if(!window.XingtuBridge||!XingtuBridge.textFormatState)return;
+  if(!selectedText||!root.contains(selectedText)){XingtuBridge.textFormatState('{}');return;}
+  const style=getComputedStyle(selectedText);
+  const weight=parseInt(style.fontWeight||'400',10)||400;
+  const decorations=(selectedText.style.textDecorationLine||style.textDecorationLine||'none').split(/\\s+/);
+  XingtuBridge.textFormatState(JSON.stringify({bold:weight>=600,italic:style.fontStyle==='italic',underline:decorations.includes('underline'),strikeThrough:decorations.includes('line-through')}));
+ }
  function notifySelection(kind){
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
@@ -237,6 +247,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(kind==='decoration'&&selectedDecorationId){const frame=selectedImageFrame;const deco=frame&&frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]');if(deco)deco.dataset.selected='true';}
   if(kind==='image'&&window.XingtuBridge&&XingtuBridge.imageSelected)XingtuBridge.imageSelected(selectedImage?selectedImage.src:'');
   if(window.XingtuBridge&&XingtuBridge.selectionChanged)XingtuBridge.selectionChanged(kind);
+  notifyTextFormatState();
   notifyLayers();
  }
  function directLayer(node){let n=node;while(n&&n.parentElement!==root)n=n.parentElement;return n&&n.parentElement===root?n:null;}
@@ -372,9 +383,25 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  };
  window.xingtuApplyTextCommand=function(command,value){
   if(!selectedText||!root.contains(selectedText))return false;
-  const css={bold:['font-weight','700'],italic:['font-style','italic'],underline:['text-decoration-line','underline'],strikeThrough:['text-decoration-line','line-through'],justifyLeft:['text-align','left'],justifyCenter:['text-align','center'],justifyRight:['text-align','right'],justifyFull:['text-align','justify']}[command];
-  if(command==='fontName')selectedText.style.fontFamily=value||'sans-serif';else if(css)selectedText.style.setProperty(css[0],css[1]);else return false;
-  selectedText.getBoundingClientRect();notifyChanged();return true;
+  const style=getComputedStyle(selectedText);
+  if(command==='fontName')selectedText.style.fontFamily=value||'sans-serif';
+  else if(command==='bold'){
+   const active=(parseInt(style.fontWeight||'400',10)||400)>=600;
+   selectedText.style.fontWeight=active?'400':'700';
+  }else if(command==='italic'){
+   selectedText.style.fontStyle=style.fontStyle==='italic'?'normal':'italic';
+  }else if(command==='underline'||command==='strikeThrough'){
+   const token=command==='underline'?'underline':'line-through';
+   const source=selectedText.style.textDecorationLine||style.textDecorationLine||'none';
+   const values=new Set(source.split(/\\s+/).filter(x=>x&&x!=='none'));
+   if(values.has(token))values.delete(token);else values.add(token);
+   selectedText.style.textDecorationLine=values.size?Array.from(values).join(' '):'none';
+  }else{
+   const css={justifyLeft:['text-align','left'],justifyCenter:['text-align','center'],justifyRight:['text-align','right'],justifyFull:['text-align','justify']}[command];
+   if(!css)return false;
+   selectedText.style.setProperty(css[0],css[1]);
+  }
+  selectedText.getBoundingClientRect();notifyTextFormatState();notifyChanged();return true;
  };
  window.xingtuGetSelectedImageStyle=function(){const img=selectedImage;if(!img||!root.contains(img))return {};const frame=activeImageFrame(),parent=frame&&frame.parentElement,width=parseFloat(img.style.width)||((img.getBoundingClientRect().width/(parent&&parent.clientWidth||img.parentElement&&img.parentElement.clientWidth||1))*100);let alignment='center';if(frame){const jc=getComputedStyle(frame).justifyContent;if(jc==='flex-start'||jc==='start')alignment='left';else if(jc==='flex-end'||jc==='end')alignment='right';}return {opacity:img.style.opacity===''?1:Number(img.style.opacity),width:Number.isFinite(width)?width:100,radius:parseFloat(img.style.borderRadius)||0,borderWidth:parseFloat(img.style.borderWidth)||0,alignment};};
  window.xingtuApplyImageStyle=function(property,value){if(!selectedImage||!root.contains(selectedImage))return false;selectedImage.style.setProperty(property,String(value));notifyChanged();if(window.XingtuBridge&&XingtuBridge.imageStyleChanged)XingtuBridge.imageStyleChanged(JSON.stringify(xingtuGetSelectedImageStyle()));return true;};
@@ -720,6 +747,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
+    var activeTextFormats by remember { mutableStateOf(emptySet<String>()) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
     val decorationTabHistory = remember { mutableStateListOf<String>() }
@@ -886,6 +914,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     addJavascriptInterface(XingtuV4Bridge(
                         onSelection = { kind ->
                             selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image", "decoration" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
+                            if (kind != "text") activeTextFormats = emptySet()
                             if (kind != "text" && textEditing) {
                                 textEditing = false
                                 webView?.evaluateJavascript("xingtuEndTextEdit()", null)
@@ -917,6 +946,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 imageBorderWidth = style.optDouble("borderWidth", 0.0).toFloat().coerceIn(0f, 12f)
                                 imageAlignment = style.optString("alignment", "center")
                             }
+                        },
+                        onTextFormatState = { json ->
+                            runCatching {
+                                val state = JSONObject(json)
+                                activeTextFormats = buildSet {
+                                    if (state.optBoolean("bold")) add("bold")
+                                    if (state.optBoolean("italic")) add("italic")
+                                    if (state.optBoolean("underline")) add("underline")
+                                    if (state.optBoolean("strikeThrough")) add("strikeThrough")
+                                }
+                            }.onFailure { activeTextFormats = emptySet() }
                         },
                         onLayersChanged = { json ->
                             val updated = runCatching {
@@ -1273,7 +1313,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             },
                             onTab = { nextTab -> panelTab = nextTab },
                             onClose = { panelVisible = false },
-                            onConfirm = { panelVisible = false }
+                            onConfirm = { panelVisible = false },
+                            activeFormats = activeTextFormats
                         )
                     }
                 }
