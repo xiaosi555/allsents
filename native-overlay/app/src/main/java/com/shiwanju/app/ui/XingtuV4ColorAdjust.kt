@@ -145,7 +145,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 onClick = { params = AdjustParams(); sub = null; selectedLocal = null },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
-                Text("重置全部", color = adjustMuted, fontSize = 11.sp)
+                Text("重置全部调色", color = adjustMuted, fontSize = 11.sp)
             }
         }
 
@@ -197,7 +197,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     Spacer(Modifier.weight(1f))
                     Text(sub!!.title, color = XingtuV4FixedDark.text, fontSize = 14.sp)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { params = resetAdjustSub(params, sub!!) }) { Text("重置", color = adjustMuted) }
+                    TextButton(onClick = { params = resetAdjustSub(params, sub!!) }) { Text("重置当前分类", color = adjustMuted) }
                 }
                 when (sub) {
                     AdjustSub.HSL -> {
