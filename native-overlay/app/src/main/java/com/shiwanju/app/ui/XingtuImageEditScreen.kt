@@ -197,16 +197,30 @@ fun XingtuImageEditScreen(
         ) {
             XingtuImageEditTopBar(
                 onBack = onBack,
-                onUndo = ::undoImage,
-                onRedo = ::redoImage,
+                onUndo = {
+                    when {
+                        overlaySession.doodleStrokes.isNotEmpty() -> overlaySession.undoDoodle()
+                        overlaySession.canUndoMosaic -> overlaySession.undoMosaic()
+                        overlaySession.canUndoItems -> overlaySession.undoItems()
+                        else -> undoImage()
+                    }
+                },
+                onRedo = {
+                    when {
+                        overlaySession.redoDoodleStrokes.isNotEmpty() -> overlaySession.redoDoodle()
+                        overlaySession.canRedoMosaic -> overlaySession.redoMosaic()
+                        overlaySession.canRedoItems -> overlaySession.redoItems()
+                        else -> redoImage()
+                    }
+                },
                 onSave = {
                     runCatching {
                         writeEditedImage(overlaySession.composite(sourceBitmap))
                         if (articleSource) onBack() else saveToGallery()
                     }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
                 },
-                canUndo = undoImages.isNotEmpty(),
-                canRedo = redoImages.isNotEmpty()
+                canUndo = undoImages.isNotEmpty() || overlaySession.doodleStrokes.isNotEmpty() || overlaySession.canUndoMosaic || overlaySession.canUndoItems,
+                canRedo = redoImages.isNotEmpty() || overlaySession.redoDoodleStrokes.isNotEmpty() || overlaySession.canRedoMosaic || overlaySession.canRedoItems
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
