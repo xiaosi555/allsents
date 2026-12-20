@@ -638,7 +638,7 @@ private fun XingtuV4FavoritePreviewDialog(
                     Text(styleName, color = XingtuV4FixedDark.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text("图文收藏预览", color = Color(0xFF858585), fontSize = 9.sp)
                 }
-                TextButton(onClick = onToggleCode, contentPadding = PaddingValues(horizontal = 7.dp)) { Text(if (codeVisible) "收起代码" else "编辑代码", color = Color(0xFF9BC7FF), fontSize = 10.sp) }
+                TextButton(onClick = onToggleCode, contentPadding = PaddingValues(horizontal = 7.dp)) { Text(if (codeVisible) "收起代码" else "编辑代码", color = AppColors.Theme, fontSize = 10.sp) }
                 TextButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("关闭", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
             }
             Spacer(Modifier.height(9.dp))
@@ -685,12 +685,12 @@ private fun XingtuV4FavoritePreviewDialog(
                     value = html, onValueChange = onHtmlChange,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 180.dp),
                     textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 10.sp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF7FAEFF), unfocusedBorderColor = Color(0xFF555555), cursorColor = Color(0xFF9BC7FF), focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AppColors.Theme, unfocusedBorderColor = Color(0xFF555555), cursorColor = AppColors.Theme, focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
             }
             Spacer(Modifier.height(7.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onSave, modifier = Modifier.weight(1f)) { Text("保存修改", color = Color(0xFF9BC7FF), fontSize = 11.sp) }
+                TextButton(onClick = onSave, modifier = Modifier.weight(1f)) { Text("保存修改", color = AppColors.Theme, fontSize = 11.sp) }
                 Button(onClick = onInsert, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp)) { Text("插入画布", fontSize = 11.sp) }
             }
         }
@@ -1170,7 +1170,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf("原始" to "original", "95％" to "95", "全宽" to "full").forEach { (label, mode) ->
                             Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(7.dp)).background(if(canvasSizeMode == mode) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field).clickable { canvasSizeMode = mode; persistCanvasSettings() }, contentAlignment = Alignment.Center) {
-                                Text(label, color = if(canvasSizeMode == mode) Color(0xFFBBD7FF) else Color.White, fontSize = 11.sp)
+                                Text(label, color = if(canvasSizeMode == mode) AppColors.Theme else Color.White, fontSize = 11.sp)
                             }
                         }
                     }
@@ -1429,8 +1429,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             val active = favoriteCategory == category
                             Row(
                                 Modifier.weight(1f).padding(bottom = 7.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(if (active) Color(0xFF293B50) else Color(0xFF2B2B2B))
-                                    .border(if (active) 1.dp else 0.5.dp, if (active) Color(0xFF78B2F5) else Color(0xFF393939), RoundedCornerShape(10.dp))
+                                    .background(if (active) AppColors.Theme.copy(alpha = .18f) else Color(0xFF2B2B2B))
+                                    .border(if (active) 1.dp else 0.5.dp, if (active) AppColors.Theme else Color(0xFF393939), RoundedCornerShape(10.dp))
                                     .clickable {
                                         favoriteCategory = category
                                         selectedFavorite?.let { target ->
@@ -1443,7 +1443,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     }.padding(horizontal = 11.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(category, color = if (active) Color(0xFFB9D8FF) else Color.White, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                                Text(category, color = if (active) AppColors.Theme else Color.White, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                                 Spacer(Modifier.weight(1f))
                                 Text("${favoriteCounts[category] ?: 0}", color = if (active) accent else XingtuV4FixedDark.hint, fontSize = 10.sp)
                                 if (active) { Spacer(Modifier.width(5.dp)); Text("✓", color = accent, fontSize = 12.sp) }
@@ -1503,7 +1503,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else {
             Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("无法读取当前图片", color = XingtuV4FixedDark.text)
-                TextButton(onClick = { cropActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+                TextButton(onClick = { cropActive = false }) { Text("返回", color = AppColors.Theme) }
             }
         }
     }
@@ -1549,7 +1549,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         } else {
             Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("无法读取当前图片", color = XingtuV4FixedDark.text)
-                TextButton(onClick = { adjustActive = false }) { Text("返回", color = Color(0xFF80B5FF)) }
+                TextButton(onClick = { adjustActive = false }) { Text("返回", color = AppColors.Theme) }
             }
         }
     }
