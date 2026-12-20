@@ -194,28 +194,19 @@ private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 private fun homeFilledIcon(name: String): ImageVector {
     val shapes = when (name) {
         "copy-page" -> listOf(
-            "M6 3.5H14.5L19 8V20.5H6Z M14.5 3.5V8H19Z",
-            "M9 11H16V12.6H9Z", "M9 14.3H16V15.9H9Z", "M9 17.6H14V19.2H9Z"
+            "M6 3.5H14.5L19 8V20.5H6Z M14.5 3.5V8H19Z M9 11H16V12.6H9Z M9 14.3H16V15.9H9Z M9 17.6H14V19.2H9Z"
         )
         "article-page" -> listOf(
-            "M5.5 3.5H14.5L19 8V20.5H5.5Z M14.5 3.5V8H19Z",
-            "M8.5 10.5H16V12.1H8.5Z", "M8.5 13.8H16V15.4H8.5Z",
-            "M8.5 17.1H14V18.7H8.5Z"
+            "M5.5 3.5H14.5L19 8V20.5H5.5Z M14.5 3.5V8H19Z M8.5 10.5H16V12.1H8.5Z M8.5 13.8H16V15.4H8.5Z M8.5 17.1H14V18.7H8.5Z"
         )
         "wechat-bubbles" -> listOf(
-            "M12 4C7.6 4 4 6.8 4 10.2C4 12.2 5.4 14 7.5 15L7 18L10.3 16.1C10.9 16.2 11.4 16.3 12 16.3C16.4 16.3 20 13.5 20 10.2C20 6.8 16.4 4 12 4Z",
-            "M7.5 9.2A1.1 1.1 0 1 0 7.5 11.4A1.1 1.1 0 1 0 7.5 9.2Z",
-            "M15.5 9.2A1.1 1.1 0 1 0 15.5 11.4A1.1 1.1 0 1 0 15.5 9.2Z",
-            "M16.5 15.2C16.1 17.5 13.6 19.2 10.5 19.2C9.9 19.2 9.3 19.1 8.8 19L6.5 20.5L6.9 18.1"
+            "M12 3.8C7.5 3.8 4 6.5 4 9.9C4 11.9 5.3 13.6 7.4 14.7L7 17.6L10.1 15.8C10.7 15.9 11.3 16 12 16C16.4 16 20 13.3 20 9.9C20 6.5 16.4 3.8 12 3.8Z M8 8.8A1 1 0 1 0 8 10.8A1 1 0 1 0 8 8.8Z M15 8.8A1 1 0 1 0 15 10.8A1 1 0 1 0 15 8.8Z"
         )
         "note-card" -> listOf(
-            "M6 3.5H18A2 2 0 0 1 20 5.5V18.5A2 2 0 0 1 18 20.5H6A2 2 0 0 1 4 18.5V5.5A2 2 0 0 1 6 3.5Z",
-            "M8 8H16V9.6H8Z", "M8 11.5H16V13.1H8Z", "M8 15H13.5V16.6H8Z"
+            "M6 3.5H18A2 2 0 0 1 20 5.5V18.5A2 2 0 0 1 18 20.5H6A2 2 0 0 1 4 18.5V5.5A2 2 0 0 1 6 3.5Z M8 8H16V9.6H8Z M8 11.5H16V13.1H8Z M8 15H13.5V16.6H8Z"
         )
         "open-book" -> listOf(
-            "M12 6.2C9.6 4.5 6.4 4.2 3.5 5.2V18.8C6.5 17.8 9.5 18.2 12 20C14.5 18.2 17.5 17.8 20.5 18.8V5.2C17.6 4.2 14.4 4.5 12 6.2Z",
-            "M11.2 7.4V18.2H12.8V7.4Z"
-        )
+            "M12 6.2C9.6 4.5 6.4 4.2 3.5 5.2V18.8C6.5 17.8 9.5 18.2 12 20C14.5 18.2 17.5 17.8 20.5 18.8V5.2C17.6 4.2 14.4 4.5 12 6.2Z M11.2 7.4V18.2H12.8V7.4Z"
         "swap-arrows" -> listOf(
             "M4 7.2H17L13.7 3.9L15.1 2.5L20.8 8.2L15.1 13.9L13.7 12.5L17 9.2H4Z",
             "M20 16.8H7L10.3 20.1L8.9 21.5L3.2 15.8L8.9 10.1L10.3 11.5L7 14.8H20Z"
@@ -232,7 +223,7 @@ private fun homeFilledIcon(name: String): ImageVector {
         shapes.forEach { data ->
             addPath(
                 pathData = PathParser().parsePathString(data).toNodes(),
-                pathFillType = androidx.compose.ui.graphics.PathFillType.NonZero,
+                pathFillType = if (name in setOf("copy-page", "article-page", "wechat-bubbles", "note-card", "open-book")) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero,
                 fill = SolidColor(Color.Black),
                 stroke = null
             )
