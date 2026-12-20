@@ -1411,18 +1411,18 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         webView?.evaluateJavascript("xingtuAddText()", null)
                     }
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(22.dp))
-                        Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(23.dp))
+                        Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 TextButton(onClick = {
                     if (selected == XingtuV4Selection.IMAGE) { panelTab = "图片"; panelVisible = true }
                     else imagePicker.launch(arrayOf("image/*"))
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("图片", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(22.dp))
-                        Text("图片", color = if(selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 10.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        XingtuV4DockIcon("图片", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(23.dp))
+                        Text("图片", color = if(selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 TextButton(onClick = {
@@ -1430,26 +1430,26 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     panelTab = "图层"; selectedLayerId = ""; panelVisible = true
                     webView?.evaluateJavascript("xingtuRefreshLayers()", null)
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("图层", if(panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(22.dp))
-                        Text("图层", color = if(panelTab == "图层" && panelVisible) accent else Color.White, fontSize = 10.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        XingtuV4DockIcon("图层", if(panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(23.dp))
+                        Text("图层", color = if(panelTab == "图层" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE; panelTab = "图文收藏"; panelVisible = true
                 }, modifier = Modifier.weight(1f)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("图文收藏", if(panelTab == "图文收藏" && panelVisible) accent else Color.White, Modifier.size(22.dp))
-                        Text("图文收藏", color = if(panelTab == "图文收藏" && panelVisible) accent else Color.White, fontSize = 9.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        XingtuV4DockIcon("图文收藏", if(panelTab == "图文收藏" && panelVisible) accent else Color.White, Modifier.size(23.dp))
+                        Text("图文收藏", color = if(panelTab == "图文收藏" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE
                     panelTab = "画布"; canvasSubTab = "画布"; panelVisible = true
                 }, modifier = Modifier.weight(1f)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        XingtuV4DockIcon("画布", if(panelTab == "画布" && panelVisible) accent else Color.White, Modifier.size(22.dp))
-                        Text("画布", color = if(panelTab == "画布" && panelVisible) accent else Color.White, fontSize = 10.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        XingtuV4DockIcon("画布", if(panelTab == "画布" && panelVisible) accent else Color.White, Modifier.size(23.dp))
+                        Text("画布", color = if(panelTab == "画布" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
