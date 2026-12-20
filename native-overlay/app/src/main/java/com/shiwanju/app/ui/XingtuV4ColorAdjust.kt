@@ -99,7 +99,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding().imePadding().background(XingtuV4FixedDark.bg)) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)) {
         XingtuImageEditTopBar(
             onBack = onCancel, onUndo = onUndo, onRedo = onRedo,
             onSave = {
