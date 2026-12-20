@@ -252,8 +252,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(!selectedText||!root.contains(selectedText)){XingtuBridge.textFormatState('{}');return;}
   const style=getComputedStyle(selectedText);
   const weight=parseInt(style.fontWeight||'400',10)||400;
-  const decorations=(selectedText.style.textDecorationLine||style.textDecorationLine||'none').split(/\\s+/);
-  XingtuBridge.textFormatState(JSON.stringify({bold:weight>=600,italic:style.fontStyle==='italic',underline:decorations.includes('underline'),strikeThrough:decorations.includes('line-through')}));
+  const decorations=(selectedText.style.textDecorationLine||style.textDecorationLine||'none').split(/\s+/);
+  XingtuBridge.textFormatState(JSON.stringify({bold:weight>=600,italic:style.fontStyle==='italic',underline:decorations.includes('underline'),strikeThrough:decorations.includes('line-through'),fontWeight:weight}));
  }
  function notifySelection(kind){
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
@@ -410,7 +410,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   }else if(command==='underline'||command==='strikeThrough'){
    const token=command==='underline'?'underline':'line-through';
    const source=selectedText.style.textDecorationLine||style.textDecorationLine||'none';
-   const values=new Set(source.split(/\\s+/).filter(x=>x&&x!=='none'));
+   const values=new Set(source.split(/\s+/).filter(x=>x&&x!=='none'));
    if(values.has(token))values.delete(token);else values.add(token);
    selectedText.style.textDecorationLine=values.size?Array.from(values).join(' '):'none';
   }else{
@@ -765,6 +765,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
     var activeTextFormats by remember { mutableStateOf(emptySet<String>()) }
+    var activeFontWeight by remember { mutableIntStateOf(400) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
     val decorationTabHistory = remember { mutableStateListOf<String>() }
@@ -931,7 +932,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     addJavascriptInterface(XingtuV4Bridge(
                         onSelection = { kind ->
                             selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image", "decoration" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
-                            if (kind != "text") activeTextFormats = emptySet()
+                            if (kind != "text") { activeTextFormats = emptySet(); activeFontWeight = 400 }
                             if (kind != "text" && textEditing) {
                                 textEditing = false
                                 webView?.evaluateJavascript("xingtuEndTextEdit()", null)
@@ -973,7 +974,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     if (state.optBoolean("underline")) add("underline")
                                     if (state.optBoolean("strikeThrough")) add("strikeThrough")
                                 }
-                            }.onFailure { activeTextFormats = emptySet() }
+                                activeFontWeight = state.optInt("fontWeight", 400).coerceIn(100, 900)
+                            }.onFailure { activeTextFormats = emptySet(); activeFontWeight = 400 }
                         },
                         onLayersChanged = { json ->
                             val updated = runCatching {
@@ -1039,7 +1041,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (selected == XingtuV4Selection.TEXT) {
             if (!panelVisible) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 XingtuV4ToolButton("Aa", "编辑", if (textEditing) accent else Color.White) { textEditing = true; webView?.evaluateJavascript("xingtuBeginTextEdit()", null) }
-                listOf("字体", "样式", "排版", "透明度").forEach { item ->
+                listOf("字体", "字形", "样式", "排版", "透明度").forEach { item ->
                     XingtuV4ToolButton(when(item){"字体"->"文";"样式"->"✎";"排版"->"☷";else->"◐"}, item, if (panelTab == item) accent else Color.White) {
                         textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null); panelTab = item; panelVisible = true
                     }
@@ -1331,7 +1333,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             onTab = { nextTab -> panelTab = nextTab },
                             onClose = { panelVisible = false },
                             onConfirm = { panelVisible = false },
-                            activeFormats = activeTextFormats
+                            activeFormats = activeTextFormats,
+                            activeFontWeight = activeFontWeight
                         )
                     }
                 }
