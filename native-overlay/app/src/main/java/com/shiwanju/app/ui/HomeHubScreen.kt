@@ -561,11 +561,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
                                 rowIndex == 1 && itemIndex == 0 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4:crop") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:crop") }
                                 rowIndex == 1 && itemIndex == 1 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4:color") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:color") }
                                 rowIndex == 1 && itemIndex == 2 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_article_editor_v4:decoration") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:decoration") }
                                 else -> HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }
