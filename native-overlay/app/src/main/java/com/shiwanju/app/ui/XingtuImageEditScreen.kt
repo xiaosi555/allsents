@@ -153,7 +153,7 @@ fun XingtuImageEditScreen(
             onCancel = { onBack() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
             onSwitchTool = { activeTool = it },
-            onSave = { saveToGallery() }
+            onSave = if (articleSource) null else ({ saveToGallery() })
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
@@ -193,7 +193,7 @@ fun XingtuImageEditScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { saveToGallery() }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                if (!articleSource) TextButton(onClick = { saveToGallery() }, contentPadding = PaddingValues(horizontal = 5.dp)) {
                     Text("保存", color = XingtuV4FixedDark.text, fontSize = 11.sp)
                 }
             }
