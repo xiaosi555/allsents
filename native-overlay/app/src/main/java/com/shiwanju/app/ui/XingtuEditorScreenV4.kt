@@ -1410,7 +1410,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         panelTab = "文字"
                         webView?.evaluateJavascript("xingtuAddText()", null)
                     }
-                }, enabled = webReady, modifier = Modifier.weight(1f)) {
+                }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp), modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(23.dp))
                         Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
@@ -1437,7 +1437,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE; panelTab = "图文收藏"; panelVisible = true
-                }, modifier = Modifier.weight(1f)) {
+                }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp), modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         XingtuV4DockIcon("图文收藏", if(panelTab == "图文收藏" && panelVisible) accent else Color.White, Modifier.size(23.dp))
                         Text("图文收藏", color = if(panelTab == "图文收藏" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
@@ -1446,7 +1446,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE
                     panelTab = "画布"; canvasSubTab = "画布"; panelVisible = true
-                }, modifier = Modifier.weight(1f)) {
+                }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp), modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         XingtuV4DockIcon("画布", if(panelTab == "画布" && panelVisible) accent else Color.White, Modifier.size(23.dp))
                         Text("画布", color = if(panelTab == "画布" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
