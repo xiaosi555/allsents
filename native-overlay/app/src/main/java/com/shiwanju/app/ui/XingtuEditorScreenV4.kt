@@ -402,6 +402,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(!selectedText||!root.contains(selectedText))return false;
   const style=getComputedStyle(selectedText);
   if(command==='fontName')selectedText.style.fontFamily=value||'sans-serif';
+  else if(command==='fontWeight'){const next=Math.max(100,Math.min(900,Math.round((Number(value)||400)/100)*100));selectedText.style.fontWeight=String(next);}
   else if(command==='bold'){
    const active=(parseInt(style.fontWeight||'400',10)||400)>=600;
    selectedText.style.fontWeight=active?'400':'700';
