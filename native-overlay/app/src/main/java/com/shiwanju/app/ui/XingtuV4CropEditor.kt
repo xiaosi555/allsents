@@ -66,22 +66,45 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  }
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
+ var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
+ var cropRedo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
+ fun changeCrop(next: CropState) {
+  if (next != state) {
+   cropUndo = (cropUndo + state).takeLast(40)
+   cropRedo = emptyList()
+   state = next
+  }
+ }
+ fun undoCrop() {
+  if (cropUndo.isNotEmpty()) {
+   cropRedo = (cropRedo + state).takeLast(40)
+   state = cropUndo.last()
+   cropUndo = cropUndo.dropLast(1)
+  } else onUndo()
+ }
+ fun redoCrop() {
+  if (cropRedo.isNotEmpty()) {
+   cropUndo = (cropUndo + state).takeLast(40)
+   state = cropRedo.last()
+   cropRedo = cropRedo.dropLast(1)
+  } else onRedo()
+ }
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
  Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)){
-  XingtuImageEditTopBar(onBack=onCancel,onUndo=onUndo,onRedo=onRedo,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=canUndo,canRedo=canRedo)
-  CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){state=state.copy(box=it)}
+  XingtuImageEditTopBar(onBack=onCancel,onUndo=::undoCrop,onRedo=::redoCrop,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
+  CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){changeCrop(state.copy(box=it))}
   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=XingtuV4FixedDark.text,fontSize=12.sp);XingtuV4StyledSlider(value=state.straighten,onValueChange={state=state.copy(straighten=it)},valueRange=-30f..30f,modifier=Modifier.weight(1f));Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp);TextButton(onClick={state=CropState(box=initialBox);ratio=coverOption?:cropRatios[0]}){Text("重置裁剪",color=AppColors.Theme)}}
+   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=XingtuV4FixedDark.text,fontSize=12.sp);XingtuV4StyledSlider(value=state.straighten,onValueChange={changeCrop(state.copy(straighten=it))},valueRange=-30f..30f,modifier=Modifier.weight(1f));Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp);TextButton(onClick={changeCrop(CropState(box=initialBox));ratio=coverOption?:cropRatios[0]}){Text("重置裁剪",color=AppColors.Theme)}}
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
     CropActionButton("rotate.right", "旋转") {
-     state=state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w))
+     changeCrop(state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w)))
      ratio=cropRatios[0]
     }
     CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right", "水平翻转") {
-     state=state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r))
+     changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r)))
     }
     CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down", "垂直翻转") {
-     state=state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b))
+     changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b)))
     }
    }
    Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -91,12 +114,12 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
        Column(Modifier.weight(1f).clickable {
         ratio = item
         val target = item.ratio?.let { if (it == 0f) { val (ow, oh) = state.size(source.width, source.height); ow.toFloat() / oh } else it }
-        if (target == null) state = state.copy(box = CropBox()) else {
+        if (target == null) changeCrop(state.copy(box = CropBox())) else {
          val (w, h) = state.size(source.width, source.height)
          val n = target * h / w
          val cw = if (n >= 1) 1f else n
          val ch = if (n >= 1) 1 / n else 1f
-         state = state.copy(box = CropBox((1-cw)/2, (1-ch)/2, cw, ch))
+         changeCrop(state.copy(box = CropBox((1-cw)/2, (1-ch)/2, cw, ch)))
         }
        }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         val shapeRatio = item.ratio?.let { if (it == 0f) source.width.toFloat() / source.height else it } ?: 1f
