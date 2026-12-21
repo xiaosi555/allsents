@@ -767,6 +767,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var activeFontWeight by remember { mutableIntStateOf(400) }
     var panelTab by remember { mutableStateOf("字体") }
     var panelVisible by remember { mutableStateOf(false) }
+    // Keep the image context when the image parameter panel closes.
+    var imagePanelReturnPending by remember { mutableStateOf(false) }
     val decorationTabHistory = remember { mutableStateListOf<String>() }
     var favoriteCategoryDialog by remember { mutableStateOf(false) }
     var favoritePreviewOpen by remember { mutableStateOf(false) }
@@ -903,6 +905,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
                 panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
             }
+            panelVisible && selected == XingtuV4Selection.IMAGE -> {
+                imagePanelReturnPending = true
+                panelVisible = false
+            }
             panelVisible -> {
                 panelVisible = false
                 decorationTabHistory.clear()
@@ -959,7 +965,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     isHorizontalScrollBarEnabled = false
                     addJavascriptInterface(XingtuV4Bridge(
                         onSelection = { kind ->
-                            selected = when (kind) { "text" -> XingtuV4Selection.TEXT; "image", "decoration" -> XingtuV4Selection.IMAGE; else -> XingtuV4Selection.NONE }
+                            selected = when (kind) {
+                                "text" -> XingtuV4Selection.TEXT
+                                "image", "decoration" -> XingtuV4Selection.IMAGE
+                                else -> if (imagePanelReturnPending) {
+                                    imagePanelReturnPending = false
+                                    XingtuV4Selection.IMAGE
+                                } else XingtuV4Selection.NONE
+                            }
                             if (kind != "text") { activeTextFormats = emptySet(); activeFontWeight = 400 }
                             if (kind != "text" && textEditing) {
                                 textEditing = false
@@ -1409,8 +1422,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 }
                 XingtuV4PanelActionBar(
-                    onClose = { panelVisible = false },
-                    onConfirm = { panelVisible = false },
+                    onClose = { imagePanelReturnPending = true; selected = XingtuV4Selection.IMAGE; panelVisible = false },
+                    onConfirm = { imagePanelReturnPending = true; selected = XingtuV4Selection.IMAGE; panelVisible = false },
                     tabs = listOf("图片", "调整"),
                     selectedTab = panelTab,
                     onTab = { panelTab = it }
