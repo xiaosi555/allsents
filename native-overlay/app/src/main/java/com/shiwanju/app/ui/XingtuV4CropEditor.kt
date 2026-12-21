@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import com.shiwanju.app.xingtu.overlay.ui.sym
+import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,15 +102,6 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){changeCrop(state.copy(box=it))}
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-    Row(Modifier.fillMaxWidth().height(34.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
-     listOf("裁剪","翻转").forEach { tab ->
-      Column(Modifier.weight(1f).fillMaxHeight().clickable { cropSubTab=tab },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-       Text(tab,color=if(cropSubTab==tab) AppColors.Theme else XingtuV4FixedDark.dim,fontSize=12.sp,fontWeight=if(cropSubTab==tab) FontWeight.SemiBold else FontWeight.Normal)
-       Spacer(Modifier.height(4.dp))
-       Box(Modifier.width(20.dp).height(2.dp).clip(RoundedCornerShape(2.dp)).background(if(cropSubTab==tab) AppColors.Theme else Color.Transparent))
-      }
-     }
-    }
     if(cropSubTab=="裁剪") {
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
       TextButton(onClick={changeCrop(CropState(box=initialBox));ratio=coverOption?:cropRatios[0]}) { Text("重置裁剪",color=AppColors.Theme,fontSize=11.sp) }
@@ -175,6 +167,15 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
        changeCrop(state.copy(flip=false,flipV=false,turns=0,straighten=0f))
       }
      }
+     XingtuV4CategoryActionDock(
+      tabs=listOf("裁剪","翻转"),
+      selectedTab=cropSubTab,
+      onTab={cropSubTab=it},
+      onClose=onCancel,
+      onConfirm={onConfirm(state.apply(source))},
+      accent=AppColors.Theme,
+      muted=XingtuV4FixedDark.dim
+     )
     }
    }
   }
