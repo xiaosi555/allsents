@@ -66,7 +66,8 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   }
  }
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
- var panelVisible by remember(source,coverAspectRatio){mutableStateOf(true)}\n var cropSubTab by remember(source,coverAspectRatio){mutableStateOf("裁剪")}
+ var panelVisible by remember(source,coverAspectRatio){mutableStateOf(true)}
+ var cropSubTab by remember(source,coverAspectRatio){mutableStateOf("裁剪")}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
  var cropRedo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
