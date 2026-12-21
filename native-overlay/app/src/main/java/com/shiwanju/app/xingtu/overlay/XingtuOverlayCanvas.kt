@@ -2,6 +2,7 @@ package com.shiwanju.app.xingtu.overlay
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -23,9 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -114,9 +118,14 @@ fun XingtuOverlayCanvas(
                                 }
                                 .size(wDp, hDp)
                                 .graphicsLayer { rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat() }
-                                .then(if (selected) Modifier.border(1.dp, Color(0xFF80B5FF)) else Modifier)
                                 .pointerInput(item.id) {
-                                    detectTapGestures(onTap = { session.selectedId = item.id })
+                                    detectTapGestures(
+                                        onTap = { session.selectedId = item.id },
+                                        onDoubleTap = {
+                                            session.selectedId = item.id
+                                            if (!item.isSticker && !item.isImage && item.graphic == null) session.editText(item.id)
+                                        },
+                                    )
                                 }
                                 .pointerInput(item.id, imageWidthPx, imageHeightPx) {
                                     detectTransformGestures { _, pan, zoom, rotation ->
@@ -139,6 +148,12 @@ fun XingtuOverlayCanvas(
                         ) {
                             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                             if (selected) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawRect(
+                                        Color(0xFF80B5FF),
+                                        style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
+                                    )
+                                }
                                 Box(
                                     Modifier.align(Alignment.TopStart).size(28.dp).clip(CircleShape)
                                         .background(Color.White).pointerInput(item.id) {
@@ -147,19 +162,53 @@ fun XingtuOverlayCanvas(
                                     contentAlignment = Alignment.Center,
                                 ) { Icon(sym("xmark"), null, tint = Color.Black, modifier = Modifier.size(14.dp)) }
                                 Box(
-                                    Modifier.align(Alignment.BottomEnd).size(30.dp).clip(CircleShape)
+                                    Modifier.align(Alignment.TopEnd).size(28.dp).clip(CircleShape)
                                         .background(Color.White).pointerInput(item.id) {
+                                            detectTapGestures(onTap = { session.duplicate(item.id) })
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) { Icon(sym("plus.square.on.square"), null, tint = Color.Black, modifier = Modifier.size(13.dp)) }
+                                if (!item.isSticker && !item.isImage && item.graphic == null) {
+                                    Box(
+                                        Modifier.align(Alignment.CenterEnd).size(width = 24.dp, height = 42.dp)
+                                            .pointerInput(item.id, item.wrap, wPx, imageWidthPx) {
+                                                detectDragGestures { change, drag ->
+                                                    val fs = (item.size * item.scale * imageWidthPx).coerceAtLeast(1f)
+                                                    val startLen = if (item.wrap > 0f) item.wrap * fs else wPx
+                                                    val len = (startLen + drag.x).coerceIn(fs * 1.05f, fs * 80f)
+                                                    val shift = len - startLen
+                                                    val dx = shift / 2f * cos(item.rotation)
+                                                    val dy = shift / 2f * sin(item.rotation)
+                                                    session.update(item.id) {
+                                                        it.copy(wrap = len / fs, cx = (it.cx + dx / imageWidthPx).coerceIn(-0.1f, 1.1f), cy = (it.cy + dy / imageHeightPx).coerceIn(-0.1f, 1.1f))
+                                                    }
+                                                    change.consume()
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) { Box(Modifier.size(width = 5.dp, height = 26.dp).clip(CircleShape).background(Color.White)) }
+                                }
+                                Box(
+                                    Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape)
+                                        .background(Color.White).pointerInput(item.id, wPx, hPx) {
                                             detectDragGestures { change, _ ->
-                                                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                                                val center = Offset(size.width / 2f - wPx / 2f, size.height / 2f - hPx / 2f)
                                                 val before = change.previousPosition - center
                                                 val now = change.position - center
+                                                val oldLength = before.getDistance().coerceAtLeast(1f)
+                                                val newLength = now.getDistance().coerceAtLeast(1f)
                                                 val delta = atan2(now.y, now.x) - atan2(before.y, before.x)
-                                                session.update(item.id) { it.copy(rotation = it.rotation + delta) }
+                                                session.update(item.id) {
+                                                    it.copy(
+                                                        scale = (it.scale * newLength / oldLength).coerceIn(0.2f, 10f),
+                                                        rotation = it.rotation + delta,
+                                                    )
+                                                }
                                                 change.consume()
                                             }
                                         },
                                     contentAlignment = Alignment.Center,
-                                ) { Icon(sym("rotate.right"), null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
+                                ) { Icon(sym("arrow.up.left.and.arrow.down.right"), null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
                             }
                         }
                     }
