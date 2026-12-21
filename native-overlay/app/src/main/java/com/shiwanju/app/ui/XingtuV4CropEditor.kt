@@ -134,6 +134,24 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
             drawLine(ink,p,Offset(p.x,p.y+sy*corner),stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round)
            }
           }
+          if (item.name == "自由" || item.name == "原始") {
+           Canvas(Modifier.size(34.dp,30.dp)) {
+            val ink=if(ratio==item)AppColors.Theme else XingtuV4FixedDark.dim
+            val cx=size.width/2f; val cy=size.height/2f
+            val sw=1.3.dp.toPx()
+            if (item.name == "自由") {
+             val d=3.dp.toPx()
+             drawLine(ink,Offset(cx-d,cy),Offset(cx+d,cy),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+             drawLine(ink,Offset(cx,cy-d),Offset(cx,cy+d),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            } else {
+             val r=2.dp.toPx()
+             drawCircle(ink,r,Offset(cx-5.dp.toPx(),cy-3.dp.toPx()))
+             drawLine(ink,Offset(cx-10.dp.toPx(),cy+6.dp.toPx()),Offset(cx-2.dp.toPx(),cy-1.dp.toPx()),sw)
+             drawLine(ink,Offset(cx-2.dp.toPx(),cy-1.dp.toPx()),Offset(cx+3.dp.toPx(),cy+4.dp.toPx()),sw)
+             drawLine(ink,Offset(cx+3.dp.toPx(),cy+4.dp.toPx()),Offset(cx+9.dp.toPx(),cy-2.dp.toPx()),sw)
+            }
+           }
+          }
           Text(item.name,color=if(ratio==item)AppColors.Theme else XingtuV4FixedDark.dim,fontSize=10.sp,maxLines=1)
          }
         }
@@ -160,7 +178,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
       CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","水平",Modifier.weight(1f)) {
        changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1f-state.box.r)))
       }
-      CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down","垂直",Modifier.weight(1f)) {
+      CropActionButton("arrow.up.and.down","垂直",Modifier.weight(1f)) {
        changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1f-state.box.b)))
       }
       CropActionButton("arrow.counterclockwise","重置",Modifier.weight(1f)) {
