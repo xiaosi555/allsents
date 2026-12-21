@@ -16,6 +16,7 @@ COLOR_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/Xin
 SLIDER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4StyledSlider.kt"
 ICON_LIBRARY_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4IconLibrary.kt"
 PHOTO_PICKER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/SharedPhotoPicker.kt"
+IMAGE_EDIT_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuImageEditScreen.kt"
 OVERLAY_ENGINE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/xingtu/overlay"
 OVERLAY_ENGINE_FILES = [
     "OverlayModel.kt",
@@ -56,6 +57,7 @@ COLOR_TARGET = UI / "XingtuV4ColorAdjust.kt"
 SLIDER_TARGET = UI / "XingtuV4StyledSlider.kt"
 ICON_LIBRARY_TARGET = UI / "XingtuV4IconLibrary.kt"
 PHOTO_PICKER_TARGET = UI / "SharedPhotoPicker.kt"
+IMAGE_EDIT_TARGET = UI / "XingtuImageEditScreen.kt"
 PHOTO_ENGINE = ROOT / "native-overlay/app/src/main/java/com/taoo/xiutu"
 PHOTO_ENGINE_TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/taoo/xiutu"
 PHOTO_ENGINE_FILES = [
@@ -68,7 +70,7 @@ PHOTO_ENGINE_FILES = [
     "tools/adjust/AdjustRender.kt",
 ]
 
-for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, SLIDER_OVERLAY, ICON_LIBRARY_OVERLAY, PHOTO_PICKER_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, SLIDER_OVERLAY, ICON_LIBRARY_OVERLAY, PHOTO_PICKER_OVERLAY, IMAGE_EDIT_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
@@ -97,6 +99,7 @@ shutil.copy2(COLOR_OVERLAY, COLOR_TARGET)
 shutil.copy2(SLIDER_OVERLAY, SLIDER_TARGET)
 shutil.copy2(ICON_LIBRARY_OVERLAY, ICON_LIBRARY_TARGET)
 shutil.copy2(PHOTO_PICKER_OVERLAY, PHOTO_PICKER_TARGET)
+shutil.copy2(IMAGE_EDIT_OVERLAY, IMAGE_EDIT_TARGET)
 for relative in PHOTO_ENGINE_FILES:
     target = PHOTO_ENGINE_TARGET / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -186,10 +189,12 @@ check_color = COLOR_TARGET.read_text(encoding="utf-8")
 check_slider = SLIDER_TARGET.read_text(encoding="utf-8")
 check_icon_library = ICON_LIBRARY_TARGET.read_text(encoding="utf-8")
 check_photo_picker = PHOTO_PICKER_TARGET.read_text(encoding="utf-8")
+check_image_edit = IMAGE_EDIT_TARGET.read_text(encoding="utf-8")
 check_engine = {relative: (PHOTO_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in PHOTO_ENGINE_FILES}
 check_overlay = {relative: (OVERLAY_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in OVERLAY_ENGINE_FILES}
 required = {
     "shared photo picker": (check_photo_picker, "fun SharedPhotoPickerScreen("),
+    "image editor uses shared picker": (check_image_edit, "SharedPhotoPickerScreen("),
     "route": (check_main + check_layout, route),
     "import": (check_main, import_line),
     "layout entry": (check_layout, 'onClick = { vm.screen = "xingtu_article_editor_v4" }'),
