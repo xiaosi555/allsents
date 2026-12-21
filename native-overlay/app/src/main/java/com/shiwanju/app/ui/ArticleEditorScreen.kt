@@ -774,7 +774,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                 else -> {
                     chosen.forEach { uri ->
                         val asset = copyPickedArticleImage(uri)
-                        insert("<p><img src='https://editor.local/assets/${asset.id}' alt='${asset.fileName}' style='max-width:100%;height:auto;display:block;margin:14px auto'></p>")
+                        runJs("insertImportedImage('https://editor.local/assets/${asset.id}',${JSONObject.quote(asset.fileName)})")
                     }
                 }
             }
