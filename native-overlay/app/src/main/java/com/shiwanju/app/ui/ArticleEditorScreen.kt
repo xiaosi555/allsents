@@ -1863,9 +1863,9 @@ when (activePanel) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EditorTool("本地图片/相册") { openSharedPhotoPicker("insert", 40) }
                             EditorTool("双图组") { pendingImageGroupCount = 2; openSharedPhotoPicker("group", pendingImageGroupCount) }
-                            EditorTool("三图组") { pendingImageGroupCount = 3; imageGroupPicker.launch(arrayOf("image/*")) }
+                            EditorTool("三图组") { pendingImageGroupCount = 3; openSharedPhotoPicker("group", pendingImageGroupCount) }
                             EditorTool("插入网络图片") { dialogValue = ""; showImage = true }
-                            EditorTool("双图并排") { pendingImageGroupCount = 2; imageGroupPicker.launch(arrayOf("image/*")) }
+                            EditorTool("双图并排") { pendingImageGroupCount = 2; openSharedPhotoPicker("group", pendingImageGroupCount) }
                             EditorTool("图片说明") { insert("<p style='text-align:center;color:#999;font-size:12px;margin-top:6px'>在此输入图片说明</p>") }
                             EditorTool("图片居中") { command("justifyCenter") }
                         }
@@ -1893,7 +1893,7 @@ when (activePanel) {
                                 EditorTool("原始比例") { runJs("resetSelectedImageCrop()") }
                                 EditorTool("细边框") { runJs("setSelectedImageBorder('1px solid #dfe5e1')") }
                                 EditorTool("无边框") { runJs("setSelectedImageBorder('0')") }
-                                EditorTool("替换图片") { imageReplacementPicker.launch(arrayOf("image/*")) }
+                                EditorTool("替换图片") { openSharedPhotoPicker("replace") }
                                 EditorTool("删除图片") { runJs("deleteSelectedImage()"); selectedImageHtml = "" }
                                 EditorTool("组内左移") { runJs("moveSelectedImageInGroup(-1)") }
                                 EditorTool("组内右移") { runJs("moveSelectedImageInGroup(1)") }
