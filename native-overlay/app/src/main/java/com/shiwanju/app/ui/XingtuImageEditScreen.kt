@@ -7,8 +7,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -90,10 +88,9 @@ fun XingtuImageEditScreen(
             redoImages = redoImages.dropLast(1)
         }
     }
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) {
-            returnToPreviousLevel()
-        } else runCatching {
+    var pickerVisible by remember { mutableStateOf(sourceImageName.isBlank()) }
+    fun importPickedImage(uri: Uri) {
+        runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             if (!mime.startsWith("image/")) error("请选择图片文件")
             val ext = when (mime.lowercase(Locale.ROOT)) {
@@ -112,13 +109,20 @@ fun XingtuImageEditScreen(
                 error("图片文件过大（最大 25 MB）")
             }
             currentImageName = target.name
+            pickerVisible = false
         }.onFailure {
             vm.toast("图片导入失败：" + (it.message ?: "无法读取图片"))
-            returnToPreviousLevel()
+            if (currentImageName.isBlank()) returnToPreviousLevel()
         }
     }
-    LaunchedEffect(sourceImageName) {
-        if (sourceImageName.isBlank()) imagePicker.launch(arrayOf("image/*"))
+    if (pickerVisible) {
+        SharedPhotoPickerScreen(
+            onPick = ::importPickedImage,
+            onClose = {
+                pickerVisible = false
+                if (currentImageName.isBlank()) returnToPreviousLevel()
+            }
+        )
     }
 
     fun writeEditedImage(bitmap: Bitmap): String {
