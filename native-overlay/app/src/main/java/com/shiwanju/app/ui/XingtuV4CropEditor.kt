@@ -167,16 +167,16 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
        changeCrop(state.copy(flip=false,flipV=false,turns=0,straighten=0f))
       }
      }
-     XingtuV4CategoryActionDock(
-      tabs=listOf("裁剪","翻转"),
-      selectedTab=cropSubTab,
-      onTab={cropSubTab=it},
-      onClose=onCancel,
-      onConfirm={onConfirm(state.apply(source))},
-      accent=AppColors.Theme,
-      muted=XingtuV4FixedDark.dim
-     )
     }
+    XingtuV4CategoryActionDock(
+     tabs=listOf("裁剪","翻转"),
+     selectedTab=cropSubTab,
+     onTab={cropSubTab=it},
+     onClose=onCancel,
+     onConfirm={onConfirm(state.apply(source))},
+     accent=AppColors.Theme,
+     muted=XingtuV4FixedDark.dim
+    )
    }
   }
   if (!panelVisible) XingtuImageEditToolDock("crop") { id ->
