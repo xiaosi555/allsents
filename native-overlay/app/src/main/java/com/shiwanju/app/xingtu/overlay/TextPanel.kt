@@ -148,7 +148,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                             fontSize = 26.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.End,
                         ),
                         maxLines = 8,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
