@@ -76,20 +76,34 @@ if 'private val screenHistory = mutableStateListOf("home")' not in vm:
     // Restores the home copy-layout carousel after returning from a destination.
     var homeLayoutScrollIndex by mutableStateOf(0)
     var homeLayoutScrollOffset by mutableStateOf(0)
-    val canGoBackScreen: Boolean get() = screenHistory.size > 1
+    // One stack for every navigation level: pages, editors and nested feature destinations.
+    val canGoBackLevel: Boolean get() = screenHistory.size > 1
+    val canGoBackScreen: Boolean get() = canGoBackLevel
 
-    fun navigateScreen(destination: String) {
+    fun navigateLevel(destination: String) {
         if (destination.isBlank() || destination == screen) return
-        screenHistory.add(destination)
+        // Re-entering an existing ancestor returns to it instead of creating a duplicate level.
+        val ancestorIndex = screenHistory.indexOfLast { it == destination }
+        if (ancestorIndex >= 0) {
+            while (screenHistory.lastIndex > ancestorIndex) {
+                screenHistory.removeAt(screenHistory.lastIndex)
+            }
+        } else {
+            screenHistory.add(destination)
+        }
         screen = destination
     }
 
-    fun goBackScreen(): Boolean {
+    fun navigateScreen(destination: String) = navigateLevel(destination)
+
+    fun goBackLevel(): Boolean {
         if (screenHistory.size <= 1) return false
         screenHistory.removeAt(screenHistory.lastIndex)
         screen = screenHistory.last()
         return true
     }
+
+    fun goBackScreen(): Boolean = goBackLevel()
 ''', 1)
 VM.write_text(vm, encoding="utf-8")
 
@@ -136,14 +150,14 @@ old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let
                         else -> MyScreen(vm)
                     }
 '''
-new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { vm.goBackScreen() }
+new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) { vm.goBackLevel() }
                     LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
                     when {
                         vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
-                        vm.screen == "quote_cards" -> QuoteCardsPage(vm) { vm.goBackScreen() }
+                        vm.screen == "quote_cards" -> QuoteCardsPage(vm) { vm.goBackLevel() }
                         vm.screen == "conversion" -> ConversionHubScreen(
                             onOpenTool = { vm.navigateScreen("conversion:" + it) },
-                            onBack = { vm.goBackScreen() }
+                            onBack = { vm.goBackLevel() }
                         )
                         vm.screen.startsWith("conversion:") -> ConversionTaskScreen(
                             taskId = vm.screen.substringAfter("conversion:"),
@@ -151,11 +165,11 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackScreen) { 
                         )
                         vm.screen.startsWith("xingtu_image_editor:") -> {
                             val imageEditRoute = vm.screen.split(":")
-                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty()) { vm.goBackScreen() }
+                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty()) { vm.goBackLevel() }
                         }
-                        vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackScreen() }
-                        vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackScreen() }
-                        vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackScreen() }
+                        vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackLevel() }
+                        vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackLevel() }
+                        vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackLevel() }
                         vm.screen == "layout" -> LayoutScreen(vm)
                         vm.screen == "my" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         vm.screen.startsWith("my:") -> HomeHubScreen(vm) { vm.navigateScreen(it) }
