@@ -103,9 +103,6 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
     if(cropSubTab=="裁剪") {
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-      TextButton(onClick={changeCrop(CropState(box=initialBox));ratio=coverOption?:cropRatios[0]}) { Text("重置裁剪",color=AppColors.Theme,fontSize=11.sp) }
-     }
      Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
       ratioOptions.chunked(5).forEach { row ->
        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -190,7 +187,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
        val b=state.box
        changeCrop(state.copy(turns=(state.turns+1)%4,box=CropBox(1f-b.y-b.h,b.x,b.h,b.w)))
       }
-      CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","水平",Modifier.weight(1f)) {
+      CropActionButton("arrow.left.and.right","水平",Modifier.weight(1f)) {
        changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1f-state.box.r)))
       }
       CropActionButton("arrow.up.and.down","垂直",Modifier.weight(1f)) {
