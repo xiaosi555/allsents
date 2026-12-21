@@ -88,7 +88,7 @@ for permission in permission_lines:
         insert_at = manifest_text.find("<application")
         if insert_at < 0:
             raise SystemExit("Shared photo picker install: AndroidManifest application tag not found")
-        manifest_text = manifest_text[:insert_at] + permission + "\\n" + manifest_text[insert_at:]
+        manifest_text = manifest_text[:insert_at] + permission + "\n" + manifest_text[insert_at:]
 manifest.write_text(manifest_text, encoding="utf-8")
 
 UI.mkdir(parents=True, exist_ok=True)
