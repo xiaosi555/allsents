@@ -108,6 +108,8 @@ fun XingtuOverlayCanvas(
                         val hDp = with(density) { hPx.toDp() }
                         val selected = session.selectedId == item.id
                         val current by rememberUpdatedState(item)
+                        val currentWidth by rememberUpdatedState(wPx)
+                        val currentHeight by rememberUpdatedState(hPx)
                         Box(
                             Modifier
                                 .offset {
@@ -172,15 +174,18 @@ fun XingtuOverlayCanvas(
                                     Box(
                                         Modifier.align(Alignment.CenterEnd).size(width = 24.dp, height = 42.dp)
                                             .pointerInput(item.id) {
+                                                val startItem = current
+                                                val fs = (startItem.size * startItem.scale * imageWidthPx).coerceAtLeast(1f)
+                                                val startLen = if (startItem.wrap > 0f) startItem.wrap * fs else currentWidth
+                                                var totalDrag = 0f
                                                 detectDragGestures { change, drag ->
-                                                    val fs = (item.size * item.scale * imageWidthPx).coerceAtLeast(1f)
-                                                    val startLen = if (item.wrap > 0f) item.wrap * fs else wPx
-                                                    val len = (startLen + drag.x).coerceIn(fs * 1.05f, fs * 80f)
+                                                    totalDrag += drag.x
+                                                    val len = (startLen + totalDrag).coerceIn(fs * 1.05f, fs * 80f)
                                                     val shift = len - startLen
-                                                    val dx = shift / 2f * cos(item.rotation)
-                                                    val dy = shift / 2f * sin(item.rotation)
+                                                    val dx = shift / 2f * cos(startItem.rotation)
+                                                    val dy = shift / 2f * sin(startItem.rotation)
                                                     session.update(item.id) {
-                                                        it.copy(wrap = len / fs, cx = (it.cx + dx / imageWidthPx).coerceIn(-0.1f, 1.1f), cy = (it.cy + dy / imageHeightPx).coerceIn(-0.1f, 1.1f))
+                                                        it.copy(wrap = len / fs, cx = (startItem.cx + dx / imageWidthPx).coerceIn(-0.1f, 1.1f), cy = (startItem.cy + dy / imageHeightPx).coerceIn(-0.1f, 1.1f))
                                                     }
                                                     change.consume()
                                                 }
@@ -190,9 +195,9 @@ fun XingtuOverlayCanvas(
                                 }
                                 Box(
                                     Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape)
-                                        .background(Color.White).pointerInput(item.id, wPx, hPx) {
+                                        .background(Color.White).pointerInput(item.id) {
                                             detectDragGestures { change, _ ->
-                                                val center = Offset(size.width / 2f - wPx / 2f, size.height / 2f - hPx / 2f)
+                                                val center = Offset(size.width / 2f - currentWidth / 2f, size.height / 2f - currentHeight / 2f)
                                                 val before = change.previousPosition - center
                                                 val now = change.position - center
                                                 val oldLength = before.getDistance().coerceAtLeast(1f)
