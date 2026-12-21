@@ -171,7 +171,7 @@ fun XingtuOverlayCanvas(
                                 if (!item.isSticker && !item.isImage && item.graphic == null) {
                                     Box(
                                         Modifier.align(Alignment.CenterEnd).size(width = 24.dp, height = 42.dp)
-                                            .pointerInput(item.id, item.wrap, wPx, imageWidthPx) {
+                                            .pointerInput(item.id) {
                                                 detectDragGestures { change, drag ->
                                                     val fs = (item.size * item.scale * imageWidthPx).coerceAtLeast(1f)
                                                     val startLen = if (item.wrap > 0f) item.wrap * fs else wPx
