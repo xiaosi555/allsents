@@ -3,6 +3,8 @@ package com.shiwanju.app.xingtu.overlay
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -28,8 +30,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -132,6 +136,29 @@ fun XingtuOverlayCanvas(
                                 },
                         ) {
                             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                            if (selected) {
+                                Box(
+                                    Modifier.align(Alignment.TopStart).size(28.dp).clip(CircleShape)
+                                        .background(Color.White).pointerInput(item.id) {
+                                            detectTapGestures(onTap = { session.remove(item.id) })
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) { Icon(sym("xmark"), null, tint = Color.Black, modifier = Modifier.size(14.dp)) }
+                                Box(
+                                    Modifier.align(Alignment.BottomEnd).size(30.dp).clip(CircleShape)
+                                        .background(Color.White).pointerInput(item.id, current.rotation) {
+                                            detectDragGestures { change, _ ->
+                                                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                                                val before = change.previousPosition - center
+                                                val now = change.position - center
+                                                val delta = atan2(now.y, now.x) - atan2(before.y, before.x)
+                                                session.update(item.id) { it.copy(rotation = it.rotation + delta) }
+                                                change.consume()
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) { Icon(sym("rotate.right"), null, tint = Color.Black, modifier = Modifier.size(16.dp)) }
+                            }
                         }
                     }
                 }
