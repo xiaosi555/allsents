@@ -13,7 +13,6 @@ import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -722,56 +721,67 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
         saved = true
     }
 
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        uris.forEach { uri ->
-            runCatching {
-                val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; "image/heic" -> "heic"; else -> "jpg" }
-                val id = vm.newId() + (0..999).random().toString()
-                val dir = File(context.filesDir, "article_media").apply { mkdirs() }
-                val target = File(dir, "$id.$ext")
-                context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-                    ?: error("无法读取图片")
-                val relative = "article_media/${target.name}"
-                vm.saveMediaAsset(MediaAsset(id, target.name, mime, relative, target.length(), System.currentTimeMillis().toString()))
-                insert("<p><img src='https://editor.local/assets/$id' alt='${target.name}' style='max-width:100%;height:auto;display:block;margin:14px auto'></p>")
-            }.onFailure { vm.toast("图片导入失败：${it.message ?: "未知错误"}") }
+    var sharedPhotoPickerOpen by remember { mutableStateOf(false) }
+    var sharedPhotoPickerPurpose by remember { mutableStateOf("insert") }
+    var sharedPhotoPickerLimit by remember { mutableIntStateOf(0) }
+    fun openSharedPhotoPicker(purpose: String, limit: Int = 0) {
+        sharedPhotoPickerPurpose = purpose
+        sharedPhotoPickerLimit = limit
+        sharedPhotoPickerOpen = true
+    }
+    fun copyPickedArticleImage(uri: android.net.Uri): MediaAsset {
+        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+        if (!mime.startsWith("image/")) error("所选文件不是图片")
+        val ext = when (mime.lowercase(Locale.ROOT)) {
+            "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"
+            "image/heic" -> "heic"; else -> "jpg"
         }
+        var id = vm.newId()
+        while (vm.data.mediaAssets.any { it.id == id }) id = vm.newId()
+        val dir = File(context.filesDir, "article_media").apply { mkdirs() }
+        val target = File(dir, "$id.$ext")
+        context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+            ?: error("图片读取失败")
+        val asset = MediaAsset(id, target.name, mime, "article_media/${target.name}", target.length(), System.currentTimeMillis().toString())
+        vm.saveMediaAsset(asset)
+        return asset
     }
-    val layoutImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            if (!mime.startsWith("image/")) error("所选文件不是图片")
-            val ext = when (mime.lowercase(Locale.ROOT)) {
-                "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; "image/heic" -> "heic"; else -> "jpg"
+    fun handleSharedArticleImages(uris: List<android.net.Uri>) {
+        val chosen = if (sharedPhotoPickerPurpose == "group") uris.take(pendingImageGroupCount) else uris
+        if (chosen.isEmpty()) return
+        runCatching {
+            when (sharedPhotoPickerPurpose) {
+                "layout" -> {
+                    val asset = copyPickedArticleImage(chosen.first())
+                    layoutBuilderImageAssetId = asset.id
+                    vm.toast("图片已加入素材库并选为首栏图片")
+                }
+                "replace" -> {
+                    if (selectedImageHtml.isBlank()) error("请先选中要替换的图片")
+                    val asset = copyPickedArticleImage(chosen.first())
+                    runJs("replaceSelectedImage('https://editor.local/assets/${asset.id}',${JSONObject.quote(asset.fileName)})")
+                    vm.toast("图片已替换")
+                }
+                "group" -> {
+                    if (chosen.size < pendingImageGroupCount) error("请选择至少 ${pendingImageGroupCount} 张图片")
+                    val fragments = chosen.mapIndexed { index, uri ->
+                        val asset = copyPickedArticleImage(uri)
+                        "<td style='width:${100.0 / pendingImageGroupCount}%;padding:2px;vertical-align:top'><img src='https://editor.local/assets/${asset.id}' alt='图片 ${index + 1}' style='width:100%;height:auto;display:block'></td>"
+                    }
+                    insert("<table style='width:100%;table-layout:fixed;border-collapse:collapse'><tr>${fragments.joinToString("")}</tr></table><p><br></p>")
+                    vm.toast("已插入 ${pendingImageGroupCount} 图组")
+                }
+                else -> {
+                    chosen.forEach { uri ->
+                        val asset = copyPickedArticleImage(uri)
+                        insert("<p><img src='https://editor.local/assets/${asset.id}' alt='${asset.fileName}' style='max-width:100%;height:auto;display:block;margin:14px auto'></p>")
+                    }
+                }
             }
-            var id = vm.newId()
-            while (vm.data.mediaAssets.any { it.id == id }) id = vm.newId()
-            val dir = File(context.filesDir, "article_media").apply { mkdirs() }
-            val target = File(dir, "$id.$ext")
-            context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-                ?: error("图片读取失败")
-            val asset = MediaAsset(id, target.name, mime, "article_media/${target.name}", target.length(), System.currentTimeMillis().toString())
-            vm.saveMediaAsset(asset)
-            layoutBuilderImageAssetId = id
-            vm.toast("图片已加入素材库并选为首栏图片")
-        }.onFailure { vm.toast("图片导入失败：${it.message ?: "未知错误"}") }
-    }
-    val imageReplacementPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            if (selectedImageHtml.isBlank()) error("请先选中要替换的图片")
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            if (!mime.startsWith("image/")) error("所选文件不是图片")
-            val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; "image/heic" -> "heic"; else -> "jpg" }
-            var id = vm.newId()
-            while (vm.data.mediaAssets.any { it.id == id }) id = vm.newId()
-            val dir = File(context.filesDir, "article_media").apply { mkdirs() }
-            val target = File(dir, "$id.$ext")
-            context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } } ?: error("图片读取失败")
-            vm.saveMediaAsset(MediaAsset(id, target.name, mime, "article_media/${target.name}", target.length(), System.currentTimeMillis().toString()))
-            runJs("replaceSelectedImage('https://editor.local/assets/$id',${JSONObject.quote(target.name)})")
-            vm.toast("图片已替换")
-        }.onFailure { vm.toast("图片替换失败：${it.message ?: "未知错误"}") }
+        }.onFailure { error ->
+            vm.toast("图片导入失败：${error.message ?: "无法读取图片"}")
+        }
+        sharedPhotoPickerOpen = false
     }
     val stylePackageExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
@@ -865,25 +875,6 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
             pendingArticlePackageRaw = raw
             showArticlePackagePreview = true
         }.onFailure { vm.toast("文章包读取失败：${it.message ?: "文件格式错误"}") }
-    }
-        val imageGroupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        val chosen = uris.take(pendingImageGroupCount)
-        if (chosen.size < pendingImageGroupCount) vm.toast("请选择至少 ${pendingImageGroupCount} 张图片")
-        else runCatching {
-            val fragments = chosen.mapIndexed { index, uri ->
-                val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
-                val id = vm.newId() + index.toString()
-                val dir = File(context.filesDir, "article_media").apply { mkdirs() }
-                val target = File(dir, "$id.$ext")
-                context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } } ?: error("图片读取失败")
-                vm.saveMediaAsset(MediaAsset(id, target.name, mime, "article_media/${target.name}", target.length(), System.currentTimeMillis().toString()))
-                "<td style='width:${100.0 / pendingImageGroupCount}%;padding:2px;vertical-align:top'><img src='https://editor.local/assets/$id' alt='图片 ${index + 1}' style='width:100%;height:auto;display:block'></td>"
-            }
-            val htmlGroup = "<table style='width:100%;table-layout:fixed;border-collapse:collapse'><tr>${fragments.joinToString("")}</tr></table><p><br></p>"
-            insert(htmlGroup)
-            vm.toast("已插入 ${pendingImageGroupCount} 图组")
-        }.onFailure { vm.toast("图组导入失败：${it.message ?: "未知错误"}") }
     }
     val htmlImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -1651,7 +1642,7 @@ fun ArticleEditorScreen(vm: AppViewModel, onBack: () -> Unit) {
                                         DropdownMenuItem(text = { Text("无边框") }, onClick = { runJs("setSelectedImageBorder('0')"); floatingMenu = "" })
                                     }
                                 }
-                                TextButton(contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp), onClick = { imageReplacementPicker.launch(arrayOf("image/*")) }) { Text("▧ 替换", color = ink, fontSize = 11.sp) }
+                                TextButton(contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp), onClick = { openSharedPhotoPicker("replace") }) { Text("▧ 替换", color = ink, fontSize = 11.sp) }
                                 TextButton(contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp), onClick = { dialogValue = ""; showImageAlt = true }) { Text("ⓘ 说明", color = ink, fontSize = 11.sp) }
                                 TextButton(contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp), onClick = { runJs("deleteSelectedImage()"); selectedImageHtml = "" }) { Text("⌫ 删除", color = Color(0xFFCC5555), fontSize = 11.sp) }
                                 TextButton(contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp), onClick = { selectedImageHtml = ""; activePanel = EditorPanel.IMAGE }) { Text("更多 ⋯", color = accent, fontSize = 11.sp) }
@@ -1870,8 +1861,8 @@ when (activePanel) {
                     EditorPanel.IMAGE -> {
                         Text("图片素材", color = AppColors.MyDim, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            EditorTool("本地图片/相册") { imagePicker.launch(arrayOf("image/*")) }
-                            EditorTool("双图组") { pendingImageGroupCount = 2; imageGroupPicker.launch(arrayOf("image/*")) }
+                            EditorTool("本地图片/相册") { openSharedPhotoPicker("insert", 40) }
+                            EditorTool("双图组") { pendingImageGroupCount = 2; openSharedPhotoPicker("group", pendingImageGroupCount) }
                             EditorTool("三图组") { pendingImageGroupCount = 3; imageGroupPicker.launch(arrayOf("image/*")) }
                             EditorTool("插入网络图片") { dialogValue = ""; showImage = true }
                             EditorTool("双图并排") { pendingImageGroupCount = 2; imageGroupPicker.launch(arrayOf("image/*")) }
@@ -2938,7 +2929,7 @@ when (activePanel) {
                             onClick = { layoutBuilderImageAssetId = "" },
                             label = { Text("不使用图片") }
                         )
-                        TextButton(onClick = { layoutImagePicker.launch(arrayOf("image/*")) }) {
+                        TextButton(onClick = { openSharedPhotoPicker("layout") }) {
                             Text("导入图片", color = accent)
                         }
                     }
@@ -3205,6 +3196,14 @@ when (activePanel) {
                 }
                 showArticleInfo = false
             }) { Text("取消") } }
+        )
+    }
+    if (sharedPhotoPickerOpen) {
+        SharedPhotoPickerScreen(
+            onPick = { uri -> handleSharedArticleImages(listOf(uri)) },
+            onPickMany = { uris -> handleSharedArticleImages(uris) },
+            onClose = { sharedPhotoPickerOpen = false },
+            limit = sharedPhotoPickerLimit
         )
     }
 }
