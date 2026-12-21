@@ -1079,7 +1079,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (selected == XingtuV4Selection.IMAGE) {
             if (!panelVisible) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                XingtuV4ToolButton("↻", "替换", Color.White) { imagePicker.launch(arrayOf("image/*")) }
+                XingtuV4ToolButton("↻", "替换", Color.White) { openSharedPhotoPicker("insert") }
                 XingtuV4ToolButton("◐", "调整", Color.White) { panelTab = "调整"; panelVisible = true }
                 XingtuV4ToolButton("⌗", "裁剪", Color.White) { if (selectedImageFile.isNotBlank()) vm.navigateLevel("xingtu_image_editor:crop:$selectedImageFile") else vm.toast("请先选中图片") }
                 XingtuV4ToolButton("☼", "调色", Color.White) { if (selectedImageFile.isNotBlank()) vm.navigateLevel("xingtu_image_editor:color:$selectedImageFile") else vm.toast("请先选中图片") }
@@ -1446,7 +1446,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = {
                     if (selected == XingtuV4Selection.IMAGE) { panelTab = "图片"; panelVisible = true }
-                    else imagePicker.launch(arrayOf("image/*"))
+                    else openSharedPhotoPicker("insert")
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         XingtuV4DockIcon("图片", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(23.dp))
