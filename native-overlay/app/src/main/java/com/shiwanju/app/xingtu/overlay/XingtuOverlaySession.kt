@@ -77,6 +77,17 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     var activeDoodle by mutableStateOf<DoodleStroke?>(null)
         private set
     val selected: OverlayItem? get() = selectedId?.let { id -> items.firstOrNull { it.id == id } }
+    var textEditRequestId by mutableStateOf<String?>(null)
+        private set
+
+    fun consumeTextEditRequest() { textEditRequestId = null }
+    fun editText(id: String) {
+        if (items.any { it.id == id && !it.isSticker && !it.isImage && it.graphic == null }) textEditRequestId = id
+    }
+    fun finishTextEditing(id: String, value: String) {
+        val text = value.trim()
+        if (text.isEmpty()) remove(id) else update(id) { it.copy(text = text) }
+    }
 
     fun replace(items: List<OverlayItem>, selectId: String? = null) {
         recordItemChange()
@@ -96,14 +107,16 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         return item.id
     }
 
-    fun addText(text: String = "输入文字"): String {
+    fun addText(text: String = "文字"): String {
         val base = OverlayItem(text = text)
         val previous = items.lastOrNull { !it.isSticker && !it.isGraphic }
         val item = previous?.copy(
             id = base.id, text = text, cx = base.cx, cy = base.cy,
             scale = 1f, rotation = 0f, size = base.size, wrap = 0f,
         ) ?: base
-        return append(place(item))
+        val id = append(place(item))
+        textEditRequestId = id
+        return id
     }
 
     fun addSticker(text: String): String =
