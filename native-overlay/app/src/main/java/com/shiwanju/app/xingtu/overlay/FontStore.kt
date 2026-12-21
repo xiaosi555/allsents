@@ -142,7 +142,9 @@ object OverlayFonts {
             id == "sys.black" -> family("sans-serif", 900)
             id == "sys.light" -> family("sans-serif", 300)
             // 安卓没有系统圆体，用粗一点的无衬线代替
-            id == "sys.rounded" -> family("sans-serif", 700)
+            id == "sys.rounded" -> family("sans-serif-rounded", 400)
+            id == "sys.medium" -> family("sans-serif-medium", 500)
+            id == "sys.condensed" -> family("sans-serif-condensed", 700)
             id == "sys.serif" -> family("serif", 600)
             id == "sys.mono" -> family("monospace", 600)
             id.startsWith("fam:") -> {
@@ -183,19 +185,21 @@ object OverlayFonts {
         FontChoice("sys.black", "粗黑", FontChoice.Kind.BUILTIN),
         FontChoice("sys.light", "细体", FontChoice.Kind.BUILTIN),
         FontChoice("sys.rounded", "圆体", FontChoice.Kind.BUILTIN),
+        FontChoice("sys.medium", "中黑", FontChoice.Kind.BUILTIN),
+        FontChoice("sys.condensed", "窄体", FontChoice.Kind.BUILTIN),
         FontChoice("sys.serif", "衬线", FontChoice.Kind.BUILTIN),
         FontChoice("sys.mono", "等宽", FontChoice.Kind.BUILTIN),
     )
 
     /** 系统自带的中文字体（思源黑体 / 思源宋体，各厂商系统里都有）。 */
     val chineseBuiltin: List<FontChoice> = listOf(
-        FontChoice("fam:sans-serif:100", "黑体 极细", FontChoice.Kind.BUILTIN),
-        FontChoice("fam:sans-serif:400", "黑体 常规", FontChoice.Kind.BUILTIN),
-        FontChoice("fam:sans-serif:600", "黑体 中粗", FontChoice.Kind.BUILTIN),
-        FontChoice("fam:sans-serif:500", "黑体", FontChoice.Kind.BUILTIN),
-        FontChoice("fam:serif:700", "明朝 粗", FontChoice.Kind.BUILTIN),
-        FontChoice("fam:serif:400", "明朝 细", FontChoice.Kind.BUILTIN),
-        FontChoice("fam:sans-serif:800", "黑体 粗", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:sans-serif-thin:100", "系统黑体 极细", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:sans-serif:400", "系统黑体 常规", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:sans-serif-medium:500", "系统黑体 中粗", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:sans-serif-black:900", "系统黑体 特粗", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:serif:700", "系统宋体 粗", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:serif:400", "系统宋体", FontChoice.Kind.BUILTIN),
+        FontChoice("fam:sans-serif-rounded:400", "系统圆体", FontChoice.Kind.BUILTIN),
     )
 
     /** 可下载的中文字体。第一次用要联网下载一次。 */
