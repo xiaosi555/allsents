@@ -31,7 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,10 +97,14 @@ fun TextPanel(s: XingtuOverlaySession) {
         }
     }
     if (editingId != null) {
-        val finishEditing = {
-            editingId?.let { s.finishTextEditing(it, editingText) }
+        val finishEditing: () -> Unit = {
+            val targetId = editingId
+            if (targetId != null) {
+                s.finishTextEditing(targetId, editingText)
+            }
             editingId = null
             keyboardController?.hide()
+            Unit
         }
         Dialog(
             onDismissRequest = finishEditing,
