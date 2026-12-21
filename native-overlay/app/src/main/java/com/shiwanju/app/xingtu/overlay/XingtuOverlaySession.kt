@@ -79,6 +79,18 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     val selected: OverlayItem? get() = selectedId?.let { id -> items.firstOrNull { it.id == id } }
     var textEditRequestId by mutableStateOf<String?>(null)
         private set
+    var decorationReopenItemId by mutableStateOf<String?>(null)
+        private set
+    var decorationReopenRequest by mutableIntStateOf(0)
+        private set
+
+    fun requestDecorationEdit(id: String) {
+        if (items.none { it.id == id }) return
+        selectedId = id
+        decorationReopenItemId = id
+        decorationReopenRequest++
+    }
+    fun consumeDecorationReopenRequest() { decorationReopenItemId = null }
 
     fun consumeTextEditRequest() { textEditRequestId = null }
     fun editText(id: String) {
@@ -107,7 +119,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         return item.id
     }
 
-    fun addText(text: String = "文字"): String {
+    fun addText(text: String = "一句两句拾万句"): String {
         val base = OverlayItem(text = text)
         val previous = items.lastOrNull { !it.isSticker && !it.isGraphic }
         val item = previous?.copy(
