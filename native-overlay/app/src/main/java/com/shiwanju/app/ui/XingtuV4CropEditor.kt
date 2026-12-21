@@ -66,7 +66,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   }
  }
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
- var panelVisible by remember(source,coverAspectRatio){mutableStateOf(true)}
+ var panelVisible by remember(source,coverAspectRatio){mutableStateOf(true)}\n var cropSubTab by remember(source,coverAspectRatio){mutableStateOf("裁剪")}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
  var cropRedo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
@@ -97,60 +97,68 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){changeCrop(state.copy(box=it))}
   if (panelVisible) {
-  Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=XingtuV4FixedDark.text,fontSize=12.sp);XingtuV4StyledSlider(value=state.straighten,onValueChange={changeCrop(state.copy(straighten=it))},valueRange=-30f..30f,modifier=Modifier.weight(1f));Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp);TextButton(onClick={changeCrop(CropState(box=initialBox));ratio=coverOption?:cropRatios[0]}){Text("重置裁剪",color=AppColors.Theme)}}
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
-    CropActionButton("rotate.right", "旋转") {
-     changeCrop(state.copy(turns=(state.turns+1)%4,box=CropBox(1-state.box.b,state.box.x,state.box.h,state.box.w)))
-     ratio=cropRatios[0]
+   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().height(34.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+     listOf("裁剪","翻转").forEach { tab ->
+      Column(Modifier.weight(1f).fillMaxHeight().clickable { cropSubTab=tab },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+       Text(tab,color=if(cropSubTab==tab) AppColors.Theme else XingtuV4FixedDark.dim,fontSize=12.sp,fontWeight=if(cropSubTab==tab) FontWeight.SemiBold else FontWeight.Normal)
+       Spacer(Modifier.height(4.dp))
+       Box(Modifier.width(20.dp).height(2.dp).clip(RoundedCornerShape(2.dp)).background(if(cropSubTab==tab) AppColors.Theme else Color.Transparent))
+      }
+     }
     }
-    CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right", "水平翻转") {
-     changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r)))
-    }
-    CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down", "垂直翻转") {
-     changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b)))
-    }
-   }
-   Column(Modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(10.dp)) {
-    ratioOptions.chunked(5).forEach { row ->
-     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-      row.forEach { item ->
-       Column(Modifier.weight(1f).clickable {
-        ratio = item
-        val target = item.ratio?.let { if (it == 0f) { val (ow, oh) = state.size(source.width, source.height); ow.toFloat() / oh } else it }
-        if (target == null) changeCrop(state.copy(box = CropBox())) else {
-         val (w, h) = state.size(source.width, source.height)
-         val n = target * h / w
-         val cw = if (n >= 1) 1f else n
-         val ch = if (n >= 1) 1 / n else 1f
-         changeCrop(state.copy(box = CropBox((1-cw)/2, (1-ch)/2, cw, ch)))
-        }
-       }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        val shapeRatio = item.ratio?.let { if (it == 0f) source.width.toFloat() / source.height else it } ?: 1f
-        val iconW = if (shapeRatio >= 1f) 27.dp else (27f * shapeRatio).coerceAtLeast(10f).dp
-        val iconH = if (shapeRatio < 1f) 27.dp else (27f / shapeRatio).coerceAtLeast(10f).dp
-        Canvas(Modifier.size(34.dp, 30.dp)) {
-         val left = (size.width - iconW.toPx()) / 2f
-         val top = (size.height - iconH.toPx()) / 2f
-         val right = left + iconW.toPx()
-         val bottom = top + iconH.toPx()
-         val ink = if (ratio == item) AppColors.Theme else XingtuV4FixedDark.dim
-         val stroke = if (ratio == item) 1.8.dp.toPx() else 1.2.dp.toPx()
-         drawRect(ink.copy(alpha = .12f), Offset(left, top), Size(right-left, bottom-top))
-         val corner = minOf(6.dp.toPx(), (right-left)/3f, (bottom-top)/3f)
-         listOf(Triple(Offset(left,top),1f,1f), Triple(Offset(right,top),-1f,1f), Triple(Offset(left,bottom),1f,-1f), Triple(Offset(right,bottom),-1f,-1f)).forEach { (p,sx,sy) ->
-          drawLine(ink, Offset(p.x+sx*corner,p.y), p, stroke, cap=androidx.compose.ui.graphics.StrokeCap.Round)
-          drawLine(ink, p, Offset(p.x,p.y+sy*corner), stroke, cap=androidx.compose.ui.graphics.StrokeCap.Round)
+    if(cropSubTab=="裁剪") {
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+      TextButton(onClick={changeCrop(CropState(box=initialBox));ratio=coverOption?:cropRatios[0]}) { Text("重置裁剪",color=AppColors.Theme,fontSize=11.sp) }
+     }
+     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+      ratioOptions.chunked(5).forEach { row ->
+       Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+        row.forEach { item ->
+         Column(Modifier.weight(1f).clickable {
+          ratio=item
+          val target=item.ratio?.let { if(it==0f){val(ow,oh)=state.size(source.width,source.height);ow.toFloat()/oh}else it }
+          if(target==null) changeCrop(state.copy(box=CropBox())) else {
+           val(w,h)=state.size(source.width,source.height);val n=target*h/w
+           val cw=if(n>=1)1f else n;val ch=if(n>=1)1/n else 1f
+           changeCrop(state.copy(box=CropBox((1-cw)/2,(1-ch)/2,cw,ch)))
+          }
+         }.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+          val shapeRatio=item.ratio?.let{if(it==0f)source.width.toFloat()/source.height else it}?:1f
+          val iconW=if(shapeRatio>=1f)27.dp else (27f*shapeRatio).coerceAtLeast(10f).dp
+          val iconH=if(shapeRatio<1f)27.dp else (27f/shapeRatio).coerceAtLeast(10f).dp
+          Canvas(Modifier.size(34.dp,30.dp)) {
+           val left=(size.width-iconW.toPx())/2f;val top=(size.height-iconH.toPx())/2f
+           val right=left+iconW.toPx();val bottom=top+iconH.toPx()
+           val ink=if(ratio==item)AppColors.Theme else XingtuV4FixedDark.dim
+           val stroke=if(ratio==item)1.8.dp.toPx() else 1.2.dp.toPx()
+           drawRect(ink.copy(alpha=.12f),Offset(left,top),Size(right-left,bottom-top))
+           val corner=minOf(6.dp.toPx(),(right-left)/3f,(bottom-top)/3f)
+           listOf(Triple(Offset(left,top),1f,1f),Triple(Offset(right,top),-1f,1f),Triple(Offset(left,bottom),1f,-1f),Triple(Offset(right,bottom),-1f,-1f)).forEach{(p,sx,sy)->
+            drawLine(ink,Offset(p.x+sx*corner,p.y),p,stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(ink,p,Offset(p.x,p.y+sy*corner),stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+           }
+          }
+          Text(item.name,color=if(ratio==item)AppColors.Theme else XingtuV4FixedDark.dim,fontSize=10.sp,maxLines=1)
          }
         }
-        Text(item.name, color = if (ratio == item) AppColors.Theme else XingtuV4FixedDark.dim, fontSize = 10.sp, maxLines = 1)
+        repeat(5-row.size){Spacer(Modifier.weight(1f))}
        }
       }
-      repeat(5-row.size) { Spacer(Modifier.weight(1f)) }
+     }
+    } else {
+     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+      Text("旋转",color=XingtuV4FixedDark.subText,fontSize=12.sp)
+      XingtuV4StyledSlider(value=state.straighten,onValueChange={changeCrop(state.copy(straighten=it))},valueRange=-180f..180f,modifier=Modifier.weight(1f))
+      Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp)
+      TextButton(onClick={changeCrop(state.copy(straighten=0f,turns=0))}){Text("重置",color=AppColors.Theme,fontSize=11.sp)}
+     }
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+      CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","左右翻转"){changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r)))}
+      CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down","上下翻转"){changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b)))}
      }
     }
    }
-  }
   }
   if (!panelVisible) XingtuImageEditToolDock("crop") { id ->
    if (id == "crop") panelVisible = true
