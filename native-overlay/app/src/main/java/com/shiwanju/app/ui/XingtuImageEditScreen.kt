@@ -54,6 +54,7 @@ fun XingtuImageEditScreen(
     }
     val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
     var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
+    var decorationPanelVisible by remember(currentImageName) { mutableStateOf(true) }
     var undoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
     var redoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
     fun updateArticleImageReference(oldName: String, newName: String) {
@@ -164,7 +165,10 @@ fun XingtuImageEditScreen(
         }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
     }
 
-    BackHandler(enabled = true) { returnToPreviousLevel() }
+    BackHandler(enabled = true) {
+        if (activeTool == "decoration" && decorationPanelVisible) decorationPanelVisible = false
+        else returnToPreviousLevel()
+    }
 
     if (sourceBitmap == null) {
         Column(
@@ -199,7 +203,7 @@ fun XingtuImageEditScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         ) {
             XingtuImageEditTopBar(
-                onBack = ::returnToPreviousLevel,
+                onBack = { if (decorationPanelVisible) decorationPanelVisible = false else returnToPreviousLevel() },
                 onUndo = {
                     when {
                         overlaySession.doodleStrokes.isNotEmpty() -> overlaySession.undoDoodle()
@@ -228,12 +232,12 @@ fun XingtuImageEditScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
             }
-            XingtuOverlayPanel(
+            if (decorationPanelVisible) XingtuOverlayPanel(
                 session = overlaySession,
                 sourceBitmap = sourceBitmap,
                 tab = decorationTab,
                 onTab = { decorationTab = it },
-                onClose = { returnToPreviousLevel() },
+                onClose = { decorationPanelVisible = false },
                 onFinish = {
                     runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
                         .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
@@ -242,7 +246,8 @@ fun XingtuImageEditScreen(
                 contentMaxHeight = 250.dp
             )
             XingtuImageEditToolDock("decoration") { id ->
-                if (id != "decoration") {
+                if (id == "decoration") decorationPanelVisible = true
+                else {
                     runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
                         .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
                     activeTool = id
