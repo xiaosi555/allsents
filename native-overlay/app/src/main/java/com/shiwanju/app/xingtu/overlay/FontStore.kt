@@ -326,40 +326,56 @@ object FontStore {
         downloading[key] = 0f
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val tmp = File(target.parentFile, target.name + ".part")
-                    client.newCall(Request.Builder().url(spec.url).build()).execute().use { resp ->
-                        if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                        val body = resp.body ?: error("空")
-                        val total = body.contentLength()
-                        var got = 0L
-                        var lastShown = -1
-                        body.byteStream().use { input ->
-                            tmp.outputStream().use { out ->
-                                val buf = ByteArray(64 * 1024)
-                                while (true) {
-                                    val n = input.read(buf)
-                                    if (n < 0) break
-                                    out.write(buf, 0, n)
-                                    got += n
-                                    if (total > 0) {
-                                        val pct = (got * 100 / total).toInt()
-                                        if (pct != lastShown) {
-                                            lastShown = pct
-                                            scope.launch { if (downloading.containsKey(key)) downloading[key] = pct / 100f }
+                val tmp = File(target.parentFile, target.name + ".part")
+                val urls = buildList {
+                    add(spec.url)
+                    // Google Fonts 主源偶发连接失败时，使用 jsDelivr 同步镜像；文件仍按需下载，不进入 APK。
+                    val prefix = "https://raw.githubusercontent.com/google/fonts/main/"
+                    if (spec.url.startsWith(prefix)) {
+                        add("https://cdn.jsdelivr.net/gh/google/fonts@main/" + spec.url.removePrefix(prefix))
+                    }
+                }.distinct()
+                var downloaded = false
+                try {
+                    for (url in urls) {
+                        runCatching {
+                            tmp.delete()
+                            client.newCall(Request.Builder().url(url).header("User-Agent", "allsents-android").build()).execute().use { resp ->
+                                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                                val body = resp.body ?: error("空响应")
+                                val total = body.contentLength()
+                                var got = 0L
+                                var lastShown = -1
+                                body.byteStream().use { input ->
+                                    tmp.outputStream().use { out ->
+                                        val buf = ByteArray(64 * 1024)
+                                        while (true) {
+                                            val n = input.read(buf)
+                                            if (n < 0) break
+                                            out.write(buf, 0, n)
+                                            got += n
+                                            if (total > 0) {
+                                                val pct = (got * 100 / total).toInt().coerceIn(0, 99)
+                                                if (pct != lastShown) {
+                                                    lastShown = pct
+                                                    scope.launch { if (downloading.containsKey(key)) downloading[key] = pct / 100f }
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
+                            // 防止把错误页或空文件当成字体缓存。
+                            if (!tmp.isFile || tmp.length() < 4096L) error("字体文件不完整")
+                            Font.Builder(tmp).build()
+                            if (!tmp.renameTo(target)) error("保存失败")
+                            downloaded = true
                         }
+                        if (downloaded) break
                     }
-                    // 确认是能用的字体再放进去
-                    Font.Builder(tmp).build()
-                    if (!tmp.renameTo(target)) error("保存失败")
-                    true
-                }.getOrElse {
-                    File(target.parentFile, target.name + ".part").delete()
-                    false
+                    downloaded
+                } finally {
+                    if (!downloaded) tmp.delete()
                 }
             }
             downloading.remove(key)
