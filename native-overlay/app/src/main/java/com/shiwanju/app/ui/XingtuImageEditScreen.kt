@@ -38,6 +38,9 @@ fun XingtuImageEditScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    // Every close/back/cancel path exits exactly one navigation level via the caller's stack.
+    val latestReturnHandler by rememberUpdatedState(onBack)
+    fun returnToPreviousLevel() = latestReturnHandler()
     val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
     var currentImageName by remember { mutableStateOf(sourceImageName) }
     var activeTool by remember(initialTool) {
@@ -88,7 +91,7 @@ fun XingtuImageEditScreen(
     }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) {
-            onBack()
+            returnToPreviousLevel()
         } else runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             if (!mime.startsWith("image/")) error("请选择图片文件")
@@ -110,7 +113,7 @@ fun XingtuImageEditScreen(
             currentImageName = target.name
         }.onFailure {
             vm.toast("图片导入失败：" + (it.message ?: "无法读取图片"))
-            onBack()
+            returnToPreviousLevel()
         }
     }
     LaunchedEffect(sourceImageName) {
@@ -161,7 +164,7 @@ fun XingtuImageEditScreen(
         }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
     }
 
-    BackHandler(enabled = true) { onBack() }
+    BackHandler(enabled = true) { returnToPreviousLevel() }
 
     if (sourceBitmap == null) {
         Column(
@@ -170,7 +173,7 @@ fun XingtuImageEditScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(if (currentImageName.isBlank()) "请选择要编辑的图片" else "无法读取当前图片", color = XingtuV4FixedDark.text)
-            TextButton(onClick = onBack) { Text("返回", color = AppColors.Theme) }
+            TextButton(onClick = ::returnToPreviousLevel) { Text("返回", color = AppColors.Theme) }
         }
         return
     }
@@ -178,25 +181,25 @@ fun XingtuImageEditScreen(
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
             source = sourceBitmap,
-            onCancel = { onBack() },
+            onCancel = { returnToPreviousLevel() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
             onSwitchTool = { activeTool = it },
-            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) onBack() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
-            onCancel = { onBack() },
+            onCancel = { returnToPreviousLevel() },
             onPreview = {},
             onConfirm = { adjusted -> writeEditedImage(adjusted) },
             onSwitchTool = { activeTool = it },
-            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) onBack() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         ) {
             XingtuImageEditTopBar(
-                onBack = onBack,
+                onBack = ::returnToPreviousLevel,
                 onUndo = {
                     when {
                         overlaySession.doodleStrokes.isNotEmpty() -> overlaySession.undoDoodle()
@@ -216,7 +219,7 @@ fun XingtuImageEditScreen(
                 onSave = {
                     runCatching {
                         writeEditedImage(overlaySession.composite(sourceBitmap))
-                        if (articleSource) onBack() else saveToGallery()
+                        if (articleSource) returnToPreviousLevel() else saveToGallery()
                     }.onFailure { vm.toast("保存失败：" + (it.message ?: "未知错误")) }
                 },
                 canUndo = undoImages.isNotEmpty() || overlaySession.doodleStrokes.isNotEmpty() || overlaySession.canUndoMosaic || overlaySession.canUndoItems,
@@ -230,7 +233,7 @@ fun XingtuImageEditScreen(
                 sourceBitmap = sourceBitmap,
                 tab = decorationTab,
                 onTab = { decorationTab = it },
-                onClose = { onBack() },
+                onClose = { returnToPreviousLevel() },
                 onFinish = {
                     runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
                         .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
