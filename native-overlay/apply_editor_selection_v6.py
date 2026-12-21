@@ -110,8 +110,9 @@ if "SharedPhotoPickerScreen(" not in s or "fun handleSharedArticleImages(" not i
 
 required = [
     "function insertImportedImage(src,alt)",
-    "ActivityResultContracts.GetMultipleContents()",
-    'imagePicker.launch("image/*")',
+    'openSharedPhotoPicker("insert", 40)',
+    'openSharedPhotoPicker("replace")',
+    'openSharedPhotoPicker("group", pendingImageGroupCount)',
     'selectedDockMode = "TEXT"',
     'selectedDockMode = "IMAGE"',
     'selectedDockMode = "COMPONENT"',
