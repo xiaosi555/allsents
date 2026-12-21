@@ -81,7 +81,7 @@ fun XingtuOverlayPanel(
             if (tab == "文字") {
                 val existingText = session.items.lastOrNull { !it.isSticker && !it.isImage && it.graphic == null }
                 if (existingText == null) {
-                    session.addText("文字")
+                    session.addText("一句两句拾万句")
                 } else if (session.selected?.let { !it.isSticker && !it.isImage && it.graphic == null } != true) {
                     session.selectedId = existingText.id
                 }
@@ -146,7 +146,7 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                 Row(
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
                         .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .16f) else Color.Transparent)
-                        .clickable { session.selectedId = item.id }
+                        .clickable { session.requestDecorationEdit(item.id) }
                         .heightIn(min = 44.dp)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
