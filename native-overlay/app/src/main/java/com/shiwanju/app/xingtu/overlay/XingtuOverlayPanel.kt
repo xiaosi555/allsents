@@ -78,6 +78,7 @@ fun XingtuOverlayPanel(
             session.mosaicMode = tab == "马赛克"
             // 各分类独立回到自己的第一项，避免继承上一个工具的笔刷。
             when (tab) {
+                "形状" -> session.graphicKindSelection = GraphicKind.entries.first()
                 "涂鸦" -> {
                     session.doodleBrush = DoodleBrush.entries.first { it.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.PEN }
                     session.doodleBrush.defaultColor?.let { session.doodleColor = it }
