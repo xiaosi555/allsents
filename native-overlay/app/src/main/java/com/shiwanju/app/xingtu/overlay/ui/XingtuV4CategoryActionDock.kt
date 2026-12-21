@@ -16,21 +16,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Shared 46dp action dock for Xingtu panels.
- * Short category sets distribute evenly; long sets scroll without compressing labels.
+ * Shared photo-editor action dock: cancel on the left, tool tabs in the center,
+ * confirm on the right. Keep both icon hit targets identical across panels.
  */
 @Composable
 fun XingtuV4CategoryActionDock(
@@ -49,10 +47,10 @@ fun XingtuV4CategoryActionDock(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose),
+            Modifier.width(52.dp).height(48.dp).clickable(onClick = onClose),
             contentAlignment = Alignment.Center
         ) {
-            Icon(sym("xmark"), contentDescription = "关闭", tint = muted, modifier = Modifier.size(20.dp))
+            Icon(sym("xmark"), contentDescription = "取消", tint = Color.White, modifier = Modifier.size(20.dp))
         }
 
         if (tabs.isNotEmpty()) {
@@ -97,14 +95,14 @@ fun XingtuV4CategoryActionDock(
         }
 
         Box(
-            Modifier.size(40.dp).clip(CircleShape)
+            Modifier.width(52.dp).height(48.dp)
                 .clickable(enabled = confirmEnabled, onClick = onConfirm),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 sym("checkmark"),
                 contentDescription = if (confirmEnabled) "确定" else "处理中",
-                tint = if (confirmEnabled) accent else muted,
+                tint = if (confirmEnabled) Color.White else muted,
                 modifier = Modifier.size(20.dp)
             )
         }
