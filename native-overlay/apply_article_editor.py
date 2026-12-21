@@ -525,7 +525,7 @@ checks = [
     (UI / "ArticleEditorScreen.kt", "showHtmlImportPreview"),
     (UI / "ArticleEditorScreen.kt", "markdownImporter"),
     (UI / "ArticleEditorScreen.kt", "markdownToArticleHtml"),
-    (UI / "ArticleEditorScreen.kt", "imageGroupPicker"),
+    (UI / "ArticleEditorScreen.kt", "SharedPhotoPickerScreen"),
     (UI / "ArticleEditorScreen.kt", "articleHtmlToMarkdown"),
     (UI / "ArticleEditorScreen.kt", "articleCompatibilityWarnings"),
     (UI / "ArticleEditorScreen.kt", "function duplicateSelectedBlock"),
