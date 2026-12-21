@@ -245,7 +245,7 @@ fun XingtuImageEditScreen(
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp
             )
-            XingtuImageEditToolDock("decoration") { id ->
+            if (!decorationPanelVisible) XingtuImageEditToolDock("decoration") { id ->
                 if (id == "decoration") decorationPanelVisible = true
                 else {
                     runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
