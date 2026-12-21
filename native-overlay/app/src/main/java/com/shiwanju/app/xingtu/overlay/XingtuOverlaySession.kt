@@ -114,9 +114,9 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
             id = base.id, text = text, cx = base.cx, cy = base.cy,
             scale = 1f, rotation = 0f, size = base.size, wrap = 0f,
         ) ?: base
-        val id = append(place(item))
-        textEditRequestId = id
-        return id
+        // photo 的文字工具直接创建默认文字图层，不额外弹出添加/输入对话框。
+        // 用户可在画布上双击文字进入编辑。
+        return append(place(item))
     }
 
     fun addSticker(text: String): String =
