@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shiwanju.app.xingtu.overlay.ui.sym
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
 import kotlin.math.atan2
@@ -146,7 +148,7 @@ fun XingtuOverlayCanvas(
                                 ) { Icon(sym("xmark"), null, tint = Color.Black, modifier = Modifier.size(14.dp)) }
                                 Box(
                                     Modifier.align(Alignment.BottomEnd).size(30.dp).clip(CircleShape)
-                                        .background(Color.White).pointerInput(item.id, current.rotation) {
+                                        .background(Color.White).pointerInput(item.id) {
                                             detectDragGestures { change, _ ->
                                                 val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                                                 val before = change.previousPosition - center
