@@ -88,9 +88,12 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         items(GraphicKind.entries, key = { it.name }) { kind ->
-            val on = selected?.graphic?.kind == kind || (selected == null && kind == GraphicKind.entries.first())
+            val on = s.graphicKindSelection == kind
             Column(
-                Modifier.fillMaxWidth().press { s.addGraphic(kind) },
+                Modifier.fillMaxWidth().press {
+                    s.graphicKindSelection = kind
+                    s.addGraphic(kind)
+                },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
