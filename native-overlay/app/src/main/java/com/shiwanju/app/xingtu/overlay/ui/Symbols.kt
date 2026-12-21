@@ -90,6 +90,7 @@ private val SYMBOLS: Map<String, ImageVector> = mapOf(
     "arrow.up.and.down" to Icons.Filled.Height,
     "crop" to appLineIconVector("photo"),
     "crop.rotate" to appLineIconVector("swap"),
+    "rotate.left" to Icons.Filled.RotateLeft,
     "rotate.right" to Icons.AutoMirrored.Filled.RotateRight,
     "arrow.left.and.right.righttriangle.left.righttriangle.right" to Icons.Filled.Flip,
     "arrow.up.and.down.righttriangle.up.righttriangle.down" to Icons.Filled.FlipCameraAndroid,
