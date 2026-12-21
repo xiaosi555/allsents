@@ -257,16 +257,12 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         rebuildMosaic()
     }
     fun undoMosaic() {
-        if (mosaicStrokes.isEmpty()) return
-        redoMosaicStrokes.add(mosaicStrokes.removeAt(mosaicStrokes.lastIndex))
-        activeMosaic = null
-        rebuildMosaic()
+        if (activeMosaic != null) { cancelMosaic(); return }
+        undoItems()
     }
     fun redoMosaic() {
-        if (redoMosaicStrokes.isEmpty()) return
-        mosaicStrokes.add(redoMosaicStrokes.removeAt(redoMosaicStrokes.lastIndex))
-        activeMosaic = null
-        rebuildMosaic()
+        if (activeMosaic != null) return
+        redoItems()
     }
     fun clearMosaic() {
         if (mosaicStrokes.isNotEmpty()) recordItemChange()
