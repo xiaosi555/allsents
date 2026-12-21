@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -118,7 +119,7 @@ fun XingtuOverlayCanvas(
                                         (item.cy * imageHeightPx - hPx / 2f).roundToInt(),
                                     )
                                 }
-                                .size(wDp, hDp)
+                                .requiredSize(wDp, hDp)
                                 .graphicsLayer { rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat() }
                                 .pointerInput(item.id) {
                                     detectTapGestures(
@@ -139,8 +140,8 @@ fun XingtuOverlayCanvas(
                                         val localY = -pan.x * s + pan.y * c
                                         session.update(item.id) {
                                             it.copy(
-                                                cx = (it.cx + localX / imageWidthPx).coerceIn(-0.1f, 1.1f),
-                                                cy = (it.cy + localY / imageHeightPx).coerceIn(-0.1f, 1.1f),
+                                                cx = it.cx + localX / imageWidthPx,
+                                                cy = it.cy + localY / imageHeightPx,
                                                 scale = (it.scale * zoom).coerceIn(0.2f, 10f),
                                                 rotation = it.rotation + Math.toRadians(rotation.toDouble()).toFloat(),
                                             )
@@ -185,7 +186,7 @@ fun XingtuOverlayCanvas(
                                                     val dx = shift / 2f * cos(startItem.rotation)
                                                     val dy = shift / 2f * sin(startItem.rotation)
                                                     session.update(item.id) {
-                                                        it.copy(wrap = len / fs, cx = (startItem.cx + dx / imageWidthPx).coerceIn(-0.1f, 1.1f), cy = (startItem.cy + dy / imageHeightPx).coerceIn(-0.1f, 1.1f))
+                                                        it.copy(wrap = len / fs, cx = startItem.cx + dx / imageWidthPx, cy = startItem.cy + dy / imageHeightPx)
                                                     }
                                                     change.consume()
                                                 }
