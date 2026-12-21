@@ -78,10 +78,35 @@ fun TextPanel(s: XingtuOverlaySession) {
     }
     Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(40.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Row(
+                Modifier.clip(CircleShape).background(Theme.accent).clickable { s.addText("文字") }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(sym("plus"), null, tint = Theme.onAccent, modifier = Modifier.size(14.dp))
+                Text("文字", color = Theme.onAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (selected != null) {
+                Row(
+                    Modifier.clip(CircleShape).clickable { s.remove(selected.id) }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(sym("trash"), null, tint = problemColor, modifier = Modifier.size(14.dp))
+                    Text("删除", color = problemColor, fontSize = 12.sp)
+                }
+            }
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             listOf("花字", "字体", "样式", "排版").forEach { label ->
                 val on = primary == label
                 Column(
@@ -93,6 +118,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                     Spacer(Modifier.height(5.dp))
                     Box(Modifier.width(22.dp).height(2.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
                 }
+            }
             }
         }
         if (primary == "样式") {
