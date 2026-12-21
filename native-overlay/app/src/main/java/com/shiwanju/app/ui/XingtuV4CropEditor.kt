@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -190,7 +191,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
       CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","水平",Modifier.weight(1f)) {
        changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1f-state.box.r)))
       }
-      CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down","垂直",Modifier.weight(1f)) {
+      CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","垂直",Modifier.weight(1f), iconRotation = 90f) {
        changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1f-state.box.b)))
       }
       CropActionButton("arrow.counterclockwise","重置",Modifier.weight(1f)) {
@@ -306,10 +307,10 @@ private fun CropPreviewCanvas(
 }
 
 @Composable
-private fun CropActionButton(icon: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun CropActionButton(icon: String, label: String, modifier: Modifier = Modifier, iconRotation: Float = 0f, onClick: () -> Unit) {
  TextButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = 1.dp, vertical = 5.dp)) {
   Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-   Icon(sym(icon), contentDescription = label, tint = XingtuV4FixedDark.text, modifier = Modifier.size(21.dp))
+   Icon(sym(icon), contentDescription = label, tint = XingtuV4FixedDark.text, modifier = Modifier.size(21.dp).graphicsLayer(rotationZ = iconRotation))
    Text(label, color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1, softWrap = false)
   }
  }
