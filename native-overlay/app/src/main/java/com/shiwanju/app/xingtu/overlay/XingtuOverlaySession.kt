@@ -24,26 +24,48 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     var backdropParams by mutableStateOf(BackdropParams())
     var items by mutableStateOf(initial)
         private set
-    private val itemUndoStack = ArrayList<List<OverlayItem>>()
-    private val itemRedoStack = ArrayList<List<OverlayItem>>()
-    val canUndoItems: Boolean get() = itemUndoStack.isNotEmpty()
-    val canRedoItems: Boolean get() = itemRedoStack.isNotEmpty()
+    private data class DecorationHistoryState(
+        val items: List<OverlayItem>,
+        val selectedId: String?,
+        val doodleStrokes: List<DoodleStroke>,
+        val mosaicStrokes: List<MosaicStroke>,
+    )
+    private val decorationUndoStack = ArrayList<DecorationHistoryState>()
+    private val decorationRedoStack = ArrayList<DecorationHistoryState>()
+    val canUndoItems: Boolean get() = decorationUndoStack.isNotEmpty()
+    val canRedoItems: Boolean get() = decorationRedoStack.isNotEmpty()
+    private fun historyState() = DecorationHistoryState(
+        items = items.toList(),
+        selectedId = selectedId,
+        doodleStrokes = doodleStrokes.toList(),
+        mosaicStrokes = mosaicStrokes.map { it.copy() },
+    )
     private fun recordItemChange() {
-        itemUndoStack.add(items.toList())
-        if (itemUndoStack.size > 40) itemUndoStack.removeAt(0)
-        itemRedoStack.clear()
+        decorationUndoStack.add(historyState())
+        if (decorationUndoStack.size > 100) decorationUndoStack.removeAt(0)
+        decorationRedoStack.clear()
+    }
+    private fun restoreDecorationState(state: DecorationHistoryState) {
+        items = state.items
+        selectedId = state.selectedId?.takeIf { id -> items.any { it.id == id } }
+        doodleStrokes = state.doodleStrokes
+        redoDoodleStrokes = emptyList()
+        activeDoodle = null
+        mosaicStrokes.clear()
+        mosaicStrokes.addAll(state.mosaicStrokes.map { it.copy() })
+        redoMosaicStrokes.clear()
+        activeMosaic = null
+        rebuildMosaic()
     }
     fun undoItems() {
-        if (itemUndoStack.isEmpty()) return
-        itemRedoStack.add(items.toList())
-        items = itemUndoStack.removeAt(itemUndoStack.lastIndex)
-        selectedId = selectedId?.takeIf { id -> items.any { it.id == id } } ?: items.lastOrNull()?.id
+        if (decorationUndoStack.isEmpty()) return
+        decorationRedoStack.add(historyState())
+        restoreDecorationState(decorationUndoStack.removeAt(decorationUndoStack.lastIndex))
     }
     fun redoItems() {
-        if (itemRedoStack.isEmpty()) return
-        itemUndoStack.add(items.toList())
-        items = itemRedoStack.removeAt(itemRedoStack.lastIndex)
-        selectedId = selectedId?.takeIf { id -> items.any { it.id == id } } ?: items.lastOrNull()?.id
+        if (decorationRedoStack.isEmpty()) return
+        decorationUndoStack.add(historyState())
+        restoreDecorationState(decorationRedoStack.removeAt(decorationRedoStack.lastIndex))
     }
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
     var doodleMode by mutableStateOf(false)
@@ -212,6 +234,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
 
     fun beginMosaic(x: Float, y: Float) {
+        recordItemChange()
         redoMosaicStrokes.clear()
         val stroke = MosaicStroke(mutableListOf(PointF(x, y)), mosaicBrushSize, mosaicErasing, mosaicStyle, mosaicStrength)
         activeMosaic = stroke
@@ -246,6 +269,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         rebuildMosaic()
     }
     fun clearMosaic() {
+        if (mosaicStrokes.isNotEmpty()) recordItemChange()
         if (mosaicStrokes.isNotEmpty()) redoMosaicStrokes.clear()
         mosaicStrokes.clear()
         activeMosaic = null
@@ -288,6 +312,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
             val finished = if (doodleSmooth && !stroke.brush.isShape && stroke.brush != DoodleBrush.ERASER) {
                 stroke.copy(points = DoodleSmooth.process(stroke.points, doodleImageWidth, doodleImageHeight))
             } else stroke
+            recordItemChange()
             doodleStrokes = doodleStrokes + finished
             redoDoodleStrokes = emptyList()
         }
@@ -297,16 +322,18 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun cancelDoodle() { activeDoodle = null }
     fun undoDoodle() {
         if (activeDoodle != null) { activeDoodle = null; return }
-        if (doodleStrokes.isEmpty()) return
-        redoDoodleStrokes = redoDoodleStrokes + doodleStrokes.last()
-        doodleStrokes = doodleStrokes.dropLast(1)
+        undoItems()
     }
     fun redoDoodle() {
-        if (activeDoodle != null || redoDoodleStrokes.isEmpty()) return
-        doodleStrokes = doodleStrokes + redoDoodleStrokes.last()
-        redoDoodleStrokes = redoDoodleStrokes.dropLast(1)
+        if (activeDoodle != null) return
+        redoItems()
     }
-    fun clearDoodle() { doodleStrokes = emptyList(); redoDoodleStrokes = emptyList(); activeDoodle = null }
+    fun clearDoodle() {
+        if (doodleStrokes.isNotEmpty()) recordItemChange()
+        doodleStrokes = emptyList()
+        redoDoodleStrokes = emptyList()
+        activeDoodle = null
+    }
 
     private fun renderDoodle(base: Bitmap): Bitmap {
         val strokes = doodleStrokes + listOfNotNull(activeDoodle)
