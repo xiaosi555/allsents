@@ -122,9 +122,9 @@ fun XingtuOverlayCanvas(
                                 .graphicsLayer { rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat() }
                                 .pointerInput(item.id) {
                                     detectTapGestures(
-                                        onTap = { session.selectedId = item.id },
+                                        onTap = { session.requestDecorationEdit(item.id) },
                                         onDoubleTap = {
-                                            session.selectedId = item.id
+                                            session.requestDecorationEdit(item.id)
                                             if (!item.isSticker && !item.isImage && item.graphic == null) session.editText(item.id)
                                         },
                                     )
