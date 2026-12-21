@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,7 @@ import com.shiwanju.app.xingtu.overlay.ui.sym
 import com.shiwanju.app.xingtu.overlay.ui.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -71,12 +75,21 @@ fun TextPanel(s: XingtuOverlaySession) {
     val selected = s.selected?.takeIf { !it.isSticker }
     var editingId by remember(s) { mutableStateOf<String?>(null) }
     var editingText by remember(s) { mutableStateOf("") }
+    val editFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(s.textEditRequestId) {
         val id = s.textEditRequestId
         if (id != null) {
             editingId = id
             editingText = s.items.firstOrNull { it.id == id }?.text.orEmpty()
             s.consumeTextEditRequest()
+        }
+    }
+    LaunchedEffect(editingId) {
+        if (editingId != null) {
+            delay(120)
+            editFocusRequester.requestFocus()
+            keyboardController?.show()
         }
     }
     if (editingId != null) {
@@ -90,6 +103,9 @@ fun TextPanel(s: XingtuOverlaySession) {
                     placeholder = { Text("输入文字") },
                     minLines = 2,
                     maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                        .focusRequester(editFocusRequester),
                 )
             },
             confirmButton = {
