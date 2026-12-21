@@ -123,32 +123,47 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
           val iconW=if(shapeRatio>=1f)27.dp else (27f*shapeRatio).coerceAtLeast(10f).dp
           val iconH=if(shapeRatio<1f)27.dp else (27f/shapeRatio).coerceAtLeast(10f).dp
           Canvas(Modifier.size(34.dp,30.dp)) {
-           val left=(size.width-iconW.toPx())/2f;val top=(size.height-iconH.toPx())/2f
-           val right=left+iconW.toPx();val bottom=top+iconH.toPx()
            val ink=if(ratio==item)AppColors.Theme else XingtuV4FixedDark.dim
-           val stroke=if(ratio==item)1.8.dp.toPx() else 1.2.dp.toPx()
-           drawRect(ink.copy(alpha=.12f),Offset(left,top),Size(right-left,bottom-top))
-           val corner=minOf(6.dp.toPx(),(right-left)/3f,(bottom-top)/3f)
-           listOf(Triple(Offset(left,top),1f,1f),Triple(Offset(right,top),-1f,1f),Triple(Offset(left,bottom),1f,-1f),Triple(Offset(right,bottom),-1f,-1f)).forEach{(p,sx,sy)->
-            drawLine(ink,Offset(p.x+sx*corner,p.y),p,stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(ink,p,Offset(p.x,p.y+sy*corner),stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round)
-           }
-          }
-          if (item.name == "自由" || item.name == "原始") {
-           Canvas(Modifier.size(34.dp,30.dp)) {
-            val ink=if(ratio==item)AppColors.Theme else XingtuV4FixedDark.dim
-            val cx=size.width/2f; val cy=size.height/2f
-            val sw=1.3.dp.toPx()
-            if (item.name == "自由") {
-             val d=3.dp.toPx()
-             drawLine(ink,Offset(cx-d,cy),Offset(cx+d,cy),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round)
-             drawLine(ink,Offset(cx,cy-d),Offset(cx,cy+d),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round)
-            } else {
-             val r=2.dp.toPx()
-             drawCircle(ink,r,Offset(cx-5.dp.toPx(),cy-3.dp.toPx()))
-             drawLine(ink,Offset(cx-10.dp.toPx(),cy+6.dp.toPx()),Offset(cx-2.dp.toPx(),cy-1.dp.toPx()),sw)
-             drawLine(ink,Offset(cx-2.dp.toPx(),cy-1.dp.toPx()),Offset(cx+3.dp.toPx(),cy+4.dp.toPx()),sw)
-             drawLine(ink,Offset(cx+3.dp.toPx(),cy+4.dp.toPx()),Offset(cx+9.dp.toPx(),cy-2.dp.toPx()),sw)
+           val stroke=if(ratio==item)1.8.dp.toPx() else 1.45.dp.toPx()
+           val cx=size.width/2f;val cy=size.height/2f
+           val round=androidx.compose.ui.graphics.StrokeCap.Round
+           when(item.name) {
+            "自由" -> {
+             // 自由裁剪：四角独立控制柄，不再叠加普通比例框或“＋”符号。
+             val halfW=11.dp.toPx();val halfH=9.dp.toPx();val arm=6.dp.toPx()
+             val l=cx-halfW;val r=cx+halfW;val t=cy-halfH;val b=cy+halfH
+             listOf(
+              Triple(Offset(l,t),1f,1f),Triple(Offset(r,t),-1f,1f),
+              Triple(Offset(l,b),1f,-1f),Triple(Offset(r,b),-1f,-1f)
+             ).forEach{(p,sx,sy)->
+              drawLine(ink,p,Offset(p.x+sx*arm,p.y),stroke,cap=round)
+              drawLine(ink,p,Offset(p.x,p.y+sy*arm),stroke,cap=round)
+             }
+            }
+            "原始" -> {
+             // 原始比例：以照片画幅表示源图，不与数字比例框混淆。
+             val w=23.dp.toPx();val h=19.dp.toPx()
+             val l=cx-w/2f;val t=cy-h/2f
+             drawRoundRect(ink,Offset(l,t),Size(w,h),androidx.compose.ui.geometry.CornerRadius(2.5.dp.toPx()),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+             drawCircle(ink,1.8.dp.toPx(),Offset(l+6.dp.toPx(),t+5.dp.toPx()))
+             val mountain=Path().apply{
+              moveTo(l+3.dp.toPx(),t+h-4.dp.toPx())
+              lineTo(l+9.dp.toPx(),t+9.dp.toPx())
+              lineTo(l+13.dp.toPx(),t+13.dp.toPx())
+              lineTo(l+17.dp.toPx(),t+8.dp.toPx())
+              lineTo(l+w-3.dp.toPx(),t+h-4.dp.toPx())
+             }
+             drawPath(mountain,ink,style=androidx.compose.ui.graphics.drawscope.Stroke(width=stroke,cap=round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
+            else -> {
+             val left=(size.width-iconW.toPx())/2f;val top=(size.height-iconH.toPx())/2f
+             val right=left+iconW.toPx();val bottom=top+iconH.toPx()
+             drawRect(ink.copy(alpha=.10f),Offset(left,top),Size(right-left,bottom-top))
+             val corner=minOf(6.dp.toPx(),(right-left)/3f,(bottom-top)/3f)
+             listOf(Triple(Offset(left,top),1f,1f),Triple(Offset(right,top),-1f,1f),Triple(Offset(left,bottom),1f,-1f),Triple(Offset(right,bottom),-1f,-1f)).forEach{(p,sx,sy)->
+              drawLine(ink,Offset(p.x+sx*corner,p.y),p,stroke,cap=round)
+              drawLine(ink,p,Offset(p.x,p.y+sy*corner),stroke,cap=round)
+             }
             }
            }
           }
