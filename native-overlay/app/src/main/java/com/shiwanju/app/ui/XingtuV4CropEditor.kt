@@ -187,10 +187,10 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
        val b=state.box
        changeCrop(state.copy(turns=(state.turns+1)%4,box=CropBox(1f-b.y-b.h,b.x,b.h,b.w)))
       }
-      CropActionButton("arrow.left.and.right","水平",Modifier.weight(1f)) {
+      CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","水平",Modifier.weight(1f)) {
        changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1f-state.box.r)))
       }
-      CropActionButton("arrow.up.and.down","垂直",Modifier.weight(1f)) {
+      CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down","垂直",Modifier.weight(1f)) {
        changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1f-state.box.b)))
       }
       CropActionButton("arrow.counterclockwise","重置",Modifier.weight(1f)) {
