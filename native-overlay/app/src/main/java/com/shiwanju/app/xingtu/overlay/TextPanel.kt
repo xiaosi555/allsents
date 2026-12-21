@@ -13,9 +13,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -30,9 +29,14 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.shiwanju.app.xingtu.overlay.ui.Chip
 import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Theme
@@ -93,30 +97,72 @@ fun TextPanel(s: XingtuOverlaySession) {
         }
     }
     if (editingId != null) {
-        AlertDialog(
-            onDismissRequest = { editingId = null },
-            title = { Text("编辑文字", color = Theme.text) },
-            text = {
-                OutlinedTextField(
-                    value = editingText,
-                    onValueChange = { editingText = it },
-                    placeholder = { Text("输入文字") },
-                    minLines = 2,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = 10.dp)
-                        .focusRequester(editFocusRequester),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    editingId?.let { s.finishTextEditing(it, editingText) }
-                    editingId = null
-                }) { Text("完成", color = Theme.accent) }
-            },
-            dismissButton = { TextButton(onClick = { editingId = null }) { Text("取消", color = Theme.dim) } },
-            containerColor = Theme.panel,
-        )
+        val finishEditing = {
+            editingId?.let { s.finishTextEditing(it, editingText) }
+            editingId = null
+            keyboardController?.hide()
+        }
+        Dialog(
+            onDismissRequest = finishEditing,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.75f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = finishEditing,
+                    ),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Text(
+                            "完成",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Theme.accent,
+                            modifier = Modifier.clickable(onClick = finishEditing).padding(horizontal = 8.dp, vertical = 8.dp),
+                        )
+                    }
+                    TextField(
+                        value = editingText,
+                        onValueChange = { editingText = it },
+                        placeholder = {
+                            Text(
+                                "一句两句拾万句",
+                                fontSize = 22.sp,
+                                color = Theme.dim,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                        ),
+                        maxLines = 8,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            cursorColor = Theme.accent,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                            .focusRequester(editFocusRequester),
+                    )
+                }
+            }
+        }
     }
     Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
