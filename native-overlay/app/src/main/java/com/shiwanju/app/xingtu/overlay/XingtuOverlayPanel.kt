@@ -78,8 +78,13 @@ fun XingtuOverlayPanel(
             session.mosaicMode = tab == "马赛克"
             // 与 photo 的 onOpenedFromMenu 一致：进入文字工具即创建默认文字图层。
             // 已有文字时只选中现有图层，不重复创建。
-            if (tab == "文字" && session.items.none { !it.isSticker && !it.isImage && it.graphic == null }) {
-                session.addText("文字")
+            if (tab == "文字") {
+                val existingText = session.items.lastOrNull { !it.isSticker && !it.isImage && it.graphic == null }
+                if (existingText == null) {
+                    session.addText("文字")
+                } else if (session.selected?.let { !it.isSticker && !it.isImage && it.graphic == null } != true) {
+                    session.selectedId = existingText.id
+                }
             }
         }
         Column(
