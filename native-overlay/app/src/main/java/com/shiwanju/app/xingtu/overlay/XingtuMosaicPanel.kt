@@ -42,7 +42,8 @@ fun XingtuMosaicPanel(session: XingtuOverlaySession) {
         }
         PanelSectionTitle("笔画操作")
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip("撤销一笔", false, symbol = "arrow.uturn.backward") { session.undoMosaic() }
+            Chip("撤销", false, symbol = "arrow.uturn.backward") { session.undoMosaic() }
+            Chip("重做", false, symbol = "arrow.uturn.forward") { session.redoMosaic() }
             Chip("清空", false, symbol = "trash") { session.clearMosaic() }
         }
     }
