@@ -157,21 +157,21 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
       TextButton(onClick={changeCrop(state.copy(straighten=0f,turns=0))}){Text("重置",color=AppColors.Theme,fontSize=11.sp)}
      }
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-      CropActionButton("rotate-ccw","向左90°",Modifier.weight(1f)) {
+      CropActionButton("rotate.left","向左90°",Modifier.weight(1f)) {
        val b=state.box
        changeCrop(state.copy(turns=(state.turns+3)%4,box=CropBox(b.y,1f-b.x-b.w,b.h,b.w)))
       }
-      CropActionButton("rotate-cw","向右90°",Modifier.weight(1f)) {
+      CropActionButton("rotate.right","向右90°",Modifier.weight(1f)) {
        val b=state.box
        changeCrop(state.copy(turns=(state.turns+1)%4,box=CropBox(1f-b.y-b.h,b.x,b.h,b.w)))
       }
-      CropActionButton("flip-horizontal","水平",Modifier.weight(1f)) {
+      CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","水平",Modifier.weight(1f)) {
        changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1f-state.box.r)))
       }
-      CropActionButton("flip-vertical","垂直",Modifier.weight(1f)) {
+      CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down","垂直",Modifier.weight(1f)) {
        changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1f-state.box.b)))
       }
-      CropActionButton("rotate-ccw","重置",Modifier.weight(1f)) {
+      CropActionButton("arrow.counterclockwise","重置",Modifier.weight(1f)) {
        changeCrop(state.copy(flip=false,flipV=false,turns=0,straighten=0f))
       }
      }
