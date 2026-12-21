@@ -101,65 +101,12 @@ replace_once(
     "insert image as a selected object and update native dock"
 )
 
-# Use the Android content picker action accepted by both gallery apps and document providers.
-# Keep multi-select support while normalizing the MIME type from the provider or file name.
-picker_start = s.find("    val imagePicker = rememberLauncherForActivityResult(")
-picker_end = s.find("    val layoutImagePicker =", picker_start)
-if picker_start < 0 or picker_end < 0:
-    raise SystemExit("Selection v6 cannot delimit the local image picker block")
-new_picker = r'''    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        if (uris.isNotEmpty()) {
-            var imported = 0
-            uris.forEach { uri ->
-                var target: File? = null
-                var assetSaved = false
-                runCatching {
-                    val resolver = context.contentResolver
-                    val displayName = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    }?.takeIf { it.isNotBlank() } ?: "image.jpg"
-                    val rawMime = resolver.getType(uri)?.lowercase(Locale.ROOT).orEmpty()
-                    val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                    val ext = when {
-                        rawMime == "image/png" || extension == "png" -> "png"
-                        rawMime == "image/webp" || extension == "webp" -> "webp"
-                        rawMime == "image/gif" || extension == "gif" -> "gif"
-                        rawMime == "image/heic" || rawMime == "image/heif" || extension in setOf("heic", "heif") -> "heic"
-                        rawMime == "image/avif" || extension == "avif" -> "avif"
-                        rawMime == "image/bmp" || extension == "bmp" -> "bmp"
-                        rawMime == "image/jpeg" || extension in setOf("jpg", "jpeg") -> "jpg"
-                        else -> error("无法识别图片格式：$displayName")
-                    }
-                    val mime = when (ext) {
-                        "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"
-                        "heic" -> "image/heic"; "avif" -> "image/avif"; "bmp" -> "image/bmp"; else -> "image/jpeg"
-                    }
-                    var id = vm.newId()
-                    while (vm.data.mediaAssets.any { it.id == id }) id = vm.newId()
-                    val dir = File(context.filesDir, "article_media").apply { if (!exists() && !mkdirs()) error("无法创建图片素材目录") }
-                    target = File(dir, "$id.$ext")
-                    resolver.openInputStream(uri)?.use { input -> target!!.outputStream().use { output -> input.copyTo(output) } }
-                        ?: error("无法读取图片文件")
-                    if (target!!.length() <= 0L) error("图片文件为空")
-                    val asset = MediaAsset(id, target!!.name, mime, "article_media/${target!!.name}", target!!.length(), System.currentTimeMillis().toString())
-                    if (!vm.saveMediaAsset(asset)) error("图片素材保存失败")
-                    assetSaved = true
-                    runJs("insertImportedImage('https://editor.local/assets/$id',${JSONObject.quote(displayName)})")
-                    imported++
-                }.onFailure {
-                    if (!assetSaved) target?.delete()
-                    vm.toast("图片导入失败：${it.message ?: "未知错误"}")
-                }
-            }
-            if (imported > 0) vm.toast("已导入 $imported 张图片")
-        }
-    }
-'''
-s = s[:picker_start] + new_picker + s[picker_end:]
-count = s.count('imagePicker.launch(arrayOf("image/*"))')
-if count != 2:
-    raise SystemExit(f"Selection v6 expected two imagePicker launches, found {count}")
-s = s.replace('imagePicker.launch(arrayOf("image/*"))', 'imagePicker.launch("image/*")')
+# Image selection is owned by the shared MediaStore-backed in-app picker.
+# Do not reinstall a system document picker here: that would split the UX again.
+if "fun SharedPhotoPickerScreen(" not in (ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/SharedPhotoPicker.kt").read_text(encoding="utf-8"):
+    raise SystemExit("Selection v6 requires the shared photo picker source")
+if "SharedPhotoPickerScreen(" not in s or "fun handleSharedArticleImages(" not in s:
+    raise SystemExit("Selection v6 cannot find shared article image selection wiring")
 
 required = [
     "function insertImportedImage(src,alt)",
