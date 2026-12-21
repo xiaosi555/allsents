@@ -5,6 +5,7 @@ import android.graphics.Canvas as BCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,6 +66,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   }
  }
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
+ var panelVisible by remember(source,coverAspectRatio){mutableStateOf(true)}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
  var cropRedo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
@@ -90,9 +92,11 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   } else onRedo()
  }
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
+ BackHandler(enabled = true) { if (panelVisible) panelVisible = false else onCancel() }
  Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)){
-  XingtuImageEditTopBar(onBack=onCancel,onUndo=::undoCrop,onRedo=::redoCrop,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
+  XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){changeCrop(state.copy(box=it))}
+  if (panelVisible) {
   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){Text("拉直",color=XingtuV4FixedDark.text,fontSize=12.sp);XingtuV4StyledSlider(value=state.straighten,onValueChange={changeCrop(state.copy(straighten=it))},valueRange=-30f..30f,modifier=Modifier.weight(1f));Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp);TextButton(onClick={changeCrop(CropState(box=initialBox));ratio=coverOption?:cropRatios[0]}){Text("重置裁剪",color=AppColors.Theme)}}
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
@@ -147,8 +151,10 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
     }
    }
   }
+  }
   XingtuImageEditToolDock("crop") { id ->
-   if (id != "crop") { onConfirm(state.apply(source)); onSwitchTool?.invoke(id) }
+   if (id == "crop") panelVisible = true
+   else { onConfirm(state.apply(source)); onSwitchTool?.invoke(id) }
   }
  }
 }
