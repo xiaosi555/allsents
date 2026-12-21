@@ -79,6 +79,7 @@ if 'private val screenHistory = mutableStateListOf("home")' not in vm:
     // One stack for every navigation level: pages, editors and nested feature destinations.
     val canGoBackLevel: Boolean get() = screenHistory.size > 1
     val canGoBackScreen: Boolean get() = canGoBackLevel
+    val previousScreen: String get() = screenHistory.getOrNull(screenHistory.lastIndex - 1).orEmpty()
 
     fun navigateLevel(destination: String) {
         if (destination.isBlank() || destination == screen) return
@@ -165,7 +166,7 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) { v
                         )
                         vm.screen.startsWith("xingtu_image_editor:") -> {
                             val imageEditRoute = vm.screen.split(":")
-                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty()) { vm.goBackLevel() }
+                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty(), returnToArticleDock = vm.previousScreen == "xingtu_article_editor_v4") { vm.goBackLevel() }
                         }
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackLevel() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackLevel() }
