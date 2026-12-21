@@ -152,7 +152,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    }
   }
   }
-  XingtuImageEditToolDock("crop") { id ->
+  if (!panelVisible) XingtuImageEditToolDock("crop") { id ->
    if (id == "crop") panelVisible = true
    else { onConfirm(state.apply(source)); onSwitchTool?.invoke(id) }
   }
