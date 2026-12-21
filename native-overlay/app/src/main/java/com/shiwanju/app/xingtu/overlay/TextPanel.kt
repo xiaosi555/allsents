@@ -51,10 +51,7 @@ private enum class TextTab(val title: String, val symbol: String) {
 /** 出错时的红字。 */
 internal val problemColor = Color(1f, 0.45f, 0.4f)
 
-/**
- * 文字面板：上面一排是"加文字"和各类设置的标签，下面是当前标签的内容。
- * 所有设置都作用在画面上选中的那段文字上，可以随意组合。
- */
+/** 文字样式面板；进入文字工具时自动创建图层，所有设置作用于当前选中的文字。 */
 @Composable
 fun TextPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(TextTab.PRESET) }
@@ -107,30 +104,9 @@ fun TextPanel(s: XingtuOverlaySession) {
     }
     Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.clip(CircleShape).background(Theme.accent).clickable { s.addText() }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(sym("plus"), null, tint = Theme.onAccent, modifier = Modifier.size(14.dp))
-                Text("文字", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Theme.onAccent)
-            }
-            if (selected != null) {
-                Row(
-                    Modifier.clip(CircleShape).clickable { s.remove(selected.id) }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(sym("trash"), null, tint = problemColor, modifier = Modifier.size(14.dp))
-                    Text("删除", color = problemColor, fontSize = 12.sp)
-                }
-            }
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp),
