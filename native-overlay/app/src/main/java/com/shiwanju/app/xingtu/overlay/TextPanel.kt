@@ -65,6 +65,7 @@ fun TextPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(TextTab.PRESET) }
     var fontCategory by remember { mutableStateOf(FontCategory.COMMON) }
     val context = LocalContext.current
+    LaunchedEffect(context) { FontStore.init(context) }
     val scope = rememberCoroutineScope()
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
