@@ -154,9 +154,24 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
       Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp)
       TextButton(onClick={changeCrop(state.copy(straighten=0f,turns=0))}){Text("重置",color=AppColors.Theme,fontSize=11.sp)}
      }
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
-      CropActionButton("arrow.left.and.right.righttriangle.left.righttriangle.right","左右翻转"){changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1-state.box.r)))}
-      CropActionButton("arrow.up.and.down.righttriangle.up.righttriangle.down","上下翻转"){changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1-state.box.b)))}
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+      CropActionButton("rotate-ccw","向左90°",Modifier.weight(1f)) {
+       val b=state.box
+       changeCrop(state.copy(turns=(state.turns+3)%4,box=CropBox(b.y,1f-b.x-b.w,b.h,b.w)))
+      }
+      CropActionButton("rotate-cw","向右90°",Modifier.weight(1f)) {
+       val b=state.box
+       changeCrop(state.copy(turns=(state.turns+1)%4,box=CropBox(1f-b.y-b.h,b.x,b.h,b.w)))
+      }
+      CropActionButton("flip-horizontal","水平",Modifier.weight(1f)) {
+       changeCrop(state.copy(flip=!state.flip,box=state.box.copy(x=1f-state.box.r)))
+      }
+      CropActionButton("flip-vertical","垂直",Modifier.weight(1f)) {
+       changeCrop(state.copy(flipV=!state.flipV,box=state.box.copy(y=1f-state.box.b)))
+      }
+      CropActionButton("rotate-ccw","重置",Modifier.weight(1f)) {
+       changeCrop(state.copy(flip=false,flipV=false,turns=0,straighten=0f))
+      }
      }
     }
    }
@@ -258,11 +273,11 @@ private fun CropPreviewCanvas(
 }
 
 @Composable
-private fun CropActionButton(icon: String, label: String, onClick: () -> Unit) {
- TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)) {
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-   Icon(sym(icon), contentDescription = label, tint = XingtuV4FixedDark.subText, modifier = Modifier.size(19.dp))
-   Text(label, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1)
+private fun CropActionButton(icon: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+ TextButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = 1.dp, vertical = 5.dp)) {
+  Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+   Icon(sym(icon), contentDescription = label, tint = XingtuV4FixedDark.text, modifier = Modifier.size(21.dp))
+   Text(label, color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1, softWrap = false)
   }
  }
 }
