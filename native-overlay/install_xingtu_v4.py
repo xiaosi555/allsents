@@ -72,6 +72,23 @@ for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, 
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
+# MediaStore-backed shared picker requires explicit image-library access.
+manifest = ROOT / "source/ShiWanJu-Android/app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+permission_lines = [
+    '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+    '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+    '    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />',
+]
+for permission in permission_lines:
+    name = permission.split('"')[1]
+    if name not in manifest_text:
+        insert_at = manifest_text.find("<application")
+        if insert_at < 0:
+            raise SystemExit("Shared photo picker install: AndroidManifest application tag not found")
+        manifest_text = manifest_text[:insert_at] + permission + "\\n" + manifest_text[insert_at:]
+manifest.write_text(manifest_text, encoding="utf-8")
+
 UI.mkdir(parents=True, exist_ok=True)
 shutil.copy2(OVERLAY, TARGET)
 shutil.copy2(PANEL_OVERLAY, PANEL_TARGET)
