@@ -369,7 +369,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             confirmEnabled = !rendering
         )
         }
-        XingtuImageEditToolDock("color") { id ->
+        if (!panelVisible) XingtuImageEditToolDock("color") { id ->
             if (id == "color") panelVisible = true
             else if (!rendering) scope.launch {
                 rendering = true
