@@ -905,11 +905,24 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
                 panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
             }
+            panelVisible && selected == XingtuV4Selection.DECORATION -> {
+                // Leaving the decoration editor returns to the image action dock,
+                // not to the default canvas dock or the decoration tool tabs.
+                panelVisible = false
+                selected = XingtuV4Selection.IMAGE
+                decorationTabHistory.clear()
+            }
             panelVisible && selected == XingtuV4Selection.IMAGE -> {
                 imagePanelReturnPending = true
                 panelVisible = false
             }
             panelVisible -> {
+                panelVisible = false
+                decorationTabHistory.clear()
+            }
+            selected == XingtuV4Selection.DECORATION -> {
+                // The decoration canvas itself is a sub-editor of the selected image.
+                selected = XingtuV4Selection.IMAGE
                 panelVisible = false
                 decorationTabHistory.clear()
             }
