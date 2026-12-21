@@ -2,6 +2,7 @@ package com.shiwanju.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.PointF
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -83,12 +84,20 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         } else onRedo()
     }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
+    var panelVisible by remember(source) { mutableStateOf(true) }
     var hslColor by remember { mutableStateOf(HSLColor.RED) }
     var curveChannel by remember { mutableIntStateOf(0) }
     var selectedLocal by remember { mutableStateOf<Long?>(null) }
     var previewBitmap by remember(source) { mutableStateOf(source) }
     var rendering by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    BackHandler(enabled = true) {
+        when {
+            sub != null -> sub = null
+            panelVisible -> panelVisible = false
+            else -> onCancel()
+        }
+    }
     val paramsState = rememberUpdatedState(params)
     val subState = rememberUpdatedState(sub)
     val renderMutex = remember(source) { kotlinx.coroutines.sync.Mutex() }
@@ -131,7 +140,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)) {
         XingtuImageEditTopBar(
-            onBack = onCancel, onUndo = ::undoAdjust, onRedo = ::redoAdjust,
+            onBack = { when { sub != null -> sub = null; panelVisible -> panelVisible = false; else -> onCancel() } }, onUndo = ::undoAdjust, onRedo = ::redoAdjust,
             onSave = {
                 if (!rendering) scope.launch {
                     rendering = true
@@ -179,6 +188,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     }
                 }, contentScale = ContentScale.Fit)
 
+        if (panelVisible) {
         Row(
             Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -342,7 +352,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     sub = null
                 }
             },
-            onClose = onCancel,
+            onClose = { if (sub != null) sub = null else panelVisible = false },
             onConfirm = {
                 scope.launch {
                     rendering = true
@@ -358,8 +368,10 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             muted = adjustMuted,
             confirmEnabled = !rendering
         )
+        }
         XingtuImageEditToolDock("color") { id ->
-            if (id != "color" && !rendering) scope.launch {
+            if (id == "color") panelVisible = true
+            else if (!rendering) scope.launch {
                 rendering = true
                 try {
                     val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
