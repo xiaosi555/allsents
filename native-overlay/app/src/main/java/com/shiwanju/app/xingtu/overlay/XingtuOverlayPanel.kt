@@ -73,7 +73,15 @@ fun XingtuOverlayPanel(
     Column(
         Modifier.fillMaxWidth().heightIn(max = maxHeight),
     ) {
-        LaunchedEffect(tab) { session.doodleMode = tab == "涂鸦" || tab == "标记"; session.mosaicMode = tab == "马赛克" }
+        LaunchedEffect(tab) {
+            session.doodleMode = tab == "涂鸦" || tab == "标记"
+            session.mosaicMode = tab == "马赛克"
+            // 与 photo 的 onOpenedFromMenu 一致：进入文字工具即创建默认文字图层。
+            // 已有文字时只选中现有图层，不重复创建。
+            if (tab == "文字" && session.items.none { !it.isSticker && !it.isImage && it.graphic == null }) {
+                session.addText("文字")
+            }
+        }
         Column(
             Modifier.fillMaxWidth().heightIn(max = contentMaxHeight).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
