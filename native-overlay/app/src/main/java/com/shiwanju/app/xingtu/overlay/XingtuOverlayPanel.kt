@@ -76,6 +76,19 @@ fun XingtuOverlayPanel(
         LaunchedEffect(tab) {
             session.doodleMode = tab == "涂鸦" || tab == "标记"
             session.mosaicMode = tab == "马赛克"
+            // 各分类独立回到自己的第一项，避免继承上一个工具的笔刷。
+            when (tab) {
+                "涂鸦" -> {
+                    session.doodleBrush = DoodleBrush.entries.first { it.category == com.shiwanju.app.xingtu.overlay.doodle.DoodleCategory.PEN }
+                    session.doodleBrush.defaultColor?.let { session.doodleColor = it }
+                    session.doodleOpacity = session.doodleBrush.defaultOpacity
+                }
+                "标记" -> {
+                    session.doodleBrush = DoodleBrush.shapes.first()
+                    session.doodleBrush.defaultColor?.let { session.doodleColor = it }
+                    session.doodleOpacity = session.doodleBrush.defaultOpacity
+                }
+            }
             // 与 photo 的 onOpenedFromMenu 一致：进入文字工具即创建默认文字图层。
             // 已有文字时只选中现有图层，不重复创建。
             if (tab == "文字") {
