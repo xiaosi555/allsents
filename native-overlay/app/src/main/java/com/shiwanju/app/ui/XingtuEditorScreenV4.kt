@@ -928,7 +928,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             .imePadding()
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            UnifiedBackButton(onClick = onBack, tint = XingtuV4FixedDark.dim)
+            UnifiedBackButton(onClick = { handleEditorBack() }, tint = XingtuV4FixedDark.dim)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
