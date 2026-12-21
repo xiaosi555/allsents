@@ -54,6 +54,18 @@ fun XingtuImageEditScreen(
     val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
     var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
     var decorationPanelVisible by remember(currentImageName) { mutableStateOf(true) }
+    LaunchedEffect(overlaySession.decorationReopenRequest) {
+        val item = overlaySession.decorationReopenItemId?.let { id -> overlaySession.items.firstOrNull { it.id == id } }
+        if (item != null) {
+            decorationTab = when {
+                item.isGraphic -> "形状"
+                item.isSticker || item.isImage -> "贴纸"
+                else -> "文字"
+            }
+            decorationPanelVisible = true
+        }
+        overlaySession.consumeDecorationReopenRequest()
+    }
     var undoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
     var redoImages by remember(sourceImageName) { mutableStateOf(listOf<String>()) }
     fun updateArticleImageReference(oldName: String, newName: String) {
