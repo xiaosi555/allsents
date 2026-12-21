@@ -40,6 +40,8 @@ fun XingtuImageEditScreen(
     val context = LocalContext.current
     // Every close/back/cancel path exits exactly one navigation level via the caller's stack.
     val latestReturnHandler by rememberUpdatedState(onBack)
+    val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
+    var currentImageName by remember { mutableStateOf(sourceImageName) }
     fun returnToPreviousLevel() {
         if (returnToArticleDock && currentImageName.isNotBlank()) {
             context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
@@ -47,8 +49,6 @@ fun XingtuImageEditScreen(
         }
         latestReturnHandler()
     }
-    val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
-    var currentImageName by remember { mutableStateOf(sourceImageName) }
     var activeTool by remember(initialTool) {
         mutableStateOf(initialTool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop")
     }
