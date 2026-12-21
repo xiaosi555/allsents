@@ -28,8 +28,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.shiwanju.app.data.StyleModule
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -820,23 +818,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var adjustSourceFile by remember { mutableStateOf("") }
     val textPanelStateHolder = rememberSaveableStateHolder()
 
-    val canvasBackgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            if (!mime.startsWith("image/")) error("请选择图片文件")
-            val ext = when (mime.lowercase(Locale.ROOT)) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
-            val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-            val target = File(dir, "canvas_bg_" + vm.newId() + "." + ext)
-            context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } } ?: error("无法读取图片")
-            if (target.length() > 25L * 1024 * 1024) { target.delete(); error("背景图片不能超过 25 MB") }
-            canvasBackgroundImageFile = target.name
-            persistCanvasSettings()
-            vm.toast("背景图片已添加")
-        }.onFailure { vm.toast("画布背景设置失败：" + (it.message ?: "无法读取图片")) }
+    var sharedPickerVisible by remember { mutableStateOf(false) }
+    var sharedPickerMode by remember { mutableStateOf("insert") }
+    fun openSharedPhotoPicker(mode: String) {
+        sharedPickerMode = mode
+        sharedPickerVisible = true
     }
-
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
+    fun handleSharedPickedImage(uri: Uri) {
+        runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             if (!mime.startsWith("image/")) error("请选择图片文件")
             val ext = when (mime.lowercase(Locale.ROOT)) {
@@ -844,29 +833,40 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 "image/heic" -> "heic"; else -> "jpg"
             }
             val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-            var id = vm.newId()
+            val prefix = if (sharedPickerMode == "background") "canvas_bg_" else ""
+            var id = prefix + vm.newId()
             var target = File(dir, "$id.$ext")
-            while (target.exists()) { id = vm.newId(); target = File(dir, "$id.$ext") }
+            while (target.exists()) { id = prefix + vm.newId(); target = File(dir, "$id.$ext") }
             context.contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
                 ?: error("无法读取图片")
-            if (target.length() > 25L * 1024 * 1024) { target.delete(); error("图片文件过大（最大 25 MB）") }
-            val url = "https://xingtu.local/assets/" + target.name
-            if (stickerImportMode) {
-                webView?.evaluateJavascript("xingtuAddImageSticker(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
-                stickerImportMode = false
-                selected = XingtuV4Selection.DECORATION
-            } else {
-                selectedImageFile = target.name
-                webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
-                selected = XingtuV4Selection.IMAGE
+            if (target.length() > 25L * 1024 * 1024) {
+                target.delete()
+                error(if (sharedPickerMode == "background") "背景图片不能超过 25 MB" else "图片文件过大（最大 25 MB）")
             }
-            panelVisible = false
+            if (sharedPickerMode == "background") {
+                canvasBackgroundImageFile = target.name
+                persistCanvasSettings()
+                vm.toast("画布背景已添加")
+            } else {
+                val url = "https://xingtu.local/assets/" + target.name
+                if (stickerImportMode) {
+                    webView?.evaluateJavascript("xingtuAddImageSticker(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                    stickerImportMode = false
+                    selected = XingtuV4Selection.DECORATION
+                } else {
+                    selectedImageFile = target.name
+                    webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                    selected = XingtuV4Selection.IMAGE
+                }
+                panelVisible = false
+            }
+            sharedPickerVisible = false
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
     // Homepage tool shortcuts open the existing native tool directly after image selection.
     LaunchedEffect(initialTool) {
-        if (initialTool != null) imagePicker.launch(arrayOf("image/*"))
+        if (initialTool != null) openSharedPhotoPicker("insert")
     }
     LaunchedEffect(selectedImageFile, initialTool) {
         if (selectedImageFile.isNotBlank()) {
@@ -1276,7 +1276,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         Text(if(canvasBackgroundImageFile.isNotBlank()) "已添加" else "未添加", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        TextButton(onClick = { canvasBackgroundPicker.launch(arrayOf("image/*")) }) { Text("＋ 添加图片", color = accent, fontSize = 11.sp) }
+                        TextButton(onClick = { openSharedPhotoPicker("background") }) { Text("＋ 添加图片", color = accent, fontSize = 11.sp) }
                         TextButton(onClick = { canvasBackgroundImageFile = ""; persistCanvasSettings() }, enabled = canvasBackgroundImageFile.isNotBlank()) { Text("移除图片", color = if(canvasBackgroundImageFile.isNotBlank()) Color(0xFFBBBBBB) else XingtuV4FixedDark.dim, fontSize = 11.sp) }
                     }
                     if(canvasBackgroundImageFile.isNotBlank()) {
@@ -1638,6 +1638,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 TextButton(onClick = { adjustActive = false }) { Text("返回", color = AppColors.Theme) }
             }
         }
+    }
+    if (sharedPickerVisible) {
+        SharedPhotoPickerScreen(
+            onPick = ::handleSharedPickedImage,
+            onClose = { sharedPickerVisible = false }
+        )
     }
     }
 }
