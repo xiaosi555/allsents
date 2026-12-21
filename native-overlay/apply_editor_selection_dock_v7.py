@@ -286,7 +286,7 @@ dialog = r'''
                         }
                         "image-replace" -> {
                             Text("选择本地图片替换当前图片", color = AppColors.MyDim, fontSize = 12.sp)
-                            TextButton(onClick = { activeObjectDialog = ""; imageReplacementPicker.launch(arrayOf("image/*")) }) { Text("从相册选择", color = AppColors.Theme) }
+                            TextButton(onClick = { activeObjectDialog = ""; openSharedPhotoPicker("replace") }) { Text("从相册选择", color = AppColors.Theme) }
                         }
                         "crop" -> {
                             listOf("1:1", "4:3", "16:9").forEach { ratio -> TextButton(onClick = { runJs("cropSelectedImage('$ratio')"); activeObjectDialog = "" }) { Text("裁剪为 $ratio", color = AppColors.MyText) } }
