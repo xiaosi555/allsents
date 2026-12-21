@@ -212,8 +212,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         val source = items.firstOrNull { it.id == id } ?: return null
         val copy = source.copy(
             id = UUID.randomUUID().toString(),
-            cx = (source.cx + 0.05f).coerceAtMost(1.05f),
-            cy = (source.cy + 0.05f).coerceAtMost(1.05f),
+            cx = source.cx + 0.05f,
+            cy = source.cy + 0.05f,
         )
         return append(copy)
     }
