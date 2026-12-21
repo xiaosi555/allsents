@@ -13,6 +13,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -70,6 +73,39 @@ fun TextPanel(s: XingtuOverlaySession) {
         }
     }
     val selected = s.selected?.takeIf { !it.isSticker }
+    var editingId by remember(s) { mutableStateOf<String?>(null) }
+    var editingText by remember(s) { mutableStateOf("") }
+    LaunchedEffect(s.textEditRequestId) {
+        val id = s.textEditRequestId
+        if (id != null) {
+            editingId = id
+            editingText = s.items.firstOrNull { it.id == id }?.text.orEmpty()
+            s.consumeTextEditRequest()
+        }
+    }
+    if (editingId != null) {
+        AlertDialog(
+            onDismissRequest = { editingId = null },
+            title = { Text("编辑文字", color = Theme.text) },
+            text = {
+                OutlinedTextField(
+                    value = editingText,
+                    onValueChange = { editingText = it },
+                    placeholder = { Text("输入文字") },
+                    minLines = 2,
+                    maxLines = 5,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    editingId?.let { s.finishTextEditing(it, editingText) }
+                    editingId = null
+                }) { Text("完成", color = Theme.accent) }
+            },
+            dismissButton = { TextButton(onClick = { editingId = null }) { Text("取消", color = Theme.dim) } },
+            containerColor = Theme.panel,
+        )
+    }
     val activeTab = when (primary) {
         "花字" -> TextTab.PRESET
         "字体" -> TextTab.FONT
