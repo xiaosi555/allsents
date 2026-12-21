@@ -253,6 +253,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun finishMosaic() { activeMosaic = null; mosaicRevision++ }
     fun cancelMosaic() {
         if (mosaicStrokes.isNotEmpty()) mosaicStrokes.removeAt(mosaicStrokes.lastIndex)
+        if (decorationUndoStack.isNotEmpty()) decorationUndoStack.removeAt(decorationUndoStack.lastIndex)
         activeMosaic = null
         rebuildMosaic()
     }
