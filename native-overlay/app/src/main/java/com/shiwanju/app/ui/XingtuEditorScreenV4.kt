@@ -286,6 +286,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  }
  function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
  window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;clearTimeout(historyTimer);historyTimer=null;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(s[k])root.dataset[k]=s[k];else delete root.dataset[k];});selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();history=[];historyIndex=-1;notifyLayers();pushHistory();return true;}catch(e){return false;}};
+ window.xingtuSelectImageByName=function(name){const target=Array.from(root.querySelectorAll('img:not([data-deco])')).find(img=>{const src=(img.getAttribute('src')||img.src||'').split('?')[0];return src.substring(src.lastIndexOf('/')+1)===String(name||'');});if(!target)return false;selectedImage=target;selectedImageFrame=ensureImageFrame(target);selectedText=null;selectedDecorationId=null;notifySelection('image');return true;};
  function notifyChanged(recordHistory=true){if(recordHistory)scheduleHistory();if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
@@ -673,6 +674,8 @@ private fun XingtuV4FavoritePreviewDialog(
     onSave: () -> Unit, onInsert: () -> Unit, onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
+    val returnImageOnResume = remember { canvasPrefs.getString("return_selected_image", "").orEmpty() }
     var previewHeight by remember(html) { mutableIntStateOf(180) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth(.94f).heightIn(min = 440.dp, max = 760.dp).clip(RoundedCornerShape(18.dp)).background(XingtuV4FixedDark.card).padding(14.dp)) {
@@ -762,7 +765,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var selected by remember { mutableStateOf(XingtuV4Selection.NONE) }
+    var selected by remember { mutableStateOf(if (returnImageOnResume.isNotBlank()) XingtuV4Selection.IMAGE else XingtuV4Selection.NONE) }
     var activeTextFormats by remember { mutableStateOf(emptySet<String>()) }
     var activeFontWeight by remember { mutableIntStateOf(400) }
     var panelTab by remember { mutableStateOf("字体") }
@@ -783,7 +786,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var imageRadius by remember { mutableFloatStateOf(0f) }
     var imageBorderWidth by remember { mutableFloatStateOf(0f) }
     var imageAlignment by remember { mutableStateOf("center") }
-    val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
     var canvasSizeMode by remember { mutableStateOf(canvasPrefs.getString("canvas_size_mode", "original") ?: "original") }
     var canvasColor by remember { mutableStateOf(canvasPrefs.getString("canvas_color", "#FFFFFF") ?: "#FFFFFF") }
     var canvasBackgroundColor by remember { mutableStateOf(canvasPrefs.getString("background_color_v2", "#F3F5F7") ?: "#F3F5F7") }
@@ -805,7 +807,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
-    var selectedImageFile by remember { mutableStateOf("") }
+    var selectedImageFile by remember { mutableStateOf(returnImageOnResume) }
     val initialTool = remember(vm.screen) {
         vm.screen.substringAfter(":", "").takeIf { it == "crop" || it == "color" || it == "decoration" }
     }
@@ -1071,6 +1073,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", android.webkit.ValueCallback { _ ->
                             evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
                             evaluateJavascript("xingtuRefreshLayers()", null)
+                            if (returnImageOnResume.isNotBlank()) {
+                                evaluateJavascript("xingtuSelectImageByName(${JSONObject.quote(returnImageOnResume)})", null)
+                                canvasPrefs.edit().remove("return_selected_image").apply()
+                            }
                         })
                     }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
