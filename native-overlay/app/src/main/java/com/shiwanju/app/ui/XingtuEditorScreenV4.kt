@@ -674,8 +674,6 @@ private fun XingtuV4FavoritePreviewDialog(
     onSave: () -> Unit, onInsert: () -> Unit, onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
-    val returnImageOnResume = remember { canvasPrefs.getString("return_selected_image", "").orEmpty() }
     var previewHeight by remember(html) { mutableIntStateOf(180) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth(.94f).heightIn(min = 440.dp, max = 760.dp).clip(RoundedCornerShape(18.dp)).background(XingtuV4FixedDark.card).padding(14.dp)) {
@@ -746,6 +744,8 @@ private fun XingtuV4FavoritePreviewDialog(
 @Composable
 fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
+    val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
+    val returnImageOnResume = remember { canvasPrefs.getString("return_selected_image", "").orEmpty() }
     fun remapClassicEditorAssets(source: String): String {
         val copied = mutableMapOf<String, String>()
         val pattern = Regex("""https?://editor\.local/assets/([A-Za-z0-9_-]+)""")
