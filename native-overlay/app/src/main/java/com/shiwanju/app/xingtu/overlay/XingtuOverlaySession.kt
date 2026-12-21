@@ -68,6 +68,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         restoreDecorationState(decorationRedoStack.removeAt(decorationRedoStack.lastIndex))
     }
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
+    var graphicKindSelection by mutableStateOf(GraphicKind.entries.first())
     var doodleMode by mutableStateOf(false)
     var mosaicMode by mutableStateOf(false)
     var mosaicStyle by mutableStateOf(MosaicStyle.PIXEL)
@@ -174,6 +175,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     fun addGraphic(kind: GraphicKind): String {
+        graphicKindSelection = kind
         val style = GraphicStyle(kind = kind, sides = if (kind == GraphicKind.STAR) 5 else 6)
         val base = OverlayItem(text = OverlayItem.IMAGE_PLACEHOLDER, isSticker = true)
         val item = when (kind) {
