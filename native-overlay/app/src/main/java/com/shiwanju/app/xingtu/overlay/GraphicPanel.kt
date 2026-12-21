@@ -46,16 +46,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.clip(CircleShape).background(Theme.accent)
-                    .press { s.addGraphic(selected?.graphic?.kind ?: GraphicKind.RECT) }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(sym("plus"), null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                Text("形状", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
-            }
+        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp),
@@ -86,7 +77,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
 private fun XingtuOverlaySession.changeGraphic(body: (GraphicStyle) -> GraphicStyle) =
     change { item -> item.graphic?.let { item.copy(graphic = body(it)) } ?: item }
 
-/** 选中了形状就换它的种类，没选中就加一个新的。 */
+/** 点击任意形状都新建对象，不覆盖画布上已有的形状。 */
 @Composable
 private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
     LazyVerticalGrid(
@@ -97,25 +88,9 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         items(GraphicKind.entries, key = { it.name }) { kind ->
-            val on = selected?.graphic?.kind == kind
+            val on = selected?.graphic?.kind == kind || (selected == null && kind == GraphicKind.entries.first())
             Column(
-                Modifier.fillMaxWidth().press {
-                    if (selected != null) {
-                        s.change { item ->
-                            var g = item.graphic ?: return@change item
-                            var size = item.size
-                            g = g.copy(kind = kind)
-                            if (kind == GraphicKind.STAR) g = g.copy(sides = max(g.sides, 5))
-                            if (kind != GraphicKind.RECT && g.aspect < 0.35f) {
-                                g = g.copy(aspect = if (kind == GraphicKind.ARROW) 0.45f else 1f)
-                                size = 0.35f / max(item.scale, 0.01f)
-                            }
-                            item.copy(graphic = g, size = size)
-                        }
-                    } else {
-                        s.addGraphic(kind)
-                    }
-                },
+                Modifier.fillMaxWidth().press { s.addGraphic(kind) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
