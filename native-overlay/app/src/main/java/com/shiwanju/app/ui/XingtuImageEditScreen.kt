@@ -34,12 +34,19 @@ fun XingtuImageEditScreen(
     vm: AppViewModel,
     initialTool: String,
     sourceImageName: String,
+    returnToArticleDock: Boolean = false,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     // Every close/back/cancel path exits exactly one navigation level via the caller's stack.
     val latestReturnHandler by rememberUpdatedState(onBack)
-    fun returnToPreviousLevel() = latestReturnHandler()
+    fun returnToPreviousLevel() {
+        if (returnToArticleDock && currentImageName.isNotBlank()) {
+            context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
+                .edit().putString("return_selected_image", currentImageName).apply()
+        }
+        latestReturnHandler()
+    }
     val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
     var currentImageName by remember { mutableStateOf(sourceImageName) }
     var activeTool by remember(initialTool) {
@@ -183,7 +190,7 @@ fun XingtuImageEditScreen(
     }
 
     BackHandler(enabled = true) {
-        if (activeTool == "decoration" && decorationPanelVisible) decorationPanelVisible = false
+        if (activeTool == "decoration" && decorationPanelVisible && !returnToArticleDock) decorationPanelVisible = false
         else returnToPreviousLevel()
     }
 
@@ -220,7 +227,7 @@ fun XingtuImageEditScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         ) {
             XingtuImageEditTopBar(
-                onBack = { if (decorationPanelVisible) decorationPanelVisible = false else returnToPreviousLevel() },
+                onBack = { if (decorationPanelVisible && !returnToArticleDock) decorationPanelVisible = false else returnToPreviousLevel() },
                 onUndo = {
                     when {
                         overlaySession.doodleStrokes.isNotEmpty() -> overlaySession.undoDoodle()
@@ -254,7 +261,7 @@ fun XingtuImageEditScreen(
                 sourceBitmap = sourceBitmap,
                 tab = decorationTab,
                 onTab = { decorationTab = it },
-                onClose = { decorationPanelVisible = false },
+                onClose = { if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false },
                 onFinish = {
                     runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
                         .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
