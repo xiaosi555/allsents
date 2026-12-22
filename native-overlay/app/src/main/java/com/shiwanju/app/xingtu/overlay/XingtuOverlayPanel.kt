@@ -148,6 +148,18 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
             Chip("粘贴", false) { copiedId?.let { session.duplicate(it) } }
             Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
         }
+        Row(
+            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                .background(if (session.selectedId == null) Theme.accent.copy(alpha = .16f) else Color.Transparent)
+                .clickable { session.selectedId = null }
+                .heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("底图", color = if (session.selectedId == null) Theme.accent else Theme.dim, fontSize = 11.sp)
+            Spacer(Modifier.size(10.dp))
+            Text("原始照片", color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text("基础图层", color = Theme.dim, fontSize = 10.sp)
+        }
         if (session.items.isEmpty()) {
             Text("还没有装饰图层，先添加文字、贴纸或形状", color = Theme.dim, fontSize = 12.sp)
         } else {
@@ -175,6 +187,14 @@ private fun OverlayLayerPanel(session: XingtuOverlaySession) {
                     Text(typeLabel, color = if (session.selectedId == item.id) Theme.accent else Theme.dim, fontSize = 11.sp)
                     Spacer(Modifier.size(10.dp))
                     Text(label, color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(
+                        if (item.visible) "显示" else "隐藏",
+                        color = if (item.visible) Theme.accent else Theme.dim,
+                        fontSize = 10.sp,
+                        modifier = Modifier.clickable {
+                            session.update(item.id) { it.copy(visible = !it.visible) }
+                        }.padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
                     Text("${session.items.size - index}", color = Theme.dim, fontSize = 10.sp)
                 }
             }
