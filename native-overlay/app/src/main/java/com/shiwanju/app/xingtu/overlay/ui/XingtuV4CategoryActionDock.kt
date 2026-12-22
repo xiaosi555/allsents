@@ -44,7 +44,7 @@ fun XingtuV4CategoryActionDock(
 ) {
     val scrollState = rememberScrollState()
     Row(
-        Modifier.fillMaxWidth().height(46.dp),
+        Modifier.fillMaxWidth().height(48.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -98,7 +98,7 @@ fun XingtuV4CategoryActionDock(
         IconButton(
             onClick = onConfirm,
             enabled = confirmEnabled,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.width(52.dp).height(48.dp)
         ) {
             Icon(
                 sym("checkmark"),
