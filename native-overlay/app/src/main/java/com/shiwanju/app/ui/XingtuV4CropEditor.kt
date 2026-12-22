@@ -10,6 +10,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -18,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import com.shiwanju.app.xingtu.overlay.ui.sym
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
+import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
 import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,7 +66,7 @@ private data class CropRatio(val name:String,val ratio:Float?)
 private val cropRatios=listOf(CropRatio("自由",null),CropRatio("原始",0f),CropRatio("1:1",1f),CropRatio("3:4",.75f),CropRatio("4:3",4f/3),CropRatio("9:16",9f/16),CropRatio("16:9",16f/9),CropRatio("2:3",2f/3),CropRatio("3:2",1.5f))
 
 @Composable
-fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,coverAspectRatio:Float?=null,onSwitchTool:((String)->Unit)?=null,onSave:((Bitmap)->Unit)?=null,onUndo:()->Unit={},onRedo:()->Unit={},canUndo:Boolean=false,canRedo:Boolean=false,active:Boolean=true,overlayPreview:((Bitmap)->Bitmap)?=null){
+fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,coverAspectRatio:Float?=null,onSwitchTool:((String)->Unit)?=null,onSave:((Bitmap)->Unit)?=null,onUndo:()->Unit={},onRedo:()->Unit={},canUndo:Boolean=false,canRedo:Boolean=false,active:Boolean=true,overlayPreview:((Bitmap)->Bitmap)?=null,layerSession:XingtuOverlaySession?=null,layerBaseBitmap:Bitmap?=null,onAddLayer:()->Unit={}){
  val coverOption=remember(coverAspectRatio){coverAspectRatio?.takeIf{it>0f}?.let{CropRatio("封面",it)}}
  val ratioOptions=remember(coverOption){if(coverOption==null)cropRatios else cropRatios+coverOption}
  val initialBox=remember(source,coverAspectRatio){
@@ -74,6 +80,9 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  }
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
  var panelVisible by remember { mutableStateOf(true) }
+ var comparing by remember { mutableStateOf(false) }
+ var layerPanelVisible by remember { mutableStateOf(false) }
+ var layerPanelTab by remember { mutableStateOf("图层") }
  var cropSubTab by remember(source,coverAspectRatio){mutableStateOf("裁剪")}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
@@ -141,10 +150,16 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  }
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
  val visiblePreview=remember(preview,overlayPreview){overlayPreview?.invoke(preview) ?: preview}
+ val originalComposite=remember(source,overlayPreview){overlayPreview?.invoke(source) ?: source}
+ val canvasPreview=if(comparing) originalComposite else visiblePreview
  BackHandler(enabled = active) { if (panelVisible) panelVisible = false else onCancel() }
- Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
+ Box(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)) {
+ Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
   XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::saveAndExport,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
-  CropPreviewCanvas(visiblePreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
+  Box(Modifier.fillMaxWidth().weight(1f)) {
+   CropPreviewCanvas(canvasPreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxSize(),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
+   XingtuEditorCanvasControls(Modifier.align(Alignment.BottomEnd).padding(14.dp),onCompareChange={comparing=it},onOpenLayers={layerPanelVisible=true})
+  }
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
     if(cropSubTab=="裁剪") {
@@ -263,6 +278,16 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
     finally { applying = false }
    }
   }
+ }
+ if (layerPanelVisible && layerSession != null) {
+  Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.58f)).clickable { layerPanelVisible=false })
+  Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(XingtuV4FixedDark.card)) {
+   XingtuOverlayPanel(session=layerSession,sourceBitmap=layerBaseBitmap,tab=layerPanelTab,onTab={layerPanelTab=it},
+    onFinish={layerSession.commitCheckpoint();layerPanelVisible=false},
+    onClose={layerSession.rollbackToCheckpoint();layerPanelVisible=false},
+    onAddLayer=onAddLayer,maxHeight=420.dp,contentMaxHeight=300.dp)
+  }
+ }
  }
 }
 
@@ -432,4 +457,33 @@ private fun cropLockedCorner(handle:CropHandle,s:CropBox,dx:Float,dy:Float,aspec
  w=min(w,maxH*aspect)
  val h=w/aspect
  return CropBox(if(sx>0)ax else ax-w,if(sy>0)ay else ay-h,w,h)
+}
+
+
+@Composable
+internal fun XingtuEditorCanvasControls(
+    modifier: Modifier = Modifier,
+    onCompareChange: (Boolean) -> Unit,
+    onOpenLayers: () -> Unit
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha=.62f))
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        onCompareChange(true)
+                        try { tryAwaitRelease() } finally { onCompareChange(false) }
+                    })
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(sym("square.split.2x1"), contentDescription="按住对比", tint=Color.White)
+        }
+        Box(
+            Modifier.size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha=.62f)).clickable(onClick=onOpenLayers),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(sym("square.3.layers.3d"), contentDescription="图层", tint=Color.White)
+        }
+    }
 }
