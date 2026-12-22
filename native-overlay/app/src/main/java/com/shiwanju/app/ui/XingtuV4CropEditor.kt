@@ -24,6 +24,7 @@ import androidx.compose.material3.*
 import com.shiwanju.app.xingtu.overlay.ui.sym
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
 import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
+import com.shiwanju.app.xingtu.overlay.OverlayRenderer
 import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class CropBox(val x:Float=0f,val y:Float=0f,val w:Float=1f,val h:Float=1f){val r get()=x+w;val b get()=y+h}
+private data class CropTarget(val cx:Float=.5f,val cy:Float=.5f,val width:Float=1f,val height:Float=1f,val rotation:Float=0f)
 private data class CropState(val flip:Boolean=false,val flipV:Boolean=false,val turns:Int=0,val straighten:Float=0f,val box:CropBox=CropBox()){
  fun size(w:Int,h:Int)=if(turns%2!=0) h to w else w to h
  private fun matrix(w:Int,h:Int):Matrix{
@@ -151,6 +153,19 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  val visiblePreview=remember(preview,overlayPreview){overlayPreview?.invoke(preview) ?: preview}
  val originalComposite=compareBitmap ?: source
  val canvasPreview=if(comparing) originalComposite else visiblePreview
+ val cropTarget = remember(layerSession?.selectedId, layerSession?.selected?.appearance, layerBaseBitmap, state.turns) {
+  val item = layerSession?.selected
+  val base = layerBaseBitmap
+  if (item == null || base == null) null else {
+   val measured = OverlayRenderer.measure(item.copy(scale = 1f), base.width.toFloat())
+   if (measured == null) null else {
+    var targetWidth = measured.first * item.scale / base.width.toFloat()
+    var targetHeight = measured.second * item.scale / base.height.toFloat()
+    if (state.turns % 2 != 0) { val swap = targetWidth; targetWidth = targetHeight; targetHeight = swap }
+    CropTarget(item.cx, item.cy, targetWidth.coerceAtLeast(.001f), targetHeight.coerceAtLeast(.001f), item.rotation)
+   }
+  }
+ }
  BackHandler(enabled = active) {
   when {
    layerPanelVisible -> { layerSession?.rollbackToCheckpoint(); layerPanelVisible = false }
@@ -165,7 +180,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    if (comparing) {
     androidx.compose.foundation.Image(originalComposite.asImageBitmap(), contentDescription="原始图片对比", modifier=Modifier.fillMaxSize(), contentScale=androidx.compose.ui.layout.ContentScale.Fit)
    } else {
-    CropPreviewCanvas(canvasPreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxSize(),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
+    CropPreviewCanvas(canvasPreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxSize(),cropTarget,onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
    }
    XingtuEditorCanvasControls(Modifier.align(Alignment.BottomEnd).padding(14.dp),onCompareChange={comparing=it},onOpenLayers={layerPanelVisible=true})
   }
@@ -306,6 +321,7 @@ private fun CropPreviewCanvas(
  box:CropBox,
  locked:Float?,
  modifier:Modifier=Modifier,
+ target:CropTarget?=null,
  onGestureStart:()->Unit,
  onGestureFinish:()->Unit,
  onChange:(CropBox)->Unit
@@ -313,11 +329,12 @@ private fun CropPreviewCanvas(
  val image=remember(bitmap){bitmap.asImageBitmap()}
  val boxState=rememberUpdatedState(box)
  val lockedState=rememberUpdatedState(locked)
+ val targetState=rememberUpdatedState(target)
  val changeState=rememberUpdatedState(onChange)
  val gestureStartState=rememberUpdatedState(onGestureStart)
  val gestureFinishState=rememberUpdatedState(onGestureFinish)
  Canvas(
-  modifier.pointerInput(bitmap){
+  modifier.pointerInput(bitmap,target){
    awaitEachGesture {
     val down=awaitFirstDown(requireUnconsumed=false)
     val margin=24.dp.toPx()
@@ -328,15 +345,26 @@ private fun CropPreviewCanvas(
     val iw=bitmap.width*scale
     val ih=bitmap.height*scale
     val img=Rect((size.width-iw)/2,(size.height-ih)/2,(size.width+iw)/2,(size.height+ih)/2)
+    val t=targetState.value ?: CropTarget()
+    val tw=img.width*t.width
+    val th=img.height*t.height
+    val center=Offset(img.left+t.cx*img.width,img.top+t.cy*img.height)
+    val targetRect=Rect(center.x-tw/2,center.y-th/2,center.x+tw/2,center.y+th/2)
+    fun unrotate(p:Offset):Offset {
+     val rad=Math.toRadians(t.rotation.toDouble())
+     val dx=p.x-center.x; val dy=p.y-center.y
+     return Offset((center.x+dx*cos(rad)+dy*sin(rad)).toFloat(),(center.y-dx*sin(rad)+dy*cos(rad)).toFloat())
+    }
     val current=boxState.value
     val frame=Rect(
-     img.left+current.x*img.width,
-     img.top+current.y*img.height,
-     img.left+current.r*img.width,
-     img.top+current.b*img.height
+     targetRect.left+current.x*targetRect.width,
+     targetRect.top+current.y*targetRect.height,
+     targetRect.left+current.r*targetRect.width,
+     targetRect.top+current.b*targetRect.height
     )
+    val localDown=unrotate(down.position)
     val aspect=lockedState.value
-    val handle=cropHitTest(down.position,frame,aspect==null, density)
+    val handle=cropHitTest(localDown,frame,aspect==null,density)
     if(handle==null) return@awaitEachGesture
     down.consume()
     gestureStartState.value()
@@ -344,8 +372,9 @@ private fun CropPreviewCanvas(
      val event=awaitPointerEvent()
      val change=event.changes.firstOrNull{it.id==down.id}?:break
      if(!change.pressed) break
-     val dx=(change.position.x-down.position.x)/img.width
-     val dy=(change.position.y-down.position.y)/img.height
+     val localNow=unrotate(change.position)
+     val dx=(localNow.x-localDown.x)/targetRect.width.coerceAtLeast(1f)
+     val dy=(localNow.y-localDown.y)/targetRect.height.coerceAtLeast(1f)
      changeState.value(cropUpdated(handle,current,dx,dy,aspect))
      change.consume()
     }
@@ -366,31 +395,38 @@ private fun CropPreviewCanvas(
    dstOffset=androidx.compose.ui.unit.IntOffset(img.left.roundToInt(),img.top.roundToInt()),
    dstSize=androidx.compose.ui.unit.IntSize(iw.roundToInt(),ih.roundToInt())
   )
-  val l=img.left+box.x*img.width
-  val t=img.top+box.y*img.height
-  val r=img.left+box.r*img.width
-  val b=img.top+box.b*img.height
-  val frame=Rect(l,t,r,b)
-  val shade=Path().apply{
-   fillType=PathFillType.EvenOdd
-   addRect(img)
-   addRect(frame)
-  }
-  drawPath(shade,Color.Black.copy(alpha=.62f))
-  for(i in 1..2){
-   val x=l+(r-l)*i/3
-   val y=t+(b-t)*i/3
-   drawLine(Color.White.copy(alpha=.45f),Offset(x,t),Offset(x,b),.5f* density)
-   drawLine(Color.White.copy(alpha=.45f),Offset(l,y),Offset(r,y),.5f* density)
-  }
-  drawRect(Color.White,Offset(l,t),Size(r-l,b-t),style=androidx.compose.ui.graphics.drawscope.Stroke(1f*density))
-  val corner=minOf(22f*density,(r-l)/3,(b-t)/3)
-  listOf(
-   Triple(Offset(l,t),1f,1f),Triple(Offset(r,t),-1f,1f),
-   Triple(Offset(l,b),1f,-1f),Triple(Offset(r,b),-1f,-1f)
-  ).forEach{(p,sx,sy)->
-   drawLine(Color.White,Offset(p.x+sx*corner,p.y),p,3.5f*density)
-   drawLine(Color.White,p,Offset(p.x,p.y+sy*corner),3.5f*density)
+  val t=target ?: CropTarget()
+  val tw=img.width*t.width
+  val th=img.height*t.height
+  val center=Offset(img.left+t.cx*img.width,img.top+t.cy*img.height)
+  val targetRect=Rect(center.x-tw/2,center.y-th/2,center.x+tw/2,center.y+th/2)
+  rotate(Math.toDegrees(t.rotation.toDouble()).toFloat(),center) {
+   val l=targetRect.left+box.x*targetRect.width
+   val top=targetRect.top+box.y*targetRect.height
+   val r=targetRect.left+box.r*targetRect.width
+   val b=targetRect.top+box.b*targetRect.height
+   val frame=Rect(l,top,r,b)
+   val shade=Path().apply{
+    fillType=PathFillType.EvenOdd
+    addRect(img)
+    addRect(frame)
+   }
+   drawPath(shade,Color.Black.copy(alpha=.62f))
+   for(i in 1..2){
+    val x=l+(r-l)*i/3
+    val y=top+(b-top)*i/3
+    drawLine(Color.White.copy(alpha=.45f),Offset(x,top),Offset(x,b),.5f*density)
+    drawLine(Color.White.copy(alpha=.45f),Offset(l,y),Offset(r,y),.5f*density)
+   }
+   drawRect(Color.White,Offset(l,top),Size(r-l,b-top),style=androidx.compose.ui.graphics.drawscope.Stroke(1f*density))
+   val corner=minOf(22f*density,(r-l)/3,(b-top)/3)
+   listOf(
+    Triple(Offset(l,top),1f,1f),Triple(Offset(r,top),-1f,1f),
+    Triple(Offset(l,b),1f,-1f),Triple(Offset(r,b),-1f,-1f)
+   ).forEach{(p,sx,sy)->
+    drawLine(Color.White,Offset(p.x+sx*corner,p.y),p,3.5f*density)
+    drawLine(Color.White,p,Offset(p.x,p.y+sy*corner),3.5f*density)
+   }
   }
  }
 }
