@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -120,7 +122,7 @@ fun XingtuOverlayPanel(
                     "马赛克" -> XingtuMosaicPanel(session)
                     "边框" -> XingtuFramePanel(session)
                     "背景" -> XingtuBackdropPanel(session)
-                    "图层" -> OverlayLayerPanel(session)
+                    "图层" -> OverlayLayerPanel(session, sourceBitmap) { onTab("贴纸") }
                     else -> OverlayStyleControls(session)
                 }
             }
@@ -138,66 +140,138 @@ fun XingtuOverlayPanel(
 }
 
 @Composable
-private fun OverlayLayerPanel(session: XingtuOverlaySession) {
+private fun OverlayLayerPanel(
+    session: XingtuOverlaySession,
+    sourceBitmap: Bitmap?,
+    onAdd: () -> Unit,
+) {
     var copiedId by remember(session) { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // 图层快捷操作：保持 photo 的图层面板操作位置和顺序。
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
             Chip("上移", false) { session.selectedId?.let { session.move(it, 1) } }
             Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
             Chip("复制", false) { copiedId = session.selectedId }
             Chip("粘贴", false) { copiedId?.let { session.duplicate(it) } }
             Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
-        }
-        Row(
-            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
-                .background(if (session.selectedId == null) Theme.accent.copy(alpha = .16f) else Color.Transparent)
-                .clickable { session.selectedId = null }
-                .heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("底图", color = if (session.selectedId == null) Theme.accent else Theme.dim, fontSize = 11.sp)
-            Spacer(Modifier.size(10.dp))
-            Text("原始照片", color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text("基础图层", color = Theme.dim, fontSize = 10.sp)
-        }
-        if (session.items.isEmpty()) {
-            Text("还没有装饰图层，先添加文字、贴纸或形状", color = Theme.dim, fontSize = 12.sp)
-        } else {
-            session.items.asReversed().forEachIndexed { index, item ->
-                val label = when {
-                    item.isGraphic -> item.graphic?.kind?.title ?: "形状"
-                    item.isImage -> "图片贴纸"
-                    item.isSticker -> item.text.ifBlank { "贴纸" }
-                    else -> item.text.ifBlank { "文字" }
-                }
-                Row(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
-                        .background(if (session.selectedId == item.id) Theme.accent.copy(alpha = .16f) else Color.Transparent)
-                        .clickable { session.requestDecorationEdit(item.id) }
-                        .heightIn(min = 44.dp)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val typeLabel = when {
-                        item.isGraphic -> "形状"
-                        item.isImage -> "图片"
-                        item.isSticker -> "贴纸"
-                        else -> "文字"
+            session.selectedId?.let { id ->
+                val selected = session.items.firstOrNull { it.id == id }
+                if (selected != null) {
+                    Chip(if (selected.visible) "隐藏" else "显示", false) {
+                        session.update(id) { it.copy(visible = !it.visible) }
                     }
-                    Text(typeLabel, color = if (session.selectedId == item.id) Theme.accent else Theme.dim, fontSize = 11.sp)
-                    Spacer(Modifier.size(10.dp))
-                    Text(label, color = Theme.text, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                    Text(
-                        if (item.visible) "显示" else "隐藏",
-                        color = if (item.visible) Theme.accent else Theme.dim,
-                        fontSize = 10.sp,
-                        modifier = Modifier.clickable {
-                            session.update(item.id) { it.copy(visible = !it.visible) }
-                        }.padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
-                    Text("${session.items.size - index}", color = Theme.dim, fontSize = 10.sp)
                 }
             }
+        }
+
+        // 与 photo 一样使用横向图层缩略条：添加、各装饰层、最底部照片。
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                Modifier.clickable(onClick = onAdd),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(
+                    Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)).background(Theme.accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("+", color = Color.Black, fontSize = 28.sp, fontWeight = FontWeight.Light)
+                }
+                Text("添加", color = Theme.text, fontSize = 11.sp)
+            }
+
+            session.items.asReversed().forEachIndexed { index, item ->
+                key(item.id) {
+                    val label = when {
+                        item.isGraphic -> item.graphic?.kind?.title ?: "形状"
+                        item.isImage -> "图片贴纸"
+                        item.isSticker -> item.text.ifBlank { "贴纸" }
+                        else -> item.text.replace("\n", " ").ifBlank { "文字" }.take(5)
+                    }
+                    val thumb = remember(item) {
+                        runCatching { OverlayRenderer.thumbnail(item.copy(scale = 1f, rotation = 0f), 48f) }.getOrNull()
+                    }
+                    Column(
+                        Modifier.clickable { session.requestDecorationEdit(item.id) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            Modifier.size(54.dp).clip(RoundedCornerShape(12.dp))
+                                .background(Theme.chip)
+                                .border(
+                                    if (session.selectedId == item.id) 2.dp else 1.dp,
+                                    if (session.selectedId == item.id) Theme.accent else Theme.dim.copy(alpha = .25f),
+                                    RoundedCornerShape(12.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (thumb != null) BitmapImage(thumb, Modifier.fillMaxSize().padding(3.dp))
+                            if (!item.visible) {
+                                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)), contentAlignment = Alignment.Center) {
+                                    Text("隐藏", color = Color.White, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Text(
+                            label,
+                            color = if (session.selectedId == item.id) Theme.accent else Theme.text,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Column(
+                Modifier.clickable { session.selectedId = null },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(
+                    Modifier.size(54.dp).clip(RoundedCornerShape(12.dp))
+                        .background(Theme.chip)
+                        .border(
+                            if (session.selectedId == null) 2.dp else 1.dp,
+                            if (session.selectedId == null) Theme.accent else Theme.dim.copy(alpha = .25f),
+                            RoundedCornerShape(12.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (sourceBitmap != null) {
+                        BitmapImage(sourceBitmap, Modifier.fillMaxSize().padding(2.dp))
+                    } else {
+                        Text("底图", color = Theme.text, fontSize = 12.sp)
+                    }
+                }
+                Text(
+                    "照片",
+                    color = if (session.selectedId == null) Theme.accent else Theme.text,
+                    fontSize = 11.sp
+                )
+            }
+        }
+
+        if (session.items.isEmpty()) {
+            Text(
+                "暂无装饰图层。点击“添加”可进入贴纸工具，也可以先添加文字或形状。",
+                color = Theme.dim,
+                fontSize = 12.sp
+            )
+        } else if (session.selectedId == null) {
+            Text("已选中底图：裁剪和调色将作用于整张照片。", color = Theme.dim, fontSize = 12.sp)
+        } else {
+            Text("已选中装饰图层：再次点击缩略图可继续编辑；裁剪和调色只作用于当前图层。", color = Theme.dim, fontSize = 12.sp)
         }
     }
 }
