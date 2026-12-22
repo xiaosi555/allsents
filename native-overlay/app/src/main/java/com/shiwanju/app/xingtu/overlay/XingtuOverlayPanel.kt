@@ -161,15 +161,18 @@ private fun OverlayLayerPanel(
             Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
             Chip("复制", false) { session.copySelectedLayer() }
             Chip("粘贴", false) { session.pasteCopiedLayer() }
-            Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
             session.selectedId?.let { id ->
                 val selected = session.items.firstOrNull { it.id == id }
                 if (selected != null) {
+                    Chip("编辑", false) { session.requestDecorationEdit(id) }
                     Chip(if (selected.visible) "隐藏" else "显示", false) {
                         session.update(id) { it.copy(visible = !it.visible) }
                     }
+                    Chip("删除", false) { session.remove(id) }
+                } else {
+                    Chip("删除", false) { session.remove(id) }
                 }
-            }
+            } ?: Chip("删除", false) { }
         }
 
         // 与 photo 一样使用横向图层缩略条：添加、各装饰层、最底部照片。
@@ -204,7 +207,9 @@ private fun OverlayLayerPanel(
                         runCatching { OverlayRenderer.thumbnail(item.copy(scale = 1f, rotation = 0f), 48f) }.getOrNull()
                     }
                     Column(
-                        Modifier.clickable { session.requestDecorationEdit(item.id) },
+                        // 单击只选中图层，便于随后切换到裁剪/调色；需要继续修改文字、
+                        // 贴纸或形状属性时，使用上方“编辑”操作重新打开对应面板。
+                        Modifier.clickable { session.selectedId = item.id },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
