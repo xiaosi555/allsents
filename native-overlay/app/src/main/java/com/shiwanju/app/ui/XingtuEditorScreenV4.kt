@@ -239,11 +239,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const HISTORY_LIMIT=101; // 初始状态之外最多保留100步可撤销操作
   function historySnapshot(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
   function pushHistory(){const snapshot=historySnapshot();if(historyIndex>=0&&history[historyIndex]===snapshot)return;history=history.slice(0,historyIndex+1);history.push(snapshot);if(history.length>HISTORY_LIMIT)history.shift();historyIndex=history.length-1;}
-  function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(pushHistory,250);}
+  function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(()=>{historyTimer=null;pushHistory();},250);}
+  function flushHistory(){if(historyTimer!==null){clearTimeout(historyTimer);historyTimer=null;pushHistory();}}
   function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyTimer=null;historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');notifyChanged(false);}
 
-  window.xingtuUndo=function(){clearTimeout(historyTimer);historyTimer=null;if(historyIndex>0)restoreHistory(historyIndex-1);};
-  window.xingtuRedo=function(){clearTimeout(historyTimer);historyTimer=null;if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
+  window.xingtuUndo=function(){flushHistory();if(historyIndex>0)restoreHistory(historyIndex-1);};
+  window.xingtuRedo=function(){flushHistory();if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
 
  function notifyTextFormatState(){
   if(!window.XingtuBridge||!XingtuBridge.textFormatState)return;
@@ -1642,7 +1643,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 },
                 // Native color editor renders its own live preview. Do not rewrite the WebView image
                 // for every slider frame; that caused main-thread file I/O and visible flicker.
-                onPreview = { }
+                onPreview = { },
                 onConfirm = { adjusted ->
                     runCatching {
                         val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
