@@ -236,7 +236,7 @@ fun XingtuImageEditScreen(
                     writeEditedImage(overlaySession.composite(sourceBitmap))
                 } else writeEditedImage(overlaySession.composite(bitmap))
                 if (articleSource) returnToPreviousLevel() else saveToGallery()
-            }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            }, onUndo = { if (selectedLayer != null && overlaySession.canUndoItems) overlaySession.undoItems() else undoImage() }, onRedo = { if (selectedLayer != null && overlaySession.canRedoItems) overlaySession.redoItems() else redoImage() }, canUndo = undoImages.isNotEmpty() || (selectedLayer != null && overlaySession.canUndoItems), canRedo = redoImages.isNotEmpty() || (selectedLayer != null && overlaySession.canRedoItems)
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = toolSourceBitmap,
@@ -257,7 +257,7 @@ fun XingtuImageEditScreen(
                     writeEditedImage(overlaySession.composite(sourceBitmap))
                 } else writeEditedImage(overlaySession.composite(bitmap))
                 if (articleSource) returnToPreviousLevel() else saveToGallery()
-            }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            }, onUndo = { if (selectedLayer != null && overlaySession.canUndoItems) overlaySession.undoItems() else undoImage() }, onRedo = { if (selectedLayer != null && overlaySession.canRedoItems) overlaySession.redoItems() else redoImage() }, canUndo = undoImages.isNotEmpty() || (selectedLayer != null && overlaySession.canUndoItems), canRedo = redoImages.isNotEmpty() || (selectedLayer != null && overlaySession.canRedoItems)
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
