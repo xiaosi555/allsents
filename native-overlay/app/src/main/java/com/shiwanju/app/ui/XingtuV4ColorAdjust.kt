@@ -49,7 +49,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true) {
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
@@ -99,7 +99,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var previewBitmap by remember(source) { mutableStateOf(source) }
     var rendering by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    BackHandler(enabled = true) {
+    BackHandler(enabled = active) {
         when {
             sub != null -> sub = null
             panelVisible -> panelVisible = false

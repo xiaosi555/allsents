@@ -8,8 +8,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.calculatePan
+import androidx.compose.ui.input.pointer.calculateZoom
+import androidx.compose.ui.input.pointer.calculateRotation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,20 +135,37 @@ fun XingtuOverlayCanvas(
                                     )
                                 }
                                 .pointerInput(item.id, imageWidthPx, imageHeightPx) {
-                                    detectTransformGestures { _, pan, zoom, rotation ->
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
                                         session.selectedId = item.id
-                                        val cur = current
-                                        val c = cos(cur.rotation)
-                                        val s = sin(cur.rotation)
-                                        val localX = pan.x * c + pan.y * s
-                                        val localY = -pan.x * s + pan.y * c
-                                        session.update(item.id) {
-                                            it.copy(
-                                                cx = it.cx + localX / imageWidthPx,
-                                                cy = it.cy + localY / imageHeightPx,
-                                                scale = (it.scale * zoom).coerceIn(0.2f, 10f),
-                                                rotation = it.rotation + Math.toRadians(rotation.toDouble()).toFloat(),
-                                            )
+                                        session.beginItemGesture()
+                                        try {
+                                            do {
+                                                val event = awaitPointerEvent()
+                                                if (event.changes.any { it.pressed }) {
+                                                    val pan = event.calculatePan()
+                                                    val zoom = event.calculateZoom()
+                                                    val rotation = event.calculateRotation()
+                                                    if (pan != Offset.Zero || zoom != 1f || rotation != 0f) {
+                                                        val cur = current
+                                                        val c = cos(cur.rotation)
+                                                        val s = sin(cur.rotation)
+                                                        val localX = pan.x * c + pan.y * s
+                                                        val localY = -pan.x * s + pan.y * c
+                                                        session.update(item.id) {
+                                                            it.copy(
+                                                                cx = it.cx + localX / imageWidthPx,
+                                                                cy = it.cy + localY / imageHeightPx,
+                                                                scale = (it.scale * zoom).coerceIn(0.2f, 10f),
+                                                                rotation = it.rotation + Math.toRadians(rotation.toDouble()).toFloat(),
+                                                            )
+                                                        }
+                                                    }
+                                                    event.changes.forEach { it.consume() }
+                                                }
+                                            } while (event.changes.any { it.pressed })
+                                        } finally {
+                                            session.finishItemGesture()
                                         }
                                     }
                                 },
@@ -179,7 +200,11 @@ fun XingtuOverlayCanvas(
                                                 val fs = (startItem.size * startItem.scale * imageWidthPx).coerceAtLeast(1f)
                                                 val startLen = if (startItem.wrap > 0f) startItem.wrap * fs else currentWidth
                                                 var totalDrag = 0f
-                                                detectDragGestures { change, drag ->
+                                                detectDragGestures(
+                                                    onDragStart = { session.beginItemGesture() },
+                                                    onDragEnd = { session.finishItemGesture() },
+                                                    onDragCancel = { session.cancelItemGesture() },
+                                                ) { change, drag ->
                                                     totalDrag += drag.x
                                                     val len = (startLen + totalDrag).coerceIn(fs * 1.05f, fs * 80f)
                                                     val shift = len - startLen
@@ -197,7 +222,11 @@ fun XingtuOverlayCanvas(
                                 Box(
                                     Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape)
                                         .background(Color.White).pointerInput(item.id) {
-                                            detectDragGestures { change, _ ->
+                                            detectDragGestures(
+                                                onDragStart = { session.beginItemGesture() },
+                                                onDragEnd = { session.finishItemGesture() },
+                                                onDragCancel = { session.cancelItemGesture() },
+                                            ) { change, _ ->
                                                 val center = Offset(size.width / 2f - currentWidth / 2f, size.height / 2f - currentHeight / 2f)
                                                 val before = change.previousPosition - center
                                                 val now = change.position - center

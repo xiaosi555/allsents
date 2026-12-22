@@ -951,13 +951,21 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             UnifiedBackButton(onClick = { handleEditorBack() }, tint = XingtuV4FixedDark.dim)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
+            TextButton(
+                onClick = { if (selected == XingtuV4Selection.DECORATION) overlaySession.undoItems() else if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) },
+                enabled = if (selected == XingtuV4Selection.DECORATION) overlaySession.canUndoItems else webReady,
+                contentPadding = PaddingValues(horizontal = 5.dp)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     XingtuV4DockIcon("撤销", if(webReady) ink else muted, Modifier.size(19.dp))
                     Text("撤销", color = if (webReady) ink else muted, fontSize = 11.sp)
                 }
             }
-            TextButton(onClick = { if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) }, enabled = webReady, contentPadding = PaddingValues(horizontal = 5.dp)) {
+            TextButton(
+                onClick = { if (selected == XingtuV4Selection.DECORATION) overlaySession.redoItems() else if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) },
+                enabled = if (selected == XingtuV4Selection.DECORATION) overlaySession.canRedoItems else webReady,
+                contentPadding = PaddingValues(horizontal = 5.dp)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     XingtuV4DockIcon("重做", if(webReady) ink else muted, Modifier.size(19.dp))
                     Text("重做", color = if (webReady) ink else muted, fontSize = 11.sp)
@@ -1597,16 +1605,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         )
     }
 
-    AnimatedVisibility(
-        visible = cropActive,
-        modifier = Modifier.fillMaxSize().zIndex(10f),
-        enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
-    ) {
+    Box(Modifier.fillMaxSize().zIndex(if (cropActive) 10f else -1f).alpha(if (cropActive) 1f else 0f)) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
         val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
         if (cropBitmap != null) {
-            XingtuV4CropEditor(source = cropBitmap, onCancel = { cropActive = false }, onConfirm = { cropped ->
+            XingtuV4CropEditor(source = cropBitmap, active = cropActive, onCancel = { cropActive = false }, onConfirm = { cropped ->
                 runCatching {
                     val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
                     val output = File(dir, "crop_" + vm.newId() + ".png")
@@ -1625,17 +1628,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
-    AnimatedVisibility(
-        visible = adjustActive,
-        modifier = Modifier.fillMaxSize().zIndex(10f),
-        enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
-    ) {
+    Box(Modifier.fillMaxSize().zIndex(if (adjustActive) 10f else -1f).alpha(if (adjustActive) 1f else 0f)) {
         val originalFile = remember(adjustSourceFile) { File(File(context.filesDir, "xingtu_v4_media"), adjustSourceFile) }
         val originalBitmap = remember(adjustSourceFile) { runCatching { BitmapFactory.decodeFile(originalFile.absolutePath) }.getOrNull() }
         if (originalBitmap != null) {
             XingtuV4ColorAdjustEditor(
                 source = originalBitmap,
+                active = adjustActive,
                 onCancel = {
                     val url = "https://xingtu.local/assets/" + originalFile.name
                     webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(originalFile.name) + ",true)", null)
