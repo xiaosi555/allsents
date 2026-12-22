@@ -301,6 +301,16 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         return append(copy)
     }
 
+    /** Paste a previously copied layer even if its original layer was deleted. */
+    fun pasteLayer(source: OverlayItem): String {
+        val copy = source.copy(
+            id = UUID.randomUUID().toString(),
+            cx = (source.cx + 0.05f).coerceIn(0.05f, 0.95f),
+            cy = (source.cy + 0.05f).coerceIn(0.05f, 0.95f),
+        )
+        return append(copy)
+    }
+
     fun move(id: String, direction: Int): Boolean {
         val from = items.indexOfFirst { it.id == id }
         if (from < 0) return false
