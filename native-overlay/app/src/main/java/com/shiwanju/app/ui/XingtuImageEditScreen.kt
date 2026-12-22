@@ -59,6 +59,11 @@ fun XingtuImageEditScreen(
         if (currentImageName.isBlank()) null
         else runCatching { BitmapFactory.decodeFile(sourceFile.absolutePath) }.getOrNull()
     }
+    // Keep the untouched input for editor-wide before/after comparison across tool switches.
+    var originalSourceBitmap by remember(sourceImageName) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(sourceBitmap) {
+        if (originalSourceBitmap == null && sourceBitmap != null) originalSourceBitmap = sourceBitmap
+    }
     // Keep decoration layers alive while crop/color create new base-image files.
     // The editor session is scoped to the originating image-edit screen, not each bitmap revision.
     val overlaySession = remember(sourceImageName) { XingtuOverlaySession() }
@@ -256,6 +261,7 @@ fun XingtuImageEditScreen(
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
             source = toolSourceBitmap,
+            compareBitmap = originalSourceBitmap ?: sourceBitmap,
             overlayPreview = layerPreview,
             layerSession = overlaySession,
             layerBaseBitmap = sourceBitmap,
@@ -284,6 +290,7 @@ fun XingtuImageEditScreen(
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = toolSourceBitmap,
+            compareBitmap = originalSourceBitmap ?: sourceBitmap,
             overlayPreview = layerPreview,
             layerSession = overlaySession,
             layerBaseBitmap = sourceBitmap,
@@ -331,6 +338,7 @@ fun XingtuImageEditScreen(
                 XingtuOverlayCanvas(
                     sourceBitmap,
                     overlaySession,
+                    originalBitmap = originalSourceBitmap ?: sourceBitmap,
                     Modifier.fillMaxSize(),
                     onOpenLayers = {
                         decorationTab = "图层"
