@@ -11,9 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.calculatePan
-import androidx.compose.ui.input.pointer.calculateZoom
-import androidx.compose.ui.input.pointer.calculateRotation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,9 +140,25 @@ fun XingtuOverlayCanvas(
                                             do {
                                                 val event = awaitPointerEvent()
                                                 if (event.changes.any { it.pressed }) {
-                                                    val pan = event.calculatePan()
-                                                    val zoom = event.calculateZoom()
-                                                    val rotation = event.calculateRotation()
+                                                    val activePointers = event.changes.filter { it.pressed }
+                                                    val pan = if (activePointers.isEmpty()) Offset.Zero else Offset(
+                                                        activePointers.sumOf { (it.position.x - it.previousPosition.x).toDouble() }.toFloat() / activePointers.size,
+                                                        activePointers.sumOf { (it.position.y - it.previousPosition.y).toDouble() }.toFloat() / activePointers.size,
+                                                    )
+                                                    var zoom = 1f
+                                                    var rotation = 0f
+                                                    if (activePointers.size >= 2) {
+                                                        val first = activePointers[0]
+                                                        val second = activePointers[1]
+                                                        val oldDx = second.previousPosition.x - first.previousPosition.x
+                                                        val oldDy = second.previousPosition.y - first.previousPosition.y
+                                                        val newDx = second.position.x - first.position.x
+                                                        val newDy = second.position.y - first.position.y
+                                                        val oldDistance = kotlin.math.sqrt(oldDx * oldDx + oldDy * oldDy).coerceAtLeast(1f)
+                                                        val newDistance = kotlin.math.sqrt(newDx * newDx + newDy * newDy).coerceAtLeast(1f)
+                                                        zoom = newDistance / oldDistance
+                                                        rotation = Math.toDegrees((atan2(newDy, newDx) - atan2(oldDy, oldDx)).toDouble()).toFloat()
+                                                    }
                                                     if (pan != Offset.Zero || zoom != 1f || rotation != 0f) {
                                                         val cur = current
                                                         val c = cos(cur.rotation)
