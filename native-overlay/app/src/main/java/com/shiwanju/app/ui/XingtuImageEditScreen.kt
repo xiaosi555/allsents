@@ -58,8 +58,10 @@ fun XingtuImageEditScreen(
         if (currentImageName.isBlank()) null
         else runCatching { BitmapFactory.decodeFile(sourceFile.absolutePath) }.getOrNull()
     }
-    val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
-    var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
+    // Keep decoration layers alive while crop/color create new base-image files.
+    // The editor session is scoped to the originating image-edit screen, not each bitmap revision.
+    val overlaySession = remember(sourceImageName) { XingtuOverlaySession() }
+    var decorationTab by remember(sourceImageName) { mutableStateOf("贴纸") }
     var decorationPanelVisible by remember { mutableStateOf(true) }
     LaunchedEffect(overlaySession.decorationReopenRequest) {
         val item = overlaySession.decorationReopenItemId?.let { id -> overlaySession.items.firstOrNull { it.id == id } }
@@ -216,7 +218,7 @@ fun XingtuImageEditScreen(
                 activeTool = id
                 if (id == "decoration") decorationPanelVisible = true
             },
-            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            onSave = { bitmap -> writeEditedImage(overlaySession.composite(bitmap)); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
@@ -227,7 +229,7 @@ fun XingtuImageEditScreen(
                 activeTool = id
                 if (id == "decoration") decorationPanelVisible = true
             },
-            onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            onSave = { bitmap -> writeEditedImage(overlaySession.composite(bitmap)); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
@@ -270,8 +272,9 @@ fun XingtuImageEditScreen(
             if (!decorationPanelVisible) XingtuImageEditToolDock("decoration") { id ->
                 if (id == "decoration") decorationPanelVisible = true
                 else {
-                    runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
-                        .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                    // Switch the base-image tool without flattening decoration layers.
+                    // Crop/color edits update the bitmap; the same overlay session is retained
+                    // and will be rendered over the updated bitmap when decoration is reopened.
                     activeTool = id
                 }
             }
