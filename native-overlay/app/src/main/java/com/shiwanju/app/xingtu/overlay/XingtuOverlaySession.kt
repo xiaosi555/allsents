@@ -53,17 +53,21 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         doodleStrokes = emptyList(), mosaicStrokes = emptyList(),
         frameParams = FrameParams(), backdropParams = BackdropParams(),
     )
+    private var committedUndoStack = emptyList<DecorationHistoryState>()
+    private var committedRedoStack = emptyList<DecorationHistoryState>()
     fun commitCheckpoint() {
         if (activeItemGestureStart != null) finishItemGesture()
         committedCheckpoint = historyState()
+        committedUndoStack = decorationUndoStack.toList()
+        committedRedoStack = decorationRedoStack.toList()
     }
     fun rollbackToCheckpoint() {
         activeItemGestureStart = null
         restoreDecorationState(committedCheckpoint)
-        frameParams = committedCheckpoint.frameParams
-        backdropParams = committedCheckpoint.backdropParams
         decorationUndoStack.clear()
+        decorationUndoStack.addAll(committedUndoStack)
         decorationRedoStack.clear()
+        decorationRedoStack.addAll(committedRedoStack)
         historyRevision++
     }
     private fun recordItemChange() {
