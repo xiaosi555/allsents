@@ -51,7 +51,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null, layerSession: XingtuOverlaySession? = null, layerBaseBitmap: Bitmap? = null, onAddLayer: () -> Unit = {}) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null, compareBitmap: Bitmap? = null, layerSession: XingtuOverlaySession? = null, layerBaseBitmap: Bitmap? = null, onAddLayer: () -> Unit = {}) {
     fun deliverAdjusted(bitmap: Bitmap) { onConfirm(bitmap) }
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
@@ -199,7 +199,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             canUndo = undoParams.isNotEmpty() || canUndo, canRedo = redoParams.isNotEmpty() || canRedo
         )
         val visiblePreview = remember(previewBitmap, overlayPreview) { overlayPreview?.invoke(previewBitmap) ?: previewBitmap }
-        val originalComposite = remember(source, overlayPreview) { overlayPreview?.invoke(source) ?: source }
+        val originalComposite = compareBitmap ?: source
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
             Image(bitmap = (if (comparing) originalComposite else visiblePreview).asImageBitmap(), contentDescription = "调色实时预览",
                 modifier = Modifier.fillMaxSize().pointerInput(sub, source.width, source.height) {
