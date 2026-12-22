@@ -185,8 +185,10 @@ fun XingtuOverlayCanvas(
                                                         val cur = current
                                                         val c = cos(cur.rotation)
                                                         val s = sin(cur.rotation)
-                                                        val localX = pan.x * c + pan.y * s
-                                                        val localY = -pan.x * s + pan.y * c
+                                                        // Pointer coordinates are inverse-transformed by graphicsLayer;
+                                                        // restore screen-pixel movement before converting to image coordinates.
+                                                        val localX = (pan.x * c + pan.y * s) * cur.scale
+                                                        val localY = (-pan.x * s + pan.y * c) * cur.scale
                                                         session.update(item.id) {
                                                             it.copy(
                                                                 cx = it.cx + localX / imageWidthPx,
@@ -240,7 +242,7 @@ fun XingtuOverlayCanvas(
                                                     onDragEnd = { session.finishItemGesture() },
                                                     onDragCancel = { session.cancelItemGesture() },
                                                 ) { change, drag ->
-                                                    totalDrag += drag.x
+                                                    totalDrag += drag.x * startItem.scale
                                                     val len = (startLen + totalDrag).coerceIn(fs * 1.05f, fs * 80f)
                                                     val shift = len - startLen
                                                     val dx = shift / 2f * cos(startItem.rotation)
