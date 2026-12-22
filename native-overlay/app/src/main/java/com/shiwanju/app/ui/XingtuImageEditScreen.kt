@@ -243,7 +243,7 @@ fun XingtuImageEditScreen(
 
     // 底图未选中时编辑整张照片；选中装饰图层时，工具只接收该图层的独立渲染结果。
     val selectedLayer = overlaySession.selected
-    val toolSourceBitmap = remember(sourceBitmap, selectedLayer?.appearance, selectedLayer?.bitmapOverride) {
+    val toolSourceBitmap = remember(sourceBitmap, selectedLayer?.id, selectedLayer?.appearance, selectedLayer?.bitmapOverride) {
         selectedLayer?.let { OverlayRenderer.render(it.copy(scale = 1f, opacity = 1f, strokeOn = false, shadowOn = false), sourceBitmap.width.toFloat())?.bitmap } ?: sourceBitmap
     }
     // 编辑选中元素时，工具只处理该元素的像素；预览仍合成底图和其余所有可见图层，便于对照构图。
@@ -257,6 +257,9 @@ fun XingtuImageEditScreen(
         "crop" -> XingtuV4CropEditor(
             source = toolSourceBitmap,
             overlayPreview = layerPreview,
+            layerSession = overlaySession,
+            layerBaseBitmap = sourceBitmap,
+            onAddLayer = { layerPickerVisible = true },
             onCancel = { returnToPreviousLevel() },
             onConfirm = { cropped ->
                 if (selectedLayer != null) {
@@ -282,6 +285,9 @@ fun XingtuImageEditScreen(
         "color" -> XingtuV4ColorAdjustEditor(
             source = toolSourceBitmap,
             overlayPreview = layerPreview,
+            layerSession = overlaySession,
+            layerBaseBitmap = sourceBitmap,
+            onAddLayer = { layerPickerVisible = true },
             onCancel = { returnToPreviousLevel() },
             onPreview = {},
             onConfirm = { adjusted ->
