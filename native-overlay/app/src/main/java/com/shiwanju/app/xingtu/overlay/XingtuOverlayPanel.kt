@@ -169,10 +169,8 @@ private fun OverlayLayerPanel(
                         session.update(id) { it.copy(visible = !it.visible) }
                     }
                     Chip("删除", false) { session.remove(id) }
-                } else {
-                    Chip("删除", false) { session.remove(id) }
                 }
-            } ?: Chip("删除", false) { }
+            }
         }
 
         // 与 photo 一样使用横向图层缩略条：添加、各装饰层、最底部照片。
