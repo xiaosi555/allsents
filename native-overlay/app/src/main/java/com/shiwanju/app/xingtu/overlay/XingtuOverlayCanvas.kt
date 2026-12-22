@@ -98,7 +98,7 @@ fun XingtuOverlayCanvas(
             }
             session.items.forEach { item ->
                 key(item.id) {
-                    val rendered = remember(item.appearance, bitmap.width) {
+                    val rendered = remember(item.appearance, displayBitmap.width, displayBitmap.height) {
                         OverlayRenderer.render(item, displayBitmap.width.toFloat(), 4096f)
                     }
                     if (rendered != null) {
@@ -240,7 +240,7 @@ fun XingtuOverlayCanvas(
                                                 onDragEnd = { session.finishItemGesture() },
                                                 onDragCancel = { session.cancelItemGesture() },
                                             ) { change, _ ->
-                                                val center = Offset(size.width / 2f - currentWidth / 2f, size.height / 2f - currentHeight / 2f)
+                                                val center = Offset(size.width - currentWidth / 2f, size.height - currentHeight / 2f)
                                                 val before = change.previousPosition - center
                                                 val now = change.position - center
                                                 val oldLength = before.getDistance().coerceAtLeast(1f)
