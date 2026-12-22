@@ -300,14 +300,14 @@ fun XingtuOverlayCanvas(
                 Modifier.align(Alignment.BottomEnd).padding(12.dp).size(42.dp)
                     .clip(CircleShape).background(Color.Black.copy(alpha = .62f))
                     .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val pressed = event.changes.any { it.pressed }
-                                if (pressed != comparing) comparing = pressed
-                                event.changes.forEach { it.consume() }
+                        detectTapGestures(onPress = {
+                            comparing = true
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                comparing = false
                             }
-                        }
+                        })
                     },
                 contentAlignment = Alignment.Center
             ) {
