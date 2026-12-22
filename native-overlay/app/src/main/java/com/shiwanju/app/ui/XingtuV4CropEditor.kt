@@ -60,7 +60,7 @@ private data class CropRatio(val name:String,val ratio:Float?)
 private val cropRatios=listOf(CropRatio("自由",null),CropRatio("原始",0f),CropRatio("1:1",1f),CropRatio("3:4",.75f),CropRatio("4:3",4f/3),CropRatio("9:16",9f/16),CropRatio("16:9",16f/9),CropRatio("2:3",2f/3),CropRatio("3:2",1.5f))
 
 @Composable
-fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,coverAspectRatio:Float?=null,onSwitchTool:((String)->Unit)?=null,onSave:((Bitmap)->Unit)?=null,onUndo:()->Unit={},onRedo:()->Unit={},canUndo:Boolean=false,canRedo:Boolean=false,active:Boolean=true){
+fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,coverAspectRatio:Float?=null,onSwitchTool:((String)->Unit)?=null,onSave:((Bitmap)->Unit)?=null,onUndo:()->Unit={},onRedo:()->Unit={},canUndo:Boolean=false,canRedo:Boolean=false,active:Boolean=true,overlayPreview:((Bitmap)->Bitmap)?=null){
  val coverOption=remember(coverAspectRatio){coverAspectRatio?.takeIf{it>0f}?.let{CropRatio("封面",it)}}
  val ratioOptions=remember(coverOption){if(coverOption==null)cropRatios else cropRatios+coverOption}
  val initialBox=remember(source,coverAspectRatio){
