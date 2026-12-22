@@ -67,6 +67,7 @@ object OverlayDrawing {
 
     fun layout(item: OverlayItem, fs: Float): Layout? {
         if (fs < 1f) return null
+        item.bitmapOverride?.let { return imageLayout(item, it.bitmap, fs) }
         item.image?.let { return imageLayout(item, it.bitmap, fs) }
         item.graphic?.let { return graphicLayout(item, it, fs) }
         if (item.text.isEmpty()) return null
@@ -351,6 +352,7 @@ object OverlayDrawing {
         val opacity = item.opacity.coerceIn(0f, 1f)
         if (opacity < 1f) canvas.saveLayerAlpha(null, (opacity * 255).roundToInt())
         when {
+            item.bitmapOverride != null -> drawImage(item.bitmapOverride.bitmap, layout, canvas)
             item.image != null -> drawImage(item.image.bitmap, layout, canvas)
             item.graphic != null -> drawGraphic(layout, canvas)
             else -> drawText(layout, canvas)
