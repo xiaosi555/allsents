@@ -140,10 +140,11 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   } else onRedo()
  }
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
+ val visiblePreview=remember(preview,overlayPreview){overlayPreview?.invoke(preview) ?: preview}
  BackHandler(enabled = active) { if (panelVisible) panelVisible = false else onCancel() }
  Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
   XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::saveAndExport,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
-  CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
+  CropPreviewCanvas(visiblePreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
     if(cropSubTab=="裁剪") {
