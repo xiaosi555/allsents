@@ -67,7 +67,7 @@ object OverlayDrawing {
 
     fun layout(item: OverlayItem, fs: Float): Layout? {
         if (fs < 1f) return null
-        item.bitmapOverride?.let { return imageLayout(item.copy(strokeOn = false, shadowOn = false), it.bitmap, fs) }
+        item.bitmapOverride?.let { return imageLayout(item, it.bitmap, fs) }
         item.image?.let { return imageLayout(item, it.bitmap, fs) }
         item.graphic?.let { return graphicLayout(item, it, fs) }
         if (item.text.isEmpty()) return null
