@@ -50,6 +50,7 @@ private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
 fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true) {
+    fun deliverAdjusted(bitmap: Bitmap) { if (onSave != null) onSave.invoke(bitmap) else onConfirm(bitmap) }
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
@@ -94,7 +95,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         } else onRedo()
     }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
-    var panelVisible by remember(source) { mutableStateOf(true) }
+    var panelVisible by remember { mutableStateOf(true) }
     var hslColor by remember { mutableStateOf(HSLColor.RED) }
     var curveChannel by remember { mutableIntStateOf(0) }
     var selectedLocal by remember { mutableStateOf<Long?>(null) }
@@ -156,7 +157,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     rendering = true
                     try {
                         val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                        onSave?.invoke(result) ?: onConfirm(result)
+                        deliverAdjusted(result)
                     } finally { rendering = false }
                 }
             },
@@ -369,7 +370,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     rendering = true
                     try {
                         val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                        onConfirm(result)
+                        deliverAdjusted(result)
                     } finally {
                         rendering = false
                     }
@@ -386,7 +387,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 rendering = true
                 try {
                     val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                    onConfirm(result)
+                    deliverAdjusted(result)
                     onSwitchTool?.invoke(id)
                 } finally { rendering = false }
             }
