@@ -339,11 +339,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                         }
                         val point = params.locals.firstOrNull { it.id == selectedLocal }
                         if (point != null) {
-                            XingtuAdjustSlider("范围", point.radius, .03f..0.8f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                            XingtuAdjustSlider("亮度", point.brightness, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                            XingtuAdjustSlider("对比度", point.contrast, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                            XingtuAdjustSlider("饱和度", point.saturation, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                            XingtuAdjustSlider("色温", point.temperature, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                            XingtuAdjustSlider("范围", point.radius, .03f..0.8f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = updateAdjustLocal(params, point.id) { it.copy(radius = n) } }
+                            XingtuAdjustSlider("亮度", point.brightness, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = updateAdjustLocal(params, point.id) { it.copy(brightness = n) } }
+                            XingtuAdjustSlider("对比度", point.contrast, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = updateAdjustLocal(params, point.id) { it.copy(contrast = n) } }
+                            XingtuAdjustSlider("饱和度", point.saturation, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = updateAdjustLocal(params, point.id) { it.copy(saturation = n) } }
+                            XingtuAdjustSlider("色温", point.temperature, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = updateAdjustLocal(params, point.id) { it.copy(temperature = n) } }
                         } else Text("添加局部点后，可调整其范围、亮度、对比度、饱和度和色温。", color = adjustMuted, fontSize = 12.sp)
                     }
                     null -> Unit
