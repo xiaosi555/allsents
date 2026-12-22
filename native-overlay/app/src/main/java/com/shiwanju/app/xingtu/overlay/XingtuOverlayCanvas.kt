@@ -112,18 +112,24 @@ fun XingtuOverlayCanvas(
             }
             session.items.forEach { item ->
                 key(item.id) {
-                    val rendered = remember(item.appearance, displayBitmap.width, displayBitmap.height) {
-                        OverlayRenderer.render(item, displayBitmap.width.toFloat(), 4096f)
+                    // Scale/position/rotation are view transforms, not bitmap appearance.
+                    // Render at scale=1 and let graphicsLayer transform the cached bitmap;
+                    // this prevents a full text/sticker/shape rasterization on every pinch frame.
+                    val renderItem = remember(item.appearance) { item.appearance.copy(scale = 1f) }
+                    val rendered = remember(renderItem, displayBitmap.width, displayBitmap.height) {
+                        OverlayRenderer.render(renderItem, displayBitmap.width.toFloat(), 4096f)
                     }
                     if (rendered != null) {
                         val img = remember(rendered.bitmap) { rendered.bitmap.asImageBitmap() }
                         val scaleToDisplay = imageWidthPx / displayBitmap.width / rendered.k
                         val wPx = rendered.bitmap.width * scaleToDisplay
                         val hPx = rendered.bitmap.height * scaleToDisplay
+                        val displayWPx = wPx * item.scale
+                        val displayHPx = hPx * item.scale
                         val selected = session.selectedId == item.id
                         val current by rememberUpdatedState(item)
-                        val currentWidth by rememberUpdatedState(wPx)
-                        val currentHeight by rememberUpdatedState(hPx)
+                        val currentWidth by rememberUpdatedState(displayWPx)
+                        val currentHeight by rememberUpdatedState(displayHPx)
                         Box(
                             Modifier
                                 .offset {
@@ -133,7 +139,11 @@ fun XingtuOverlayCanvas(
                                     )
                                 }
                                 .overlayPxSize(wPx, hPx)
-                                .graphicsLayer { rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat() }
+                                .graphicsLayer {
+                                    scaleX = item.scale
+                                    scaleY = item.scale
+                                    rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat()
+                                }
                                 .pointerInput(item.id) {
                                     detectTapGestures(
                                         onTap = { session.requestDecorationEdit(item.id) },
@@ -252,7 +262,8 @@ fun XingtuOverlayCanvas(
                                                 onDragEnd = { session.finishItemGesture() },
                                                 onDragCancel = { session.cancelItemGesture() },
                                             ) { change, _ ->
-                                                val center = Offset(size.width - currentWidth / 2f, size.height - currentHeight / 2f)
+                                                // Pointer coordinates are local to the unscaled layout slot.
+                                                val center = Offset(size.width / 2f, size.height / 2f)
                                                 val before = change.previousPosition - center
                                                 val now = change.position - center
                                                 val oldLength = before.getDistance().coerceAtLeast(1f)
