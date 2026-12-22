@@ -109,6 +109,8 @@ data class OverlayItem(
     val opacity: Float = 1f,
     /** 图层可见性；隐藏只影响预览和导出，不删除内容。 */
     val visible: Boolean = true,
+    /** 非破坏性图层编辑结果；原文字/形状/贴纸模型仍保留，重置样式可恢复原始内容。 */
+    val bitmapOverride: OverlayImage? = null,
 
     // 字体和排版
     /** 字体标识，见 OverlayFonts。找不到时退回系统字体。 */
