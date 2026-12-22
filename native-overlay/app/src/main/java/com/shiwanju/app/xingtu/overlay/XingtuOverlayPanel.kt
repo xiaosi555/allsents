@@ -16,6 +16,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -218,7 +219,13 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
             FontCategory.entries.forEach { item -> Chip(item.title, category == item) { category = item } }
             Chip("导入字体", false) { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Font choices use a wrapping vertical grid so the user browses by scrolling
+        // the panel vertically, rather than swiping a long horizontal chip strip.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             FontStore.fonts(category).forEach { choice ->
                 val ready = FontStore.isReady(choice)
                 Chip(if (ready) choice.title else "${choice.title} ↓", session.selected?.fontID == choice.id) {
@@ -227,7 +234,12 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
                 }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Preset styles follow the same vertical browsing pattern as the font list.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             OverlayPreset.all.forEach { preset ->
                 Chip(preset.title, false) { session.change { current -> preset.applied(current) } }
             }
