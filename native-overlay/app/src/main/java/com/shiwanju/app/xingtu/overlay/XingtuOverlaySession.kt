@@ -123,6 +123,18 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         decorationUndoStack.add(historyState())
         restoreDecorationState(decorationRedoStack.removeAt(decorationRedoStack.lastIndex))
     }
+    /** 图层剪贴板属于编辑会话，关闭/重开面板后仍然保留。 */
+    var copiedLayer by mutableStateOf<OverlayItem?>(null)
+        private set
+
+    fun copySelectedLayer(): Boolean {
+        val current = selectedId?.let { id -> items.firstOrNull { it.id == id } } ?: return false
+        copiedLayer = current
+        return true
+    }
+
+    fun pasteCopiedLayer(): String? = copiedLayer?.let(::pasteLayer)
+
     var selectedId by mutableStateOf<String?>(initial.lastOrNull()?.id)
     var graphicKindSelection by mutableStateOf(GraphicKind.entries.first())
     var doodleMode by mutableStateOf(false)
