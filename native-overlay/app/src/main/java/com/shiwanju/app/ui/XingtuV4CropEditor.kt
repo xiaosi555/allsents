@@ -151,7 +151,13 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  val visiblePreview=remember(preview,overlayPreview){overlayPreview?.invoke(preview) ?: preview}
  val originalComposite=compareBitmap ?: source
  val canvasPreview=if(comparing) originalComposite else visiblePreview
- BackHandler(enabled = active) { if (panelVisible) panelVisible = false else onCancel() }
+ BackHandler(enabled = active) {
+  when {
+   layerPanelVisible -> { layerSession?.rollbackToCheckpoint(); layerPanelVisible = false }
+   panelVisible -> panelVisible = false
+   else -> onCancel()
+  }
+ }
  Box(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)) {
  Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
   XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::saveAndExport,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
@@ -283,7 +289,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   }
  }
  if (layerPanelVisible && layerSession != null) {
-  Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.58f)).clickable { layerPanelVisible=false })
+  Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.58f)).clickable { layerSession.rollbackToCheckpoint(); layerPanelVisible=false })
   Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(XingtuV4FixedDark.card)) {
    XingtuOverlayPanel(session=layerSession,sourceBitmap=layerBaseBitmap,tab=layerPanelTab,onTab={layerPanelTab=it},
     onFinish={layerSession.commitCheckpoint();layerPanelVisible=false},
