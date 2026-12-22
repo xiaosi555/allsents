@@ -287,7 +287,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
  window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;clearTimeout(historyTimer);historyTimer=null;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(s[k])root.dataset[k]=s[k];else delete root.dataset[k];});selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();history=[];historyIndex=-1;notifyLayers();pushHistory();return true;}catch(e){return false;}};
  window.xingtuSelectImageByName=function(name){const target=Array.from(root.querySelectorAll('img:not([data-deco])')).find(img=>{const src=(img.getAttribute('src')||img.src||'').split('?')[0];return src.substring(src.lastIndexOf('/')+1)===String(name||'');});if(!target)return false;selectedImage=target;selectedImageFrame=ensureImageFrame(target);selectedText=null;selectedDecorationId=null;notifySelection('image');return true;};
- function notifyChanged(recordHistory=true){if(recordHistory)scheduleHistory();if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
+ function notifyChanged(recordHistory=true,debounceHistory=false){if(recordHistory){if(debounceHistory)scheduleHistory();else{clearTimeout(historyTimer);historyTimer=null;pushHistory();}}if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
@@ -301,7 +301,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(block&&root.contains(block)){selectedText=block;selectedImage=null;notifySelection('text');}
   else{selectedText=null;selectedImage=null;notifySelection('none');}
  });
- root.addEventListener('input',notifyChanged);
+ root.addEventListener('input',()=>notifyChanged(true,true));
  window.xingtuImportHtml=function(raw){
   const source=String(raw||'').trim();if(!source)return false;
   const box=document.createElement('div');
@@ -1640,16 +1640,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + "," + JSONObject.quote(originalFile.name) + ",true)", null)
                     adjustActive = false
                 },
-                onPreview = { preview ->
-                    runCatching {
-                        val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-                        val previewName = adjustPreviewFile.ifBlank { "adjust_preview_" + vm.newId() + ".png" }.also { adjustPreviewFile = it }
-                        val output = File(dir, previewName)
-                        output.outputStream().use { stream -> if (!preview.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, stream)) error("调色预览保存失败") }
-                        val url = "https://xingtu.local/assets/" + previewName + "?v=" + System.nanoTime()
-                        webView?.evaluateJavascript("xingtuReplaceSelectedImage(" + JSONObject.quote(url) + ",\"调色预览\",false)", null)
-                    }.onFailure { vm.toast("调色预览失败：" + (it.message ?: "未知错误")) }
-                },
+                // Native color editor renders its own live preview. Do not rewrite the WebView image
+                // for every slider frame; that caused main-thread file I/O and visible flicker.
+                onPreview = { }
                 onConfirm = { adjusted ->
                     runCatching {
                         val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
