@@ -476,4 +476,19 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         val processedBase = renderDoodle(renderMosaic(imageWithEffects(base)))
         return OverlayRenderer.composite(items.filter { it.visible && it.text.isNotBlank() }, processedBase)
     }
+
+    /** 在编辑单个装饰层时，使用该层的实时位图替换其显示内容，但保留底图和其余所有可见图层。 */
+    fun compositeWithLayerPreview(base: Bitmap, layerId: String, layerBitmap: Bitmap): Bitmap {
+        doodleImageWidth = base.width.coerceAtLeast(1)
+        doodleImageHeight = base.height.coerceAtLeast(1)
+        val processedBase = renderDoodle(renderMosaic(imageWithEffects(base)))
+        val previewItems = items.asSequence()
+            .filter { it.visible && it.text.isNotBlank() }
+            .map { item ->
+                if (item.id == layerId) item.copy(bitmapOverride = OverlayImage(layerBitmap))
+                else item
+            }
+            .toList()
+        return OverlayRenderer.composite(previewItems, processedBase)
+    }
 }
