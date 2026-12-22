@@ -148,7 +148,7 @@ private fun OverlayLayerPanel(
     sourceBitmap: Bitmap?,
     onAdd: () -> Unit,
 ) {
-    var copiedId by remember(session) { mutableStateOf<String?>(null) }
+    var copiedLayer by remember(session) { mutableStateOf<OverlayItem?>(null) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -160,8 +160,8 @@ private fun OverlayLayerPanel(
         ) {
             Chip("上移", false) { session.selectedId?.let { session.move(it, 1) } }
             Chip("下移", false) { session.selectedId?.let { session.move(it, -1) } }
-            Chip("复制", false) { copiedId = session.selectedId }
-            Chip("粘贴", false) { copiedId?.let { session.duplicate(it) } }
+            Chip("复制", false) { copiedLayer = session.selected }
+            Chip("粘贴", false) { copiedLayer?.let { session.pasteLayer(it) } }
             Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
             session.selectedId?.let { id ->
                 val selected = session.items.firstOrNull { it.id == id }
