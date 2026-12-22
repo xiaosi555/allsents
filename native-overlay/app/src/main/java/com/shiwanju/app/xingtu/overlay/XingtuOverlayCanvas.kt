@@ -73,13 +73,14 @@ fun XingtuOverlayCanvas(
     bitmap: Bitmap,
     session: XingtuOverlaySession,
     modifier: Modifier = Modifier,
+    originalBitmap: Bitmap = bitmap,
     onOpenLayers: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     var comparing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     // 按住对比按钮显示未编辑原图；松开立即恢复完整编辑结果。
-    val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle, session.mosaicRevision, comparing) {
-        if (comparing) bitmap else session.preview(bitmap)
+    val displayBitmap = remember(bitmap, originalBitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle, session.mosaicRevision, comparing) {
+        if (comparing) originalBitmap else session.preview(bitmap)
     }
     val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
     BoxWithConstraints(
