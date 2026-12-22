@@ -75,10 +75,16 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
  var cropRedo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
+ var cropGestureStart by remember(source,coverAspectRatio){mutableStateOf<CropState?>(null)}
+ fun beginCropGesture() { if (cropGestureStart == null) cropGestureStart = state }
+ fun finishCropGesture() {
+  val before = cropGestureStart ?: return
+  if (before != state) { cropUndo = (cropUndo + before).takeLast(40); cropRedo = emptyList() }
+  cropGestureStart = null
+ }
  fun changeCrop(next: CropState) {
   if (next != state) {
-   cropUndo = (cropUndo + state).takeLast(40)
-   cropRedo = emptyList()
+   if (cropGestureStart == null) { cropUndo = (cropUndo + state).takeLast(40); cropRedo = emptyList() }
    state = next
   }
  }
@@ -100,7 +106,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  BackHandler(enabled = true) { if (panelVisible) panelVisible = false else onCancel() }
  Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)){
   XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
-  CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f)){changeCrop(state.copy(box=it))}
+  CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
     if(cropSubTab=="裁剪") {
@@ -175,7 +181,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
     } else {
      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
       Text("旋转",color=XingtuV4FixedDark.subText,fontSize=12.sp)
-      XingtuV4StyledSlider(value=state.straighten,onValueChange={changeCrop(state.copy(straighten=it))},valueRange=-180f..180f,modifier=Modifier.weight(1f))
+      XingtuV4StyledSlider(value=state.straighten,onValueChange={ next -> if (cropGestureStart == null) beginCropGesture(); changeCrop(state.copy(straighten=next)) },onValueChangeFinished=::finishCropGesture,valueRange=-180f..180f,modifier=Modifier.weight(1f))
       Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp)
       TextButton(onClick={changeCrop(state.copy(straighten=0f,turns=0))}){Text("重置",color=AppColors.Theme,fontSize=11.sp)}
      }
@@ -223,12 +229,16 @@ private fun CropPreviewCanvas(
  box:CropBox,
  locked:Float?,
  modifier:Modifier=Modifier,
+ onGestureStart:()->Unit,
+ onGestureFinish:()->Unit,
  onChange:(CropBox)->Unit
 ){
  val image=remember(bitmap){bitmap.asImageBitmap()}
  val boxState=rememberUpdatedState(box)
  val lockedState=rememberUpdatedState(locked)
  val changeState=rememberUpdatedState(onChange)
+ val gestureStartState=rememberUpdatedState(onGestureStart)
+ val gestureFinishState=rememberUpdatedState(onGestureFinish)
  Canvas(
   modifier.pointerInput(bitmap){
    awaitEachGesture {
@@ -252,6 +262,7 @@ private fun CropPreviewCanvas(
     val handle=cropHitTest(down.position,frame,aspect==null, density)
     if(handle==null) return@awaitEachGesture
     down.consume()
+    gestureStartState.value()
     while(true){
      val event=awaitPointerEvent()
      val change=event.changes.firstOrNull{it.id==down.id}?:break
@@ -261,6 +272,7 @@ private fun CropPreviewCanvas(
      changeState.value(cropUpdated(handle,current,dx,dy,aspect))
      change.consume()
     }
+    gestureFinishState.value()
    }
   }
  ){
