@@ -211,7 +211,10 @@ fun XingtuImageEditScreen(
             source = sourceBitmap,
             onCancel = { returnToPreviousLevel() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
-            onSwitchTool = { activeTool = it },
+            onSwitchTool = { id ->
+                activeTool = id
+                if (id == "decoration") decorationPanelVisible = true
+            },
             onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         "color" -> XingtuV4ColorAdjustEditor(
@@ -219,7 +222,10 @@ fun XingtuImageEditScreen(
             onCancel = { returnToPreviousLevel() },
             onPreview = {},
             onConfirm = { adjusted -> writeEditedImage(adjusted) },
-            onSwitchTool = { activeTool = it },
+            onSwitchTool = { id ->
+                activeTool = id
+                if (id == "decoration") decorationPanelVisible = true
+            },
             onSave = { bitmap -> writeEditedImage(bitmap); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         else -> Column(
