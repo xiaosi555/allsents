@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -94,10 +95,10 @@ fun XingtuV4CategoryActionDock(
             Box(Modifier.weight(1f).fillMaxHeight())
         }
 
-        Box(
-            Modifier.width(52.dp).height(48.dp)
-                .clickable(enabled = confirmEnabled, onClick = onConfirm),
-            contentAlignment = Alignment.Center
+        IconButton(
+            onClick = onConfirm,
+            enabled = confirmEnabled,
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 sym("checkmark"),
