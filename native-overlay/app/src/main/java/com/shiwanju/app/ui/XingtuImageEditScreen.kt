@@ -60,7 +60,7 @@ fun XingtuImageEditScreen(
     }
     val overlaySession = remember(currentImageName) { XingtuOverlaySession() }
     var decorationTab by remember(currentImageName) { mutableStateOf("贴纸") }
-    var decorationPanelVisible by remember(currentImageName) { mutableStateOf(true) }
+    var decorationPanelVisible by remember { mutableStateOf(true) }
     LaunchedEffect(overlaySession.decorationReopenRequest) {
         val item = overlaySession.decorationReopenItemId?.let { id -> overlaySession.items.firstOrNull { it.id == id } }
         if (item != null) {
