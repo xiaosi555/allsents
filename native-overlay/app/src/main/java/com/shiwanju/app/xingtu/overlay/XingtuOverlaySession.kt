@@ -29,6 +29,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         val selectedId: String?,
         val doodleStrokes: List<DoodleStroke>,
         val mosaicStrokes: List<MosaicStroke>,
+        val frameParams: FrameParams,
+        val backdropParams: BackdropParams,
     )
     private val decorationUndoStack = ArrayList<DecorationHistoryState>()
     private val decorationRedoStack = ArrayList<DecorationHistoryState>()
@@ -42,7 +44,28 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         selectedId = selectedId,
         doodleStrokes = doodleStrokes.toList(),
         mosaicStrokes = mosaicStrokes.map { it.copy() },
+        frameParams = frameParams,
+        backdropParams = backdropParams,
     )
+    // Confirmed decorations remain editable until the user exports the image.
+    private var committedCheckpoint = DecorationHistoryState(
+        items = initial.toList(), selectedId = initial.lastOrNull()?.id,
+        doodleStrokes = emptyList(), mosaicStrokes = emptyList(),
+        frameParams = FrameParams(), backdropParams = BackdropParams(),
+    )
+    fun commitCheckpoint() {
+        if (activeItemGestureStart != null) finishItemGesture()
+        committedCheckpoint = historyState()
+    }
+    fun rollbackToCheckpoint() {
+        activeItemGestureStart = null
+        restoreDecorationState(committedCheckpoint)
+        frameParams = committedCheckpoint.frameParams
+        backdropParams = committedCheckpoint.backdropParams
+        decorationUndoStack.clear()
+        decorationRedoStack.clear()
+        historyRevision++
+    }
     private fun recordItemChange() {
         if (activeItemGestureStart != null) return
         decorationUndoStack.add(historyState())
@@ -72,6 +95,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         activeItemGestureStart = null
         items = state.items
         selectedId = state.selectedId?.takeIf { id -> items.any { it.id == id } }
+        frameParams = state.frameParams
+        backdropParams = state.backdropParams
         doodleStrokes = state.doodleStrokes
         redoDoodleStrokes = emptyList()
         activeDoodle = null
@@ -261,41 +286,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun clearSelection() { selectedId = null }
 
-    /** Discard every uncommitted decoration edit and return to the image editor baseline. */
-    fun discardChanges() {
-        activeItemGestureStart = null
-        decorationUndoStack.clear()
-        decorationRedoStack.clear()
-        items = emptyList()
-        selectedId = null
-        textEditRequestId = null
-        decorationReopenItemId = null
-        decorationReopenRequest++
-        frameParams = FrameParams()
-        backdropParams = BackdropParams()
-        graphicKindSelection = GraphicKind.entries.first()
-        doodleMode = false
-        mosaicMode = false
-        mosaicStyle = MosaicStyle.PIXEL
-        mosaicStrength = 0.45f
-        mosaicBrushSize = 0.035f
-        mosaicErasing = false
-        mosaicStrokes.clear()
-        redoMosaicStrokes.clear()
-        activeMosaic = null
-        doodleBrush = DoodleBrush.PEN
-        markerCounter = 0
-        doodleColor = DoodleColor.white
-        doodleWidth = 0.018f
-        doodleOpacity = 1f
-        doodleSmooth = true
-        doodleJitter = DoodleJitter()
-        doodleStrokes = emptyList()
-        redoDoodleStrokes = emptyList()
-        activeDoodle = null
-        rebuildMosaic()
-        historyRevision++
-    }
+    /** Restore only edits made since the last confirmed decoration state. */
+    fun discardChanges() = rollbackToCheckpoint()
 
     fun beginMosaic(x: Float, y: Float) {
         beginItemGesture()
