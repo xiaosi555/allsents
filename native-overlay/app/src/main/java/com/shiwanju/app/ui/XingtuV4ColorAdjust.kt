@@ -109,6 +109,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     val scope = rememberCoroutineScope()
     BackHandler(enabled = active) {
         when {
+            layerPanelVisible -> { layerSession?.rollbackToCheckpoint(); layerPanelVisible = false }
             sub != null -> sub = null
             panelVisible -> panelVisible = false
             else -> onCancel()
@@ -425,7 +426,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     }
     }
     if (layerPanelVisible && layerSession != null) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)).clickable { layerPanelVisible = false })
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)).clickable { layerSession.rollbackToCheckpoint(); layerPanelVisible = false })
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(XingtuV4FixedDark.card)) {
             XingtuOverlayPanel(session = layerSession, sourceBitmap = layerBaseBitmap, tab = layerPanelTab,
                 onTab = { layerPanelTab = it },
