@@ -261,6 +261,41 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun clearSelection() { selectedId = null }
 
+    /** Discard every uncommitted decoration edit and return to the image editor baseline. */
+    fun discardChanges() {
+        activeItemGestureStart = null
+        decorationUndoStack.clear()
+        decorationRedoStack.clear()
+        items = emptyList()
+        selectedId = null
+        textEditRequestId = null
+        decorationReopenItemId = null
+        decorationReopenRequest++
+        frameParams = FrameParams()
+        backdropParams = BackdropParams()
+        graphicKindSelection = GraphicKind.entries.first()
+        doodleMode = false
+        mosaicMode = false
+        mosaicStyle = MosaicStyle.PIXEL
+        mosaicStrength = 0.45f
+        mosaicBrushSize = 0.035f
+        mosaicErasing = false
+        mosaicStrokes.clear()
+        redoMosaicStrokes.clear()
+        activeMosaic = null
+        doodleBrush = DoodleBrush.PEN
+        markerCounter = 0
+        doodleColor = DoodleColor.white
+        doodleWidth = 0.018f
+        doodleOpacity = 1f
+        doodleSmooth = true
+        doodleJitter = DoodleJitter()
+        doodleStrokes = emptyList()
+        redoDoodleStrokes = emptyList()
+        activeDoodle = null
+        rebuildMosaic()
+        historyRevision++
+    }
 
     fun beginMosaic(x: Float, y: Float) {
         beginItemGesture()
