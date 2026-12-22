@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.sym
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -72,7 +74,11 @@ fun XingtuOverlayCanvas(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle, session.mosaicRevision) { session.preview(bitmap) }
+    var comparing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // 按住对比按钮显示未编辑原图；松开立即恢复完整编辑结果。
+    val displayBitmap = remember(bitmap, session.frameParams, session.backdropParams, session.doodleStrokes, session.activeDoodle, session.mosaicRevision, comparing) {
+        if (comparing) bitmap else session.preview(bitmap)
+    }
     val source = remember(displayBitmap) { displayBitmap.asImageBitmap() }
     BoxWithConstraints(
         modifier.background(Color(0xFF111111)).zIndex(1f).pointerInput(session.doodleMode, session.mosaicMode) {
@@ -110,7 +116,7 @@ fun XingtuOverlayCanvas(
                     }
                 )
             }
-            session.items.forEach { item ->
+            if (!comparing) session.items.forEach { item ->
                 key(item.id) {
                     // Scale/position/rotation are view transforms, not bitmap appearance.
                     // Render at scale=1 and let graphicsLayer transform the cached bitmap;
@@ -286,6 +292,23 @@ fun XingtuOverlayCanvas(
                         }
                     }
                 }
+            }
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(12.dp).size(42.dp)
+                    .clip(CircleShape).background(Color.Black.copy(alpha = .62f))
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.any { it.pressed }
+                                if (pressed != comparing) comparing = pressed
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(sym("square.split.2x1"), contentDescription = "按住对比原图", tint = Color.White, modifier = Modifier.size(19.dp))
             }
         }
     }
