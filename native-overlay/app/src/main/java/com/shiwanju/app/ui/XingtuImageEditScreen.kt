@@ -376,7 +376,8 @@ fun XingtuImageEditScreen(
             },
             onClose = { layerPickerVisible = false }
         )
-    }}
+    }
+}
 
 
 @Composable
