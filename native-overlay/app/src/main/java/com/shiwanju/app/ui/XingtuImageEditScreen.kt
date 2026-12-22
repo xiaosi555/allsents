@@ -69,6 +69,7 @@ fun XingtuImageEditScreen(
                 item.isSticker || item.isImage -> "贴纸"
                 else -> "文字"
             }
+            activeTool = "decoration"
             decorationPanelVisible = true
         }
         overlaySession.consumeDecorationReopenRequest()
@@ -254,14 +255,14 @@ fun XingtuImageEditScreen(
                 tab = decorationTab,
                 onTab = { decorationTab = it },
                 onClose = {
-                    overlaySession.discardChanges()
+                    overlaySession.rollbackToCheckpoint()
                     if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false
                 },
                 onFinish = {
-                    runCatching {
-                        writeEditedImage(overlaySession.composite(sourceBitmap))
-                        if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false
-                    }.onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                    // Confirm this editing session without flattening its layers into the photo.
+                    // The user can tap the same text/sticker/shape later and continue editing it.
+                    overlaySession.commitCheckpoint()
+                    decorationPanelVisible = false
                 },
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp
