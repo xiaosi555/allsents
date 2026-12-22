@@ -312,7 +312,7 @@ internal fun XingtuImageEditToolDock(activeTool: String, onSelect: (String) -> U
     ) {
         listOf("crop" to "裁剪", "color" to "调色", "decoration" to "装饰").forEach { (id, label) ->
             Column(
-                Modifier.weight(1f).fillMaxHeight().clickable { if (id != activeTool) onSelect(id) },
+                Modifier.weight(1f).fillMaxHeight().clickable { onSelect(id) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
