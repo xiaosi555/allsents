@@ -254,8 +254,12 @@ fun XingtuImageEditScreen(
             overlayPreview = layerPreview,
             onCancel = { returnToPreviousLevel() },
             onConfirm = { cropped ->
-                if (selectedLayer != null) overlaySession.updateLayerBitmap(selectedLayer.id, cropped)
-                else writeEditedImage(cropped)
+                if (selectedLayer != null) {
+                    overlaySession.updateLayerBitmap(selectedLayer.id, cropped)
+                    // A confirmed crop is a committed layer edit; later closing the decoration
+                    // panel must not roll it back as if it were an unconfirmed decoration change.
+                    overlaySession.commitCheckpoint()
+                } else writeEditedImage(cropped)
             },
             onSwitchTool = { id ->
                 activeTool = id
@@ -264,6 +268,7 @@ fun XingtuImageEditScreen(
             onSave = { bitmap ->
                 if (selectedLayer != null) {
                     overlaySession.updateLayerBitmap(selectedLayer.id, bitmap)
+                    overlaySession.commitCheckpoint()
                     writeEditedImage(overlaySession.composite(sourceBitmap))
                 } else writeEditedImage(overlaySession.composite(bitmap))
                 if (articleSource) returnToPreviousLevel() else saveToGallery()
@@ -275,8 +280,11 @@ fun XingtuImageEditScreen(
             onCancel = { returnToPreviousLevel() },
             onPreview = {},
             onConfirm = { adjusted ->
-                if (selectedLayer != null) overlaySession.updateLayerBitmap(selectedLayer.id, adjusted)
-                else writeEditedImage(adjusted)
+                if (selectedLayer != null) {
+                    overlaySession.updateLayerBitmap(selectedLayer.id, adjusted)
+                    // Keep confirmed image adjustments when the decoration panel is closed.
+                    overlaySession.commitCheckpoint()
+                } else writeEditedImage(adjusted)
             },
             onSwitchTool = { id ->
                 activeTool = id
@@ -285,6 +293,7 @@ fun XingtuImageEditScreen(
             onSave = { bitmap ->
                 if (selectedLayer != null) {
                     overlaySession.updateLayerBitmap(selectedLayer.id, bitmap)
+                    overlaySession.commitCheckpoint()
                     writeEditedImage(overlaySession.composite(sourceBitmap))
                 } else writeEditedImage(overlaySession.composite(bitmap))
                 if (articleSource) returnToPreviousLevel() else saveToGallery()
