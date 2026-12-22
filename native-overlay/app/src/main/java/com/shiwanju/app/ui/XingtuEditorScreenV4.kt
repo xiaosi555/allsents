@@ -241,7 +241,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   function pushHistory(){const snapshot=historySnapshot();if(historyIndex>=0&&history[historyIndex]===snapshot)return;history=history.slice(0,historyIndex+1);history.push(snapshot);if(history.length>HISTORY_LIMIT)history.shift();historyIndex=history.length-1;}
   function scheduleHistory(){clearTimeout(historyTimer);historyTimer=setTimeout(()=>{historyTimer=null;pushHistory();},250);}
   function flushHistory(){if(historyTimer!==null){clearTimeout(historyTimer);historyTimer=null;pushHistory();}}
-  function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyTimer=null;historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifySelection('none');notifyChanged(false);}
+  function restoreHistory(i){if(i<0||i>=history.length)return;clearTimeout(historyTimer);historyTimer=null;historyIndex=i;let state=null;try{state=JSON.parse(history[i]);}catch(e){}root.innerHTML=state&&typeof state.html==='string'?state.html:history[i];if(state){if(state.style)root.setAttribute('style',state.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(state[k])root.dataset[k]=state[k];else delete root.dataset[k];});}selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();notifyTextFormatState();notifyChanged(false);}
 
   window.xingtuUndo=function(){flushHistory();if(historyIndex>0)restoreHistory(historyIndex-1);};
   window.xingtuRedo=function(){flushHistory();if(historyIndex<history.length-1)restoreHistory(historyIndex+1);};
@@ -953,8 +953,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             UnifiedBackButton(onClick = { handleEditorBack() }, tint = XingtuV4FixedDark.dim)
             Spacer(Modifier.weight(1f))
             TextButton(
-                onClick = { if (selected == XingtuV4Selection.DECORATION) overlaySession.undoItems() else if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) },
-                enabled = if (selected == XingtuV4Selection.DECORATION) overlaySession.canUndoItems else webReady,
+                onClick = { if (selected == XingtuV4Selection.DECORATION && overlaySession.canUndoItems) overlaySession.undoItems() else if (webReady) webView?.evaluateJavascript("xingtuUndo()", null) },
+                enabled = webReady || overlaySession.canUndoItems,
                 contentPadding = PaddingValues(horizontal = 5.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -963,8 +963,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
             TextButton(
-                onClick = { if (selected == XingtuV4Selection.DECORATION) overlaySession.redoItems() else if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) },
-                enabled = if (selected == XingtuV4Selection.DECORATION) overlaySession.canRedoItems else webReady,
+                onClick = { if (selected == XingtuV4Selection.DECORATION && overlaySession.canRedoItems) overlaySession.redoItems() else if (webReady) webView?.evaluateJavascript("xingtuRedo()", null) },
+                enabled = webReady || overlaySession.canRedoItems,
                 contentPadding = PaddingValues(horizontal = 5.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
