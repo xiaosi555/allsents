@@ -36,7 +36,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,8 +121,6 @@ fun XingtuOverlayCanvas(
                         val scaleToDisplay = imageWidthPx / displayBitmap.width / rendered.k
                         val wPx = rendered.bitmap.width * scaleToDisplay
                         val hPx = rendered.bitmap.height * scaleToDisplay
-                        val wDp = with(density) { wPx.toDp() }
-                        val hDp = with(density) { hPx.toDp() }
                         val selected = session.selectedId == item.id
                         val current by rememberUpdatedState(item)
                         val currentWidth by rememberUpdatedState(wPx)
