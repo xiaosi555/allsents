@@ -248,8 +248,20 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         val changed = change(current)
         // Geometry/visibility edits keep the rasterized appearance. Content or style edits
         // invalidate it so text, shape and sticker controls remain editable and take effect.
-        val beforeAppearance = current.copy(cx = 0f, cy = 0f, scale = 1f, rotation = 0f, visible = true, bitmapOverride = null)
-        val afterAppearance = changed.copy(cx = 0f, cy = 0f, scale = 1f, rotation = 0f, visible = true, bitmapOverride = null)
+        val beforeAppearance = current.copy(
+            cx = 0f, cy = 0f, scale = 1f, rotation = 0f, visible = true, bitmapOverride = null,
+            opacity = 1f, strokeOn = false, shadowOn = false,
+            strokeColor = OverlayColor.black, strokeWidth = 0.5f,
+            shadowColor = OverlayColor.black, shadowBlur = 0.35f, shadowAngle = 60f,
+            shadowDistance = 0.25f, shadowOpacity = 0.65f,
+        )
+        val afterAppearance = changed.copy(
+            cx = 0f, cy = 0f, scale = 1f, rotation = 0f, visible = true, bitmapOverride = null,
+            opacity = 1f, strokeOn = false, shadowOn = false,
+            strokeColor = OverlayColor.black, strokeWidth = 0.5f,
+            shadowColor = OverlayColor.black, shadowBlur = 0.35f, shadowAngle = 60f,
+            shadowDistance = 0.25f, shadowOpacity = 0.65f,
+        )
         val nextItem = if (current.bitmapOverride != null && beforeAppearance != afterAppearance) {
             changed.copy(bitmapOverride = null)
         } else changed
