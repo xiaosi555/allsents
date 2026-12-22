@@ -35,6 +35,8 @@ import com.taoo.xiutu.tools.adjust.*
 import com.taoo.xiutu.tools.color.CurveShape
 import com.taoo.xiutu.tools.color.V3
 import com.shiwanju.app.xingtu.overlay.ui.sym
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
+import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
 import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,7 +51,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null, layerSession: XingtuOverlaySession? = null, layerBaseBitmap: Bitmap? = null, onAddLayer: () -> Unit = {}) {
     fun deliverAdjusted(bitmap: Bitmap) { onConfirm(bitmap) }
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
@@ -96,6 +98,9 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
     var panelVisible by remember { mutableStateOf(true) }
+    var comparing by remember { mutableStateOf(false) }
+    var layerPanelVisible by remember { mutableStateOf(false) }
+    var layerPanelTab by remember { mutableStateOf("图层") }
     var hslColor by remember { mutableStateOf(HSLColor.RED) }
     var curveChannel by remember { mutableIntStateOf(0) }
     var selectedLocal by remember { mutableStateOf<Long?>(null) }
@@ -193,9 +198,10 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             canUndo = undoParams.isNotEmpty() || canUndo, canRedo = redoParams.isNotEmpty() || canRedo
         )
         val visiblePreview = remember(previewBitmap, overlayPreview) { overlayPreview?.invoke(previewBitmap) ?: previewBitmap }
-        Image(bitmap = visiblePreview.asImageBitmap(), contentDescription = "调色实时预览",
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
-                .pointerInput(sub, source.width, source.height) {
+        val originalComposite = remember(source, overlayPreview) { overlayPreview?.invoke(source) ?: source }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+            Image(bitmap = (if (comparing) originalComposite else visiblePreview).asImageBitmap(), contentDescription = "调色实时预览",
+                modifier = Modifier.fillMaxSize().pointerInput(sub, source.width, source.height) {
                     if (sub == AdjustSub.LOCAL) {
                         fun normalized(position: androidx.compose.ui.geometry.Offset): Pair<Float, Float> {
                             val scale = min(size.width / source.width.toFloat(), size.height / source.height.toFloat())
@@ -229,6 +235,9 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                         )
                     }
                 }, contentScale = ContentScale.Fit)
+            XingtuEditorCanvasControls(Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                onCompareChange = { comparing = it }, onOpenLayers = { layerPanelVisible = true })
+        }
 
         if (panelVisible) {
         Row(
@@ -411,6 +420,16 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     onSwitchTool?.invoke(id)
                 } finally { rendering = false }
             }
+        }
+    }
+    if (layerPanelVisible && layerSession != null) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)).clickable { layerPanelVisible = false })
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(XingtuV4FixedDark.card)) {
+            XingtuOverlayPanel(session = layerSession, sourceBitmap = layerBaseBitmap, tab = layerPanelTab,
+                onTab = { layerPanelTab = it },
+                onFinish = { layerSession.commitCheckpoint(); layerPanelVisible = false },
+                onClose = { layerSession.rollbackToCheckpoint(); layerPanelVisible = false },
+                onAddLayer = onAddLayer, maxHeight = 420.dp, contentMaxHeight = 300.dp)
         }
     }
 }
