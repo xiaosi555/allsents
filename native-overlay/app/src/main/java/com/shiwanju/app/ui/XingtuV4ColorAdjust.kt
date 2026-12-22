@@ -215,7 +215,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 val range = if (selectedKey.bipolar) -1f..1f else 0f..1f
                 // photo 原版布局：上方只显示当前选中项目的滑块，下方横向排列这一组的全部工具。
-                XingtuAdjustSlider(selectedKey.title, params[selectedKey], range, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                XingtuAdjustSlider(selectedKey.title, params[selectedKey], range, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.with(selectedKey, it) }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     group.items.forEach { item ->
@@ -271,9 +271,9 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             }
                         }
                         val v = params.hsl[hslColor.ordinal]
-                        XingtuAdjustSlider("色相", v.x, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("饱和度", v.y, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("明度", v.z, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("色相", v.x, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = params.copy(hsl = params.hsl.toMutableList().also { it[hslColor.ordinal] = v.copy(x = n) }) }
+                        XingtuAdjustSlider("饱和度", v.y, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = params.copy(hsl = params.hsl.toMutableList().also { it[hslColor.ordinal] = v.copy(y = n) }) }
+                        XingtuAdjustSlider("明度", v.z, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { n -> params = params.copy(hsl = params.hsl.toMutableList().also { it[hslColor.ordinal] = v.copy(z = n) }) }
                     }
                     AdjustSub.CURVE -> {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -309,15 +309,15 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     }
                     AdjustSub.SPLIT -> {
                         val v = params.split
-                        XingtuAdjustSlider("暗部色相", v.shadowHue, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("暗部强度", v.shadowAmount, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("亮部色相", v.highlightHue, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("亮部强度", v.highlightAmount, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("平衡", v.balance, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("暗部色相", v.shadowHue, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.copy(split = v.copy(shadowHue = it)) }
+                        XingtuAdjustSlider("暗部强度", v.shadowAmount, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.copy(split = v.copy(shadowAmount = it)) }
+                        XingtuAdjustSlider("亮部色相", v.highlightHue, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.copy(split = v.copy(highlightHue = it)) }
+                        XingtuAdjustSlider("亮部强度", v.highlightAmount, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.copy(split = v.copy(highlightAmount = it)) }
+                        XingtuAdjustSlider("平衡", v.balance, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.copy(split = v.copy(balance = it)) }
                     }
                     AdjustSub.SKIN -> {
-                        XingtuAdjustSlider("肤色", params[AdjustKey.SKIN_TONE], -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
-                        XingtuAdjustSlider("白皙", params[AdjustKey.SKIN_WHITEN], 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("肤色", params[AdjustKey.SKIN_TONE], -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.with(AdjustKey.SKIN_TONE, it) }
+                        XingtuAdjustSlider("白皙", params[AdjustKey.SKIN_WHITEN], 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) { params = params.with(AdjustKey.SKIN_WHITEN, it) }
                     }
                     AdjustSub.LOCAL -> {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
