@@ -16,11 +16,13 @@ internal fun XingtuV4StyledSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    touchHeight: Dp = 40.dp
+    touchHeight: Dp = 40.dp,
+    onValueChangeFinished: (() -> Unit)? = null
 ) {
     Slider(
         value = value.coerceIn(valueRange.start, valueRange.endInclusive),
         onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
         valueRange = valueRange,
         modifier = modifier.height(touchHeight),
         colors = SliderDefaults.colors(
