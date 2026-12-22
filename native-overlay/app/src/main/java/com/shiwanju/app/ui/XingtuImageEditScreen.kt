@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
+import com.shiwanju.app.xingtu.overlay.OverlayRenderer
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
 import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
 import org.json.JSONObject
@@ -209,29 +210,54 @@ fun XingtuImageEditScreen(
         return
     }
 
+    // 底图未选中时编辑整张照片；选中装饰图层时，工具只接收该图层的独立渲染结果。
+    val selectedLayer = overlaySession.selected
+    val toolSourceBitmap = remember(sourceBitmap, selectedLayer?.appearance, selectedLayer?.bitmapOverride) {
+        selectedLayer?.let { OverlayRenderer.render(it.copy(scale = 1f), sourceBitmap.width.toFloat())?.bitmap } ?: sourceBitmap
+    }
+    val layerPreview = if (selectedLayer == null) ({ image: Bitmap -> overlaySession.composite(image) }) else null
+
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
-            source = sourceBitmap,
-            overlayPreview = { overlaySession.composite(it) },
+            source = toolSourceBitmap,
+            overlayPreview = layerPreview,
             onCancel = { returnToPreviousLevel() },
-            onConfirm = { cropped -> writeEditedImage(cropped) },
+            onConfirm = { cropped ->
+                if (selectedLayer != null) overlaySession.updateLayerBitmap(selectedLayer.id, cropped)
+                else writeEditedImage(cropped)
+            },
             onSwitchTool = { id ->
                 activeTool = id
                 if (id == "decoration") decorationPanelVisible = true
             },
-            onSave = { bitmap -> writeEditedImage(overlaySession.composite(bitmap)); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            onSave = { bitmap ->
+                if (selectedLayer != null) {
+                    overlaySession.updateLayerBitmap(selectedLayer.id, bitmap)
+                    writeEditedImage(overlaySession.composite(sourceBitmap))
+                } else writeEditedImage(overlaySession.composite(bitmap))
+                if (articleSource) returnToPreviousLevel() else saveToGallery()
+            }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         "color" -> XingtuV4ColorAdjustEditor(
-            source = sourceBitmap,
-            overlayPreview = { overlaySession.composite(it) },
+            source = toolSourceBitmap,
+            overlayPreview = layerPreview,
             onCancel = { returnToPreviousLevel() },
             onPreview = {},
-            onConfirm = { adjusted -> writeEditedImage(adjusted) },
+            onConfirm = { adjusted ->
+                if (selectedLayer != null) overlaySession.updateLayerBitmap(selectedLayer.id, adjusted)
+                else writeEditedImage(adjusted)
+            },
             onSwitchTool = { id ->
                 activeTool = id
                 if (id == "decoration") decorationPanelVisible = true
             },
-            onSave = { bitmap -> writeEditedImage(overlaySession.composite(bitmap)); if (articleSource) returnToPreviousLevel() else saveToGallery() }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
+            onSave = { bitmap ->
+                if (selectedLayer != null) {
+                    overlaySession.updateLayerBitmap(selectedLayer.id, bitmap)
+                    writeEditedImage(overlaySession.composite(sourceBitmap))
+                } else writeEditedImage(overlaySession.composite(bitmap))
+                if (articleSource) returnToPreviousLevel() else saveToGallery()
+            }, onUndo = ::undoImage, onRedo = ::redoImage, canUndo = undoImages.isNotEmpty(), canRedo = redoImages.isNotEmpty()
         )
         else -> Column(
             Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)
