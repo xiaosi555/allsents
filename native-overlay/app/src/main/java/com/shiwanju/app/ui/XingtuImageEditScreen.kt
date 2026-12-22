@@ -277,7 +277,15 @@ fun XingtuImageEditScreen(
                 canRedo = redoImages.isNotEmpty() || overlaySession.canRedoItems
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                XingtuOverlayCanvas(sourceBitmap, overlaySession, Modifier.fillMaxSize())
+                XingtuOverlayCanvas(
+                    sourceBitmap,
+                    overlaySession,
+                    Modifier.fillMaxSize(),
+                    onOpenLayers = {
+                        decorationTab = "图层"
+                        decorationPanelVisible = true
+                    }
+                )
             }
             if (decorationPanelVisible) XingtuOverlayPanel(
                 session = overlaySession,
