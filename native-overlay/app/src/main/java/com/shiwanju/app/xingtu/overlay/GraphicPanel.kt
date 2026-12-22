@@ -1,23 +1,17 @@
 package com.shiwanju.app.xingtu.overlay
 
 import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,11 +75,11 @@ private fun XingtuOverlaySession.changeGraphic(body: (GraphicStyle) -> GraphicSt
 @Composable
 private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Fixed(4),
         modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(GraphicKind.entries, key = { it.name }) { kind ->
             val on = s.graphicKindSelection == kind
@@ -93,20 +87,17 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
                 Modifier.fillMaxWidth().press {
                     s.graphicKindSelection = kind
                     s.addGraphic(kind)
-                },
+                }.padding(vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 val fg = if (on) Theme.accent else Theme.text
-                Box(
-                    Modifier.fillMaxWidth().height(42.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(Theme.chip)
-                        .border(1.dp, if (on) Theme.accent else Color.Transparent, RoundedCornerShape(9.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(sym(kind.symbol), null, tint = fg, modifier = Modifier.size(21.dp))
-                }
+                Icon(
+                    sym(kind.symbol),
+                    contentDescription = kind.title,
+                    tint = fg,
+                    modifier = Modifier.size(24.dp),
+                )
                 Text(kind.title, fontSize = 11.sp, color = fg, maxLines = 1)
             }
         }
