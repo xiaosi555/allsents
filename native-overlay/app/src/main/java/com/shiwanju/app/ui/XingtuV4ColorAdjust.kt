@@ -57,9 +57,17 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var redoParams by remember(source) { mutableStateOf(listOf<AdjustParams>()) }
     var lastParams by remember(source) { mutableStateOf(params) }
     var historyAction by remember { mutableStateOf(false) }
+    var adjustGestureStart by remember(source) { mutableStateOf<AdjustParams?>(null) }
+    fun beginAdjustGesture() { if (adjustGestureStart == null) adjustGestureStart = params }
+    fun finishAdjustGesture() {
+        val before = adjustGestureStart ?: return
+        if (before != params) { undoParams = (undoParams + before).takeLast(40); redoParams = emptyList() }
+        adjustGestureStart = null
+        lastParams = params
+    }
     LaunchedEffect(params) {
         if (params != lastParams) {
-            if (!historyAction) {
+            if (!historyAction && adjustGestureStart == null) {
                 undoParams = (undoParams + lastParams).takeLast(40)
                 redoParams = emptyList()
             }
@@ -166,6 +174,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                         }
                         detectDragGestures(
                             onDragStart = { start ->
+                                beginAdjustGesture()
                                 val (x, y) = normalized(start)
                                 val current = paramsState.value
                                 val hit = current.locals.minByOrNull { p -> (p.cx - x) * (p.cx - x) + (p.cy - y) * (p.cy - y) }
@@ -182,8 +191,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                                 params = updateAdjustLocal(paramsState.value, id) { it.copy(cx = x, cy = y) }
                                 change.consume()
                             },
-                            onDragEnd = { draggingLocalId = null },
-                            onDragCancel = { draggingLocalId = null }
+                            onDragEnd = { draggingLocalId = null; finishAdjustGesture() },
+                            onDragCancel = { draggingLocalId = null; finishAdjustGesture() }
                         )
                     }
                 }, contentScale = ContentScale.Fit)
@@ -206,7 +215,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 val range = if (selectedKey.bipolar) -1f..1f else 0f..1f
                 // photo 原版布局：上方只显示当前选中项目的滑块，下方横向排列这一组的全部工具。
-                XingtuAdjustSlider(selectedKey.title, params[selectedKey], range) { params = params.with(selectedKey, it) }
+                XingtuAdjustSlider(selectedKey.title, params[selectedKey], range, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     group.items.forEach { item ->
@@ -262,9 +271,9 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             }
                         }
                         val v = params.hsl[hslColor.ordinal]
-                        XingtuAdjustSlider("色相", v.x, -1f..1f) { n -> params = params.copy(hsl = params.hsl.toMutableList().also { it[hslColor.ordinal] = v.copy(x = n) }) }
-                        XingtuAdjustSlider("饱和度", v.y, -1f..1f) { n -> params = params.copy(hsl = params.hsl.toMutableList().also { it[hslColor.ordinal] = v.copy(y = n) }) }
-                        XingtuAdjustSlider("明度", v.z, -1f..1f) { n -> params = params.copy(hsl = params.hsl.toMutableList().also { it[hslColor.ordinal] = v.copy(z = n) }) }
+                        XingtuAdjustSlider("色相", v.x, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("饱和度", v.y, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("明度", v.z, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
                     }
                     AdjustSub.CURVE -> {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -300,15 +309,15 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     }
                     AdjustSub.SPLIT -> {
                         val v = params.split
-                        XingtuAdjustSlider("暗部色相", v.shadowHue, 0f..1f) { params = params.copy(split = v.copy(shadowHue = it)) }
-                        XingtuAdjustSlider("暗部强度", v.shadowAmount, 0f..1f) { params = params.copy(split = v.copy(shadowAmount = it)) }
-                        XingtuAdjustSlider("亮部色相", v.highlightHue, 0f..1f) { params = params.copy(split = v.copy(highlightHue = it)) }
-                        XingtuAdjustSlider("亮部强度", v.highlightAmount, 0f..1f) { params = params.copy(split = v.copy(highlightAmount = it)) }
-                        XingtuAdjustSlider("平衡", v.balance, -1f..1f) { params = params.copy(split = v.copy(balance = it)) }
+                        XingtuAdjustSlider("暗部色相", v.shadowHue, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("暗部强度", v.shadowAmount, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("亮部色相", v.highlightHue, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("亮部强度", v.highlightAmount, 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("平衡", v.balance, -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
                     }
                     AdjustSub.SKIN -> {
-                        XingtuAdjustSlider("肤色", params[AdjustKey.SKIN_TONE], -1f..1f) { params = params.with(AdjustKey.SKIN_TONE, it) }
-                        XingtuAdjustSlider("白皙", params[AdjustKey.SKIN_WHITEN], 0f..1f) { params = params.with(AdjustKey.SKIN_WHITEN, it) }
+                        XingtuAdjustSlider("肤色", params[AdjustKey.SKIN_TONE], -1f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                        XingtuAdjustSlider("白皙", params[AdjustKey.SKIN_WHITEN], 0f..1f, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
                     }
                     AdjustSub.LOCAL -> {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -330,11 +339,11 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                         }
                         val point = params.locals.firstOrNull { it.id == selectedLocal }
                         if (point != null) {
-                            XingtuAdjustSlider("范围", point.radius, .03f..0.8f) { n -> params = updateAdjustLocal(params, point.id) { it.copy(radius = n) } }
-                            XingtuAdjustSlider("亮度", point.brightness, -1f..1f) { n -> params = updateAdjustLocal(params, point.id) { it.copy(brightness = n) } }
-                            XingtuAdjustSlider("对比度", point.contrast, -1f..1f) { n -> params = updateAdjustLocal(params, point.id) { it.copy(contrast = n) } }
-                            XingtuAdjustSlider("饱和度", point.saturation, -1f..1f) { n -> params = updateAdjustLocal(params, point.id) { it.copy(saturation = n) } }
-                            XingtuAdjustSlider("色温", point.temperature, -1f..1f) { n -> params = updateAdjustLocal(params, point.id) { it.copy(temperature = n) } }
+                            XingtuAdjustSlider("范围", point.radius, .03f..0.8f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                            XingtuAdjustSlider("亮度", point.brightness, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                            XingtuAdjustSlider("对比度", point.contrast, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                            XingtuAdjustSlider("饱和度", point.saturation, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
+                            XingtuAdjustSlider("色温", point.temperature, -1f..1f) { n -> params = updateAdjustLocal(params, point.id, onGestureStart = ::beginAdjustGesture, onGestureFinish = ::finishAdjustGesture) {
                         } else Text("添加局部点后，可调整其范围、亮度、对比度、饱和度和色温。", color = adjustMuted, fontSize = 12.sp)
                     }
                     null -> Unit
@@ -384,7 +393,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 }
 
 @Composable
-private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onGestureStart: () -> Unit, onGestureFinish: () -> Unit, onChange: (Float) -> Unit) {
+    var gestureStarted by remember(title) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = adjustText, fontSize = 12.sp)
@@ -397,7 +407,7 @@ private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatin
                 Text("${(value * 100).roundToInt()}%", color = adjustText, fontSize = 10.sp)
             }
         }
-        XingtuV4StyledSlider(value = value.coerceIn(range), valueRange = range, onValueChange = onChange, modifier = Modifier.fillMaxWidth())
+        XingtuV4StyledSlider(value = value.coerceIn(range), valueRange = range, onValueChange = { next -> if (!gestureStarted) { gestureStarted = true; onGestureStart() }; onChange(next) }, onValueChangeFinished = { if (gestureStarted) { gestureStarted = false; onGestureFinish() } }, modifier = Modifier.fillMaxWidth())
     }
 }
 
