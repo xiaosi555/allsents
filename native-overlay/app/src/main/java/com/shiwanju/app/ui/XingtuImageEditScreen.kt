@@ -246,7 +246,12 @@ fun XingtuImageEditScreen(
     val toolSourceBitmap = remember(sourceBitmap, selectedLayer?.appearance, selectedLayer?.bitmapOverride) {
         selectedLayer?.let { OverlayRenderer.render(it.copy(scale = 1f, opacity = 1f, strokeOn = false, shadowOn = false), sourceBitmap.width.toFloat())?.bitmap } ?: sourceBitmap
     }
-    val layerPreview = if (selectedLayer == null) ({ image: Bitmap -> overlaySession.composite(image) }) else null
+    // 编辑选中元素时，工具只处理该元素的像素；预览仍合成底图和其余所有可见图层，便于对照构图。
+    val layerPreview: ((Bitmap) -> Bitmap) = if (selectedLayer == null) {
+        { image: Bitmap -> overlaySession.composite(image) }
+    } else {
+        { image: Bitmap -> overlaySession.compositeWithLayerPreview(sourceBitmap, selectedLayer.id, image) }
+    }
 
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
