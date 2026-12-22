@@ -36,6 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class CropBox(val x:Float=0f,val y:Float=0f,val w:Float=1f,val h:Float=1f){val r get()=x+w;val b get()=y+h}
 private data class CropState(val flip:Boolean=false,val flipV:Boolean=false,val turns:Int=0,val straighten:Float=0f,val box:CropBox=CropBox()){
@@ -76,19 +79,32 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
  var cropRedo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
  var cropGestureStart by remember(source,coverAspectRatio){mutableStateOf<CropState?>(null)}
+ var applying by remember(source,coverAspectRatio){mutableStateOf(false)}
+ val scope = rememberCoroutineScope()
+ fun applyAndConfirm() {
+  if (applying) return
+  scope.launch {
+   applying = true
+   try {
+    val result = withContext(Dispatchers.Default) { state.apply(source) }
+    onSave?.invoke(result) ?: onConfirm(result)
+   } finally { applying = false }
+  }
+ }
  fun beginCropGesture() { if (cropGestureStart == null) cropGestureStart = state }
  fun finishCropGesture() {
   val before = cropGestureStart ?: return
-  if (before != state) { cropUndo = (cropUndo + before).takeLast(40); cropRedo = emptyList() }
+  if (before != state) { cropUndo = (cropUndo + before).takeLast(100); cropRedo = emptyList() }
   cropGestureStart = null
  }
  fun changeCrop(next: CropState) {
   if (next != state) {
-   if (cropGestureStart == null) { cropUndo = (cropUndo + state).takeLast(40); cropRedo = emptyList() }
+   if (cropGestureStart == null) { cropUndo = (cropUndo + state).takeLast(100); cropRedo = emptyList() }
    state = next
   }
  }
  fun undoCrop() {
+  finishCropGesture()
   if (cropUndo.isNotEmpty()) {
    cropRedo = (cropRedo + state).takeLast(40)
    state = cropUndo.last()
@@ -96,6 +112,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   } else onUndo()
  }
  fun redoCrop() {
+  finishCropGesture()
   if (cropRedo.isNotEmpty()) {
    cropUndo = (cropUndo + state).takeLast(40)
    state = cropRedo.last()
@@ -104,8 +121,8 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  }
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
  BackHandler(enabled = active) { if (panelVisible) panelVisible = false else onCancel() }
- Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)){
-  XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave={onSave?.invoke(state.apply(source)) ?: onConfirm(state.apply(source))},canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
+ Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
+  XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::applyAndConfirm,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -210,7 +227,8 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
      selectedTab=cropSubTab,
      onTab={cropSubTab=it},
      onClose=onCancel,
-     onConfirm={onConfirm(state.apply(source))},
+     onConfirm=::applyAndConfirm,
+     confirmEnabled=!applying,
      accent=AppColors.Theme,
      muted=XingtuV4FixedDark.dim
     )
@@ -218,7 +236,11 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   }
   if (!panelVisible) XingtuImageEditToolDock("crop") { id ->
    if (id == "crop") panelVisible = true
-   else { onConfirm(state.apply(source)); onSwitchTool?.invoke(id) }
+   else if (!applying) scope.launch {
+    applying = true
+    try { val result = withContext(Dispatchers.Default) { state.apply(source) }; onSave?.invoke(result) ?: onConfirm(result); onSwitchTool?.invoke(id) }
+    finally { applying = false }
+   }
   }
  }
 }
