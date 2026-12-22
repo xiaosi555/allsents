@@ -426,6 +426,9 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     fun composite(base: Bitmap): Bitmap {
         doodleImageWidth = base.width.coerceAtLeast(1)
         doodleImageHeight = base.height.coerceAtLeast(1)
-        return renderMosaic(renderDoodle(OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, imageWithEffects(base))))
+        // Match preview exactly: process the photo/effect layers first, then draw
+        // decorations on top. Decorations must not be reprocessed by doodle/mosaic.
+        val processedBase = renderDoodle(renderMosaic(imageWithEffects(base)))
+        return OverlayRenderer.composite(items.filter { it.text.isNotBlank() }, processedBase)
     }
 }
