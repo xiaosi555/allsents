@@ -191,6 +191,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()) {
         XingtuImageEditTopBar(
             onBack = { when { sub != null -> sub = null; panelVisible -> panelVisible = false; else -> onCancel() } }, onUndo = ::undoAdjust, onRedo = ::redoAdjust,
@@ -421,6 +422,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                 } finally { rendering = false }
             }
         }
+    }
     }
     if (layerPanelVisible && layerSession != null) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)).clickable { layerPanelVisible = false })
