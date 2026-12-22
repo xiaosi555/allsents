@@ -73,7 +73,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
   }
  }
  var state by remember(source,coverAspectRatio){mutableStateOf(CropState(box=initialBox))}
- var panelVisible by remember(source,coverAspectRatio){mutableStateOf(true)}
+ var panelVisible by remember { mutableStateOf(true) }
  var cropSubTab by remember(source,coverAspectRatio){mutableStateOf("裁剪")}
  var ratio by remember(source,coverAspectRatio){mutableStateOf(coverOption?:cropRatios[0])}
  var cropUndo by remember(source,coverAspectRatio){mutableStateOf(listOf<CropState>())}
@@ -87,7 +87,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    applying = true
    try {
     val result = withContext(Dispatchers.Default) { state.apply(source) }
-    onSave?.invoke(result) ?: onConfirm(result)
+    if (onSave != null) onSave.invoke(result) else onConfirm(result)
    } finally { applying = false }
   }
  }
@@ -238,7 +238,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    if (id == "crop") panelVisible = true
    else if (!applying) scope.launch {
     applying = true
-    try { val result = withContext(Dispatchers.Default) { state.apply(source) }; onSave?.invoke(result) ?: onConfirm(result); onSwitchTool?.invoke(id) }
+    try { val result = withContext(Dispatchers.Default) { state.apply(source) }; if (onSave != null) onSave.invoke(result) else onConfirm(result); onSwitchTool?.invoke(id) }
     finally { applying = false }
    }
   }
