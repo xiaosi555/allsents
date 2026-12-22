@@ -247,10 +247,15 @@ fun XingtuImageEditScreen(
                 sourceBitmap = sourceBitmap,
                 tab = decorationTab,
                 onTab = { decorationTab = it },
-                onClose = { if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false },
+                onClose = {
+                    overlaySession.discardChanges()
+                    if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false
+                },
                 onFinish = {
-                    runCatching { writeEditedImage(overlaySession.composite(sourceBitmap)) }
-                        .onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
+                    runCatching {
+                        writeEditedImage(overlaySession.composite(sourceBitmap))
+                        if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false
+                    }.onFailure { vm.toast("装饰合成失败：" + (it.message ?: "未知错误")) }
                 },
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp
