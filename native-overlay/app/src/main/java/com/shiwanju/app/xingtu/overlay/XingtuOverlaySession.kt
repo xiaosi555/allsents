@@ -244,11 +244,26 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     fun update(id: String, change: (OverlayItem) -> OverlayItem) {
-        val next = items.map { if (it.id == id) change(it) else it }
+        val current = items.firstOrNull { it.id == id } ?: return
+        val changed = change(current)
+        // Geometry/visibility edits keep the rasterized appearance. Content or style edits
+        // invalidate it so text, shape and sticker controls remain editable and take effect.
+        val beforeAppearance = current.copy(cx = 0f, cy = 0f, scale = 1f, rotation = 0f, visible = true, bitmapOverride = null)
+        val afterAppearance = changed.copy(cx = 0f, cy = 0f, scale = 1f, rotation = 0f, visible = true, bitmapOverride = null)
+        val nextItem = if (current.bitmapOverride != null && beforeAppearance != afterAppearance) {
+            changed.copy(bitmapOverride = null)
+        } else changed
+        val next = items.map { if (it.id == id) nextItem else it }
         if (next != items) {
             if (activeItemGestureStart == null) recordItemChange()
             items = next
         }
+    }
+
+    /** 将裁剪/调色后的透明图像回写到指定装饰层，不改变其位置、旋转、缩放和层级。 */
+    fun updateLayerBitmap(id: String, bitmap: Bitmap) {
+        if (items.none { it.id == id }) return
+        update(id) { it.copy(bitmapOverride = OverlayImage(bitmap)) }
     }
 
     fun change(change: (OverlayItem) -> OverlayItem) { changeSelected(change) }
