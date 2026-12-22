@@ -61,14 +61,14 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     fun beginAdjustGesture() { if (adjustGestureStart == null) adjustGestureStart = params }
     fun finishAdjustGesture() {
         val before = adjustGestureStart ?: return
-        if (before != params) { undoParams = (undoParams + before).takeLast(40); redoParams = emptyList() }
+        if (before != params) { undoParams = (undoParams + before).takeLast(100); redoParams = emptyList() }
         adjustGestureStart = null
         lastParams = params
     }
     LaunchedEffect(params) {
         if (params != lastParams) {
             if (!historyAction && adjustGestureStart == null) {
-                undoParams = (undoParams + lastParams).takeLast(40)
+                undoParams = (undoParams + lastParams).takeLast(100)
                 redoParams = emptyList()
             }
             lastParams = params
@@ -76,16 +76,18 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
     fun undoAdjust() {
+        finishAdjustGesture()
         if (undoParams.isNotEmpty()) {
-            redoParams = (redoParams + params).takeLast(40)
+            redoParams = (redoParams + params).takeLast(100)
             historyAction = true
             params = undoParams.last()
             undoParams = undoParams.dropLast(1)
         } else onUndo()
     }
     fun redoAdjust() {
+        finishAdjustGesture()
         if (redoParams.isNotEmpty()) {
-            undoParams = (undoParams + params).takeLast(40)
+            undoParams = (undoParams + params).takeLast(100)
             historyAction = true
             params = redoParams.last()
             redoParams = redoParams.dropLast(1)
@@ -146,7 +148,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding().background(XingtuV4FixedDark.bg)) {
+    Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()) {
         XingtuImageEditTopBar(
             onBack = { when { sub != null -> sub = null; panelVisible -> panelVisible = false; else -> onCancel() } }, onUndo = ::undoAdjust, onRedo = ::redoAdjust,
             onSave = {
