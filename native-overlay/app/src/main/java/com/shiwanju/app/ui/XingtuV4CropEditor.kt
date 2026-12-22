@@ -106,7 +106,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  fun undoCrop() {
   finishCropGesture()
   if (cropUndo.isNotEmpty()) {
-   cropRedo = (cropRedo + state).takeLast(40)
+   cropRedo = (cropRedo + state).takeLast(100)
    state = cropUndo.last()
    cropUndo = cropUndo.dropLast(1)
   } else onUndo()
@@ -114,7 +114,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  fun redoCrop() {
   finishCropGesture()
   if (cropRedo.isNotEmpty()) {
-   cropUndo = (cropUndo + state).takeLast(40)
+   cropUndo = (cropUndo + state).takeLast(100)
    state = cropRedo.last()
    cropRedo = cropRedo.dropLast(1)
   } else onRedo()
