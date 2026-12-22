@@ -276,7 +276,7 @@ private fun OverlayLayerPanel(
         } else if (session.selectedId == null) {
             Text("已选中底图：裁剪和调色将作用于整张照片。", color = Theme.dim, fontSize = 12.sp)
         } else {
-            Text("已选中装饰图层：再次点击缩略图可继续编辑；裁剪和调色只作用于当前图层。", color = Theme.dim, fontSize = 12.sp)
+            Text("已选中装饰图层：裁剪和调色只作用于当前图层；点击“编辑”可继续修改文字、贴纸或形状。", color = Theme.dim, fontSize = 12.sp)
         }
     }
 }
