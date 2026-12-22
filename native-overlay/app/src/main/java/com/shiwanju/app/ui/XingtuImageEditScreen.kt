@@ -338,8 +338,8 @@ fun XingtuImageEditScreen(
                 XingtuOverlayCanvas(
                     sourceBitmap,
                     overlaySession,
-                    originalBitmap = originalSourceBitmap ?: sourceBitmap,
                     Modifier.fillMaxSize(),
+                    originalBitmap = originalSourceBitmap ?: sourceBitmap,
                     onOpenLayers = {
                         decorationTab = "图层"
                         decorationPanelVisible = true
