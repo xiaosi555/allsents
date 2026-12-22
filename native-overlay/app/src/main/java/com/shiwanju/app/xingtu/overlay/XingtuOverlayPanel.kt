@@ -228,9 +228,43 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
         ) {
             FontStore.fonts(category).forEach { choice ->
                 val ready = FontStore.isReady(choice)
-                Chip(if (ready) choice.title else "${choice.title} ↓", session.selected?.fontID == choice.id) {
-                    if (ready) session.change { it.copy(fontID = choice.id) }
-                    else FontStore.download(choice) { ok -> if (ok) session.change { it.copy(fontID = choice.id) } }
+                val selected = session.selected?.fontID == choice.id
+                Column(
+                    modifier = Modifier.width(78.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .clickable {
+                            if (ready) session.change { it.copy(fontID = choice.id) }
+                            else FontStore.download(choice) { ok -> if (ok) session.change { it.copy(fontID = choice.id) } }
+                        }
+                        .padding(3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (ready) {
+                        OverlayThumb(
+                            key = "font-preview-${choice.id}",
+                            width = 72.dp,
+                            height = 42.dp,
+                            selected = selected,
+                            fontSize = 25f,
+                        ) {
+                            OverlayItem(text = "拾万句 Aa", fontID = choice.id, color = OverlayColor.white)
+                        }
+                    } else {
+                        Box(
+                            Modifier.width(72.dp).height(42.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                .background(Theme.chip),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("下载预览", color = Theme.dim, fontSize = 10.sp)
+                        }
+                    }
+                    Text(
+                        if (ready) choice.title else "${choice.title} ↓",
+                        color = if (selected) Theme.accent else Theme.text,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                    )
                 }
             }
         }
