@@ -212,6 +212,7 @@ fun XingtuImageEditScreen(
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
             source = sourceBitmap,
+            overlayPreview = { overlaySession.composite(it) },
             onCancel = { returnToPreviousLevel() },
             onConfirm = { cropped -> writeEditedImage(cropped) },
             onSwitchTool = { id ->
@@ -222,6 +223,7 @@ fun XingtuImageEditScreen(
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = sourceBitmap,
+            overlayPreview = { overlaySession.composite(it) },
             onCancel = { returnToPreviousLevel() },
             onPreview = {},
             onConfirm = { adjusted -> writeEditedImage(adjusted) },
