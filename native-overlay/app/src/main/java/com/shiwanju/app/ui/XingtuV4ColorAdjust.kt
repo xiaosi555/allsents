@@ -50,7 +50,7 @@ private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
 fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true) {
-    fun deliverAdjusted(bitmap: Bitmap) { if (onSave != null) onSave.invoke(bitmap) else onConfirm(bitmap) }
+    fun deliverAdjusted(bitmap: Bitmap) { onConfirm(bitmap) }
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
     var params by remember(source) { mutableStateOf(AdjustParams()) }
@@ -114,6 +114,43 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     val renderMutex = remember(source) { kotlinx.coroutines.sync.Mutex() }
     var draggingLocalId by remember { mutableStateOf<Long?>(null) }
 
+    fun applyAndConfirm() {
+        if (rendering) return
+        scope.launch {
+            rendering = true
+            try {
+                val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
+                onConfirm(result)
+                if (onSwitchTool != null) panelVisible = false
+            } finally { rendering = false }
+        }
+    }
+    fun saveAdjusted() {
+        if (rendering) return
+        scope.launch {
+            rendering = true
+            try {
+                val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
+                if (onSave != null) onSave.invoke(result) else onConfirm(result)
+            } finally { rendering = false }
+        }
+    }
+    fun cancelCurrentTool() {
+        adjustGestureStart = null
+        val initial = AdjustParams()
+        params = initial
+        lastParams = initial
+        undoParams = emptyList()
+        redoParams = emptyList()
+        historyAction = false
+        group = AdjustGroup.LIGHT
+        selectedKey = AdjustKey.BRIGHTNESS
+        sub = null
+        selectedLocal = null
+        draggingLocalId = null
+        if (onSwitchTool != null) panelVisible = false else onCancel()
+    }
+
     // GPU 调色不能并发跑多个预览任务：滑块连续变化时只串行渲染，并丢弃已经过期的结果。
     // 不再人为等待 70ms；预览使用 720px 以内的轻量图，确认时仍使用原始分辨率。
     LaunchedEffect(source, params, sub, selectedLocal) {
@@ -152,15 +189,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()) {
         XingtuImageEditTopBar(
             onBack = { when { sub != null -> sub = null; panelVisible -> panelVisible = false; else -> onCancel() } }, onUndo = ::undoAdjust, onRedo = ::redoAdjust,
-            onSave = {
-                if (!rendering) scope.launch {
-                    rendering = true
-                    try {
-                        val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                        deliverAdjusted(result)
-                    } finally { rendering = false }
-                }
-            },
+            onSave = { saveAdjusted() },
             canUndo = undoParams.isNotEmpty() || canUndo, canRedo = redoParams.isNotEmpty() || canRedo
         )
         Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
@@ -364,18 +393,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                     sub = null
                 }
             },
-            onClose = { if (sub != null) sub = null else panelVisible = false },
-            onConfirm = {
-                scope.launch {
-                    rendering = true
-                    try {
-                        val result = withContext(Dispatchers.Default) { AdjustRender.apply(source, params) }
-                        deliverAdjusted(result)
-                    } finally {
-                        rendering = false
-                    }
-                }
-            },
+            onClose = ::cancelCurrentTool,
+            onConfirm = ::applyAndConfirm,
             accent = adjustAccent,
             muted = adjustMuted,
             confirmEnabled = !rendering
