@@ -424,7 +424,6 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             }
         }
     }
-    }
     if (layerPanelVisible && layerSession != null) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)).clickable { layerSession.rollbackToCheckpoint(); layerPanelVisible = false })
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(XingtuV4FixedDark.card)) {
