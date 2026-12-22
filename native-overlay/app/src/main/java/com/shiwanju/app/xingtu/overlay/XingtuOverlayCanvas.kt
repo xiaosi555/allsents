@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -46,6 +48,20 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+
+/**
+ * Keep oversized overlays in image coordinates. Unlike requiredSize(), this
+ * reports a zero-sized layout slot to the parent while placing the child at
+ * its real pixel dimensions, so Compose cannot coerce/center it when it grows
+ * beyond the photo bounds.
+ */
+private fun Modifier.overlayPxSize(width: Float, height: Float): Modifier = layout { measurable, _ ->
+    val placeable = measurable.measure(
+        Constraints.fixed(width.roundToInt().coerceAtLeast(1), height.roundToInt().coerceAtLeast(1))
+    )
+    layout(0, 0) { placeable.place(0, 0) }
+}
 
 /**
  * Native Compose canvas using the original photo OverlayRenderer.
@@ -120,7 +136,7 @@ fun XingtuOverlayCanvas(
                                         (item.cy * imageHeightPx - hPx / 2f).roundToInt(),
                                     )
                                 }
-                                .requiredSize(wDp, hDp)
+                                .overlayPxSize(wPx, hPx)
                                 .graphicsLayer { rotationZ = Math.toDegrees(item.rotation.toDouble()).toFloat() }
                                 .pointerInput(item.id) {
                                     detectTapGestures(
