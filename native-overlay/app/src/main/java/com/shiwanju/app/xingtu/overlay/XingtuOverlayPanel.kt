@@ -71,6 +71,7 @@ fun XingtuOverlayPanel(
     onTab: (String) -> Unit,
     onFinish: () -> Unit,
     onClose: () -> Unit,
+    onAddLayer: () -> Unit = {},
     maxHeight: androidx.compose.ui.unit.Dp = 420.dp,
     contentMaxHeight: androidx.compose.ui.unit.Dp = 300.dp,
 ) {
@@ -124,7 +125,7 @@ fun XingtuOverlayPanel(
                     "马赛克" -> XingtuMosaicPanel(session)
                     "边框" -> XingtuFramePanel(session)
                     "背景" -> XingtuBackdropPanel(session)
-                    "图层" -> OverlayLayerPanel(session, sourceBitmap) { onTab("贴纸") }
+                    "图层" -> OverlayLayerPanel(session, sourceBitmap, onAddLayer)
                     else -> OverlayStyleControls(session)
                 }
             }
