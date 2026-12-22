@@ -436,6 +436,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     }
 }
 
+}
+
 @Composable
 private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onGestureStart: () -> Unit, onGestureFinish: () -> Unit, onChange: (Float) -> Unit) {
     var gestureStarted by remember(title) { mutableStateOf(false) }
