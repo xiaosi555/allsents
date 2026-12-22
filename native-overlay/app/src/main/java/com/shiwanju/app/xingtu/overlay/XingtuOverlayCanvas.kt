@@ -185,10 +185,10 @@ fun XingtuOverlayCanvas(
                                                         val cur = current
                                                         val c = cos(cur.rotation)
                                                         val s = sin(cur.rotation)
-                                                        // Pointer coordinates are inverse-transformed by graphicsLayer;
-                                                        // restore screen-pixel movement before converting to image coordinates.
-                                                        val localX = (pan.x * c + pan.y * s) * cur.scale
-                                                        val localY = (-pan.x * s + pan.y * c) * cur.scale
+                                                        // Convert the pointer delta from the rotated local axes back to
+                                                        // the image axes before applying it to the item's center.
+                                                        val localX = (pan.x * c - pan.y * s) * cur.scale
+                                                        val localY = (pan.x * s + pan.y * c) * cur.scale
                                                         session.update(item.id) {
                                                             it.copy(
                                                                 cx = it.cx + localX / imageWidthPx,
