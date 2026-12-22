@@ -87,9 +87,29 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    applying = true
    try {
     val result = withContext(Dispatchers.Default) { state.apply(source) }
+    onConfirm(result)
+    if (onSwitchTool != null) panelVisible = false
+   } finally { applying = false }
+  }
+ }
+ fun saveAndExport() {
+  if (applying) return
+  scope.launch {
+   applying = true
+   try {
+    val result = withContext(Dispatchers.Default) { state.apply(source) }
     if (onSave != null) onSave.invoke(result) else onConfirm(result)
    } finally { applying = false }
   }
+ }
+ fun cancelCurrentTool() {
+  state = CropState(box = initialBox)
+  ratio = coverOption ?: cropRatios[0]
+  cropSubTab = "裁剪"
+  cropUndo = emptyList()
+  cropRedo = emptyList()
+  cropGestureStart = null
+  if (onSwitchTool != null) panelVisible = false else onCancel()
  }
  fun beginCropGesture() { if (cropGestureStart == null) cropGestureStart = state }
  fun finishCropGesture() {
@@ -122,7 +142,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  val preview=remember(source,state.flip,state.flipV,state.turns,state.straighten){state.preview(source)}
  BackHandler(enabled = active) { if (panelVisible) panelVisible = false else onCancel() }
  Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
-  XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::applyAndConfirm,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
+  XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::saveAndExport,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
   CropPreviewCanvas(preview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxWidth().weight(1f),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
   if (panelVisible) {
    Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -226,7 +246,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
      tabs=listOf("裁剪","翻转"),
      selectedTab=cropSubTab,
      onTab={cropSubTab=it},
-     onClose=onCancel,
+     onClose=::cancelCurrentTool,
      onConfirm=::applyAndConfirm,
      confirmEnabled=!applying,
      accent=AppColors.Theme,
@@ -238,7 +258,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    if (id == "crop") panelVisible = true
    else if (!applying) scope.launch {
     applying = true
-    try { val result = withContext(Dispatchers.Default) { state.apply(source) }; if (onSave != null) onSave.invoke(result) else onConfirm(result); onSwitchTool?.invoke(id) }
+    try { val result = withContext(Dispatchers.Default) { state.apply(source) }; onConfirm(result); onSwitchTool?.invoke(id) }
     finally { applying = false }
    }
   }
