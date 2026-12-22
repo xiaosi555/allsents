@@ -154,36 +154,6 @@ fun XingtuImageEditScreen(
             }
         )
     }
-    if (layerPickerVisible) {
-        SharedPhotoPickerScreen(
-            onPick = { uri ->
-                val picked = runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                }.getOrNull()
-                if (picked == null) {
-                    vm.toast("图层图片读取失败")
-                } else {
-                    val longest = maxOf(picked.width, picked.height).coerceAtLeast(1)
-                    val ratio = minOf(1f, 3072f / longest.toFloat())
-                    val layerBitmap = if (ratio < 1f) {
-                        Bitmap.createScaledBitmap(
-                            picked,
-                            (picked.width * ratio).toInt().coerceAtLeast(1),
-                            (picked.height * ratio).toInt().coerceAtLeast(1),
-                            true
-                        )
-                    } else picked
-                    overlaySession.addImageSticker(layerBitmap, dieCut = false)
-                    activeTool = "decoration"
-                    decorationTab = "图层"
-                    decorationPanelVisible = true
-                }
-                layerPickerVisible = false
-            },
-            onClose = { layerPickerVisible = false }
-        )
-    }
-
     fun writeEditedImage(bitmap: Bitmap): String {
         val output = File(mediaDir, "image_edit_" + vm.newId() + ".png")
         output.outputStream().use { stream ->
@@ -376,7 +346,37 @@ fun XingtuImageEditScreen(
             }
         }
     }
-}
+
+
+    if (layerPickerVisible) {
+        SharedPhotoPickerScreen(
+            onPick = { uri ->
+                val picked = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+                if (picked == null) {
+                    vm.toast("图层图片读取失败")
+                } else {
+                    val longest = maxOf(picked.width, picked.height).coerceAtLeast(1)
+                    val ratio = minOf(1f, 3072f / longest.toFloat())
+                    val layerBitmap = if (ratio < 1f) {
+                        Bitmap.createScaledBitmap(
+                            picked,
+                            (picked.width * ratio).toInt().coerceAtLeast(1),
+                            (picked.height * ratio).toInt().coerceAtLeast(1),
+                            true
+                        )
+                    } else picked
+                    overlaySession.addImageSticker(layerBitmap, dieCut = false)
+                    activeTool = "decoration"
+                    decorationTab = "图层"
+                    decorationPanelVisible = true
+                }
+                layerPickerVisible = false
+            },
+            onClose = { layerPickerVisible = false }
+        )
+    }}
 
 
 @Composable
