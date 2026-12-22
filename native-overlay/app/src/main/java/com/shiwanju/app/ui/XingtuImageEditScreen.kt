@@ -368,9 +368,12 @@ fun XingtuImageEditScreen(
                         )
                     } else picked
                     overlaySession.addImageSticker(layerBitmap, dieCut = false)
-                    activeTool = "decoration"
-                    decorationTab = "图层"
-                    decorationPanelVisible = true
+                    // Keep the caller's active tool when adding a layer from crop/color.
+                    // Only the decoration panel needs to switch to its layer tab.
+                    if (activeTool == "decoration") {
+                        decorationTab = "图层"
+                        decorationPanelVisible = true
+                    }
                 }
                 layerPickerVisible = false
             },
