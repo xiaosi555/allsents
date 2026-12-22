@@ -41,8 +41,6 @@ import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.sym
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
