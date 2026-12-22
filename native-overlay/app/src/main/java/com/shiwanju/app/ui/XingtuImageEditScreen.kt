@@ -113,6 +113,7 @@ fun XingtuImageEditScreen(
         }
     }
     var pickerVisible by remember { mutableStateOf(sourceImageName.isBlank()) }
+    var layerPickerVisible by remember { mutableStateOf(false) }
     fun importPickedImage(uri: Uri) {
         runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
@@ -146,6 +147,35 @@ fun XingtuImageEditScreen(
                 pickerVisible = false
                 if (currentImageName.isBlank()) returnToPreviousLevel()
             }
+        )
+    }
+    if (layerPickerVisible) {
+        SharedPhotoPickerScreen(
+            onPick = { uri ->
+                val picked = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+                if (picked == null) {
+                    vm.toast("图层图片读取失败")
+                } else {
+                    val longest = maxOf(picked.width, picked.height).coerceAtLeast(1)
+                    val ratio = minOf(1f, 3072f / longest.toFloat())
+                    val layerBitmap = if (ratio < 1f) {
+                        Bitmap.createScaledBitmap(
+                            picked,
+                            (picked.width * ratio).toInt().coerceAtLeast(1),
+                            (picked.height * ratio).toInt().coerceAtLeast(1),
+                            true
+                        )
+                    } else picked
+                    overlaySession.addImageSticker(layerBitmap, dieCut = false)
+                    activeTool = "decoration"
+                    decorationTab = "图层"
+                    decorationPanelVisible = true
+                }
+                layerPickerVisible = false
+            },
+            onClose = { layerPickerVisible = false }
         )
     }
 
@@ -194,7 +224,8 @@ fun XingtuImageEditScreen(
     }
 
     BackHandler(enabled = true) {
-        if (activeTool == "decoration" && decorationPanelVisible && !returnToArticleDock) decorationPanelVisible = false
+        if (layerPickerVisible) layerPickerVisible = false
+        else if (activeTool == "decoration" && decorationPanelVisible && !returnToArticleDock) decorationPanelVisible = false
         else returnToPreviousLevel()
     }
 
@@ -292,6 +323,7 @@ fun XingtuImageEditScreen(
                 sourceBitmap = sourceBitmap,
                 tab = decorationTab,
                 onTab = { decorationTab = it },
+                onAddLayer = { layerPickerVisible = true },
                 onClose = {
                     overlaySession.rollbackToCheckpoint()
                     if (returnToArticleDock) returnToPreviousLevel() else decorationPanelVisible = false
