@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
@@ -72,6 +73,7 @@ fun XingtuOverlayCanvas(
     bitmap: Bitmap,
     session: XingtuOverlaySession,
     modifier: Modifier = Modifier,
+    onOpenLayers: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     var comparing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -309,6 +311,15 @@ fun XingtuOverlayCanvas(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(sym("square.split.2x1"), contentDescription = "按住对比原图", tint = Color.White, modifier = Modifier.size(19.dp))
+            }
+            // 与 photo 的编辑器一致：图层入口独立悬浮在画布右下角，位于对比按钮上方。
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 62.dp).size(42.dp)
+                    .clip(CircleShape).background(Color.Black.copy(alpha = .62f))
+                    .clickable(onClick = onOpenLayers),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(sym("square.3.layers.3d"), contentDescription = "图层", tint = Color.White, modifier = Modifier.size(19.dp))
             }
         }
     }
