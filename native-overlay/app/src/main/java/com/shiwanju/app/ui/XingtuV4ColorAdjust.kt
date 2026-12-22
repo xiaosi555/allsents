@@ -49,7 +49,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null) {
     fun deliverAdjusted(bitmap: Bitmap) { onConfirm(bitmap) }
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
@@ -192,7 +192,8 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             onSave = { saveAdjusted() },
             canUndo = undoParams.isNotEmpty() || canUndo, canRedo = redoParams.isNotEmpty() || canRedo
         )
-        Image(bitmap = previewBitmap.asImageBitmap(), contentDescription = "调色实时预览",
+        val visiblePreview = remember(previewBitmap, overlayPreview) { overlayPreview?.invoke(previewBitmap) ?: previewBitmap }
+        Image(bitmap = visiblePreview.asImageBitmap(), contentDescription = "调色实时预览",
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
                 .pointerInput(sub, source.width, source.height) {
                     if (sub == AdjustSub.LOCAL) {
