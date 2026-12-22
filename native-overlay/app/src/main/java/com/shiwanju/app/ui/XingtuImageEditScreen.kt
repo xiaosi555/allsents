@@ -213,7 +213,7 @@ fun XingtuImageEditScreen(
     // 底图未选中时编辑整张照片；选中装饰图层时，工具只接收该图层的独立渲染结果。
     val selectedLayer = overlaySession.selected
     val toolSourceBitmap = remember(sourceBitmap, selectedLayer?.appearance, selectedLayer?.bitmapOverride) {
-        selectedLayer?.let { OverlayRenderer.render(it.copy(scale = 1f), sourceBitmap.width.toFloat())?.bitmap } ?: sourceBitmap
+        selectedLayer?.let { OverlayRenderer.render(it.copy(scale = 1f, opacity = 1f), sourceBitmap.width.toFloat())?.bitmap } ?: sourceBitmap
     }
     val layerPreview = if (selectedLayer == null) ({ image: Bitmap -> overlaySession.composite(image) }) else null
 
