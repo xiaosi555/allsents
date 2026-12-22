@@ -275,7 +275,23 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OverlayPreset.all.forEach { preset ->
-                Chip(preset.title, false) { session.change { current -> preset.applied(current) } }
+                Column(
+                    modifier = Modifier.width(78.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .clickable { session.change { current -> preset.applied(current) } }
+                        .padding(3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    OverlayThumb(
+                        key = "text-preset-preview-${preset.id}",
+                        width = 72.dp,
+                        height = 42.dp,
+                        fontSize = 25f,
+                    ) {
+                        preset.applied(OverlayItem(text = "拾万句"))
+                    }
+                    Text(preset.title, color = Theme.text, fontSize = 10.sp, maxLines = 1)
+                }
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
