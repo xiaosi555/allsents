@@ -114,7 +114,7 @@ fun XingtuOverlayCanvas(
                     }
                 )
             }
-            if (!comparing) session.items.forEach { item ->
+            if (!comparing) session.items.filter { it.visible }.forEach { item ->
                 key(item.id) {
                     // Scale/position/rotation are view transforms, not bitmap appearance.
                     // Render at scale=1 and let graphicsLayer transform the cached bitmap;
