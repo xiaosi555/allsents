@@ -156,7 +156,11 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).imePadding()){
   XingtuImageEditTopBar(onBack={ if (panelVisible) panelVisible = false else onCancel() },onUndo=::undoCrop,onRedo=::redoCrop,onSave=::saveAndExport,canUndo=cropUndo.isNotEmpty() || canUndo,canRedo=cropRedo.isNotEmpty() || canRedo)
   Box(Modifier.fillMaxWidth().weight(1f)) {
-   CropPreviewCanvas(canvasPreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxSize(),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
+   if (comparing) {
+    androidx.compose.foundation.Image(originalComposite.asImageBitmap(), contentDescription="原始图片对比", modifier=Modifier.fillMaxSize(), contentScale=androidx.compose.ui.layout.ContentScale.Fit)
+   } else {
+    CropPreviewCanvas(canvasPreview,state.box,ratio.ratio?.let{if(it==0f)1f else it*preview.height/preview.width},Modifier.fillMaxSize(),onGestureStart=::beginCropGesture,onGestureFinish=::finishCropGesture){changeCrop(state.copy(box=it))}
+   }
    XingtuEditorCanvasControls(Modifier.align(Alignment.BottomEnd).padding(14.dp),onCompareChange={comparing=it},onOpenLayers={layerPanelVisible=true})
   }
   if (panelVisible) {
