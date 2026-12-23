@@ -422,6 +422,13 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                 androidx.compose.material3.IconButton(onClick = {
                                     selectedImages = selectedImages.toMutableList().also { it.removeAt(index) }
                                     imageNames = imageNames.toMutableList().also { it.removeAt(index) }
+                                    pendingOutput = null
+                                    savedOutputUri = null
+                                    savedFolderHint = null
+                                    savedOutputName = null
+                                    savedOutputSize = 0L
+                                    savedOutputMime = null
+                                    message = null
                                 }) { Icon(appLineIconVector("close"), contentDescription = "移除", tint = AppColors.MyText) }
                             }
                         }
