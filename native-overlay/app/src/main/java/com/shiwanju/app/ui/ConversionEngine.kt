@@ -17,9 +17,19 @@ import java.io.*
 import java.util.zip.*
 import javax.xml.parsers.DocumentBuilderFactory
 
-data class ConversionOutput(val file: File, val mimeType: String, val extension: String)
+data class ConversionOutput(
+    val file: File,
+    val mimeType: String,
+    val extension: String,
+    val displayName: String = file.name
+)
 
 object ConversionEngine {
+    private fun createUniqueOutputFile(context: Context, baseName: String, extension: String): File {
+        val safeBase = baseName.replace(Regex("[\\\\/:*?\\\"<>|]"), "_")
+            .trim().take(40).ifBlank { "converted" }
+        return File.createTempFile(safeBase + "_", "." + extension, context.cacheDir)
+    }
     fun convert(context: Context, uri: Uri, taskId: String): ConversionOutput {
         val input = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取所选文件")
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
@@ -46,9 +56,15 @@ object ConversionEngine {
             "image_pdf" -> imageToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
         }
-        val file = File(context.cacheDir, base + "." + result.second)
-        FileOutputStream(file).use { it.write(result.first) }
-        return ConversionOutput(file, result.third, result.second)
+        val displayName = base.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + "." + result.second
+        val file = createUniqueOutputFile(context, base, result.second)
+        try {
+            FileOutputStream(file).use { it.write(result.first) }
+        } catch (error: Throwable) {
+            runCatching { file.delete() }
+            throw error
+        }
+        return ConversionOutput(file, result.third, result.second, displayName)
     }
 
 
@@ -559,9 +575,14 @@ object ConversionEngine {
             }
             val output = ByteArrayOutputStream()
             pdf.writeTo(output)
-            val file = File(context.cacheDir, "images_to_pdf_${System.currentTimeMillis()}.pdf")
-            FileOutputStream(file).use { it.write(output.toByteArray()) }
-            return ConversionOutput(file, "application/pdf", "pdf")
+            val file = createUniqueOutputFile(context, "images_to_pdf", "pdf")
+            try {
+                FileOutputStream(file).use { it.write(output.toByteArray()) }
+            } catch (error: Throwable) {
+                runCatching { file.delete() }
+                throw error
+            }
+            return ConversionOutput(file, "application/pdf", "pdf", "images_to_pdf.pdf")
         } finally { pdf.close() }
     }
 
