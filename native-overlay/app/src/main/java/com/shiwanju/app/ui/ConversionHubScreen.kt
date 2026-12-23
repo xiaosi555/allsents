@@ -614,6 +614,11 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<ConversionOutput?>(null) }
+    var savedPdfUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var savedPdfName by remember { mutableStateOf<String?>(null) }
+    var savedPdfSize by remember { mutableLongStateOf(0L) }
+    var savedPdfFolder by remember { mutableStateOf<String?>(null) }
+    var savedPdfMime by remember { mutableStateOf("application/pdf") }
 
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { destination ->
         val output = pending
@@ -621,7 +626,14 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             runCatching {
                 context.contentResolver.openOutputStream(destination)?.use { target -> output.file.inputStream().use { it.copyTo(target) } }
                     ?: error("无法创建目标文件")
-            }.onSuccess { message = "PDF 已保存" }.onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
+            }.onSuccess {
+                savedPdfUri = destination
+                savedPdfName = output.file.name
+                savedPdfSize = output.file.length()
+                savedPdfFolder = conversionReadableFolder(context, destination)
+                savedPdfMime = "application/pdf"
+                message = "PDF 已保存"
+            }.onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
         }
         pending = null
     }
@@ -631,7 +643,14 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             runCatching {
                 context.contentResolver.openOutputStream(destination)?.use { target -> output.file.inputStream().use { it.copyTo(target) } }
                     ?: error("无法创建目标文件")
-            }.onSuccess { message = "拆分文件已保存" }.onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
+            }.onSuccess {
+                savedPdfUri = destination
+                savedPdfName = output.file.name
+                savedPdfSize = output.file.length()
+                savedPdfFolder = conversionReadableFolder(context, destination)
+                savedPdfMime = "application/zip"
+                message = "拆分文件已保存"
+            }.onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
         }
         pending = null
     }
@@ -748,6 +767,41 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                         Button(onClick = { execute("split") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("拆分为单页") }
                     }
                     Button(onClick = { execute("merge") }, enabled = uris.size > 1 && !busy, modifier = Modifier.fillMaxWidth()) { Text("按文件选择顺序合并") }
+                }
+            }
+            if (savedPdfUri != null && savedPdfName != null && savedPdfFolder != null) {
+                item {
+                    ConversionResultCard(
+                        fileName = savedPdfName!!,
+                        fileSize = savedPdfSize,
+                        locationHint = savedPdfFolder!!,
+                        onOpen = {
+                            runCatching {
+                                val open = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(savedPdfUri, savedPdfMime)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
+                            }.onFailure { message = "无法打开文件：" + (it.message ?: "没有可用的软件") }
+                        },
+                        onShare = {
+                            runCatching {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = savedPdfMime
+                                    putExtra(Intent.EXTRA_STREAM, savedPdfUri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(share, "分享处理后的文件"))
+                            }.onFailure { message = "无法分享文件：" + (it.message ?: "未知错误") }
+                        },
+                        onAgain = {
+                            savedPdfUri = null
+                            savedPdfName = null
+                            savedPdfSize = 0L
+                            savedPdfFolder = null
+                            message = null
+                        }
+                    )
                 }
             }
             if (busy) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
