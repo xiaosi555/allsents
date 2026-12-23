@@ -253,15 +253,16 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         }
 
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("转换格式", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("转换方向", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         FormatBlock(task?.input ?: "源文件")
                         Icon(appLineIconVector("arrow-right"), contentDescription = "转换为", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
@@ -416,6 +417,35 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 ) { Text(if (selectedImages.size < 50) "继续添加图片" else "已达到 50 张上限") }
             }
 
+
+            if (savedOutputUri == null && pendingOutput == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("输出信息", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalArrangement = Arrangement.spacedBy(11.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(appLineIconVector("file-output"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                Text("输出格式", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
+                                Text(task?.output ?: "目标格式", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.07f)))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(appLineIconVector("folder"), contentDescription = null, tint = AppColors.MyText.copy(alpha = 0.58f), modifier = Modifier.size(20.dp))
+                                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("保存位置", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
+                                    Text("转换完成后选择目标文件夹", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (savedOutputUri != null && savedOutputName != null && savedFolderHint != null) {
                 ConversionResultCard(
                     fileName = savedOutputName!!,
