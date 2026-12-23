@@ -167,16 +167,6 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tile = when (tool.icon) {
-        "file-pdf", "file-pdf-merge" -> Color(0xFFFFEEEE)
-        "file-word" -> Color(0xFFEAF1FF)
-        "file-excel" -> Color(0xFFE8F6ED)
-        "file-image" -> Color(0xFFFFF2E5)
-        "file-markdown" -> Color(0xFFF0ECFF)
-        "file-ppt" -> Color(0xFFFFEEE8)
-        "file-code" -> Color(0xFFE8F5F7)
-        else -> Color(0xFFF0F1F3)
-    }
     val tint = when (tool.icon) {
         "file-pdf", "file-pdf-merge" -> Color(0xFFE35D5B)
         "file-word" -> Color(0xFF3976D5)
@@ -192,10 +182,13 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        Box(Modifier.size(52.dp).background(tile, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-            Icon(appLineIconVector(tool.icon), contentDescription = tool.title, tint = tint, modifier = Modifier.size(29.dp))
-        }
-        Spacer(Modifier.height(9.dp))
+        Icon(
+            appLineIconVector(tool.icon),
+            contentDescription = tool.title,
+            tint = tint,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(Modifier.height(8.dp))
         Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 16.sp)
