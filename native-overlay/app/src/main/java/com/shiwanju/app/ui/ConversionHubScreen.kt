@@ -126,14 +126,14 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
         Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()
     ) {
         Row(
-            Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 18.dp),
+            Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val logoMask = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.shiwanju.app.R.drawable.app_logo)
             val logoColor = MaterialTheme.colorScheme.primary
             Canvas(
-                Modifier.size(38.dp)
+                Modifier.size(34.dp)
                     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             ) {
                 drawCircle(logoColor, radius = size.minDimension * 0.43f)
@@ -168,18 +168,18 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 30.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             conversionCategories.forEach { category ->
                 item(key = category.title) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(category.title, color = AppColors.MyText,
-                                fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                                fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         }
                         category.tools.chunked(4).forEach { rowTools ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 rowTools.forEach { tool ->
                                     ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
                                 }
@@ -197,7 +197,7 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val tint = MaterialTheme.colorScheme.primary
     Column(
-        modifier = modifier.height(112.dp).clickable(onClick = onClick).padding(vertical = 5.dp),
+        modifier = modifier.height(88.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
@@ -205,9 +205,9 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
             appLineIconVector(tool.icon),
             contentDescription = tool.title,
             tint = tint,
-            modifier = Modifier.size(26.dp)
+            modifier = Modifier.size(24.dp)
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(tool.title, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
