@@ -433,7 +433,7 @@ object ConversionEngine {
 
         // Detect the separator from the first logical record, ignoring separators
         // inside quoted fields (including escaped double quotes).
-        val candidates = listOf(',', ';', '\\t')
+        val candidates = listOf(',', ';', '\t')
         val counts = candidates.associateWith { 0 }.toMutableMap()
         var inFirstRecordQuotes = false
         var firstRecordEnded = false
@@ -447,7 +447,7 @@ object ConversionEngine {
                     inFirstRecordQuotes = !inFirstRecordQuotes
                 }
             } else if (!inFirstRecordQuotes) {
-                if (ch == '\\n' || ch == '\\r') firstRecordEnded = true
+                if (ch == '\n' || ch == '\r') firstRecordEnded = true
                 else if (counts.containsKey(ch)) counts[ch] = counts.getValue(ch) + 1
             }
             scan++
@@ -472,8 +472,8 @@ object ConversionEngine {
                     row.add(cell.toString())
                     cell.setLength(0)
                 }
-                (ch == '\\n' || ch == '\\r') && !quoted -> {
-                    if (ch == '\\r' && index + 1 < source.length && source[index + 1] == '\\n') index++
+                (ch == '\n' || ch == '\r') && !quoted -> {
+                    if (ch == '\r' && index + 1 < source.length && source[index + 1] == '\n') index++
                     row.add(cell.toString())
                     cell.setLength(0)
                     if (row.any { it.isNotBlank() } || row.size > 1) rows.add(row.toList())
