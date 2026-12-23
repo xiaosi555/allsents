@@ -31,6 +31,7 @@ object AppLineIcons {
         "file-code" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M10 12L8 14L10 16", "M14 12L16 14L14 16", "M13 11L11 17"),
         "file-pdf-merge" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M9 12V17", "M7 14.5H11", "M15 12V17", "M13 14.5H17", "M11 14.5H13"),
         // Conversion hub: dedicated monochrome symbols, all share the 24dp / 1.5dp line system.
+        "convert-pdf" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8.5 17V11.5H11A2 2 0 0 1 11 15.5H8.5", "M13 11.5H16", "M13 14.5H15.5", "M13 17.5H16"),
         "convert-word" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 12L9.5 17L12 13.5L14.5 17L16 12"),
         "convert-excel" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8.5 12H16.5V18H8.5Z", "M12.5 12V18", "M8.5 15H16.5"),
         "convert-pdf-image" to listOf("M6 3.5H14L19 8V20.5H6Z", "M14 3.5V8H19", "M8 16L10.5 13L12.5 15L14.5 12L17 16", "M9 10.5H9.1"),
