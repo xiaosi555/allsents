@@ -266,8 +266,50 @@ object ConversionEngine {
                 else -> null
             }
         }.filterNotNull()
+
+        // Headers and footers live in separate package parts rather than inside
+        // document.xml. Resolve only parts referenced by document relationships.
+        val packageFiles = entries(bytes)
+        val relationBytes = packageFiles["word/_rels/document.xml.rels"]
+        if (relationBytes != null) {
+            val relationships = parseXml(relationBytes).getElementsByTagNameNS("*", "Relationship")
+            val seenParts = mutableSetOf<String>()
+            for (index in 0 until relationships.length) {
+                val relation = relationships.item(index) as org.w3c.dom.Element
+                if (relation.getAttribute("TargetMode") == "External") continue
+                val type = relation.getAttribute("Type")
+                val label = when {
+                    type.endsWith("/header") -> "页眉"
+                    type.endsWith("/footer") -> "页脚"
+                    else -> continue
+                }
+                val target = relation.getAttribute("Target")
+                val rawPath = if (target.startsWith("/")) target.removePrefix("/")
+                    else "word/" + target.removePrefix("./")
+                val segments = mutableListOf<String>()
+                rawPath.split("/").forEach { part ->
+                    when (part) {
+                        "", "." -> Unit
+                        ".." -> if (segments.isNotEmpty()) segments.removeAt(segments.lastIndex)
+                        else -> segments.add(part)
+                    }
+                }
+                val partPath = segments.joinToString("/")
+                if (!seenParts.add(partPath)) continue
+                val partBytes = packageFiles[partPath] ?: continue
+                val paragraphs = parseXml(partBytes).getElementsByTagNameNS("*", "p")
+                val lines = (0 until paragraphs.length).map { paragraphIndex ->
+                    nodeText(paragraphs.item(paragraphIndex)).trim()
+                }.filter { it.isNotBlank() }
+                if (lines.isNotEmpty()) {
+                    blocks.add(DocumentBlock.Heading(label, 2))
+                    lines.forEach { blocks.add(DocumentBlock.Paragraph(it)) }
+                }
+            }
+        }
+
         require(blocks.isNotEmpty()) {
-            "没有从该 DOCX 文件中提取到正文、表格或图片。请确认文件有效；仅包含文本框或特殊嵌入对象的文档暂不支持。"
+            "没有从该 DOCX 文件中提取到正文、表格、页眉、页脚或图片。请确认文件有效；仅包含文本框或特殊嵌入对象的文档暂不支持。"
         }
         return StructuredDocument(title, "docx", blocks)
     }
