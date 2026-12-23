@@ -578,79 +578,53 @@ private fun ConversionResultCard(
         fileSize >= 1024L -> String.format("%.1f KB", fileSize / 1024.0)
         else -> "$fileSize B"
     }
-    val extension = fileName.substringAfterLast('.', "").uppercase()
-    val fileIcon = when (extension) {
-        "PDF" -> "file-pdf"
-        "DOCX", "DOC" -> "file-word"
-        "XLSX", "XLS", "CSV" -> "file-excel"
-        "PPTX", "PPT" -> "file-ppt"
-        "MD" -> "file-markdown"
-        "TXT" -> "file-txt"
-        "PNG", "JPG", "JPEG", "WEBP" -> "file-image"
-        "ZIP" -> "file-archive"
-        else -> "file"
-    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(14.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(appLineIconVector("check-circle"), contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                Text("转换成功", Modifier.padding(start = 8.dp), color = AppColors.MyText,
-                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("转换成功", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 Text("已保存", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).background(AppColors.Field, RoundedCornerShape(11.dp)),
-                    contentAlignment = Alignment.Center) {
-                    Icon(appLineIconVector(fileIcon), contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-                }
-                Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(fileName, color = AppColors.MyText, fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("文件 · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
-                }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.08f)))
-            Row(
-                Modifier.fillMaxWidth().clickable(onClick = onOpen),
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                fileName,
+                color = AppColors.MyText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(sizeLabel, color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.07f)))
+            Column(
+                Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Icon(appLineIconVector("folder"), contentDescription = "打开已保存文件",
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
-                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("保存位置 · 点击打开", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Text(locationHint, color = AppColors.MyText.copy(alpha = 0.72f), fontSize = 11.sp,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(appLineIconVector("external-link"), contentDescription = null,
-                    tint = AppColors.MyText.copy(alpha = 0.48f), modifier = Modifier.size(16.dp))
+                Text("保存位置", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+                Text(
+                    locationHint,
+                    color = AppColors.MyText.copy(alpha = 0.78f),
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = onShare, modifier = Modifier.weight(1f).height(44.dp),
-                    shape = RoundedCornerShape(11.dp)
-                ) {
-                    Icon(appLineIconVector("share-2"), contentDescription = null, modifier = Modifier.size(17.dp))
-                    Text("分享", Modifier.padding(start = 6.dp), fontSize = 13.sp)
-                }
-                Button(
-                    onClick = onOpen, modifier = Modifier.weight(1f).height(44.dp),
-                    shape = RoundedCornerShape(11.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Icon(appLineIconVector("external-link"), contentDescription = null, modifier = Modifier.size(17.dp))
-                    Text("打开文件", Modifier.padding(start = 6.dp), fontSize = 13.sp)
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                androidx.compose.material3.TextButton(onClick = onOpen) { Text("打开文件", fontSize = 12.sp) }
+                androidx.compose.material3.TextButton(onClick = onShare) { Text("分享", fontSize = 12.sp) }
+                Spacer(Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = onAgain) { Text("再次转换", fontSize = 12.sp) }
             }
-            androidx.compose.material3.TextButton(
-                onClick = onAgain, modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) { Text("再次转换", fontSize = 12.sp) }
         }
     }
 }
@@ -667,62 +641,41 @@ private fun ConversionPendingSaveCard(
         fileSize >= 1024L -> String.format("%.1f KB", fileSize / 1024.0)
         else -> "$fileSize B"
     }
-    val extension = fileName.substringAfterLast('.', "").uppercase()
-    val fileIcon = when (extension) {
-        "PDF" -> "file-pdf"
-        "DOCX", "DOC" -> "file-word"
-        "XLSX", "XLS", "CSV" -> "file-excel"
-        "PPTX", "PPT" -> "file-ppt"
-        "MD" -> "file-markdown"
-        "TXT" -> "file-txt"
-        "PNG", "JPG", "JPEG", "WEBP" -> "file-image"
-        "ZIP" -> "file-archive"
-        else -> "file"
-    }
+    val saveFailed = message.startsWith("保存失败")
+    val saveCancelled = message.startsWith("已取消保存")
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(14.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val saveFailed = message.startsWith("保存失败")
-            val saveCancelled = message.startsWith("已取消保存")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    appLineIconVector(if (saveFailed) "alert-circle" else if (saveCancelled) "info" else "file-check"),
-                    contentDescription = null,
-                    tint = if (saveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(21.dp)
-                )
-                Text(
-                    if (saveFailed) "保存未完成" else if (saveCancelled) "等待保存" else "转换已完成",
-                    Modifier.padding(start = 8.dp),
-                    color = AppColors.MyText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).background(AppColors.Field, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                    Icon(appLineIconVector(fileIcon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                }
-                Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(fileName, color = AppColors.MyText, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("$sizeLabel · 尚未保存到设备", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
-                }
-            }
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
             Text(
-                message,
-                color = if (saveFailed) MaterialTheme.colorScheme.error else AppColors.MyText.copy(alpha = 0.72f),
-                fontSize = 12.sp
+                if (saveFailed) "保存未完成" else if (saveCancelled) "等待保存" else "转换已完成",
+                color = if (saveFailed) MaterialTheme.colorScheme.error else AppColors.MyText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
             )
+            Text(
+                fileName,
+                color = AppColors.MyText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text("$sizeLabel · 尚未保存", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+            if (saveFailed) {
+                Text(message, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            }
             Button(
                 onClick = onSave,
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                shape = RoundedCornerShape(11.dp)
+                modifier = Modifier.fillMaxWidth().height(42.dp),
+                shape = RoundedCornerShape(10.dp)
             ) {
-                Icon(appLineIconVector("folder-open"), contentDescription = null, modifier = Modifier.size(17.dp))
-                Text("重新选择保存位置", Modifier.padding(start = 7.dp), fontSize = 13.sp)
+                Text("选择保存位置", fontSize = 13.sp)
             }
         }
     }
