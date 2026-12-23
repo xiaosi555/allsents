@@ -559,13 +559,13 @@ object ConversionEngine {
     private fun htmlText(fragment: String): String? {
         val withLinks = Regex("(?is)<a\\b[^>]*href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"][^>]*>(.*?)</a>").replace(fragment) { match ->
             val label = android.text.Html.fromHtml(match.groupValues[2], android.text.Html.FROM_HTML_MODE_LEGACY)
-                .toString().replace('\\u00a0', ' ').trim()
+                .toString().replace(160.toChar(), ' ').trim()
             val target = match.groupValues[1].trim().replace(" ", "%20")
                 .replace("(", "%28").replace(")", "%29")
             if (label.isBlank()) target else "[" + label.replace("]", "\\]") + "](" + target + ")"
         }
         val plain = android.text.Html.fromHtml(withLinks, android.text.Html.FROM_HTML_MODE_LEGACY)
-            .toString().replace('\\u00a0', ' ').trim()
+            .toString().replace(160.toChar(), ' ').trim()
         return plain.takeIf { it.isNotBlank() }
     }
 
