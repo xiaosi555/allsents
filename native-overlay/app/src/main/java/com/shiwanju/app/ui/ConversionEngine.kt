@@ -787,6 +787,9 @@ object ConversionEngine {
             }
         }
         walkContainer(body)
+        return blocks
+    }
+
     private fun docxToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
         val blocks = docxBlocks(bytes)
         if (blocks.isEmpty()) error("DOCX 中没有可导出的正文内容")
