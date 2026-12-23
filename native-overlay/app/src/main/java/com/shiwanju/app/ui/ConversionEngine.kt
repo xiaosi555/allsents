@@ -424,39 +424,68 @@ object ConversionEngine {
 
     private fun csvStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val rows = parseCsv(decodeText(bytes))
-        return StructuredDocument(title, "csv", if (rows.isEmpty()) emptyList() else listOf(DocumentBlock.Table(rows, headerRow = true)))
+        require(rows.isNotEmpty()) { "CSV 文件中没有可转换的数据" }
+        return StructuredDocument(title, "csv", listOf(DocumentBlock.Table(rows, headerRow = true)))
     }
 
     private fun parseCsv(source: String): List<List<String>> {
+        if (source.isEmpty()) return emptyList()
+
+        // Detect the separator from the first logical record, ignoring separators
+        // inside quoted fields (including escaped double quotes).
+        val candidates = listOf(',', ';', '\\t')
+        val counts = candidates.associateWith { 0 }.toMutableMap()
+        var inFirstRecordQuotes = false
+        var firstRecordEnded = false
+        var scan = 0
+        while (scan < source.length && !firstRecordEnded) {
+            val ch = source[scan]
+            if (ch == '"') {
+                if (inFirstRecordQuotes && scan + 1 < source.length && source[scan + 1] == '"') {
+                    scan++
+                } else {
+                    inFirstRecordQuotes = !inFirstRecordQuotes
+                }
+            } else if (!inFirstRecordQuotes) {
+                if (ch == '\\n' || ch == '\\r') firstRecordEnded = true
+                else if (counts.containsKey(ch)) counts[ch] = counts.getValue(ch) + 1
+            }
+            scan++
+        }
+        val delimiter = candidates.maxByOrNull { counts.getValue(it) } ?: ','
+
         val rows = mutableListOf<List<String>>()
         val row = mutableListOf<String>()
         val cell = StringBuilder()
-        val firstLine = source.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-        val delimiter = listOf(',', ';', '\t').maxByOrNull { candidate -> firstLine.count { it == candidate } } ?: ','
         var quoted = false
         var index = 0
         while (index < source.length) {
             val ch = source[index]
             when {
                 ch == '"' && quoted && index + 1 < source.length && source[index + 1] == '"' -> {
-                    cell.append('"'); index++
+                    cell.append('"')
+                    index++
                 }
-                ch == '"' -> quoted = !quoted
+                ch == '"' && quoted -> quoted = false
+                ch == '"' && cell.isEmpty() -> quoted = true
                 ch == delimiter && !quoted -> {
-                    row.add(cell.toString()); cell.setLength(0)
+                    row.add(cell.toString())
+                    cell.setLength(0)
                 }
-                (ch == '\n' || ch == '\r') && !quoted -> {
-                    if (ch == '\r' && index + 1 < source.length && source[index + 1] == '\n') index++
-                    row.add(cell.toString()); cell.setLength(0)
-                    if (row.any { it.isNotBlank() }) rows.add(row.toList())
+                (ch == '\\n' || ch == '\\r') && !quoted -> {
+                    if (ch == '\\r' && index + 1 < source.length && source[index + 1] == '\\n') index++
+                    row.add(cell.toString())
+                    cell.setLength(0)
+                    if (row.any { it.isNotBlank() } || row.size > 1) rows.add(row.toList())
                     row.clear()
                 }
                 else -> cell.append(ch)
             }
             index++
         }
+        require(!quoted) { "CSV 文件存在未闭合的双引号，请检查原文件后重试" }
         row.add(cell.toString())
-        if (row.any { it.isNotBlank() }) rows.add(row.toList())
+        if (row.any { it.isNotBlank() } || row.size > 1 || cell.isNotEmpty()) rows.add(row.toList())
         return rows
     }
 
@@ -506,8 +535,35 @@ object ConversionEngine {
         StructuredDocument(title, language, listOf(DocumentBlock.Code(decodeText(bytes).trimEnd(), language)))
 
     private fun decodeText(bytes: ByteArray): String {
-        val start = if (bytes.size >= 3 && bytes[0] == 0xef.toByte() && bytes[1] == 0xbb.toByte() && bytes[2] == 0xbf.toByte()) 3 else 0
-        return String(bytes, start, bytes.size - start, Charsets.UTF_8)
+        if (bytes.isEmpty()) return ""
+        // Honor common Unicode byte-order marks before falling back to UTF-8.
+        if (bytes.size >= 3 && bytes[0] == 0xef.toByte() &&
+            bytes[1] == 0xbb.toByte() && bytes[2] == 0xbf.toByte()) {
+            return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
+        }
+        if (bytes.size >= 2 && bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte()) {
+            return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
+        }
+        if (bytes.size >= 2 && bytes[0] == 0xfe.toByte() && bytes[1] == 0xff.toByte()) {
+            return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
+        }
+        // Many UTF-16 files omit a BOM. Detect the characteristic zero-byte
+        // pattern in the first ASCII-range characters without misclassifying UTF-8.
+        val sampleLength = minOf(bytes.size, 64)
+        var evenZeros = 0
+        var oddZeros = 0
+        for (index in 0 until sampleLength) {
+            if (bytes[index] == 0.toByte()) {
+                if (index % 2 == 0) evenZeros++ else oddZeros++
+            }
+        }
+        if (oddZeros >= 2 && oddZeros > evenZeros * 2) {
+            return String(bytes, Charsets.UTF_16LE)
+        }
+        if (evenZeros >= 2 && evenZeros > oddZeros * 2) {
+            return String(bytes, Charsets.UTF_16BE)
+        }
+        return String(bytes, Charsets.UTF_8)
     }
 
     private fun imageMimeType(bytes: ByteArray): String? = when {
