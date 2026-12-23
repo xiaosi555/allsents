@@ -273,14 +273,60 @@ object ConversionEngine {
     }
 
     private fun pptStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
+        val files = entries(bytes)
+        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\.xml").matches(it) }
+            .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
+        require(slidePaths.isNotEmpty()) { "PPTX 中没有可识别的幻灯片" }
         val blocks = mutableListOf<DocumentBlock>()
-        val slides = pptSlides(bytes)
-        slides.forEachIndexed { index, slide ->
-            blocks.add(DocumentBlock.Heading("幻灯片 ${index + 1}", 2))
-            slide.filter { it.isNotBlank() }.forEachIndexed { textIndex, text ->
+
+        slidePaths.forEachIndexed { index, slidePath ->
+            val slide = parseXml(files.getValue(slidePath))
+            blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
+            val textNodes = slide.getElementsByTagNameNS("*", "t")
+            val slideTexts = (0 until textNodes.length)
+                .map { textNodes.item(it).textContent.orEmpty().trim() }
+                .filter { it.isNotBlank() }
+            slideTexts.forEachIndexed { textIndex, text ->
                 blocks.add(if (textIndex == 0) DocumentBlock.Heading(text, 3) else DocumentBlock.Paragraph(text))
             }
-            if (index < slides.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
+
+            // Resolve slide relationships so embedded media is included in the Markdown package.
+            val relPath = slidePath.substringBeforeLast("/") + "/_rels/" + slidePath.substringAfterLast("/") + ".rels"
+            val relationBytes = files[relPath]
+            if (relationBytes != null) {
+                val relationships = parseXml(relationBytes).getElementsByTagNameNS("*", "Relationship")
+                val targets = mutableMapOf<String, ByteArray>()
+                for (r in 0 until relationships.length) {
+                    val relation = relationships.item(r) as org.w3c.dom.Element
+                    if (relation.getAttribute("TargetMode") == "External") continue
+                    val target = relation.getAttribute("Target")
+                    val rawPath = if (target.startsWith("/")) target.removePrefix("/") else
+                        slidePath.substringBeforeLast("/") + "/" + target
+                    val segments = mutableListOf<String>()
+                    rawPath.split("/").forEach { part ->
+                        when (part) {
+                            "", "." -> Unit
+                            ".." -> if (segments.isNotEmpty()) segments.removeAt(segments.lastIndex)
+                            else -> segments.add(part)
+                        }
+                    }
+                    files[segments.joinToString("/")]?.let { targets[relation.getAttribute("Id")] = it }
+                }
+                val pictures = slide.getElementsByTagNameNS("*", "pic")
+                for (pictureIndex in 0 until pictures.length) {
+                    val picture = pictures.item(pictureIndex) as org.w3c.dom.Element
+                    val blip = picture.getElementsByTagNameNS("*", "blip").item(0) as? org.w3c.dom.Element ?: continue
+                    val relationId = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
+                        .ifBlank { blip.getAttribute("r:embed") }
+                    val imageBytes = targets[relationId] ?: continue
+                    blocks.add(DocumentBlock.Image(
+                        altText = "幻灯片 " + (index + 1) + " 图片",
+                        mediaType = imageMimeType(imageBytes),
+                        bytes = imageBytes
+                    ))
+                }
+            }
+            if (index < slidePaths.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
         }
         return StructuredDocument(title, "pptx", blocks)
     }
@@ -401,6 +447,9 @@ object ConversionEngine {
         bytes.size >= 8 && bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() -> "image/png"
         bytes.size >= 3 && bytes[0] == 0xff.toByte() && bytes[1] == 0xd8.toByte() -> "image/jpeg"
         bytes.size >= 6 && String(bytes, 0, 6, Charsets.US_ASCII).startsWith("GIF") -> "image/gif"
+        bytes.size >= 12 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+            String(bytes, 8, 4, Charsets.US_ASCII) == "WEBP" -> "image/webp"
+        bytes.size >= 2 && bytes[0] == 0x42.toByte() && bytes[1] == 0x4d.toByte() -> "image/bmp"
         else -> null
     }
 
