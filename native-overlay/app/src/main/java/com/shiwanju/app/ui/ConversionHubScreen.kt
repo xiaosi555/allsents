@@ -543,7 +543,7 @@ private fun ConversionResultCard(
                     Text("文件 · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
                 }
             }
-            androidx.compose.material3.HorizontalDivider(color = AppColors.MyText.copy(alpha = 0.08f))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.08f)))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(appLineIconVector("folder"), contentDescription = null,
                     tint = AppColors.MyText.copy(alpha = 0.6f), modifier = Modifier.size(19.dp))
@@ -558,7 +558,7 @@ private fun ConversionResultCard(
                     onClick = onShare, modifier = Modifier.weight(1f).height(44.dp),
                     shape = RoundedCornerShape(11.dp)
                 ) {
-                    Icon(appLineIconVector("share"), contentDescription = null, modifier = Modifier.size(17.dp))
+                    Icon(appLineIconVector("share-2"), contentDescription = null, modifier = Modifier.size(17.dp))
                     Text("分享", Modifier.padding(start = 6.dp), fontSize = 13.sp)
                 }
                 Button(
