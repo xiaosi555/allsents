@@ -178,6 +178,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     var selectedImages by remember(taskId) { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var imageNames by remember(taskId) { mutableStateOf<List<String>>(emptyList()) }
     var imagePickerVisible by remember(taskId) { mutableStateOf(false) }
+    var imagePickerReplaceMode by remember(taskId) { mutableStateOf(false) }
     var busy by remember(taskId) { mutableStateOf(false) }
     var message by remember(taskId) { mutableStateOf<String?>(null) }
     var pendingOutput by remember(taskId) { mutableStateOf<ConversionOutput?>(null) }
@@ -187,6 +188,17 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     var savedOutputSize by remember(taskId) { mutableLongStateOf(0L) }
     var savedOutputMime by remember(taskId) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    fun clearResultForNewInput() {
+        pendingOutput?.file?.let { runCatching { it.delete() } }
+        pendingOutput = null
+        savedOutputUri = null
+        savedFolderHint = null
+        savedOutputName = null
+        savedOutputSize = 0L
+        savedOutputMime = null
+        message = null
+    }
     val outputMime = when (taskId) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         "pdf_excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -210,6 +222,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     savedOutputSize = output.file.length()
                     savedOutputMime = output.mimeType
                     pendingOutput = null
+                    runCatching { output.file.delete() }
                     message = "导出成功"
                 }.onFailure {
                     savedOutputUri = null
@@ -224,14 +237,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            clearResultForNewInput()
             selectedUri = uri
-            pendingOutput = null
-            savedOutputUri = null
-            savedFolderHint = null
-            savedOutputName = null
-            savedOutputSize = 0L
-            savedOutputMime = null
-            message = null
             selectedFile = null
             selectedFileSize = null
             selectedFileMime = null
@@ -271,8 +278,13 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("待转换文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.weight(1f)); if (taskId == "image_pdf") Text("最多 50 张", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp) }
             if (taskId == "image_pdf" || selectedUri == null) {
                 Card(
-                    modifier = Modifier.fillMaxWidth().height(116.dp).clickable {
-                        if (taskId == "image_pdf") imagePickerVisible = true else {
+                    modifier = Modifier.fillMaxWidth().height(116.dp).clickable(
+                        enabled = !busy && (taskId != "image_pdf" || selectedImages.size < 50)
+                    ) {
+                        if (taskId == "image_pdf") {
+                            imagePickerReplaceMode = false
+                            imagePickerVisible = true
+                        } else {
                             val mimeTypes = when (task?.input) {
                                 "PDF" -> arrayOf("application/pdf")
                                 "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -294,8 +306,15 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         Icon(appLineIconVector(if (taskId == "image_pdf") "file-image" else "upload"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text(if (taskId == "image_pdf") "点击选择图片" else "点击选择文件", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text(if (taskId == "image_pdf") "支持多选，确认后可调整图片顺序" else "支持从设备文件中选择", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+                        Text(
+                            if (taskId == "image_pdf" && selectedImages.size >= 50) "已达到 50 张上限"
+                            else if (taskId == "image_pdf") "点击选择图片" else "点击选择文件",
+                            color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            if (taskId == "image_pdf") "支持多选，确认后可调整图片顺序" else "支持从设备文件中选择",
+                            color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp
+                        )
                     }
                 }
             } else {
@@ -320,7 +339,9 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             Text("${selectedFileMime ?: task?.input ?: "文件"} · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.TextButton(onClick = {
+                            androidx.compose.material3.TextButton(
+                                enabled = !busy,
+                                onClick = {
                                 val mimeTypes = when (task?.input) {
                                     "PDF" -> arrayOf("application/pdf")
                                     "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -335,19 +356,16 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                 }
                                 filePicker.launch(mimeTypes)
                             }) { Text("替换", fontSize = 12.sp) }
-                            androidx.compose.material3.TextButton(onClick = {
-                                selectedUri = null
-                                pendingOutput = null
-                                savedOutputUri = null
-                                savedFolderHint = null
-                                savedOutputName = null
-                                savedOutputSize = 0L
-                                savedOutputMime = null
-                                selectedFile = null
-                                selectedFileSize = null
-                                selectedFileMime = null
-                                message = null
-                            }) { Text("移除", fontSize = 12.sp) }
+                            androidx.compose.material3.TextButton(
+                                enabled = !busy,
+                                onClick = {
+                                    clearResultForNewInput()
+                                    selectedUri = null
+                                    selectedFile = null
+                                    selectedFileSize = null
+                                    selectedFileMime = null
+                                }
+                            ) { Text("移除", fontSize = 12.sp) }
                         }
                     }
                 }
@@ -372,8 +390,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
                             Row(
                                 Modifier.fillMaxWidth()
-                                    .pointerInput(imageUri, index, selectedImages.size) {
-                                        detectDragGesturesAfterLongPress(
+                                    .pointerInput(imageUri, index, selectedImages.size, busy) {
+                                        if (!busy) detectDragGesturesAfterLongPress(
                                             onDragStart = { dragDistance = 0f },
                                             onDrag = { change, amount -> change.consume(); dragDistance += amount.y },
                                             onDragEnd = {
@@ -406,24 +424,21 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                 }
                                 Text(imageNames.getOrNull(index) ?: "图片 ${index + 1}", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
                                 Icon(appLineIconVector("grip"), contentDescription = "长按拖动排序", tint = AppColors.MyText.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
-                                androidx.compose.material3.IconButton(onClick = {
-                                    selectedImages = selectedImages.toMutableList().also { it.removeAt(index) }
-                                    imageNames = imageNames.toMutableList().also { it.removeAt(index) }
-                                    pendingOutput = null
-                                    savedOutputUri = null
-                                    savedFolderHint = null
-                                    savedOutputName = null
-                                    savedOutputSize = 0L
-                                    savedOutputMime = null
-                                    message = null
-                                }) { Icon(appLineIconVector("close"), contentDescription = "移除", tint = AppColors.MyText) }
+                                androidx.compose.material3.IconButton(
+                                    enabled = !busy,
+                                    onClick = {
+                                        clearResultForNewInput()
+                                        selectedImages = selectedImages.toMutableList().also { it.removeAt(index) }
+                                        imageNames = imageNames.toMutableList().also { it.removeAt(index) }
+                                    }
+                                ) { Icon(appLineIconVector("close"), contentDescription = "移除", tint = AppColors.MyText) }
                             }
                         }
                     }
                 }
                 androidx.compose.material3.TextButton(
-                    onClick = { imagePickerVisible = true },
-                    enabled = selectedImages.size < 50
+                    onClick = { imagePickerReplaceMode = false; imagePickerVisible = true },
+                    enabled = !busy && selectedImages.size < 50
                 ) { Text(if (selectedImages.size < 50) "继续添加图片" else "已达到 50 张上限") }
             }
 
@@ -462,8 +477,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         savedOutputMime = null
                         message = null
                         if (taskId == "image_pdf") {
-                            selectedImages = emptyList()
-                            imageNames = emptyList()
+                            imagePickerReplaceMode = true
+                            imagePickerVisible = true
                         } else {
                             selectedUri = null
                             selectedFile = null
@@ -489,10 +504,10 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         ) {
                 Button(
                     onClick = {
+                        if (busy) return@Button
                         if (savedOutputUri != null || pendingOutput != null) {
                             if (taskId == "image_pdf") {
-                                selectedImages = emptyList()
-                                imageNames = emptyList()
+                                imagePickerReplaceMode = true
                                 imagePickerVisible = true
                             } else {
                                 val mimeTypes = when (task?.input) {
@@ -554,33 +569,29 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     if (imagePickerVisible) {
         SharedPhotoPickerScreen(
             onPick = { uri ->
-                val merged = (selectedImages + uri).distinct().take(50)
+                clearResultForNewInput()
+                val base = if (imagePickerReplaceMode) emptyList() else selectedImages
+                val merged = (base + uri).distinct().take(50)
                 selectedImages = merged
                 imageNames = merged.mapIndexed { index, item -> conversionImageName(context, item, index + 1) }
+                imagePickerReplaceMode = false
                 imagePickerVisible = false
-                pendingOutput = null
-                savedOutputUri = null
-                savedFolderHint = null
-                savedOutputName = null
-                savedOutputSize = 0L
-                savedOutputMime = null
-                message = null
             },
             onPickMany = { picked ->
-                val merged = (selectedImages + picked).distinct().take(50)
+                clearResultForNewInput()
+                val base = if (imagePickerReplaceMode) emptyList() else selectedImages
+                val distinctPicked = picked.distinct()
+                val merged = (base + distinctPicked).distinct().take(50)
                 selectedImages = merged
                 imageNames = merged.mapIndexed { index, uri -> conversionImageName(context, uri, index + 1) }
+                imagePickerReplaceMode = false
                 imagePickerVisible = false
-                pendingOutput = null
-                savedOutputUri = null
-                savedFolderHint = null
-                savedOutputName = null
-                savedOutputSize = 0L
-                savedOutputMime = null
-                message = null
+                if (distinctPicked.size > 50 - base.size) {
+                    message = "最多选择 50 张，已添加前 " + (50 - base.size) + " 张"
+                }
             },
-            onClose = { imagePickerVisible = false },
-            limit = (50 - selectedImages.size).coerceAtLeast(1)
+            onClose = { imagePickerVisible = false; imagePickerReplaceMode = false },
+            limit = if (imagePickerReplaceMode) 50 else 50 - selectedImages.size
         )
     }
 }
