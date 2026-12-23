@@ -308,7 +308,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
                             Row(
                                 Modifier.fillMaxWidth()
-                                    .pointerInput(imageUri, selectedImages.size) {
+                                    .pointerInput(imageUri, index, selectedImages.size) {
                                         detectDragGesturesAfterLongPress(
                                             onDragStart = { dragDistance = 0f },
                                             onDrag = { change, amount -> change.consume(); dragDistance += amount.y },
@@ -605,8 +605,9 @@ private fun conversionReadableFolder(context: android.content.Context, uri: andr
     val documentId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull().orEmpty()
     val parentId = documentId.substringBeforeLast('/', missingDelimiterValue = documentId)
     if (parentId.startsWith("primary:")) return "/storage/emulated/0/" + parentId.removePrefix("primary:")
-    if (parentId.contains(':')) return parentId.replace(':', '/')
-    return parentId.ifBlank { uri.authority ?: "已选择的保存位置" }
+    // Non-primary document providers expose opaque document IDs, not filesystem paths.
+    // Do not present those IDs as if they were real Android storage paths.
+    return "已选择的保存位置"
 }
 
 private fun conversionThumbnail(
