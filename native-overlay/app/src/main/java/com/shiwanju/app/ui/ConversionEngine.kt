@@ -494,40 +494,78 @@ object ConversionEngine {
         html = html.replace(Regex("(?is)<script\\b[^>]*>.*?</script>"), "")
             .replace(Regex("(?is)<style\\b[^>]*>.*?</style>"), "")
         val blocks = mutableListOf<DocumentBlock>()
-        val token = Regex("(?is)<(h[1-6]|p|li|blockquote|pre|table)\\b[^>]*>.*?</\\1\\s*>")
+
+        // Match complete outer semantic blocks. Counting nested occurrences of the
+        // same tag prevents an inner </li> from prematurely truncating its parent.
+        val opening = Regex("(?is)<(h[1-6]|p|li|blockquote|pre|table)\\b[^>]*>")
         var cursor = 0
-        token.findAll(html).forEach { match ->
+        while (cursor < html.length) {
+            val match = opening.find(html, cursor) ?: break
+            val tag = match.groupValues[1].lowercase()
+            val tagPattern = Regex("(?is)</?"+tag+"\\b[^>]*>")
+            var depth = 0
+            var closingEnd = -1
+            tagPattern.findAll(html, match.range.first).forEach { tagMatch ->
+                if (closingEnd >= 0) return@forEach
+                val closing = tagMatch.value.startsWith("</")
+                val selfClosing = tagMatch.value.endsWith("/>")
+                if (closing) {
+                    depth--
+                    if (depth == 0) closingEnd = tagMatch.range.last + 1
+                } else if (!selfClosing) {
+                    depth++
+                }
+            }
+            if (closingEnd < 0) {
+                // Keep malformed or fragmentary HTML readable instead of dropping it.
+                cursor = match.range.last + 1
+                continue
+            }
+
             val gap = html.substring(cursor, match.range.first)
             if (gap.isNotBlank()) htmlText(gap)?.let { blocks.add(DocumentBlock.Paragraph(it)) }
-            val fragment = match.value
-            when (match.groupValues[1].lowercase()) {
+            val fragment = html.substring(match.range.first, closingEnd)
+            when (tag) {
                 "table" -> {
-                    val rows = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>").findAll(fragment).map { tr ->
-                        Regex("(?is)<t[hd]\\b[^>]*>(.*?)</t[hd]>").findAll(tr.groupValues[1]).map { htmlText(it.groupValues[1]).orEmpty() }.toList()
+                    val rowPattern = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>")
+                    val rows = rowPattern.findAll(fragment).map { rowMatch ->
+                        Regex("(?is)<t[hd]\\b[^>]*>(.*?)</t[hd]>").findAll(rowMatch.groupValues[1])
+                            .map { cellMatch -> htmlText(cellMatch.groupValues[1]).orEmpty() }
+                            .toList()
                     }.filter { it.isNotEmpty() }.toList()
-                    if (rows.isNotEmpty()) blocks.add(DocumentBlock.Table(rows, headerRow = true))
+                    val hasHeaderCells = Regex("(?is)<th\\b").containsMatchIn(fragment)
+                    if (rows.isNotEmpty()) blocks.add(DocumentBlock.Table(rows, headerRow = hasHeaderCells))
                 }
-                "li" -> htmlText(fragment)?.let { blocks.add(DocumentBlock.ListItem(it)) }
+                "li" -> htmlText(fragment)?.let { text ->
+                    val listDepth = Regex("(?is)<li\\b").findAll(fragment).count().coerceAtLeast(1)
+                    val ordered = Regex("(?is)<ol\\b").containsMatchIn(fragment)
+                    blocks.add(DocumentBlock.ListItem(text, level = (listDepth - 1).coerceAtMost(8), ordered = ordered))
+                }
                 "pre" -> htmlText(fragment)?.let { blocks.add(DocumentBlock.Code(it, "text")) }
                 "blockquote" -> htmlText(fragment)?.let { blocks.add(DocumentBlock.Paragraph("> $it")) }
                 else -> htmlText(fragment)?.let { text ->
-                    val level = match.groupValues[1].drop(1).toIntOrNull()
-                    if (level != null) blocks.add(DocumentBlock.Heading(text, level)) else blocks.add(DocumentBlock.Paragraph(text))
+                    val level = tag.drop(1).toIntOrNull()
+                    if (level != null) blocks.add(DocumentBlock.Heading(text, level))
+                    else blocks.add(DocumentBlock.Paragraph(text))
                 }
             }
-            cursor = match.range.last + 1
+            cursor = closingEnd
         }
         if (cursor < html.length) htmlText(html.substring(cursor))?.let { blocks.add(DocumentBlock.Paragraph(it)) }
+        require(blocks.isNotEmpty()) { "HTML 文件中没有识别到可转换的正文内容" }
         return StructuredDocument(title, "html", blocks)
     }
 
     private fun htmlText(fragment: String): String? {
-        val withLinks = Regex("(?is)<a\\b[^>]*href\\s*=\\s*['\"]([^'\"]+)['\"][^>]*>(.*?)</a>").replace(fragment) { match ->
-            val label = match.groupValues[2].replace(Regex("(?is)<[^>]+>"), "").trim()
-            "[" + label + "](" + match.groupValues[1] + ")"
+        val withLinks = Regex("(?is)<a\\b[^>]*href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"][^>]*>(.*?)</a>").replace(fragment) { match ->
+            val label = android.text.Html.fromHtml(match.groupValues[2], android.text.Html.FROM_HTML_MODE_LEGACY)
+                .toString().replace('\\u00a0', ' ').trim()
+            val target = match.groupValues[1].trim().replace(" ", "%20")
+                .replace("(", "%28").replace(")", "%29")
+            if (label.isBlank()) target else "[" + label.replace("]", "\\\\]") + "](" + target + ")"
         }
         val plain = android.text.Html.fromHtml(withLinks, android.text.Html.FROM_HTML_MODE_LEGACY)
-            .toString().replace('\u00a0', ' ').trim()
+            .toString().replace('\\u00a0', ' ').trim()
         return plain.takeIf { it.isNotBlank() }
     }
 
