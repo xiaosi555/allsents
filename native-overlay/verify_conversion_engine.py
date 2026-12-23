@@ -89,4 +89,21 @@ for marker in ['"DocumentStructure.kt"', '"ConversionEngine.kt"', '"ConversionHu
 for workflow in [".github/workflows/android.yml", ".github/workflows/android-compile-check.yml"]:
     if "install_conversion_sources.py" not in Path(workflow).read_text(encoding="utf-8"):
         raise SystemExit("Android workflow does not install conversion sources: " + workflow)
+# Text and CSV adapters must preserve common Unicode encodings and correctly parse
+# quoted delimiters, escaped quotes, multiline cells, and malformed quote errors.
+for marker in [
+    "Charsets.UTF_16LE",
+    "Charsets.UTF_16BE",
+    "oddZeros > evenZeros * 2",
+    "evenZeros > oddZeros * 2",
+    "first logical record",
+    "inFirstRecordQuotes",
+    "quoted && index + 1 < source.length && source[index + 1] == '\\\"'",
+    "require(!quoted)",
+    "CSV 文件存在未闭合的双引号",
+    "CSV 文件中没有可转换的数据"
+]:
+    if marker not in engine:
+        raise SystemExit("TXT/CSV robustness verification failed: " + marker)
+
 print("Conversion verification passed: shared document model, PDF/Office/TXT/CSV/HTML/JSON/XML Markdown exports, source installation, Office conversions and PDF page operations are wired.")
