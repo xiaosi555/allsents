@@ -68,6 +68,9 @@ if 'append("](images/image_")' not in model or '图片资源缺失' not in model
 for marker in [
     'markdownText = inlineMarkdown.ifBlank { it }',
     'hyperlinkTargets[rel.getAttribute("Id")] = target',
+    'type.endsWith("/header") -> "页眉"',
+    'type.endsWith("/footer") -> "页脚"',
+    'val seenParts = mutableSetOf<String>()',
     'listOrdered = numberFormat?.let { it in orderedFormats } == true',
     'builtInDateFormats',
     'formatExcelDate(rawValue, numberFormatId, numberFormatCode, uses1904DateSystem)',
