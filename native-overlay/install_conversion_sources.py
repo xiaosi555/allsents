@@ -15,6 +15,25 @@ FILES = (
 if not (ROOT / "source/ShiWanJu-Android/app/build.gradle.kts").is_file():
     raise SystemExit("Extracted Android project is missing; cannot install conversion sources.")
 
+# Use the Google Play services-delivered Chinese OCR model rather than
+# bundling model assets into the APK. This keeps the install package small;
+# the model is downloaded by ML Kit when OCR is first needed.
+gradle = ROOT / "source/ShiWanJu-Android/app/build.gradle.kts"
+gradle_text = gradle.read_text(encoding="utf-8")
+ocr_dependency = 'implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1")'
+if ocr_dependency not in gradle_text:
+    import re
+    gradle_text, count = re.subn(
+        r'(?m)^dependencies\\s*\\{',
+        lambda match: match.group(0) + "\\n    " + ocr_dependency,
+        gradle_text,
+        count=1
+    )
+    if count != 1:
+        raise SystemExit("Could not locate app dependencies block for ML Kit Chinese OCR")
+    gradle.write_text(gradle_text, encoding="utf-8")
+    print("Added on-demand Chinese OCR dependency (unbundled model).")
+
 TARGET.mkdir(parents=True, exist_ok=True)
 for name in FILES:
     src = SOURCE / name
