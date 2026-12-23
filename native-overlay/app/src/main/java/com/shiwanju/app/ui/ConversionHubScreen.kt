@@ -188,6 +188,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         conversionCategories.flatMap { it.tools }.firstOrNull { it.id == taskId }
     }
     var selectedFile by remember(taskId) { mutableStateOf<String?>(null) }
+    var selectedFileSize by remember(taskId) { mutableStateOf<Long?>(null) }
+    var selectedFileMime by remember(taskId) { mutableStateOf<String?>(null) }
     var selectedUri by remember(taskId) { mutableStateOf<android.net.Uri?>(null) }
     var selectedImages by remember(taskId) { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var imageNames by remember(taskId) { mutableStateOf<List<String>>(emptyList()) }
@@ -225,13 +227,23 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selectedUri = uri
-        selectedFile = uri?.let { picked ->
-            context.contentResolver.query(picked, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0) else picked.lastPathSegment
+        selectedFile = null
+        selectedFileSize = null
+        selectedFileMime = null
+        if (uri != null) {
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                    selectedFile = if (nameIndex >= 0) cursor.getString(nameIndex) else uri.lastPathSegment
+                    selectedFileSize = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null
+                }
             }
+            selectedFileMime = context.contentResolver.getType(uri)
+            if (selectedFile == null) selectedFile = uri.lastPathSegment ?: "已选中文件"
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
         message = null
-        if (uri != null) runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     }
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {
@@ -263,33 +275,81 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             }
 
             Text("选择需要转换的文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Card(
-                modifier = Modifier.fillMaxWidth().height(if (taskId == "image_pdf" && selectedImages.isNotEmpty()) 96.dp else 132.dp).clickable {
-                    if (taskId == "image_pdf") imagePickerVisible = true else {
-                    val mimeTypes = when (task?.input) {
-                        "PDF" -> arrayOf("application/pdf")
-                        "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-                        "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                        "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
-                        "TXT" -> arrayOf("text/plain")
-                        "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
-                        "HTML" -> arrayOf("text/html", "application/xhtml+xml")
-                        "JSON" -> arrayOf("application/json", "text/json")
-                        "XML" -> arrayOf("application/xml", "text/xml")
-                        "PNG / JPG" -> arrayOf("image/png", "image/jpeg")
-                        else -> arrayOf("*/*")
+            if (taskId == "image_pdf" || selectedUri == null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().height(132.dp).clickable {
+                        if (taskId == "image_pdf") imagePickerVisible = true else {
+                            val mimeTypes = when (task?.input) {
+                                "PDF" -> arrayOf("application/pdf")
+                                "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                                "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                                "TXT" -> arrayOf("text/plain")
+                                "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
+                                "HTML" -> arrayOf("text/html", "application/xhtml+xml")
+                                "JSON" -> arrayOf("application/json", "text/json")
+                                "XML" -> arrayOf("application/xml", "text/xml")
+                                else -> arrayOf("*/*")
+                            }
+                            filePicker.launch(mimeTypes)
+                        }
+                    },
+                    colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(appLineIconVector(if (taskId == "image_pdf") "file-image" else "upload"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                        Spacer(Modifier.height(8.dp))
+                        Text(if (taskId == "image_pdf") "点击选择图片" else "点击选择文件", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(if (taskId == "image_pdf") "支持多选，确认后可调整图片顺序" else "支持从设备文件中选择", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
                     }
-                    filePicker.launch(mimeTypes)
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(44.dp).background(AppColors.Field, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            Icon(appLineIconVector("file-text"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(selectedFile ?: "已选中文件", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            val sizeLabel = selectedFileSize?.let { bytes ->
+                                when {
+                                    bytes >= 1024L * 1024L -> String.format("%.2f MB", bytes / (1024.0 * 1024.0))
+                                    bytes >= 1024L -> String.format("%.1f KB", bytes / 1024.0)
+                                    else -> "$bytes B"
+                                }
+                            } ?: "大小未知"
+                            Text("${selectedFileMime ?: task?.input ?: "文件"} · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            androidx.compose.material3.TextButton(onClick = {
+                                val mimeTypes = when (task?.input) {
+                                    "PDF" -> arrayOf("application/pdf")
+                                    "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                                    "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                    "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                                    "TXT" -> arrayOf("text/plain")
+                                    "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
+                                    "HTML" -> arrayOf("text/html", "application/xhtml+xml")
+                                    "JSON" -> arrayOf("application/json", "text/json")
+                                    "XML" -> arrayOf("application/xml", "text/xml")
+                                    else -> arrayOf("*/*")
+                                }
+                                filePicker.launch(mimeTypes)
+                            }) { Text("替换") }
+                            androidx.compose.material3.TextButton(onClick = {
+                                selectedUri = null
+                                selectedFile = null
+                                selectedFileSize = null
+                                selectedFileMime = null
+                                message = null
+                            }) { Text("移除") }
+                        }
                     }
-                },
-                colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(appLineIconVector("upload"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-                    Spacer(Modifier.height(8.dp))
-                    Text(if (taskId == "image_pdf" && selectedImages.isNotEmpty()) "已选择 ${selectedImages.size} 张图片" else selectedFile ?: if (taskId == "image_pdf") "点击选择图片" else "点击选择文件", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (taskId == "image_pdf") "支持多选，确认后可调整图片顺序" else "支持从设备文件中选择", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
                 }
             }
 
