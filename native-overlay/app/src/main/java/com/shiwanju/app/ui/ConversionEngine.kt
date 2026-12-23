@@ -736,46 +736,57 @@ object ConversionEngine {
             }
         }
         val blocks = mutableListOf<DocBlock>()
-        val children = body.childNodes
-        for (i in 0 until children.length) {
-            val node = children.item(i)
-            if (node.nodeType != org.w3c.dom.Node.ELEMENT_NODE) continue
-            when (node.localName ?: node.nodeName.substringAfter(':')) {
-                "p" -> {
-                    val paragraph = node as org.w3c.dom.Element
-                    val paragraphProperties = paragraph.getElementsByTagNameNS("*", "pPr").item(0) as? org.w3c.dom.Element
-                    val styleId = (paragraphProperties?.getElementsByTagNameNS("*", "pStyle")?.item(0) as? org.w3c.dom.Element)
-                        ?.getAttribute("val").orEmpty()
-                    val headingLevel = Regex("(?i)(?:Heading|标题)\\s*([1-6])").find(styleId)
-                        ?.groupValues?.get(1)?.toIntOrNull()
-                    val numbering = paragraphProperties?.getElementsByTagNameNS("*", "numPr")?.item(0) as? org.w3c.dom.Element
-                    val listLevel = if (numbering != null) {
-                        ((numbering.getElementsByTagNameNS("*", "ilvl").item(0) as? org.w3c.dom.Element)
-                            ?.getAttribute("val")?.toIntOrNull() ?: 0)
-                    } else null
-                    nodeText(node).takeIf { it.isNotBlank() }?.let {
-                        blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel))
-                    }
-                    val embeds = paragraph.getElementsByTagNameNS("*", "blip")
-                    for (imageIndex in 0 until embeds.length) {
-                        val blip = embeds.item(imageIndex) as org.w3c.dom.Element
-                        val rid = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed").ifBlank { blip.getAttribute("r:embed") }
-                        relMap[rid]?.let { blocks.add(DocBlock(false, imageBytes = it)) }
-                    }
-                }
-                "tbl" -> {
-                    val rows = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "tr")
-                    val values = (0 until rows.length).map { r ->
-                        val cells = (rows.item(r) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
-                        (0 until cells.length).map { c -> nodeText(cells.item(c)) }
-                    }.filter { it.isNotEmpty() }
-                    if (values.isNotEmpty()) blocks.add(DocBlock(true, rows = values))
+
+        fun readParagraph(node: org.w3c.dom.Node) {
+            val paragraph = node as org.w3c.dom.Element
+            val paragraphProperties = paragraph.getElementsByTagNameNS("*", "pPr").item(0) as? org.w3c.dom.Element
+            val styleId = (paragraphProperties?.getElementsByTagNameNS("*", "pStyle")?.item(0) as? org.w3c.dom.Element)
+                ?.getAttribute("val").orEmpty()
+            val headingLevel = Regex("(?i)(?:Heading|标题)\\s*([1-6])").find(styleId)
+                ?.groupValues?.get(1)?.toIntOrNull()
+            val numbering = paragraphProperties?.getElementsByTagNameNS("*", "numPr")?.item(0) as? org.w3c.dom.Element
+            val listLevel = if (numbering != null) {
+                ((numbering.getElementsByTagNameNS("*", "ilvl").item(0) as? org.w3c.dom.Element)
+                    ?.getAttribute("val")?.toIntOrNull() ?: 0)
+            } else null
+            nodeText(node).takeIf { it.isNotBlank() }?.let {
+                blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel))
+            }
+            val embeds = paragraph.getElementsByTagNameNS("*", "blip")
+            for (imageIndex in 0 until embeds.length) {
+                val blip = embeds.item(imageIndex) as org.w3c.dom.Element
+                val rid = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
+                    .ifBlank { blip.getAttribute("r:embed") }
+                relMap[rid]?.let { blocks.add(DocBlock(false, imageBytes = it)) }
+            }
+        }
+
+        fun readTable(node: org.w3c.dom.Node) {
+            val rows = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "tr")
+            val values = (0 until rows.length).map { r ->
+                val cells = (rows.item(r) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
+                (0 until cells.length).map { c -> nodeText(cells.item(c)) }
+            }.filter { it.isNotEmpty() }
+            if (values.isNotEmpty()) blocks.add(DocBlock(true, rows = values))
+        }
+
+        // Word may wrap the visible body in content controls (w:sdt), custom XML,
+        // tracked-change containers, or smart tags. Walk those wrappers in document
+        // order instead of silently dropping their paragraphs and tables.
+        fun walkContainer(container: org.w3c.dom.Node) {
+            val children = container.childNodes
+            for (childIndex in 0 until children.length) {
+                val child = children.item(childIndex)
+                if (child.nodeType != org.w3c.dom.Node.ELEMENT_NODE) continue
+                when (child.localName ?: child.nodeName.substringAfter(':')) {
+                    "p" -> readParagraph(child)
+                    "tbl" -> readTable(child)
+                    "sdt", "sdtContent", "customXml", "smartTag", "ins", "del",
+                    "moveTo", "moveFrom", "blockQuote" -> walkContainer(child)
                 }
             }
         }
-        return blocks
-    }
-
+        walkContainer(body)
     private fun docxToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
         val blocks = docxBlocks(bytes)
         if (blocks.isEmpty()) error("DOCX 中没有可导出的正文内容")
