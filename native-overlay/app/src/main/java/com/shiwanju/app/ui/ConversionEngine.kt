@@ -573,11 +573,9 @@ object ConversionEngine {
                     pdf.finishPage(page)
                 } finally { bitmap.recycle() }
             }
-            val output = ByteArrayOutputStream()
-            pdf.writeTo(output)
             val file = createUniqueOutputFile(context, "images_to_pdf", "pdf")
             try {
-                FileOutputStream(file).use { it.write(output.toByteArray()) }
+                FileOutputStream(file).use { output -> pdf.writeTo(output) }
             } catch (error: Throwable) {
                 runCatching { file.delete() }
                 throw error
