@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,11 +105,12 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val logoMask = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.shiwanju.app.R.drawable.app_logo)
+            val logoColor = MaterialTheme.colorScheme.primary
             Canvas(
                 Modifier.size(38.dp)
                     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             ) {
-                drawCircle(MaterialTheme.colorScheme.primary, radius = size.minDimension * 0.43f)
+                drawCircle(logoColor, radius = size.minDimension * 0.43f)
                 val maskSize = size.minDimension * (14.5f / 26f)
                 val offset = androidx.compose.ui.geometry.Offset(
                     (size.width - maskSize) / 2f,
