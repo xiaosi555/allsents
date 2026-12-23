@@ -169,16 +169,7 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tint = when (tool.icon) {
-        "file-pdf", "file-pdf-merge" -> Color(0xFFE35D5B)
-        "file-word" -> Color(0xFF3976D5)
-        "file-excel" -> Color(0xFF27965B)
-        "file-image" -> Color(0xFFE38B35)
-        "file-markdown" -> Color(0xFF8065C9)
-        "file-ppt" -> Color(0xFFE4774D)
-        "file-code" -> Color(0xFF318E9C)
-        else -> Color(0xFF667085)
-    }
+    val tint = MaterialTheme.colorScheme.primary
     Column(
         modifier = modifier.height(112.dp).clickable(onClick = onClick).padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -188,7 +179,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
             appLineIconVector(tool.icon),
             contentDescription = tool.title,
             tint = tint,
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(26.dp)
         )
         Spacer(Modifier.height(8.dp))
         Text(tool.title, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium,
