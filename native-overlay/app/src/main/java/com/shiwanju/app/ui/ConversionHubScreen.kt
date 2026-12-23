@@ -168,23 +168,38 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            conversionCategories.forEach { category ->
+            conversionCategories.forEachIndexed { categoryIndex, category ->
                 item(key = category.title) {
                     Column {
-                        Text(category.title, color = AppColors.MyText,
-                            fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            category.title,
+                            color = AppColors.MyText,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(12.dp))
                         category.tools.chunked(4).forEachIndexed { rowIndex, rowTools ->
-                            if (rowIndex > 0) Spacer(Modifier.height(10.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (rowIndex > 0) Spacer(Modifier.height(8.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 rowTools.forEach { tool ->
                                     ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
                                 }
                                 repeat(4 - rowTools.size) { Spacer(Modifier.weight(1f)) }
                             }
+                        }
+                        if (categoryIndex < conversionCategories.lastIndex) {
+                            Spacer(Modifier.height(18.dp))
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(AppColors.MyText.copy(alpha = 0.12f))
+                            )
                         }
                     }
                 }
@@ -197,15 +212,15 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val tint = AppColors.MyText
     Column(
-        modifier = modifier.height(72.dp).clickable(onClick = onClick),
+        modifier = modifier.height(84.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(50.dp)
                 .background(
-                    color = AppColors.MyText.copy(alpha = 0.07f),
+                    color = AppColors.MyText.copy(alpha = 0.075f),
                     shape = androidx.compose.foundation.shape.CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -214,13 +229,21 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
                 appLineIconVector(tool.icon),
                 contentDescription = tool.title,
                 tint = tint,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(28.dp)
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            tool.title,
+            color = AppColors.MyText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = 14.sp
+        )
     }
 }
 @Composable
