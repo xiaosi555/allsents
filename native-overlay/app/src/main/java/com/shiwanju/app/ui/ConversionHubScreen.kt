@@ -225,6 +225,13 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             selectedUri = uri
+            pendingOutput = null
+            savedOutputUri = null
+            savedFolderHint = null
+            savedOutputName = null
+            savedOutputSize = 0L
+            savedOutputMime = null
+            message = null
             selectedFile = null
             selectedFileSize = null
             selectedFileMime = null
@@ -343,6 +350,12 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             }) { Text("替换", fontSize = 12.sp) }
                             androidx.compose.material3.TextButton(onClick = {
                                 selectedUri = null
+                                pendingOutput = null
+                                savedOutputUri = null
+                                savedFolderHint = null
+                                savedOutputName = null
+                                savedOutputSize = 0L
+                                savedOutputMime = null
                                 selectedFile = null
                                 selectedFileSize = null
                                 selectedFileMime = null
@@ -559,6 +572,12 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 selectedImages = merged
                 imageNames = merged.mapIndexed { index, item -> conversionImageName(context, item, index + 1) }
                 imagePickerVisible = false
+                pendingOutput = null
+                savedOutputUri = null
+                savedFolderHint = null
+                savedOutputName = null
+                savedOutputSize = 0L
+                savedOutputMime = null
                 message = null
             },
             onPickMany = { picked ->
@@ -566,6 +585,12 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 selectedImages = merged
                 imageNames = merged.mapIndexed { index, uri -> conversionImageName(context, uri, index + 1) }
                 imagePickerVisible = false
+                pendingOutput = null
+                savedOutputUri = null
+                savedFolderHint = null
+                savedOutputName = null
+                savedOutputSize = 0L
+                savedOutputMime = null
                 message = null
             },
             onClose = { imagePickerVisible = false },
