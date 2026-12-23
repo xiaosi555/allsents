@@ -154,7 +154,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
  val visiblePreview=remember(preview,overlayPreview){overlayPreview?.invoke(preview) ?: preview}
  val originalComposite=compareBitmap ?: source
  val canvasPreview=if(comparing) originalComposite else visiblePreview
- val cropTarget = remember(layerSession?.selectedId, layerSession?.selected?.appearance, layerBaseBitmap, state.turns) {
+ val cropTarget = remember(layerSession?.selected, layerBaseBitmap, state.turns) {
   val item = layerSession?.selected
   val base = layerBaseBitmap
   if (item == null || base == null) null else {
