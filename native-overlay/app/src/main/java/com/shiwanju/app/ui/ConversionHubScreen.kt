@@ -97,22 +97,43 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
         Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()
     ) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                appLineIconVector("back"),
-                contentDescription = "返回",
-                tint = AppColors.MyText,
-                modifier = Modifier.size(24.dp).clickable(onClick = onBack)
-            )
-            Text(
-                "文件转换",
-                Modifier.padding(start = 18.dp),
-                color = AppColors.MyText,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            val logoMask = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.shiwanju.app.R.drawable.app_logo)
+            Canvas(
+                Modifier.size(38.dp)
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            ) {
+                drawCircle(MaterialTheme.colorScheme.primary, radius = size.minDimension * 0.43f)
+                val maskSize = size.minDimension * (14.5f / 26f)
+                val offset = androidx.compose.ui.geometry.Offset(
+                    (size.width - maskSize) / 2f,
+                    (size.height - maskSize) / 2f
+                )
+                drawImage(
+                    image = logoMask,
+                    dstOffset = androidx.compose.ui.unit.IntOffset(offset.x.toInt(), offset.y.toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(maskSize.toInt(), maskSize.toInt()),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstOut
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    "文件转换",
+                    color = AppColors.MyText,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "轻松转换文件格式，让内容更易编辑与使用",
+                    color = AppColors.MyText.copy(alpha = 0.62f),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         LazyColumn(
