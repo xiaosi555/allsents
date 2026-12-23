@@ -302,7 +302,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         var dragDistance by remember(imageUri) { mutableFloatStateOf(0f) }
                         LaunchedEffect(imageUri) {
                             previewBitmap = withContext(Dispatchers.IO) {
-                                runCatching { context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull()
+                                runCatching { conversionThumbnail(context, imageUri, 240) }.getOrNull()
                             }
                         }
                         Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
@@ -607,4 +607,21 @@ private fun conversionReadableFolder(context: android.content.Context, uri: andr
     if (parentId.startsWith("primary:")) return "/storage/emulated/0/" + parentId.removePrefix("primary:")
     if (parentId.contains(':')) return parentId.replace(':', '/')
     return parentId.ifBlank { uri.authority ?: "已选择的保存位置" }
+}
+
+private fun conversionThumbnail(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    targetSize: Int
+): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / sample > targetSize * 2 || bounds.outHeight / sample > targetSize * 2) sample *= 2
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = sample
+        inPreferredConfig = Bitmap.Config.RGB_565
+    }
+    return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }
