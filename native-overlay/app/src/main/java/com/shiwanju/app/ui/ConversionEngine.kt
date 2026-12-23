@@ -1134,6 +1134,54 @@ object ConversionEngine {
             }
             relations[rel.getAttribute("Id")] = segments.joinToString("/")
         }
+        // Excel stores dates as serial numbers. Resolve cell style -> number format
+        // so date cells are emitted as readable ISO-like values, not raw day counts.
+        val customNumberFormats = mutableMapOf<Int, String>()
+        files["xl/styles.xml"]?.let { stylesBytes ->
+            val styles = parseXml(stylesBytes)
+            val formats = styles.getElementsByTagNameNS("*", "numFmt")
+            for (i in 0 until formats.length) {
+                val format = formats.item(i) as org.w3c.dom.Element
+                val id = format.getAttribute("numFmtId").toIntOrNull() ?: continue
+                customNumberFormats[id] = format.getAttribute("formatCode")
+            }
+        }
+        val styleNumberFormats = mutableListOf<Int>()
+        files["xl/styles.xml"]?.let { stylesBytes ->
+            val styles = parseXml(stylesBytes)
+            val xfs = styles.getElementsByTagNameNS("*", "cellXfs")
+            if (xfs.length > 0) {
+                val nodes = (xfs.item(0) as org.w3c.dom.Element).getElementsByTagNameNS("*", "xf")
+                for (i in 0 until nodes.length) {
+                    val xf = nodes.item(i) as org.w3c.dom.Element
+                    styleNumberFormats.add(xf.getAttribute("numFmtId").toIntOrNull() ?: 0)
+                }
+            }
+        }
+        val builtInDateFormats = setOf(14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58)
+        fun formatExcelDate(serialText: String, formatId: Int, formatCode: String?): String? {
+            val serial = serialText.toDoubleOrNull() ?: return null
+            if (!serial.isFinite() || serial < 0.0 || serial > 3000000.0) return null
+            val cleanedFormat = formatCode.orEmpty()
+                .replace(Regex(""[^"]*""), "")
+                .replace(Regex("\\[[^]]*]"), "")
+            val isDate = formatId in builtInDateFormats ||
+                Regex("(?i)(y{1,4}|d{1,4}|h{1,2}|s{1,2}|m{1,4})").containsMatchIn(cleanedFormat)
+            if (!isDate) return null
+            val millis = (serial * 86_400_000.0).toLong()
+            val calendar = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US)
+            calendar.clear()
+            calendar.set(1899, java.util.Calendar.DECEMBER, 30, 0, 0, 0)
+            calendar.set(java.util.Calendar.MILLISECOND, 0)
+            calendar.timeInMillis += millis
+            val hasTime = formatId in 18..22 || formatId in 45..47 ||
+                Regex("(?i)(h{1,2}|s{1,2})").containsMatchIn(cleanedFormat)
+            val formatter = java.text.SimpleDateFormat(
+                if (hasTime) "yyyy-MM-dd HH:mm:ss" else "yyyy-MM-dd",
+                java.util.Locale.US
+            ).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            return formatter.format(calendar.time)
+        }
         val sharedNodes = files["xl/sharedStrings.xml"]?.let {
             parseXml(it).getElementsByTagNameNS("*", "si")
         }
@@ -1167,6 +1215,10 @@ object ConversionEngine {
                     letters.forEach { ch -> column = column * 26 + (ch.code - 64) }
                     if (column <= 0) column = c + 1
                     val rawValue = cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
+                    val styleIndex = cell.getAttribute("s").toIntOrNull() ?: 0
+                    val numberFormatId = styleNumberFormats.getOrNull(styleIndex) ?: 0
+                    val numberFormatCode = customNumberFormats[numberFormatId]
+                    val formula = cell.getElementsByTagNameNS("*", "f").item(0)?.textContent.orEmpty()
                     val value = when (cell.getAttribute("t")) {
                         "s" -> rawValue.toIntOrNull()?.let { shared.getOrNull(it) }.orEmpty()
                         "inlineStr" -> {
@@ -1175,7 +1227,9 @@ object ConversionEngine {
                         }
                         "b" -> if (rawValue == "1") "TRUE" else "FALSE"
                         "e" -> if (rawValue.isBlank()) "" else "#ERROR: $rawValue"
-                        else -> rawValue
+                        "d", "str" -> rawValue
+                        else -> formatExcelDate(rawValue, numberFormatId, numberFormatCode)
+                            ?: rawValue.ifBlank { formula.takeIf { it.isNotBlank() }?.let { "=$it" }.orEmpty() }
                     }
                     cells[column] = value
                     maxColumn = maxOf(maxColumn, column)
