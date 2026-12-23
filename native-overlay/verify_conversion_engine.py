@@ -71,7 +71,11 @@ for marker in [
     "ChineseTextRecognizerOptions.Builder().build()",
     "recognized.textBlocks.flatMap { it.lines }",
     "bitmap.recycle()",
-    "activeRecognizer.process(InputImage.fromBitmap(bitmap, 0))"
+    "activeRecognizer.process(InputImage.fromBitmap(bitmap, 0))",
+    "requestedPixels",
+    "10_000_000f / requestedPixels",
+    "4096f / maxOf(requestedWidth, requestedHeight)",
+    "renderImageWithDPI(pageIndex, ocrDpi, ImageType.RGB)"
 ]:
     if marker not in engine:
         raise SystemExit("PDF image OCR verification failed: " + marker)
