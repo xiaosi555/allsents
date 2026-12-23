@@ -185,6 +185,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     var savedFolderHint by remember(taskId) { mutableStateOf<String?>(null) }
     var savedOutputName by remember(taskId) { mutableStateOf<String?>(null) }
     var savedOutputSize by remember(taskId) { mutableLongStateOf(0L) }
+    var savedOutputMime by remember(taskId) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val outputMime = when (taskId) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -207,6 +208,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     savedFolderHint = conversionReadableFolder(context, destination)
                     savedOutputName = output.file.name
                     savedOutputSize = output.file.length()
+                    savedOutputMime = output.mimeType
                     pendingOutput = null
                     message = "导出成功"
                 }.onFailure {
@@ -214,6 +216,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     savedFolderHint = null
                     savedOutputName = null
                     savedOutputSize = 0L
+                    savedOutputMime = null
                     message = "保存失败，转换结果已保留，可重新选择位置：" + (it.message ?: "未知错误")
                 }
             }
@@ -454,7 +457,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     onOpen = {
                         runCatching {
                             val open = Intent(Intent.ACTION_VIEW).apply {
-                                setDataAndType(savedOutputUri, outputMime)
+                                setDataAndType(savedOutputUri, savedOutputMime ?: outputMime)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
                             context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
@@ -463,7 +466,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     onShare = {
                         runCatching {
                             val share = Intent(Intent.ACTION_SEND).apply {
-                                type = outputMime
+                                type = savedOutputMime ?: outputMime
                                 putExtra(Intent.EXTRA_STREAM, savedOutputUri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
@@ -475,6 +478,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         savedFolderHint = null
                         savedOutputName = null
                         savedOutputSize = 0L
+                        savedOutputMime = null
                         message = null
                         if (taskId == "image_pdf") {
                             selectedImages = emptyList()
@@ -504,6 +508,10 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         ) {
                 Button(
                     onClick = {
+                        if (pendingOutput != null) {
+                            pendingOutput?.let { saveLauncher.launch(it.file.name) }
+                            return@Button
+                        }
                         val uri = selectedUri
                         if ((taskId == "image_pdf" && selectedImages.isEmpty()) || (taskId != "image_pdf" && uri == null) || busy) {
                             message = "请先选择需要转换的文件"
@@ -527,7 +535,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             }
                         }
                     },
-                    enabled = (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null) && !busy,
+                    enabled = !busy && (pendingOutput != null || (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null)),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -536,7 +544,11 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         Modifier.size(18.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
-                    ) else Text(if (savedOutputUri != null) "再次转换" else "开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    ) else Text(when {
+                        pendingOutput != null -> "继续保存"
+                        savedOutputUri != null -> "再次转换"
+                        else -> "开始转换"
+                    }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
         }
     }
@@ -557,7 +569,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 message = null
             },
             onClose = { imagePickerVisible = false },
-            limit = 50
+            limit = (50 - selectedImages.size).coerceAtLeast(1)
         )
     }
 }
