@@ -596,35 +596,32 @@ object ConversionEngine {
                 // OCR is applied page-by-page so scanned/image-based PDF pages are
                 // readable. Native PDF text remains the primary source; OCR rows that
                 // duplicate existing text at the same vertical position are discarded.
-                val bitmap = renderer.renderImageWithDPI(pageIndex, 180f, ImageType.RGB)
-                val ocrRows = try {
-                    val recognized = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
-                    val scaleX = page.mediaBox.width / bitmap.width.toFloat()
-                    val scaleY = page.mediaBox.height / bitmap.height.toFloat()
-                    recognized.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-                        val bounds = line.boundingBox ?: return@mapNotNull null
-                        val value = line.text.trim()
-                        if (value.isBlank()) return@mapNotNull null
-                        PdfRow(
-                            bounds.centerY() * scaleY,
-                            listOf(PdfCell(bounds.left * scaleX, value))
-                        )
-                    }.filterNot { ocr ->
-                        val normalizedOcr = ocr.cells.joinToString("") { it.text }
-                            .replace(Regex("\\s+"), "")
-                        rows.any { native ->
-                            kotlin.math.abs(native.y - ocr.y) <= 8f &&
-                                native.cells.joinToString("") { it.text }.replace(Regex("\\s+"), "")
-                                    .let { normalizedNative ->
-                                        normalizedNative == normalizedOcr ||
-                                            normalizedNative.contains(normalizedOcr) ||
-                                            normalizedOcr.contains(normalizedNative)
-                                    }
+                val ocrRows = if (rows.isEmpty()) {
+                    // Avoid rendering/OCR work for ordinary text PDFs. Scanned pages
+                    // have no extractable glyphs and are rendered only when necessary.
+                    val bitmap = renderer.renderImageWithDPI(pageIndex, 180f, ImageType.RGB)
+                    try {
+                        val recognized = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                        val scaleX = page.mediaBox.width / bitmap.width.toFloat()
+                        val scaleY = page.mediaBox.height / bitmap.height.toFloat()
+                        recognized.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                            val bounds = line.boundingBox ?: return@mapNotNull null
+                            val value = line.text.trim()
+                            if (value.isBlank()) return@mapNotNull null
+                            PdfRow(
+                                bounds.centerY() * scaleY,
+                                listOf(PdfCell(bounds.left * scaleX, value))
+                            )
                         }
+                    } catch (error: Exception) {
+                        throw IllegalStateException(
+                            "图片型 PDF 识别失败。请连接网络完成首次中文 OCR 模型下载后重试。",
+                            error
+                        )
+                    } finally {
+                        bitmap.recycle()
                     }
-                } finally {
-                    bitmap.recycle()
-                }
+                } else emptyList()
                 PdfPageLayout(page.mediaBox.width, page.mediaBox.height, (rows + ocrRows).sortedBy { it.y })
             }
             } finally {
