@@ -1246,6 +1246,8 @@ object ConversionEngine {
         val files = entries(bytes)
         val workbookBytes = files["xl/workbook.xml"] ?: error("文件不是有效的 XLSX")
         val workbook = parseXml(workbookBytes)
+        val workbookProperties = workbook.getElementsByTagNameNS("*", "workbookPr").item(0) as? org.w3c.dom.Element
+        val uses1904DateSystem = workbookProperties?.getAttribute("date1904") in setOf("1", "true", "TRUE")
         val relBytes = files["xl/_rels/workbook.xml.rels"] ?: error("XLSX 工作表关系缺失")
         val relNodes = parseXml(relBytes).getElementsByTagNameNS("*", "Relationship")
         val relations = mutableMapOf<String, String>()
@@ -1289,7 +1291,7 @@ object ConversionEngine {
             }
         }
         val builtInDateFormats = setOf(14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58)
-        fun formatExcelDate(serialText: String, formatId: Int, formatCode: String?): String? {
+        fun formatExcelDate(serialText: String, formatId: Int, formatCode: String?, date1904: Boolean): String? {
             val serial = serialText.toDoubleOrNull() ?: return null
             if (!serial.isFinite() || serial < 0.0 || serial > 3000000.0) return null
             val cleanedFormat = formatCode.orEmpty()
@@ -1301,7 +1303,11 @@ object ConversionEngine {
             val millis = (serial * 86_400_000.0).toLong()
             val calendar = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US)
             calendar.clear()
-            calendar.set(1899, java.util.Calendar.DECEMBER, 30, 0, 0, 0)
+            if (date1904) {
+                calendar.set(1904, java.util.Calendar.JANUARY, 1, 0, 0, 0)
+            } else {
+                calendar.set(1899, java.util.Calendar.DECEMBER, 30, 0, 0, 0)
+            }
             calendar.set(java.util.Calendar.MILLISECOND, 0)
             calendar.timeInMillis += millis
             val hasTime = formatId in 18..22 || formatId in 45..47 ||
@@ -1358,7 +1364,7 @@ object ConversionEngine {
                         "b" -> if (rawValue == "1") "TRUE" else "FALSE"
                         "e" -> if (rawValue.isBlank()) "" else "#ERROR: $rawValue"
                         "d", "str" -> rawValue
-                        else -> formatExcelDate(rawValue, numberFormatId, numberFormatCode)
+                        else -> formatExcelDate(rawValue, numberFormatId, numberFormatCode, uses1904DateSystem)
                             ?: rawValue.ifBlank { formula.takeIf { it.isNotBlank() }?.let { "=$it" }.orEmpty() }
                     }
                     cells[column] = value
