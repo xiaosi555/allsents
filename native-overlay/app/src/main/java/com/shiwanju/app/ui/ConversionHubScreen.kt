@@ -613,6 +613,18 @@ private fun ConversionResultCard(
         fileSize >= 1024L -> String.format("%.1f KB", fileSize / 1024.0)
         else -> "$fileSize B"
     }
+    val extension = fileName.substringAfterLast('.', "").uppercase()
+    val fileIcon = when (extension) {
+        "PDF" -> "file-pdf"
+        "DOCX", "DOC" -> "file-word"
+        "XLSX", "XLS", "CSV" -> "file-excel"
+        "PPTX", "PPT" -> "file-ppt"
+        "MD" -> "file-markdown"
+        "TXT" -> "file-txt"
+        "PNG", "JPG", "JPEG", "WEBP" -> "file-image"
+        "ZIP" -> "file-archive"
+        else -> "file"
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
@@ -621,16 +633,16 @@ private fun ConversionResultCard(
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(appLineIconVector("check-circle"), contentDescription = null,
-                    tint = Color(0xFF269B68), modifier = Modifier.size(22.dp))
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                 Text("转换成功", Modifier.padding(start = 8.dp), color = AppColors.MyText,
                     fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
-                Text("已保存", color = Color(0xFF269B68), fontSize = 11.sp)
+                Text("已保存", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).background(AppColors.Field, RoundedCornerShape(11.dp)),
                     contentAlignment = Alignment.Center) {
-                    Icon(appLineIconVector("file-text"), contentDescription = null,
+                    Icon(appLineIconVector(fileIcon), contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -685,18 +697,37 @@ private fun ConversionPendingSaveCard(
         fileSize >= 1024L -> String.format("%.1f KB", fileSize / 1024.0)
         else -> "$fileSize B"
     }
+    val extension = fileName.substringAfterLast('.', "").uppercase()
+    val fileIcon = when (extension) {
+        "PDF" -> "file-pdf"
+        "DOCX", "DOC" -> "file-word"
+        "XLSX", "XLS", "CSV" -> "file-excel"
+        "PPTX", "PPT" -> "file-ppt"
+        "MD" -> "file-markdown"
+        "TXT" -> "file-txt"
+        "PNG", "JPG", "JPEG", "WEBP" -> "file-image"
+        "ZIP" -> "file-archive"
+        else -> "file"
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(appLineIconVector("file-check"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
                 Text("转换已完成", Modifier.padding(start = 8.dp), color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text(fileName, color = AppColors.MyText, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("$sizeLabel · 尚未保存到设备", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).background(AppColors.Field, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                    Icon(appLineIconVector(fileIcon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(fileName, color = AppColors.MyText, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("$sizeLabel · 尚未保存到设备", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+                }
+            }
             Text(message, color = AppColors.MyText.copy(alpha = 0.72f), fontSize = 12.sp)
             Button(
                 onClick = onSave,
