@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
@@ -245,7 +247,9 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         }
 
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
+            Modifier.weight(1f).fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Card(
@@ -253,7 +257,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("转换类型", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 12.sp)
+                    Text("转换方向", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         FormatBlock(task?.input ?: "源文件")
                         Icon(appLineIconVector("swap"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
@@ -262,7 +266,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 }
             }
 
-            Text("选择需要转换的文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("源文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Card(
                 modifier = Modifier.fillMaxWidth().height(if (taskId == "image_pdf" && selectedImages.isNotEmpty()) 96.dp else 132.dp).clickable {
                     if (taskId == "image_pdf") imagePickerVisible = true else {
@@ -353,6 +357,53 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 androidx.compose.material3.TextButton(onClick = { imagePickerVisible = true }) { Text("继续添加图片") }
             }
 
+
+            Text("输出信息", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(appLineIconVector("file-output"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Text("输出格式", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
+                        Text(task?.output ?: "目标格式", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(appLineIconVector("folder"), contentDescription = null, tint = AppColors.MyText.copy(alpha = 0.58f), modifier = Modifier.size(20.dp))
+                        Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("保存位置", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
+                            Text(savedFolderHint ?: "转换完成后选择目标文件夹", color = if (savedFolderHint != null) MaterialTheme.colorScheme.primary else AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+
+            message?.let { status ->
+                Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
+                if (savedOutputUri != null && savedFolderHint != null) {
+                    Text(
+                        "保存位置：$savedFolderHint",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            runCatching {
+                                val open = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(savedOutputUri, outputMime)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
+                            }.onFailure { message = "无法打开文件：" + (it.message ?: "没有可用的软件") }
+                        }
+                    )
+                    Text("点击路径可选择读取/打开文件的软件", color = AppColors.MyText.copy(alpha = 0.5f), fontSize = 11.sp)
+                }
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().background(AppColors.MyBg)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
             Button(
                 onClick = {
                     val uri = selectedUri
@@ -386,27 +437,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
-            message?.let { status ->
-                Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
-                if (savedOutputUri != null && savedFolderHint != null) {
-                    Text(
-                        "保存位置：$savedFolderHint",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            runCatching {
-                                val open = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(savedOutputUri, outputMime)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
-                            }.onFailure { message = "无法打开文件：" + (it.message ?: "没有可用的软件") }
-                        }
-                    )
-                    Text("点击路径可选择读取/打开文件的软件", color = AppColors.MyText.copy(alpha = 0.5f), fontSize = 11.sp)
-                }
-            }
         }
+
     }
     if (imagePickerVisible) {
         SharedPhotoPickerScreen(
