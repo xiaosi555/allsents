@@ -544,6 +544,27 @@ object ConversionEngine {
         doc.close()
         return Triple(out.toByteArray(), "zip", "application/zip")
     }
+    fun imagesToPdf(context: Context, uris: List<Uri>): ConversionOutput {
+        require(uris.isNotEmpty()) { "请至少选择一张图片" }
+        val pdf = PdfDocument()
+        try {
+            uris.forEachIndexed { index, uri ->
+                val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    ?: error("第 ${index + 1} 张图片无法读取")
+                try {
+                    val page = pdf.startPage(PdfDocument.PageInfo.Builder(bitmap.width.coerceAtLeast(1), bitmap.height.coerceAtLeast(1), index + 1).create())
+                    page.canvas.drawBitmap(bitmap, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                    pdf.finishPage(page)
+                } finally { bitmap.recycle() }
+            }
+            val output = ByteArrayOutputStream()
+            pdf.writeTo(output)
+            val file = File(context.cacheDir, "images_to_pdf_${System.currentTimeMillis()}.pdf")
+            FileOutputStream(file).use { it.write(output.toByteArray()) }
+            return ConversionOutput(file, "application/pdf", "pdf")
+        } finally { pdf.close() }
+    }
+
     private fun imageToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("无法识别图片文件")
         val pdf = PdfDocument()
