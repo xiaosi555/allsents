@@ -55,8 +55,11 @@ for marker in [
     'hyperlinkTargets[rel.getAttribute("Id")] = target',
     'listOrdered = numberFormat?.let { it in orderedFormats } == true',
     'builtInDateFormats',
-    'formatExcelDate(rawValue, numberFormatId, numberFormatCode)',
+    'formatExcelDate(rawValue, numberFormatId, numberFormatCode, uses1904DateSystem)',
     'formula.takeIf { it.isNotBlank() }',
+    'getAttribute("date1904")',
+    "uses1904DateSystem",
+    "calendar.set(1904, java.util.Calendar.JANUARY, 1, 0, 0, 0)",
     'DocumentBlock.Table(values, headerRow = true)',
     'endsWith("/notesSlide")',
     'DocumentBlock.Paragraph(noteText)'
