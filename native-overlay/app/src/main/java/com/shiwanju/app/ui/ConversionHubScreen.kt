@@ -73,9 +73,10 @@ private fun conversionInputExtensions(input: String): Set<String> = when (input)
 
 private fun conversionInputMimeTypes(input: String): Array<String> = when (input) {
     "PDF" -> arrayOf("application/pdf")
-    "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-    "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+    // Office files are ZIP-based OOXML packages. Some DocumentsProvider implementations
+    // report them as application/zip or application/octet-stream instead of the official
+    // Office MIME type. Use a broad picker filter and enforce the real extension below.
+    "DOCX", "XLSX", "PPTX" -> arrayOf("*/*")
     "TXT" -> arrayOf("text/plain", "application/octet-stream")
     "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")
     "HTML" -> arrayOf("text/html", "application/xhtml+xml", "application/octet-stream")
