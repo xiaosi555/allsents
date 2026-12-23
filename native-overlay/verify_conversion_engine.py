@@ -64,6 +64,9 @@ for marker in ['private fun markdownOutput(document: StructuredDocument)', 'ZipO
         raise SystemExit("Markdown image bundle support is missing: " + marker)
 if 'append("](images/image_")' not in model or '图片资源缺失' not in model:
     raise SystemExit("Markdown image references are not wired to exported assets")
+# DOCX header/footer blocks are appended after the body, so the block collection must be mutable.
+if ".filterNotNull().toMutableList()" not in engine:
+    raise SystemExit("DOCX header/footer extraction requires a mutable block collection")
 # Regression guards for the MarkItDown-style semantic extraction improvements.
 for marker in [
     'markdownText = inlineMarkdown.ifBlank { it }',
