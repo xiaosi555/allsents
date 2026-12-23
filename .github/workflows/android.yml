@@ -3,7 +3,7 @@ name: Android APK Build
 
 on:
   push:
-    branches: [main, allsents_1.0]
+    branches: [main, allsents_1.0, conversion-detail-layout-1f254c9]
   workflow_dispatch:
 
 permissions:
