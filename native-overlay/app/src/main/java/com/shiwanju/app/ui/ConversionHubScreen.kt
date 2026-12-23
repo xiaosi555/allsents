@@ -12,6 +12,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -187,6 +195,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     var busy by remember(taskId) { mutableStateOf(false) }
     var message by remember(taskId) { mutableStateOf<String?>(null) }
     var pendingOutput by remember(taskId) { mutableStateOf<ConversionOutput?>(null) }
+    var savedOutputUri by remember(taskId) { mutableStateOf<android.net.Uri?>(null) }
+    var savedFolderHint by remember(taskId) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val outputMime = when (taskId) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -201,8 +211,15 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         if (destination != null && output != null) {
             runCatching {
                 context.contentResolver.openOutputStream(destination)?.use { target -> output.file.inputStream().use { it.copyTo(target) } } ?: error("无法创建目标文件")
-            }.onSuccess { message = "转换完成，文件已保存" }
-             .onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
+            }.onSuccess {
+                savedOutputUri = destination
+                savedFolderHint = conversionReadableFolder(context, destination)
+                message = "导出成功"
+            }.onFailure {
+                savedOutputUri = null
+                savedFolderHint = null
+                message = "保存失败：" + (it.message ?: "未知错误")
+            }
         }
         pendingOutput = null
     }
@@ -279,23 +296,52 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             if (taskId == "image_pdf" && selectedImages.isNotEmpty()) {
                 Text("图片顺序 · ${selectedImages.size} 张", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(selectedImages.size) { index ->
+                    items(selectedImages.size, key = { selectedImages[it].toString() }) { index ->
+                        val imageUri = selectedImages[index]
+                        var previewBitmap by remember(imageUri) { mutableStateOf<Bitmap?>(null) }
+                        var dragDistance by remember(imageUri) { mutableFloatStateOf(0f) }
+                        LaunchedEffect(imageUri) {
+                            previewBitmap = withContext(Dispatchers.IO) {
+                                runCatching { context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull()
+                            }
+                        }
                         Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .pointerInput(imageUri, selectedImages.size) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { dragDistance = 0f },
+                                            onDrag = { change, amount -> change.consume(); dragDistance += amount.y },
+                                            onDragEnd = {
+                                                val steps = (dragDistance / 76.dp.toPx()).toInt()
+                                                val target = (index + steps).coerceIn(0, selectedImages.lastIndex)
+                                                if (target != index) {
+                                                    selectedImages = selectedImages.toMutableList().also { val v = it.removeAt(index); it.add(target, v) }
+                                                    imageNames = imageNames.toMutableList().also { val v = it.removeAt(index); it.add(target, v) }
+                                                }
+                                                dragDistance = 0f
+                                            },
+                                            onDragCancel = { dragDistance = 0f }
+                                        )
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text("${index + 1}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                Text(imageNames.getOrNull(index) ?: "图片 ${index + 1}", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
-                                androidx.compose.material3.TextButton(onClick = {
-                                    if (index > 0) {
-                                        selectedImages = selectedImages.toMutableList().also { val v = it.removeAt(index); it.add(index - 1, v) }
-                                        imageNames = imageNames.toMutableList().also { val v = it.removeAt(index); it.add(index - 1, v) }
+                                if (previewBitmap != null) {
+                                    Image(
+                                        bitmap = previewBitmap!!.asImageBitmap(),
+                                        contentDescription = imageNames.getOrNull(index) ?: "图片预览",
+                                        modifier = Modifier.padding(start = 10.dp).size(58.dp),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(Modifier.padding(start = 10.dp).size(58.dp).background(AppColors.Field, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                        Icon(appLineIconVector("file-image"), contentDescription = null, tint = AppColors.MyText.copy(alpha = 0.5f))
                                     }
-                                }, enabled = index > 0) { Text("上移") }
-                                androidx.compose.material3.TextButton(onClick = {
-                                    if (index < selectedImages.lastIndex) {
-                                        selectedImages = selectedImages.toMutableList().also { val v = it.removeAt(index); it.add(index + 1, v) }
-                                        imageNames = imageNames.toMutableList().also { val v = it.removeAt(index); it.add(index + 1, v) }
-                                    }
-                                }, enabled = index < selectedImages.lastIndex) { Text("下移") }
+                                }
+                                Text(imageNames.getOrNull(index) ?: "图片 ${index + 1}", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                                Icon(appLineIconVector("grip"), contentDescription = "长按拖动排序", tint = AppColors.MyText.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
                                 androidx.compose.material3.IconButton(onClick = {
                                     selectedImages = selectedImages.toMutableList().also { it.removeAt(index) }
                                     imageNames = imageNames.toMutableList().also { it.removeAt(index) }
@@ -340,7 +386,26 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
-            message?.let { Text(it, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp) }
+            message?.let { status ->
+                Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
+                if (savedOutputUri != null && savedFolderHint != null) {
+                    Text(
+                        "保存位置：$savedFolderHint",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            runCatching {
+                                val open = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(savedOutputUri, outputMime)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
+                            }.onFailure { message = "无法打开文件：" + (it.message ?: "没有可用的软件") }
+                        }
+                    )
+                    Text("点击路径可选择读取/打开文件的软件", color = AppColors.MyText.copy(alpha = 0.5f), fontSize = 11.sp)
+                }
+            }
         }
     }
     if (imagePickerVisible) {
@@ -534,4 +599,12 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             message?.let { status -> item { Text(status, color = AppColors.MyText.copy(alpha = 0.75f), fontSize = 12.sp) } }
         }
     }
+}
+
+private fun conversionReadableFolder(context: android.content.Context, uri: android.net.Uri): String {
+    val documentId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull().orEmpty()
+    val parentId = documentId.substringBeforeLast('/', missingDelimiterValue = documentId)
+    if (parentId.startsWith("primary:")) return "/storage/emulated/0/" + parentId.removePrefix("primary:")
+    if (parentId.contains(':')) return parentId.replace(':', '/')
+    return parentId.ifBlank { uri.authority ?: "已选择的保存位置" }
 }
