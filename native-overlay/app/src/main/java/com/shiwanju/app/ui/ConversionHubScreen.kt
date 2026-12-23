@@ -491,6 +491,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     onClick = {
                         if (savedOutputUri != null || pendingOutput != null) {
                             if (taskId == "image_pdf") {
+                                selectedImages = emptyList()
+                                imageNames = emptyList()
                                 imagePickerVisible = true
                             } else {
                                 val mimeTypes = when (task?.input) {
