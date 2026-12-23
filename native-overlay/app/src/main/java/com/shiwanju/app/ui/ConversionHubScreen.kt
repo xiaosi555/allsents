@@ -146,36 +146,18 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tile = when (tool.icon) {
-        "file-pdf", "file-pdf-merge" -> Color(0xFFFFEEEE)
-        "file-word" -> Color(0xFFEAF1FF)
-        "file-excel" -> Color(0xFFE8F6ED)
-        "file-image" -> Color(0xFFFFF2E5)
-        "file-markdown" -> Color(0xFFF0ECFF)
-        "file-ppt" -> Color(0xFFFFEEE8)
-        "file-code" -> Color(0xFFE8F5F7)
-        else -> Color(0xFFF0F1F3)
-    }
-    val tint = when (tool.icon) {
-        "file-pdf", "file-pdf-merge" -> Color(0xFFE35D5B)
-        "file-word" -> Color(0xFF3976D5)
-        "file-excel" -> Color(0xFF27965B)
-        "file-image" -> Color(0xFFE38B35)
-        "file-markdown" -> Color(0xFF8065C9)
-        "file-ppt" -> Color(0xFFE4774D)
-        "file-code" -> Color(0xFF318E9C)
-        else -> Color(0xFF667085)
-    }
+    val tile = AppColors.Field
+    val tint = MaterialTheme.colorScheme.primary
     Column(
-        modifier = modifier.height(112.dp).clickable(onClick = onClick).padding(vertical = 5.dp),
+        modifier = modifier.height(104.dp).clickable(onClick = onClick).padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        Box(Modifier.size(52.dp).background(tile, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-            Icon(appLineIconVector(tool.icon), contentDescription = tool.title, tint = tint, modifier = Modifier.size(29.dp))
+        Box(Modifier.size(48.dp).background(tile, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Icon(appLineIconVector(tool.icon), contentDescription = tool.title, tint = tint, modifier = Modifier.size(25.dp))
         }
         Spacer(Modifier.height(9.dp))
-        Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+        Text(tool.title, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 16.sp)
     }
@@ -199,6 +181,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     var pendingOutput by remember(taskId) { mutableStateOf<ConversionOutput?>(null) }
     var savedOutputUri by remember(taskId) { mutableStateOf<android.net.Uri?>(null) }
     var savedFolderHint by remember(taskId) { mutableStateOf<String?>(null) }
+    var savedOutputName by remember(taskId) { mutableStateOf<String?>(null) }
+    var savedOutputSize by remember(taskId) { mutableLongStateOf(0L) }
     val scope = rememberCoroutineScope()
     val outputMime = when (taskId) {
         "pdf_word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -216,10 +200,14 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             }.onSuccess {
                 savedOutputUri = destination
                 savedFolderHint = conversionReadableFolder(context, destination)
+                savedOutputName = output.file.name
+                savedOutputSize = output.file.length()
                 message = "导出成功"
             }.onFailure {
                 savedOutputUri = null
                 savedFolderHint = null
+                savedOutputName = null
+                savedOutputSize = 0L
                 message = "保存失败：" + (it.message ?: "未知错误")
             }
         }
@@ -446,24 +434,50 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
-            message?.let { status ->
-                Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
-                if (savedOutputUri != null && savedFolderHint != null) {
-                    Text(
-                        "保存位置：$savedFolderHint",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            runCatching {
-                                val open = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(savedOutputUri, outputMime)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
-                            }.onFailure { message = "无法打开文件：" + (it.message ?: "没有可用的软件") }
+            if (savedOutputUri != null && savedOutputName != null && savedFolderHint != null) {
+                ConversionResultCard(
+                    fileName = savedOutputName!!,
+                    fileSize = savedOutputSize,
+                    locationHint = savedFolderHint!!,
+                    onOpen = {
+                        runCatching {
+                            val open = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(savedOutputUri, outputMime)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(open, "选择打开文件的软件"))
+                        }.onFailure { message = "无法打开文件：" + (it.message ?: "没有可用的软件") }
+                    },
+                    onShare = {
+                        runCatching {
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = outputMime
+                                putExtra(Intent.EXTRA_STREAM, savedOutputUri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(share, "分享转换后的文件"))
+                        }.onFailure { message = "无法分享文件：" + (it.message ?: "未知错误") }
+                    },
+                    onAgain = {
+                        savedOutputUri = null
+                        savedFolderHint = null
+                        savedOutputName = null
+                        savedOutputSize = 0L
+                        message = null
+                        if (taskId == "image_pdf") {
+                            selectedImages = emptyList()
+                            imageNames = emptyList()
+                        } else {
+                            selectedUri = null
+                            selectedFile = null
+                            selectedFileSize = null
+                            selectedFileMime = null
                         }
-                    )
-                    Text("点击路径可选择读取/打开文件的软件", color = AppColors.MyText.copy(alpha = 0.5f), fontSize = 11.sp)
+                    }
+                )
+            } else {
+                message?.let { status ->
+                    Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
                 }
             }
         }
@@ -486,6 +500,80 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             onClose = { imagePickerVisible = false },
             limit = 50
         )
+    }
+}
+
+@Composable
+private fun ConversionResultCard(
+    fileName: String,
+    fileSize: Long,
+    locationHint: String,
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+    onAgain: () -> Unit
+) {
+    val sizeLabel = when {
+        fileSize >= 1024L * 1024L -> String.format("%.2f MB", fileSize / (1024.0 * 1024.0))
+        fileSize >= 1024L -> String.format("%.1f KB", fileSize / 1024.0)
+        else -> "$fileSize B"
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(appLineIconVector("check-circle"), contentDescription = null,
+                    tint = Color(0xFF269B68), modifier = Modifier.size(22.dp))
+                Text("转换成功", Modifier.padding(start = 8.dp), color = AppColors.MyText,
+                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text("已保存", color = Color(0xFF269B68), fontSize = 11.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).background(AppColors.Field, RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(appLineIconVector("file-text"), contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(fileName, color = AppColors.MyText, fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("文件 · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+                }
+            }
+            androidx.compose.material3.HorizontalDivider(color = AppColors.MyText.copy(alpha = 0.08f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(appLineIconVector("folder"), contentDescription = null,
+                    tint = AppColors.MyText.copy(alpha = 0.6f), modifier = Modifier.size(19.dp))
+                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("保存位置", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(locationHint, color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onShare, modifier = Modifier.weight(1f).height(44.dp),
+                    shape = RoundedCornerShape(11.dp)
+                ) {
+                    Icon(appLineIconVector("share"), contentDescription = null, modifier = Modifier.size(17.dp))
+                    Text("分享", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+                }
+                Button(
+                    onClick = onOpen, modifier = Modifier.weight(1f).height(44.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(appLineIconVector("external-link"), contentDescription = null, modifier = Modifier.size(17.dp))
+                    Text("打开文件", Modifier.padding(start = 6.dp), fontSize = 13.sp)
+                }
+            }
+            androidx.compose.material3.TextButton(
+                onClick = onAgain, modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) { Text("再次转换", fontSize = 12.sp) }
+        }
     }
 }
 
