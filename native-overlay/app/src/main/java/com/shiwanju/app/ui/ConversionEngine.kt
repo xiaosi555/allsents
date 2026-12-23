@@ -13,6 +13,10 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import com.tom_roush.pdfbox.rendering.PDFRenderer
 import com.tom_roush.pdfbox.rendering.ImageType
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import java.io.*
 import java.util.zip.*
 import javax.xml.parsers.DocumentBuilderFactory
@@ -529,6 +533,9 @@ object ConversionEngine {
     private fun pdfLayouts(context: Context, bytes: ByteArray): List<PdfPageLayout> {
         PDFBoxResourceLoader.init(context.applicationContext)
         return PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
+            val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+            val renderer = PDFRenderer(document)
+            try {
             (0 until document.numberOfPages).map { pageIndex ->
                 val page = document.getPage(pageIndex)
                 val stripper = object : PDFTextStripper() {
@@ -586,7 +593,42 @@ object ConversionEngine {
                     if (current.isNotEmpty()) cells.add(PdfCell(cellX, current.toString().trim()))
                     PdfRow(ordered.map { it.y }.average().toFloat(), cells.filter { it.text.isNotBlank() })
                 }
-                PdfPageLayout(page.mediaBox.width, page.mediaBox.height, rows)
+                // OCR is applied page-by-page so scanned/image-based PDF pages are
+                // readable. Native PDF text remains the primary source; OCR rows that
+                // duplicate existing text at the same vertical position are discarded.
+                val bitmap = renderer.renderImageWithDPI(pageIndex, 180f, ImageType.RGB)
+                val ocrRows = try {
+                    val recognized = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                    val scaleX = page.mediaBox.width / bitmap.width.toFloat()
+                    val scaleY = page.mediaBox.height / bitmap.height.toFloat()
+                    recognized.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                        val bounds = line.boundingBox ?: return@mapNotNull null
+                        val value = line.text.trim()
+                        if (value.isBlank()) return@mapNotNull null
+                        PdfRow(
+                            bounds.centerY() * scaleY,
+                            listOf(PdfCell(bounds.left * scaleX, value))
+                        )
+                    }.filterNot { ocr ->
+                        val normalizedOcr = ocr.cells.joinToString("") { it.text }
+                            .replace(Regex("\\s+"), "")
+                        rows.any { native ->
+                            kotlin.math.abs(native.y - ocr.y) <= 8f &&
+                                native.cells.joinToString("") { it.text }.replace(Regex("\\s+"), "")
+                                    .let { normalizedNative ->
+                                        normalizedNative == normalizedOcr ||
+                                            normalizedNative.contains(normalizedOcr) ||
+                                            normalizedOcr.contains(normalizedNative)
+                                    }
+                        }
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
+                PdfPageLayout(page.mediaBox.width, page.mediaBox.height, (rows + ocrRows).sortedBy { it.y })
+            }
+            } finally {
+                recognizer.close()
             }
         }
     }
