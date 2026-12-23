@@ -474,7 +474,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         // Match preview exactly: process the photo/effect layers first, then draw
         // decorations on top. Decorations must not be reprocessed by doodle/mosaic.
         val processedBase = renderDoodle(renderMosaic(imageWithEffects(base)))
-        return OverlayRenderer.composite(items.filter { it.visible && it.text.isNotBlank() }, processedBase)
+        return OverlayRenderer.composite(items.filter { it.visible }, processedBase)
     }
 
     /** 在编辑单个装饰层时，使用该层的实时位图替换其显示内容，但保留底图和其余所有可见图层。 */
@@ -483,7 +483,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
         doodleImageHeight = base.height.coerceAtLeast(1)
         val processedBase = renderDoodle(renderMosaic(imageWithEffects(base)))
         val previewItems = items.asSequence()
-            .filter { it.visible && it.text.isNotBlank() }
+            .filter { it.visible }
             .map { item ->
                 if (item.id == layerId) item.copy(bitmapOverride = OverlayImage(layerBitmap))
                 else item
