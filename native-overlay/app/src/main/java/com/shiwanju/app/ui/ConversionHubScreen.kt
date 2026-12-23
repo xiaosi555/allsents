@@ -98,9 +98,9 @@ private val conversionCategories = listOf(
     ConversionCategory(
         "Office 与文本转换",
         listOf(
-            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "convert-pdf-image"),
-            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "convert-pdf-image"),
-            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "convert-ppt"),
+            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "convert-pdf"),
+            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "convert-pdf"),
+            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "convert-pdf"),
             ConversionTool("word_md", "Word 转 MD", "DOCX", "MD", "convert-markdown"),
             ConversionTool("excel_md", "Excel 转 MD", "XLSX", "MD", "convert-markdown"),
             ConversionTool("ppt_md", "PPT 转 MD", "PPTX", "MD", "convert-markdown"),
