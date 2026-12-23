@@ -606,7 +606,21 @@ object ConversionEngine {
                 // OCR image-only pages and mixed pages containing both selectable
                 // text and raster images. Ordinary text-only pages skip OCR entirely.
                 val ocrRows = if (rows.isEmpty() || pageHasImages) {
-                    val bitmap = renderer.renderImageWithDPI(pageIndex, 180f, ImageType.RGB)
+                    // Keep OCR rendering bounded for oversized pages (posters, A0 scans).
+                    // Typical pages remain at 180 DPI; very large pages are downscaled
+                    // to roughly 10 MP and a 4096 px maximum edge to avoid bitmap OOM.
+                    val mediaWidth = page.mediaBox.width.coerceAtLeast(1f)
+                    val mediaHeight = page.mediaBox.height.coerceAtLeast(1f)
+                    val requestedWidth = mediaWidth / 72f * 180f
+                    val requestedHeight = mediaHeight / 72f * 180f
+                    val requestedPixels = requestedWidth * requestedHeight
+                    val pixelScale = minOf(
+                        1f,
+                        kotlin.math.sqrt(10_000_000f / requestedPixels.coerceAtLeast(1f)),
+                        4096f / maxOf(requestedWidth, requestedHeight).coerceAtLeast(1f)
+                    )
+                    val ocrDpi = 180f * pixelScale
+                    val bitmap = renderer.renderImageWithDPI(pageIndex, ocrDpi, ImageType.RGB)
                     try {
                         val activeRecognizer = recognizer ?: TextRecognition.getClient(
                             ChineseTextRecognizerOptions.Builder().build()
