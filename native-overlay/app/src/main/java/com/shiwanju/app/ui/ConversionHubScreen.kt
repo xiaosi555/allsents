@@ -267,21 +267,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("转换方向", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        FormatBlock(task?.input ?: "源文件")
-                        Icon(appLineIconVector("arrow-right"), contentDescription = "转换为", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                        FormatBlock(task?.output ?: "目标格式")
-                    }
-                }
-            }
-
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("源文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.weight(1f)); Text(if (taskId == "image_pdf") "最多 50 张" else "支持的格式", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("待转换文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.weight(1f)); if (taskId == "image_pdf") Text("最多 50 张", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp) }
             if (taskId == "image_pdf" || selectedUri == null) {
                 Card(
                     modifier = Modifier.fillMaxWidth().height(116.dp).clickable {
@@ -441,34 +427,6 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             }
 
 
-            if (savedOutputUri == null && pendingOutput == null) {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("输出设置", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
-                            verticalArrangement = Arrangement.spacedBy(11.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(appLineIconVector("file-output"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                Text("输出格式", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
-                                Text(task?.output ?: "目标格式", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.07f)))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(appLineIconVector("folder"), contentDescription = null, tint = AppColors.MyText.copy(alpha = 0.58f), modifier = Modifier.size(20.dp))
-                                Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("保存位置", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
-                                    Text("开始转换后选择保存位置", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             if (savedOutputUri != null && savedOutputName != null && savedFolderHint != null) {
                 ConversionResultCard(
                     fileName = savedOutputName!!,
@@ -798,29 +756,6 @@ private fun conversionImageName(context: android.content.Context, uri: android.n
     context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
         if (it.moveToFirst()) it.getString(0) else "图片 $index"
     } ?: "图片 $index"
-
-@Composable
-private fun FormatBlock(label: String) {
-    val formatIcon = when (label.uppercase()) {
-        "PDF" -> "file-pdf"
-        "DOCX" -> "file-word"
-        "XLSX" -> "file-excel"
-        "PPTX" -> "file-ppt"
-        "PNG / JPG" -> "file-image"
-        "MD" -> "file-markdown"
-        "TXT" -> "file-txt"
-        else -> "file"
-    }
-    Column(
-        Modifier.widthIn(min = 84.dp).background(AppColors.Field, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 11.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Icon(appLineIconVector(formatIcon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Text(label, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 
 @Composable
 fun PdfPageManagerScreen(onBack: () -> Unit) {
