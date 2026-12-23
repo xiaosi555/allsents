@@ -44,6 +44,20 @@ for task in ["pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "htm
         raise SystemExit("Markdown export tool is missing from conversion hub: " + task)
 if "application/octet-stream" not in hub:
     raise SystemExit("Markdown bundle output must allow dynamic .md or .zip extensions")
+# HTML extraction must match complete nested semantic blocks, retain link targets,
+# distinguish header cells, and fail clearly when no readable body content exists.
+for marker in [
+    'val opening = Regex("(?is)<(h[1-6]|p|li|blockquote|pre|table)',
+    'val tagPattern = Regex("(?is)</?"+tag+',
+    'if (closingEnd < 0)',
+    'headerRow = hasHeaderCells',
+    'Regex("(?is)<th\\\\b")',
+    'val withLinks = Regex("(?is)<a\\\\b',
+    'replace("(", "%28").replace(")", "%29")',
+    'HTML 文件中没有识别到可转换的正文内容'
+]:
+    if marker not in engine:
+        raise SystemExit("HTML nested structure/link verification failed: " + marker)
 for marker in ['private fun markdownOutput(document: StructuredDocument)', 'ZipOutputStream(archive)', 'safeArchiveName()', 'return Triple(archive.toByteArray(), "zip", "application/zip")']:
     if marker not in engine:
         raise SystemExit("Markdown image bundle support is missing: " + marker)
