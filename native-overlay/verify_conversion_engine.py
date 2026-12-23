@@ -54,6 +54,7 @@ for marker in [
     'Regex("(?is)<th\\\\b")',
     'val withLinks = Regex("(?is)<a\\\\b',
     'replace("(", "%28").replace(")", "%29")',
+    "replace(160.toChar(), ' ') ",
     'HTML 文件中没有识别到可转换的正文内容'
 ]:
     if marker not in engine:
