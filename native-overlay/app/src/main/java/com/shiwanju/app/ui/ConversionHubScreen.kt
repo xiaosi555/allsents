@@ -196,31 +196,35 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     }
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(outputMime)) { destination ->
         val output = pendingOutput
-        if (destination != null && output != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(destination)?.use { target -> output.file.inputStream().use { it.copyTo(target) } } ?: error("无法创建目标文件")
-            }.onSuccess {
-                savedOutputUri = destination
-                savedFolderHint = conversionReadableFolder(context, destination)
-                savedOutputName = output.file.name
-                savedOutputSize = output.file.length()
-                message = "导出成功"
-            }.onFailure {
-                savedOutputUri = null
-                savedFolderHint = null
-                savedOutputName = null
-                savedOutputSize = 0L
-                message = "保存失败：" + (it.message ?: "未知错误")
+        if (output != null) {
+            if (destination == null) {
+                message = "已取消保存，转换结果仍保留，可重新选择保存位置"
+            } else {
+                runCatching {
+                    context.contentResolver.openOutputStream(destination)?.use { target -> output.file.inputStream().use { it.copyTo(target) } } ?: error("无法创建目标文件")
+                }.onSuccess {
+                    savedOutputUri = destination
+                    savedFolderHint = conversionReadableFolder(context, destination)
+                    savedOutputName = output.file.name
+                    savedOutputSize = output.file.length()
+                    pendingOutput = null
+                    message = "导出成功"
+                }.onFailure {
+                    savedOutputUri = null
+                    savedFolderHint = null
+                    savedOutputName = null
+                    savedOutputSize = 0L
+                    message = "保存失败，转换结果已保留，可重新选择位置：" + (it.message ?: "未知错误")
+                }
             }
         }
-        pendingOutput = null
     }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedUri = uri
-        selectedFile = null
-        selectedFileSize = null
-        selectedFileMime = null
         if (uri != null) {
+            selectedUri = uri
+            selectedFile = null
+            selectedFileSize = null
+            selectedFileMime = null
             context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
@@ -232,8 +236,10 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             selectedFileMime = context.contentResolver.getType(uri)
             if (selectedFile == null) selectedFile = uri.lastPathSegment ?: "已选中文件"
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            message = null
+        } else {
+            message = "已取消选择文件，原文件保持不变"
         }
-        message = null
     }
 
     Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {
@@ -315,7 +321,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             } ?: "大小未知"
                             Text("${selectedFileMime ?: task?.input ?: "文件"} · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
                             androidx.compose.material3.TextButton(onClick = {
                                 val mimeTypes = when (task?.input) {
                                     "PDF" -> arrayOf("application/pdf")
@@ -330,14 +336,14 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                     else -> arrayOf("*/*")
                                 }
                                 filePicker.launch(mimeTypes)
-                            }) { Text("替换") }
+                            }) { Text("替换", fontSize = 12.sp) }
                             androidx.compose.material3.TextButton(onClick = {
                                 selectedUri = null
                                 selectedFile = null
                                 selectedFileSize = null
                                 selectedFileMime = null
                                 message = null
-                            }) { Text("移除") }
+                            }) { Text("移除", fontSize = 12.sp) }
                         }
                     }
                 }
@@ -445,7 +451,16 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     }
                 )
             } 
-            if (savedOutputUri == null && message != null) ConversionStatusCard(message = message!!, busy = busy)
+            if (savedOutputUri == null && pendingOutput != null) {
+                ConversionPendingSaveCard(
+                    fileName = pendingOutput!!.file.name,
+                    fileSize = pendingOutput!!.file.length(),
+                    message = message ?: "转换已完成，请选择保存位置",
+                    onSave = { pendingOutput?.let { saveLauncher.launch(it.file.name) } }
+                )
+            } else if (savedOutputUri == null && message != null) {
+                ConversionStatusCard(message = message!!, busy = busy)
+            }
         }
         Box(
             Modifier.fillMaxWidth().background(AppColors.MyBg).padding(horizontal = 18.dp, vertical = 10.dp)
@@ -491,8 +506,9 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     if (imagePickerVisible) {
         SharedPhotoPickerScreen(
             onPick = { uri ->
-                selectedImages = listOf(uri)
-                imageNames = listOf(conversionImageName(context, uri, 1))
+                val merged = (selectedImages + uri).distinct().take(50)
+                selectedImages = merged
+                imageNames = merged.mapIndexed { index, item -> conversionImageName(context, item, index + 1) }
                 imagePickerVisible = false
                 message = null
             },
@@ -579,6 +595,43 @@ private fun ConversionResultCard(
             androidx.compose.material3.TextButton(
                 onClick = onAgain, modifier = Modifier.align(Alignment.CenterHorizontally)
             ) { Text("再次转换", fontSize = 12.sp) }
+        }
+    }
+}
+
+@Composable
+private fun ConversionPendingSaveCard(
+    fileName: String,
+    fileSize: Long,
+    message: String,
+    onSave: () -> Unit
+) {
+    val sizeLabel = when {
+        fileSize >= 1024L * 1024L -> String.format("%.2f MB", fileSize / (1024.0 * 1024.0))
+        fileSize >= 1024L -> String.format("%.1f KB", fileSize / 1024.0)
+        else -> "$fileSize B"
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(appLineIconVector("file-check"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                Text("转换已完成", Modifier.padding(start = 8.dp), color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Text(fileName, color = AppColors.MyText, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("$sizeLabel · 尚未保存到设备", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+            Text(message, color = AppColors.MyText.copy(alpha = 0.72f), fontSize = 12.sp)
+            Button(
+                onClick = onSave,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(11.dp)
+            ) {
+                Icon(appLineIconVector("folder-open"), contentDescription = null, modifier = Modifier.size(17.dp))
+                Text("重新选择保存位置", Modifier.padding(start = 7.dp), fontSize = 13.sp)
+            }
         }
     }
 }
