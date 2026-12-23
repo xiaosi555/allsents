@@ -929,8 +929,9 @@ object ConversionEngine {
                     val run = element as org.w3c.dom.Element
                     val properties = directChild(run, "rPr")
                     fun enabled(property: String): Boolean {
-                        val value = directChild(properties ?: return false, property)?.getAttribute("val")
-                        return value == null || value.isBlank() || value !in setOf("0", "false", "off", "none")
+                        val setting = directChild(properties ?: return false, property) ?: return false
+                        val value = setting.getAttribute("val")
+                        return value.isBlank() || value !in setOf("0", "false", "off", "none")
                     }
                     var formatted = rendered
                     if (enabled("b")) formatted = "**$formatted**"
