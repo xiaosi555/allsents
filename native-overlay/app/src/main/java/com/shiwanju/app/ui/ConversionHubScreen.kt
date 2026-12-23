@@ -145,13 +145,9 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
         ) {
             conversionCategories.forEach { category ->
                 item(key = category.title) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier.width(3.dp).height(18.dp)
-                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
-                            )
-                            Text(category.title, Modifier.padding(start = 9.dp), color = AppColors.MyText,
+                            Text(category.title, color = AppColors.MyText,
                                 fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         }
                         category.tools.chunked(4).forEach { rowTools ->
