@@ -251,10 +251,10 @@ object ConversionEngine {
                     bytes = block.imageBytes
                 )
                 block.text.isNotBlank() && block.headingLevel != null ->
-                    DocumentBlock.Heading(block.text, block.headingLevel)
+                    DocumentBlock.Heading(block.markdownText ?: block.text, block.headingLevel)
                 block.text.isNotBlank() && block.listLevel != null ->
-                    DocumentBlock.ListItem(block.text, block.listLevel, ordered = block.listOrdered)
-                block.text.isNotBlank() -> DocumentBlock.Paragraph(block.text)
+                    DocumentBlock.ListItem(block.markdownText ?: block.text, block.listLevel, ordered = block.listOrdered)
+                block.text.isNotBlank() -> DocumentBlock.Paragraph(block.markdownText ?: block.text)
                 else -> null
             }
         }.filterNotNull()
@@ -810,7 +810,8 @@ object ConversionEngine {
         val imageBytes: ByteArray? = null,
         val headingLevel: Int? = null,
         val listLevel: Int? = null,
-        val listOrdered: Boolean = false
+        val listOrdered: Boolean = false,
+        val markdownText: String? = null
     )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
@@ -826,11 +827,16 @@ object ConversionEngine {
         val files = entries(bytes)
         val relationPath = "word/_rels/document.xml.rels"
         val relMap = mutableMapOf<String, ByteArray>()
+        val hyperlinkTargets = mutableMapOf<String, String>()
         files[relationPath]?.let { relBytes ->
             val relations = parseXml(relBytes).getElementsByTagNameNS("*", "Relationship")
             for (i in 0 until relations.length) {
                 val rel = relations.item(i) as org.w3c.dom.Element
                 val target = rel.getAttribute("Target")
+                if (rel.getAttribute("Type").endsWith("/hyperlink")) {
+                    hyperlinkTargets[rel.getAttribute("Id")] = target
+                    continue
+                }
                 if (rel.getAttribute("TargetMode") == "External") continue
                 val rawPath = if (target.startsWith("/")) target.removePrefix("/") else "word/" + target.removePrefix("./")
                 val segments = mutableListOf<String>()
@@ -880,6 +886,65 @@ object ConversionEngine {
 
         fun readParagraph(node: org.w3c.dom.Node) {
             val paragraph = node as org.w3c.dom.Element
+            fun directChild(element: org.w3c.dom.Element, localName: String): org.w3c.dom.Element? {
+                val children = element.childNodes
+                for (childIndex in 0 until children.length) {
+                    val child = children.item(childIndex)
+                    if (child.nodeType == org.w3c.dom.Node.ELEMENT_NODE &&
+                        (child.localName ?: child.nodeName.substringAfter(':')) == localName) {
+                        return child as org.w3c.dom.Element
+                    }
+                }
+                return null
+            }
+            fun escapeMarkdownText(value: String): String = value
+                .replace("\\", "\\\\")
+                .replace("*", "\\*")
+                .replace("_", "\\_")
+                .replace("[", "\\[")
+                .replace("]", "\\]")
+            fun renderInline(element: org.w3c.dom.Node): String {
+                if (element.nodeType != org.w3c.dom.Node.ELEMENT_NODE) return ""
+                val name = element.localName ?: element.nodeName.substringAfter(':')
+                if (name == "t" || name == "delText") return escapeMarkdownText(element.textContent.orEmpty())
+                if (name == "tab") return "    "
+                if (name == "br" || name == "cr") return "  \n"
+                if (name == "pPr" || name == "rPr" || name == "proofErr" || name == "bookmarkStart" ||
+                    name == "bookmarkEnd" || name == "commentRangeStart" || name == "commentRangeEnd") return ""
+                val rendered = buildString {
+                    val children = element.childNodes
+                    for (childIndex in 0 until children.length) append(renderInline(children.item(childIndex)))
+                }
+                if (name == "hyperlink") {
+                    val link = element as org.w3c.dom.Element
+                    val relationId = link.getAttributeNS(
+                        "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
+                    ).ifBlank { link.getAttribute("r:id") }
+                    val target = hyperlinkTargets[relationId]
+                    return if (!target.isNullOrBlank() && rendered.isNotBlank()) {
+                        "[" + rendered + "](" + target.replace(" ", "%20").replace("(", "%28").replace(")", "%29") + ")"
+                    } else rendered
+                }
+                if (name == "r") {
+                    val run = element as org.w3c.dom.Element
+                    val properties = directChild(run, "rPr")
+                    fun enabled(property: String): Boolean {
+                        val value = directChild(properties ?: return false, property)?.getAttribute("val")
+                        return value == null || value.isBlank() || value !in setOf("0", "false", "off", "none")
+                    }
+                    var formatted = rendered
+                    if (enabled("b")) formatted = "**$formatted**"
+                    if (enabled("i")) formatted = "*$formatted*"
+                    if (enabled("strike") || enabled("dstrike")) formatted = "~~$formatted~~"
+                    if (enabled("u")) formatted = "<u>$formatted</u>"
+                    return formatted
+                }
+                return rendered
+            }
+            val inlineMarkdown = buildString {
+                val children = paragraph.childNodes
+                for (childIndex in 0 until children.length) append(renderInline(children.item(childIndex)))
+            }.trim()
             val paragraphProperties = paragraph.getElementsByTagNameNS("*", "pPr").item(0) as? org.w3c.dom.Element
             val styleId = (paragraphProperties?.getElementsByTagNameNS("*", "pStyle")?.item(0) as? org.w3c.dom.Element)
                 ?.getAttribute("val").orEmpty()
@@ -898,7 +963,14 @@ object ConversionEngine {
             } else null
             val listOrdered = numberFormat?.let { it in orderedFormats } == true
             nodeText(node).takeIf { it.isNotBlank() }?.let {
-                blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel, listOrdered = listOrdered))
+                blocks.add(DocBlock(
+                    isTable = false,
+                    text = it,
+                    headingLevel = headingLevel,
+                    listLevel = listLevel,
+                    listOrdered = listOrdered,
+                    markdownText = inlineMarkdown.ifBlank { it }
+                ))
             }
             val embeds = paragraph.getElementsByTagNameNS("*", "blip")
             for (imageIndex in 0 until embeds.length) {
