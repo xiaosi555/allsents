@@ -218,7 +218,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 }.onSuccess {
                     savedOutputUri = destination
                     savedFolderHint = conversionReadableFolder(context, destination)
-                    savedOutputName = output.file.name
+                    savedOutputName = output.displayName
                     savedOutputSize = output.file.length()
                     savedOutputMime = output.mimeType
                     pendingOutput = null
@@ -255,7 +255,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             message = null
         } else {
-            message = "已取消选择文件，原文件保持不变"
+            // Keep the previous selection and result when the picker is cancelled.
         }
     }
 
@@ -470,30 +470,33 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         }.onFailure { message = "无法分享文件：" + (it.message ?: "未知错误") }
                     },
                     onAgain = {
-                        savedOutputUri = null
-                        savedFolderHint = null
-                        savedOutputName = null
-                        savedOutputSize = 0L
-                        savedOutputMime = null
-                        message = null
                         if (taskId == "image_pdf") {
                             imagePickerReplaceMode = true
                             imagePickerVisible = true
                         } else {
-                            selectedUri = null
-                            selectedFile = null
-                            selectedFileSize = null
-                            selectedFileMime = null
+                            val mimeTypes = when (task?.input) {
+                                "PDF" -> arrayOf("application/pdf")
+                                "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                                "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                                "TXT" -> arrayOf("text/plain")
+                                "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
+                                "HTML" -> arrayOf("text/html", "application/xhtml+xml")
+                                "JSON" -> arrayOf("application/json", "text/json")
+                                "XML" -> arrayOf("application/xml", "text/xml")
+                                else -> arrayOf("*/*")
+                            }
+                            filePicker.launch(mimeTypes)
                         }
                     }
                 )
             } 
             if (savedOutputUri == null && pendingOutput != null) {
                 ConversionPendingSaveCard(
-                    fileName = pendingOutput!!.file.name,
+                    fileName = pendingOutput!!.displayName,
                     fileSize = pendingOutput!!.file.length(),
                     message = message ?: "转换已完成，请选择保存位置",
-                    onSave = { pendingOutput?.let { saveLauncher.launch(it.file.name) } }
+                    onSave = { pendingOutput?.let { saveLauncher.launch(it.displayName) } }
                 )
             } else if (savedOutputUri == null && message != null) {
                 ConversionStatusCard(message = message!!, busy = busy)
@@ -540,7 +543,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                     }
                                     pendingOutput = output
                                     message = "转换完成，选择保存位置"
-                                    saveLauncher.launch(output.file.name)
+                                    saveLauncher.launch(output.displayName)
                                 } catch (error: Throwable) {
                                     message = "转换失败：" + (error.message ?: "文件格式不受支持")
                                 } finally {
