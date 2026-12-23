@@ -169,18 +169,16 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             conversionCategories.forEach { category ->
                 item(key = category.title) {
                     Column {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(category.title, color = AppColors.MyText,
-                                fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                        Text(category.title, color = AppColors.MyText,
+                            fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                         category.tools.chunked(4).forEachIndexed { rowIndex, rowTools ->
-                            if (rowIndex > 0) Spacer(Modifier.height(4.dp))
+                            if (rowIndex > 0) Spacer(Modifier.height(8.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 rowTools.forEach { tool ->
                                     ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
@@ -199,18 +197,18 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val tint = AppColors.MyText
     Column(
-        modifier = modifier.height(88.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
+        modifier = modifier.height(66.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             appLineIconVector(tool.icon),
             contentDescription = tool.title,
             tint = tint,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(26.dp)
         )
-        Spacer(Modifier.height(6.dp))
-        Text(tool.title, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+        Spacer(Modifier.height(5.dp))
+        Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
     }
