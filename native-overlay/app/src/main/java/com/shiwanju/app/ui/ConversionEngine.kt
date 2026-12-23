@@ -562,7 +562,7 @@ object ConversionEngine {
                 .toString().replace('\\u00a0', ' ').trim()
             val target = match.groupValues[1].trim().replace(" ", "%20")
                 .replace("(", "%28").replace(")", "%29")
-            if (label.isBlank()) target else "[" + label.replace("]", "\\\\]") + "](" + target + ")"
+            if (label.isBlank()) target else "[" + label.replace("]", "\\]") + "](" + target + ")"
         }
         val plain = android.text.Html.fromHtml(withLinks, android.text.Html.FROM_HTML_MODE_LEGACY)
             .toString().replace('\\u00a0', ' ').trim()
