@@ -30,7 +30,34 @@ object ConversionEngine {
             .trim().take(40).ifBlank { "converted" }
         return File.createTempFile(safeBase + "_", "." + extension, context.cacheDir)
     }
-    fun convert(context: Context, uri: Uri, taskId: String): ConversionOutput {
+    private const val MAX_BUFFERED_INPUT_BYTES = 64L * 1024L * 1024L
+
+    private fun readBoundedInput(context: Context, uri: Uri): ByteArray {
+        val output = ByteArrayOutputStream()
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= MAX_BUFFERED_INPUT_BYTES) {
+                    "文件超过 64 MB。当前版本暂不支持超大文件，请先压缩或拆分文件后再转换"
+                }
+                output.write(buffer, 0, count)
+            }
+        } ?: error("无法读取所选文件")
+        return output.toByteArray()
+    }
+
+    fun convert(context: Context, uri: Uri, taskId: String, pdfImageFormat: String = "png"): ConversionOutput {
+        if (taskId == "pdf_image") {
+            val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else "document.pdf"
+            } ?: "document.pdf"
+            val base = name.substringBeforeLast('.', "document").ifBlank { "document" }
+            return pdfToImagesFile(context, uri, base, pdfImageFormat)
+        }
         if (taskId == "image_pdf") {
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else "converted"
@@ -38,7 +65,7 @@ object ConversionEngine {
             val base = name.substringBeforeLast('.', "converted").ifBlank { "converted" }
             return imageToPdf(context, uri, base)
         }
-        val input = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取所选文件")
+        val input = readBoundedInput(context, uri)
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else "converted"
         } ?: "converted"
@@ -46,7 +73,6 @@ object ConversionEngine {
         val result = when (taskId) {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
-            "pdf_image" -> pdfToImages(context, input)
             "pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))
             "word_md" -> markdownOutput(docxStructuredDocument(base, input))
             "excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))
@@ -547,24 +573,38 @@ object ConversionEngine {
         out.append("</w:tbl>")
         return out.toString()
     }
-    private fun pdfToImages(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
+    private fun pdfToImagesFile(context: Context, uri: Uri, baseName: String, format: String): ConversionOutput {
+        require(format == "png" || format == "jpg") { "图片格式仅支持 PNG 或 JPG" }
         PDFBoxResourceLoader.init(context.applicationContext)
+        val bytes = readBoundedInput(context, uri)
         val doc = PDDocument.load(ByteArrayInputStream(bytes))
-        val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { zip ->
-            val renderer = PDFRenderer(doc)
-            for (i in 0 until doc.numberOfPages) {
-                val bitmap = renderer.renderImageWithDPI(i, 120f, ImageType.RGB)
-                val png = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
-                bitmap.recycle()
-                zip.putNextEntry(ZipEntry("page_" + (i + 1) + ".png"))
-                zip.write(png.toByteArray())
-                zip.closeEntry()
+        val file = createUniqueOutputFile(context, baseName + "_images_" + format, "zip")
+        try {
+            ZipOutputStream(BufferedOutputStream(FileOutputStream(file))).use { zip ->
+                val renderer = PDFRenderer(doc)
+                for (i in 0 until doc.numberOfPages) {
+                    val bitmap = renderer.renderImageWithDPI(i, 120f, ImageType.RGB)
+                    try {
+                        zip.putNextEntry(ZipEntry("page_" + (i + 1) + "." + format))
+                        val compressed = bitmap.compress(
+                            if (format == "jpg") Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG,
+                            if (format == "jpg") 92 else 100,
+                            zip
+                        )
+                        check(compressed) { "第 " + (i + 1) + " 页图片编码失败" }
+                        zip.closeEntry()
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
             }
+            return ConversionOutput(file, "application/zip", "zip", baseName + "_images_" + format + ".zip")
+        } catch (error: Throwable) {
+            runCatching { file.delete() }
+            throw error
+        } finally {
+            doc.close()
         }
-        doc.close()
-        return Triple(out.toByteArray(), "zip", "application/zip")
     }
     fun imagesToPdf(context: Context, uris: List<Uri>): ConversionOutput {
         require(uris.isNotEmpty()) { "请至少选择一张图片" }
