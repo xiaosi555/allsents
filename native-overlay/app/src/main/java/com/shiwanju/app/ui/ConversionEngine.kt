@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import com.tom_roush.pdfbox.rendering.PDFRenderer
@@ -599,9 +600,12 @@ object ConversionEngine {
                 // OCR is applied page-by-page so scanned/image-based PDF pages are
                 // readable. Native PDF text remains the primary source; OCR rows that
                 // duplicate existing text at the same vertical position are discarded.
-                val ocrRows = if (rows.isEmpty()) {
-                    // Avoid rendering/OCR work for ordinary text PDFs. Scanned pages
-                    // have no extractable glyphs and are rendered only when necessary.
+                val pageHasImages = page.resources?.xObjectNames?.any { name ->
+                    runCatching { page.resources.getXObject(name) is PDImageXObject }.getOrDefault(false)
+                } == true
+                // OCR image-only pages and mixed pages containing both selectable
+                // text and raster images. Ordinary text-only pages skip OCR entirely.
+                val ocrRows = if (rows.isEmpty() || pageHasImages) {
                     val bitmap = renderer.renderImageWithDPI(pageIndex, 180f, ImageType.RGB)
                     try {
                         val activeRecognizer = recognizer ?: TextRecognition.getClient(
@@ -618,6 +622,17 @@ object ConversionEngine {
                                 bounds.centerY() * scaleY,
                                 listOf(PdfCell(bounds.left * scaleX, value))
                             )
+                        }.filterNot { ocr ->
+                            val normalizedOcr = ocr.cells.joinToString("") { it.text }
+                                .replace(Regex("\\s+"), "")
+                            rows.any { native ->
+                                val normalizedNative = native.cells.joinToString("") { it.text }
+                                    .replace(Regex("\\s+"), "")
+                                kotlin.math.abs(native.y - ocr.y) <= 8f &&
+                                    (normalizedNative == normalizedOcr ||
+                                        normalizedNative.contains(normalizedOcr) ||
+                                        normalizedOcr.contains(normalizedNative))
+                            }
                         }
                     } catch (error: Exception) {
                         throw IllegalStateException(
