@@ -282,12 +282,36 @@ object ConversionEngine {
         slidePaths.forEachIndexed { index, slidePath ->
             val slide = parseXml(files.getValue(slidePath))
             blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
+            // Keep table cells as a real Markdown table instead of flattening them
+            // into unrelated text paragraphs.
+            fun isInsideTable(node: org.w3c.dom.Node): Boolean {
+                var parent = node.parentNode
+                while (parent != null) {
+                    if ((parent.localName ?: parent.nodeName.substringAfter(':')) == "tbl") return true
+                    parent = parent.parentNode
+                }
+                return false
+            }
             val textNodes = slide.getElementsByTagNameNS("*", "t")
             val slideTexts = (0 until textNodes.length)
-                .map { textNodes.item(it).textContent.orEmpty().trim() }
+                .map { textNodes.item(it) }
+                .filterNot { isInsideTable(it) }
+                .map { it.textContent.orEmpty().trim() }
                 .filter { it.isNotBlank() }
             slideTexts.forEachIndexed { textIndex, text ->
                 blocks.add(if (textIndex == 0) DocumentBlock.Heading(text, 3) else DocumentBlock.Paragraph(text))
+            }
+            val tableNodes = slide.getElementsByTagNameNS("*", "tbl")
+            for (tableIndex in 0 until tableNodes.length) {
+                val table = tableNodes.item(tableIndex) as org.w3c.dom.Element
+                val rows = table.getElementsByTagNameNS("*", "tr")
+                val values = (0 until rows.length).map { rowIndex ->
+                    val cells = (rows.item(rowIndex) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
+                    (0 until cells.length).map { cellIndex ->
+                        nodeText(cells.item(cellIndex)).trim()
+                    }
+                }.filter { row -> row.any { it.isNotBlank() } }
+                if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = true))
             }
 
             // Resolve slide relationships so embedded media is included in the Markdown package.
@@ -326,7 +350,42 @@ object ConversionEngine {
                     ))
                 }
             }
+
+            // Speaker notes are part of the source document's meaning; resolve the
+            // notes relationship and append them as a distinct section when present.
+            if (relationBytes != null) {
+                val relationships = parseXml(relationBytes).getElementsByTagNameNS("*", "Relationship")
+                for (r in 0 until relationships.length) {
+                    val relation = relationships.item(r) as org.w3c.dom.Element
+                    if (relation.getAttribute("TargetMode") == "External" ||
+                        !relation.getAttribute("Type").endsWith("/notesSlide")) continue
+                    val target = relation.getAttribute("Target")
+                    val rawPath = if (target.startsWith("/")) target.removePrefix("/")
+                        else slidePath.substringBeforeLast("/") + "/" + target
+                    val segments = mutableListOf<String>()
+                    rawPath.split("/").forEach { part ->
+                        when (part) {
+                            "", "." -> Unit
+                            ".." -> if (segments.isNotEmpty()) segments.removeAt(segments.lastIndex)
+                            else -> segments.add(part)
+                        }
+                    }
+                    val notesBytes = files[segments.joinToString("/")] ?: continue
+                    val notes = parseXml(notesBytes).getElementsByTagNameNS("*", "t")
+                    val noteText = (0 until notes.length).map { notes.item(it).textContent.orEmpty().trim() }
+                        .filter { it.isNotBlank() && !it.matches(Regex("\\d+")) }
+                        .joinToString(" ")
+                    if (noteText.isNotBlank()) {
+                        blocks.add(DocumentBlock.Heading("演讲者备注", 3))
+                        blocks.add(DocumentBlock.Paragraph(noteText))
+                    }
+                    break
+                }
+            }
             if (index < slidePaths.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
+        }
+        require(blocks.any { it !is DocumentBlock.Heading || it.text != "幻灯片 1" }) {
+            "PPTX 中没有提取到可用内容"
         }
         return StructuredDocument(title, "pptx", blocks)
     }
