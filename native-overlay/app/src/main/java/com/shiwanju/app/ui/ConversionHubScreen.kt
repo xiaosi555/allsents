@@ -403,10 +403,6 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 androidx.compose.material3.TextButton(onClick = { imagePickerVisible = true }) { Text("继续添加图片") }
             }
 
- {
-                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
             if (savedOutputUri != null && savedOutputName != null && savedFolderHint != null) {
                 ConversionResultCard(
                     fileName = savedOutputName!!,
