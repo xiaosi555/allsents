@@ -267,6 +267,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (savedOutputUri == null && pendingOutput == null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("待转换文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.weight(1f)); if (taskId == "image_pdf") Text("最多 50 张", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp) }
             if (taskId == "image_pdf" || selectedUri == null) {
                 Card(
@@ -427,6 +428,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             }
 
 
+            }
+
             if (savedOutputUri != null && savedOutputName != null && savedFolderHint != null) {
                 ConversionResultCard(
                     fileName = savedOutputName!!,
@@ -486,8 +489,24 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         ) {
                 Button(
                     onClick = {
-                        if (pendingOutput != null) {
-                            pendingOutput?.let { saveLauncher.launch(it.file.name) }
+                        if (savedOutputUri != null || pendingOutput != null) {
+                            if (taskId == "image_pdf") {
+                                imagePickerVisible = true
+                            } else {
+                                val mimeTypes = when (task?.input) {
+                                    "PDF" -> arrayOf("application/pdf")
+                                    "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                                    "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                    "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                                    "TXT" -> arrayOf("text/plain")
+                                    "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
+                                    "HTML" -> arrayOf("text/html", "application/xhtml+xml")
+                                    "JSON" -> arrayOf("application/json", "text/json")
+                                    "XML" -> arrayOf("application/xml", "text/xml")
+                                    else -> arrayOf("*/*")
+                                }
+                                filePicker.launch(mimeTypes)
+                            }
                             return@Button
                         }
                         val uri = selectedUri
@@ -513,7 +532,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             }
                         }
                     },
-                    enabled = !busy && (pendingOutput != null || (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null)),
+                    enabled = !busy && (savedOutputUri != null || pendingOutput != null || (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null)),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -522,11 +541,11 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         Modifier.size(18.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
-                    ) else Text(when {
-                        pendingOutput != null -> "继续保存"
-                        savedOutputUri != null -> "再次转换"
-                        else -> "开始转换"
-                    }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    ) else Text(
+                        if (savedOutputUri != null || pendingOutput != null) "再次转换" else "开始转换",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
         }
     }
