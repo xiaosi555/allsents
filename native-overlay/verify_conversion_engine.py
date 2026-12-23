@@ -63,6 +63,21 @@ for marker in [
 ]:
     if marker not in engine:
         raise SystemExit("Office semantic extraction regression: " + marker)
+# PDF OCR must cover scanned pages and raster images embedded in mixed pages,
+# while keeping ordinary text-only pages on the lightweight PDFBox path.
+for marker in [
+    "pageHasImages",
+    "rows.isEmpty() || pageHasImages",
+    "ChineseTextRecognizerOptions.Builder().build()",
+    "recognized.textBlocks.flatMap { it.lines }",
+    "bitmap.recycle()",
+    "activeRecognizer.process(InputImage.fromBitmap(bitmap, 0))"
+]:
+    if marker not in engine:
+        raise SystemExit("PDF image OCR verification failed: " + marker)
+if "play-services-mlkit-text-recognition-chinese:16.0.1" not in Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8"):
+    raise SystemExit("On-demand Chinese OCR dependency is not installed")
+
 installer = Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8")
 for marker in ['"DocumentStructure.kt"', '"ConversionEngine.kt"', '"ConversionHubScreen.kt"']:
     if marker not in installer:
