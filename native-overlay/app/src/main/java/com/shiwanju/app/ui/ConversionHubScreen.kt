@@ -350,7 +350,11 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             }
 
             if (taskId == "image_pdf" && selectedImages.isNotEmpty()) {
-                Text("图片顺序 · ${selectedImages.size} 张", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("图片列表", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("${selectedImages.size}/50 · 长按拖动排序", color = AppColors.MyText.copy(alpha = 0.5f), fontSize = 11.sp)
+                }
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(selectedImages.size, key = { selectedImages[it].toString() }) { index ->
                         val imageUri = selectedImages[index]
@@ -406,7 +410,10 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         }
                     }
                 }
-                androidx.compose.material3.TextButton(onClick = { imagePickerVisible = true }) { Text("继续添加图片") }
+                androidx.compose.material3.TextButton(
+                    onClick = { imagePickerVisible = true },
+                    enabled = selectedImages.size < 50
+                ) { Text(if (selectedImages.size < 50) "继续添加图片" else "已达到 50 张上限") }
             }
 
             if (savedOutputUri != null && savedOutputName != null && savedFolderHint != null) {
@@ -513,7 +520,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 message = null
             },
             onPickMany = { picked ->
-                val merged = (selectedImages + picked).distinct()
+                val merged = (selectedImages + picked).distinct().take(50)
                 selectedImages = merged
                 imageNames = merged.mapIndexed { index, uri -> conversionImageName(context, uri, index + 1) }
                 imagePickerVisible = false
