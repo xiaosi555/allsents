@@ -837,7 +837,7 @@ object ConversionEngine {
             val numberFormat = if (abstractId != null && listLevel != null) {
                 abstractNumberFormats[abstractId to listLevel]
             } else null
-            val listOrdered = numberFormat in orderedFormats
+            val listOrdered = numberFormat?.let { it in orderedFormats } == true
             nodeText(node).takeIf { it.isNotBlank() }?.let {
                 blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel, listOrdered = listOrdered))
             }
