@@ -242,6 +242,9 @@ object ConversionEngine {
                 index++
             }
         }
+        require(blocks.isNotEmpty()) {
+            "PDF 中没有识别到可转换的文字。若为扫描件，请确认页面清晰，并在联网状态下重试 OCR 识别。"
+        }
         return StructuredDocument(title, "pdf", blocks, pages.size)
     }
 
@@ -533,7 +536,7 @@ object ConversionEngine {
     private fun pdfLayouts(context: Context, bytes: ByteArray): List<PdfPageLayout> {
         PDFBoxResourceLoader.init(context.applicationContext)
         return PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
-            val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+            var recognizer: com.google.mlkit.vision.text.TextRecognizer? = null
             val renderer = PDFRenderer(document)
             try {
             (0 until document.numberOfPages).map { pageIndex ->
@@ -601,7 +604,10 @@ object ConversionEngine {
                     // have no extractable glyphs and are rendered only when necessary.
                     val bitmap = renderer.renderImageWithDPI(pageIndex, 180f, ImageType.RGB)
                     try {
-                        val recognized = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                        val activeRecognizer = recognizer ?: TextRecognition.getClient(
+                            ChineseTextRecognizerOptions.Builder().build()
+                        ).also { recognizer = it }
+                        val recognized = Tasks.await(activeRecognizer.process(InputImage.fromBitmap(bitmap, 0)))
                         val scaleX = page.mediaBox.width / bitmap.width.toFloat()
                         val scaleY = page.mediaBox.height / bitmap.height.toFloat()
                         recognized.textBlocks.flatMap { it.lines }.mapNotNull { line ->
@@ -625,7 +631,7 @@ object ConversionEngine {
                 PdfPageLayout(page.mediaBox.width, page.mediaBox.height, (rows + ocrRows).sortedBy { it.y })
             }
             } finally {
-                recognizer.close()
+                recognizer?.close()
             }
         }
     }
@@ -643,13 +649,13 @@ object ConversionEngine {
 
     private fun pdfToDocx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
         val pages = pdfLayouts(context, bytes)
-        if (pages.all { it.rows.isEmpty() }) error("PDF 中没有可提取的文本，扫描版 PDF 需要先进行 OCR 识别")
+        if (pages.all { it.rows.isEmpty() }) error("PDF 中没有识别到可转换的文字。请确认页面清晰，并在联网状态下重试 OCR 识别。")
         return Triple(makeLayoutDocx(pages), "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     }
 
     private fun pdfToXlsx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
         val pages = pdfLayouts(context, bytes)
-        if (pages.all { it.rows.isEmpty() }) error("PDF 中没有可提取的表格文本，扫描版 PDF 暂不支持自动识别")
+        if (pages.all { it.rows.isEmpty() }) error("PDF 中没有识别到可转换的表格文字。请确认页面清晰，并在联网状态下重试 OCR 识别。")
         val rows = pages.flatMap { page ->
             page.rows.map { row ->
                 if (row.cells.size > 1) row.cells.map { it.text }
