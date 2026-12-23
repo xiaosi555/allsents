@@ -169,16 +169,18 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             conversionCategories.forEach { category ->
                 item(key = category.title) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(category.title, color = AppColors.MyText,
                                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        category.tools.chunked(4).forEach { rowTools ->
+                        Spacer(Modifier.height(8.dp))
+                        category.tools.chunked(4).forEachIndexed { rowIndex, rowTools ->
+                            if (rowIndex > 0) Spacer(Modifier.height(4.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 rowTools.forEach { tool ->
                                     ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
