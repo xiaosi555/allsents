@@ -253,7 +253,7 @@ object ConversionEngine {
                 block.text.isNotBlank() && block.headingLevel != null ->
                     DocumentBlock.Heading(block.text, block.headingLevel)
                 block.text.isNotBlank() && block.listLevel != null ->
-                    DocumentBlock.ListItem(block.text, block.listLevel, ordered = false)
+                    DocumentBlock.ListItem(block.text, block.listLevel, ordered = block.listOrdered)
                 block.text.isNotBlank() -> DocumentBlock.Paragraph(block.text)
                 else -> null
             }
@@ -750,7 +750,8 @@ object ConversionEngine {
         val rows: List<List<String>> = emptyList(),
         val imageBytes: ByteArray? = null,
         val headingLevel: Int? = null,
-        val listLevel: Int? = null
+        val listLevel: Int? = null,
+        val listOrdered: Boolean = false
     )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
@@ -784,6 +785,38 @@ object ConversionEngine {
                 files[segments.joinToString("/")]?.let { relMap[rel.getAttribute("Id")] = it }
             }
         }
+        // Resolve Word numbering definitions once so decimal/Roman/letter lists
+        // remain ordered when exported to Markdown, rather than all becoming bullets.
+        val abstractNumberFormats = mutableMapOf<Pair<Int, Int>, String>()
+        files["word/numbering.xml"]?.let { numberingBytes ->
+            val numberingDocument = parseXml(numberingBytes)
+            val abstractNodes = numberingDocument.getElementsByTagNameNS("*", "abstractNum")
+            for (i in 0 until abstractNodes.length) {
+                val abstractNode = abstractNodes.item(i) as org.w3c.dom.Element
+                val abstractId = abstractNode.getAttribute("abstractNumId").toIntOrNull() ?: continue
+                val levels = abstractNode.getElementsByTagNameNS("*", "lvl")
+                for (levelIndex in 0 until levels.length) {
+                    val level = levels.item(levelIndex) as org.w3c.dom.Element
+                    val ilvl = level.getAttribute("ilvl").toIntOrNull() ?: 0
+                    val format = (level.getElementsByTagNameNS("*", "numFmt").item(0) as? org.w3c.dom.Element)
+                        ?.getAttribute("val").orEmpty()
+                    if (format.isNotBlank()) abstractNumberFormats[abstractId to ilvl] = format
+                }
+            }
+        }
+        val numToAbstract = mutableMapOf<Int, Int>()
+        files["word/numbering.xml"]?.let { numberingBytes ->
+            val numberingDocument = parseXml(numberingBytes)
+            val numNodes = numberingDocument.getElementsByTagNameNS("*", "num")
+            for (i in 0 until numNodes.length) {
+                val num = numNodes.item(i) as org.w3c.dom.Element
+                val numId = num.getAttribute("numId").toIntOrNull() ?: continue
+                val abstractId = (num.getElementsByTagNameNS("*", "abstractNumId").item(0) as? org.w3c.dom.Element)
+                    ?.getAttribute("val")?.toIntOrNull() ?: continue
+                numToAbstract[numId] = abstractId
+            }
+        }
+        val orderedFormats = setOf("decimal", "decimalZero", "upperRoman", "lowerRoman", "upperLetter", "lowerLetter")
         val blocks = mutableListOf<DocBlock>()
 
         fun readParagraph(node: org.w3c.dom.Node) {
@@ -798,8 +831,15 @@ object ConversionEngine {
                 ((numbering.getElementsByTagNameNS("*", "ilvl").item(0) as? org.w3c.dom.Element)
                     ?.getAttribute("val")?.toIntOrNull() ?: 0)
             } else null
+            val numId = (numbering?.getElementsByTagNameNS("*", "numId")?.item(0) as? org.w3c.dom.Element)
+                ?.getAttribute("val")?.toIntOrNull()
+            val abstractId = numId?.let { numToAbstract[it] }
+            val numberFormat = if (abstractId != null && listLevel != null) {
+                abstractNumberFormats[abstractId to listLevel]
+            } else null
+            val listOrdered = numberFormat in orderedFormats
             nodeText(node).takeIf { it.isNotBlank() }?.let {
-                blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel))
+                blocks.add(DocBlock(false, it, headingLevel = headingLevel, listLevel = listLevel, listOrdered = listOrdered))
             }
             val embeds = paragraph.getElementsByTagNameNS("*", "blip")
             for (imageIndex in 0 until embeds.length) {
