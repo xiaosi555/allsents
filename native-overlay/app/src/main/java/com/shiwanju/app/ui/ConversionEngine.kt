@@ -102,7 +102,7 @@ object ConversionEngine {
 
     fun pdfPageCount(context: Context, uri: Uri): Int {
         PDFBoxResourceLoader.init(context.applicationContext)
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取 PDF")
+        val bytes = readBoundedInput(context, uri)
         return PDDocument.load(ByteArrayInputStream(bytes)).use { it.numberOfPages }
     }
 
@@ -121,7 +121,7 @@ object ConversionEngine {
                 val merged = PDDocument()
                 try {
                     uris.forEach { uri ->
-                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取待合并 PDF")
+                        val bytes = readBoundedInput(context, uri)
                         PDDocument.load(ByteArrayInputStream(bytes)).use { source ->
                             for (index in 0 until source.numberOfPages) merged.importPage(source.getPage(index))
                         }
@@ -132,7 +132,7 @@ object ConversionEngine {
                 extension = "pdf"; mime = "application/pdf"
             }
             "split" -> {
-                val bytes = context.contentResolver.openInputStream(uris.first())?.use { it.readBytes() } ?: error("无法读取 PDF")
+                val bytes = readBoundedInput(context, uris.first())
                 PDDocument.load(ByteArrayInputStream(bytes)).use { source ->
                     require(selectedPages.isNotEmpty()) { "请选择需要拆分的页面" }
                     ZipOutputStream(output).use { zip ->
