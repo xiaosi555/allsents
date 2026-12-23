@@ -31,6 +31,13 @@ object ConversionEngine {
         return File.createTempFile(safeBase + "_", "." + extension, context.cacheDir)
     }
     fun convert(context: Context, uri: Uri, taskId: String): ConversionOutput {
+        if (taskId == "image_pdf") {
+            val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else "converted"
+            } ?: "converted"
+            val base = name.substringBeforeLast('.', "converted").ifBlank { "converted" }
+            return imageToPdf(context, uri, base)
+        }
         val input = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("无法读取所选文件")
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else "converted"
@@ -584,15 +591,25 @@ object ConversionEngine {
         } finally { pdf.close() }
     }
 
-    private fun imageToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("无法识别图片文件")
+    private fun imageToPdf(context: Context, uri: Uri, baseName: String): ConversionOutput {
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            ?: error("无法识别图片文件")
         val pdf = PdfDocument()
-        val page = pdf.startPage(PdfDocument.PageInfo.Builder(bitmap.width.coerceAtLeast(1), bitmap.height.coerceAtLeast(1), 1).create())
-        page.canvas.drawBitmap(bitmap, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        pdf.finishPage(page)
-        val out = ByteArrayOutputStream()
-        pdf.writeTo(out); pdf.close(); bitmap.recycle()
-        return Triple(out.toByteArray(), "pdf", "application/pdf")
+        val file = createUniqueOutputFile(context, baseName, "pdf")
+        try {
+            val page = pdf.startPage(PdfDocument.PageInfo.Builder(bitmap.width.coerceAtLeast(1), bitmap.height.coerceAtLeast(1), 1).create())
+            page.canvas.drawBitmap(bitmap, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            pdf.finishPage(page)
+            FileOutputStream(file).use { output -> pdf.writeTo(output) }
+            val displayName = baseName + ".pdf"
+            return ConversionOutput(file, "application/pdf", "pdf", displayName)
+        } catch (error: Throwable) {
+            runCatching { file.delete() }
+            throw error
+        } finally {
+            bitmap.recycle()
+            pdf.close()
+        }
     }
     private fun linesToPdf(lines: List<String>): Triple<ByteArray,String,String> {
         val pdf = PdfDocument()
