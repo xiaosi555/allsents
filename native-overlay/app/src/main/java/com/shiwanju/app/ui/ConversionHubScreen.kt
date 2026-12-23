@@ -64,13 +64,13 @@ private val conversionCategories = listOf(
         listOf(
             ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "file-word"),
             ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "file-excel"),
-            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "file-image"),
+            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG/JPG ZIP", "file-image"),
             ConversionTool("pdf_md", "PDF 转 MD", "PDF", "MD", "file-markdown"),
             ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "file-pdf-merge")
         )
     ),
     ConversionCategory(
-        "Office 转 PDF",
+        "Office 与文本转换",
         listOf(
             ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "file-pdf"),
             ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "file-pdf"),
@@ -81,8 +81,8 @@ private val conversionCategories = listOf(
             ConversionTool("txt_md", "TXT 转 MD", "TXT", "MD", "file-txt"),
             ConversionTool("csv_md", "CSV 转 MD", "CSV", "MD", "file-excel"),
             ConversionTool("html_md", "HTML 转 MD", "HTML", "MD", "file-code"),
-            ConversionTool("json_md", "JSON 转 MD", "JSON", "MD", "file-code"),
-            ConversionTool("xml_md", "XML 转 MD", "XML", "MD", "file-code")
+            ConversionTool("json_md", "JSON 代码转 MD", "JSON", "代码块 MD", "file-code"),
+            ConversionTool("xml_md", "XML 代码转 MD", "XML", "代码块 MD", "file-code")
         )
     ),
     ConversionCategory(
@@ -202,6 +202,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     var imageNames by remember(taskId) { mutableStateOf<List<String>>(emptyList()) }
     var imagePickerVisible by remember(taskId) { mutableStateOf(false) }
     var imagePickerReplaceMode by remember(taskId) { mutableStateOf(false) }
+    var pdfImageFormat by remember(taskId) { mutableStateOf("png") }
     var busy by remember(taskId) { mutableStateOf(false) }
     var message by remember(taskId) { mutableStateOf<String?>(null) }
     var pendingOutput by remember(taskId) { mutableStateOf<ConversionOutput?>(null) }
@@ -299,6 +300,29 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         ) {
             if (savedOutputUri == null && pendingOutput == null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("待转换文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.weight(1f)); if (taskId == "image_pdf") Text("最多 50 张", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp) }
+            if (taskId == "pdf_image") {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("图片格式", color = AppColors.MyText, fontSize = 13.sp)
+                    androidx.compose.material3.FilterChip(
+                        selected = pdfImageFormat == "png",
+                        onClick = { pdfImageFormat = "png" },
+                        label = { Text("PNG") },
+                        enabled = !busy
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = pdfImageFormat == "jpg",
+                        onClick = { pdfImageFormat = "jpg" },
+                        label = { Text("JPG") },
+                        enabled = !busy
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text("按页打包 ZIP", color = AppColors.MyText.copy(alpha = 0.52f), fontSize = 11.sp)
+                }
+            }
             if (taskId == "image_pdf" || selectedUri == null) {
                 Card(
                     modifier = Modifier.fillMaxWidth().height(116.dp).clickable(
@@ -562,7 +586,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                 try {
                                     val output = withContext(Dispatchers.IO) {
                                         if (taskId == "image_pdf") ConversionEngine.imagesToPdf(context, selectedImages)
-                                        else ConversionEngine.convert(context, uri!!, taskId)
+                                        else ConversionEngine.convert(context, uri!!, taskId, pdfImageFormat)
                                     }
                                     pendingOutput = output
                                     message = "转换完成，选择保存位置"
