@@ -65,7 +65,7 @@ private val conversionCategories = listOf(
             ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "file-word"),
             ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "file-excel"),
             ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG / JPG", "file-image"),
-            ConversionTool("pdf_md", "PDF 转 Markdown", "PDF", "MD", "file-markdown"),
+            ConversionTool("pdf_md", "PDF 转 MD", "PDF", "MD", "file-markdown"),
             ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "file-pdf-merge")
         )
     ),
@@ -75,14 +75,14 @@ private val conversionCategories = listOf(
             ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "file-pdf"),
             ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "file-pdf"),
             ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "file-ppt"),
-            ConversionTool("word_md", "Word 转 Markdown", "DOCX", "MD", "file-markdown"),
-            ConversionTool("excel_md", "Excel 转 Markdown", "XLSX", "MD", "file-markdown"),
-            ConversionTool("ppt_md", "PPT 转 Markdown", "PPTX", "MD", "file-markdown"),
-            ConversionTool("txt_md", "TXT 转 Markdown", "TXT", "MD", "file-txt"),
-            ConversionTool("csv_md", "CSV 转 Markdown", "CSV", "MD", "file-excel"),
-            ConversionTool("html_md", "HTML 转 Markdown", "HTML", "MD", "file-code"),
-            ConversionTool("json_md", "JSON 转 Markdown", "JSON", "MD", "file-code"),
-            ConversionTool("xml_md", "XML 转 Markdown", "XML", "MD", "file-code")
+            ConversionTool("word_md", "Word 转 MD", "DOCX", "MD", "file-markdown"),
+            ConversionTool("excel_md", "Excel 转 MD", "XLSX", "MD", "file-markdown"),
+            ConversionTool("ppt_md", "PPT 转 MD", "PPTX", "MD", "file-markdown"),
+            ConversionTool("txt_md", "TXT 转 MD", "TXT", "MD", "file-txt"),
+            ConversionTool("csv_md", "CSV 转 MD", "CSV", "MD", "file-excel"),
+            ConversionTool("html_md", "HTML 转 MD", "HTML", "MD", "file-code"),
+            ConversionTool("json_md", "JSON 转 MD", "JSON", "MD", "file-code"),
+            ConversionTool("xml_md", "XML 转 MD", "XML", "MD", "file-code")
         )
     ),
     ConversionCategory(
@@ -131,7 +131,7 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "轻松转换文件格式，让内容更易编辑与使用",
+                    "轻松转换，灵活使用",
                     color = AppColors.MyText.copy(alpha = 0.62f),
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -191,9 +191,9 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
             modifier = Modifier.size(32.dp)
         )
         Spacer(Modifier.height(8.dp))
-        Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 16.sp)
+        Text(tool.title, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
     }
 }
 @Composable
