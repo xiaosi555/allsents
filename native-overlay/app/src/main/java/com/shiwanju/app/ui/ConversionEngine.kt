@@ -1163,7 +1163,7 @@ object ConversionEngine {
             val serial = serialText.toDoubleOrNull() ?: return null
             if (!serial.isFinite() || serial < 0.0 || serial > 3000000.0) return null
             val cleanedFormat = formatCode.orEmpty()
-                .replace(Regex(""[^"]*""), "")
+                .replace(Regex("\"[^\"]*\""), "")
                 .replace(Regex("\\[[^]]*]"), "")
             val isDate = formatId in builtInDateFormats ||
                 Regex("(?i)(y{1,4}|d{1,4}|h{1,2}|s{1,2}|m{1,4})").containsMatchIn(cleanedFormat)
