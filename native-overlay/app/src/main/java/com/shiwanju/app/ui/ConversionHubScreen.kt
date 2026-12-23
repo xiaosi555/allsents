@@ -85,6 +85,56 @@ private fun conversionInputMimeTypes(input: String): Array<String> = when (input
     else -> arrayOf("*/*")
 }
 
+private fun conversionInputFileMatches(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    displayName: String,
+    input: String
+): Boolean {
+    val allowedExtensions = conversionInputExtensions(input)
+    val extension = displayName.substringAfterLast('.', "").lowercase()
+    if (extension in allowedExtensions) return true
+
+    val mime = context.contentResolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+    val acceptedMimes = when (input) {
+        "PDF" -> setOf("application/pdf")
+        "DOCX" -> setOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        "XLSX" -> setOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        "PPTX" -> setOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+        "TXT" -> setOf("text/plain")
+        "CSV" -> setOf("text/csv", "text/comma-separated-values", "application/csv")
+        "HTML" -> setOf("text/html", "application/xhtml+xml")
+        "JSON" -> setOf("application/json", "text/json")
+        "XML" -> setOf("application/xml", "text/xml")
+        else -> emptySet()
+    }
+    if (mime in acceptedMimes) return true
+
+    // Some document providers omit the extension and report OOXML as ZIP or octet-stream.
+    // Inspect only ZIP entry names to distinguish DOCX/XLSX/PPTX without loading the whole file.
+    val expectedEntry = when (input) {
+        "DOCX" -> "word/document.xml"
+        "XLSX" -> "xl/workbook.xml"
+        "PPTX" -> "ppt/presentation.xml"
+        else -> null
+    } ?: return false
+    return runCatching {
+        context.contentResolver.openInputStream(uri)?.use { source ->
+            java.util.zip.ZipInputStream(source).use { zip ->
+                var found = false
+                var checked = 0
+                while (!found && checked < 256) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory && entry.name == expectedEntry) found = true
+                    zip.closeEntry()
+                    checked++
+                }
+                found
+            }
+        } ?: false
+    }.getOrDefault(false)
+}
+
 private val conversionCategories = listOf(
     ConversionCategory(
         "PDF 转换",
@@ -332,10 +382,10 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 }
             }
             val displayName = pickedName ?: uri.lastPathSegment ?: "已选中文件"
-            val extension = displayName.substringAfterLast('.', "").lowercase()
-            val allowedExtensions = conversionInputExtensions(task?.input.orEmpty())
-            if (allowedExtensions.isNotEmpty() && extension !in allowedExtensions) {
-                message = "文件格式不匹配：请选择 " + allowedExtensions.joinToString(", ") { ".$it" } + " 文件"
+            val inputType = task?.input.orEmpty()
+            if (!conversionInputFileMatches(context, uri, displayName, inputType)) {
+                val allowedExtensions = conversionInputExtensions(inputType)
+                message = "无法确认文件格式，请选择有效的 " + allowedExtensions.joinToString(", ") { ".$it" } + " 文件"
             } else {
                 clearResultForNewInput()
                 selectedUri = uri
