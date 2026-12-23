@@ -265,7 +265,7 @@ object ConversionEngine {
                 block.text.isNotBlank() -> DocumentBlock.Paragraph(block.markdownText ?: block.text)
                 else -> null
             }
-        }.filterNotNull()
+        }.filterNotNull().toMutableList()
 
         // Headers and footers live in separate package parts rather than inside
         // document.xml. Resolve only parts referenced by document relationships.
