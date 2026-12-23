@@ -181,6 +181,9 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     }
     var selectedFile by remember(taskId) { mutableStateOf<String?>(null) }
     var selectedUri by remember(taskId) { mutableStateOf<android.net.Uri?>(null) }
+    var selectedImages by remember(taskId) { mutableStateOf<List<android.net.Uri>>(emptyList()) }
+    var imageNames by remember(taskId) { mutableStateOf<List<String>>(emptyList()) }
+    var imagePickerVisible by remember(taskId) { mutableStateOf(false) }
     var busy by remember(taskId) { mutableStateOf(false) }
     var message by remember(taskId) { mutableStateOf<String?>(null) }
     var pendingOutput by remember(taskId) { mutableStateOf<ConversionOutput?>(null) }
@@ -244,7 +247,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
 
             Text("选择需要转换的文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Card(
-                modifier = Modifier.fillMaxWidth().height(132.dp).clickable {
+                modifier = Modifier.fillMaxWidth().height(if (taskId == "image_pdf" && selectedImages.isNotEmpty()) 96.dp else 132.dp).clickable {
+                    if (taskId == "image_pdf") imagePickerVisible = true else {
                     val mimeTypes = when (task?.input) {
                         "PDF" -> arrayOf("application/pdf")
                         "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -259,6 +263,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         else -> arrayOf("*/*")
                     }
                     filePicker.launch(mimeTypes)
+                    }
                 },
                 colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
                 shape = RoundedCornerShape(14.dp)
@@ -266,22 +271,56 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(appLineIconVector("upload"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text(selectedFile ?: "点击选择文件", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("支持从设备文件中选择", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+                    Text(if (taskId == "image_pdf" && selectedImages.isNotEmpty()) "已选择 ${selectedImages.size} 张图片" else selectedFile ?: if (taskId == "image_pdf") "点击选择图片" else "点击选择文件", color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (taskId == "image_pdf") "支持多选，确认后可调整图片顺序" else "支持从设备文件中选择", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
                 }
+            }
+
+            if (taskId == "image_pdf" && selectedImages.isNotEmpty()) {
+                Text("图片顺序 · ${selectedImages.size} 张", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(selectedImages.size) { index ->
+                        Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${index + 1}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Text(imageNames.getOrNull(index) ?: "图片 ${index + 1}", Modifier.weight(1f).padding(start = 10.dp), color = AppColors.MyText, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                                androidx.compose.material3.TextButton(onClick = {
+                                    if (index > 0) {
+                                        selectedImages = selectedImages.toMutableList().also { val v = it.removeAt(index); it.add(index - 1, v) }
+                                        imageNames = imageNames.toMutableList().also { val v = it.removeAt(index); it.add(index - 1, v) }
+                                    }
+                                }, enabled = index > 0) { Text("上移") }
+                                androidx.compose.material3.TextButton(onClick = {
+                                    if (index < selectedImages.lastIndex) {
+                                        selectedImages = selectedImages.toMutableList().also { val v = it.removeAt(index); it.add(index + 1, v) }
+                                        imageNames = imageNames.toMutableList().also { val v = it.removeAt(index); it.add(index + 1, v) }
+                                    }
+                                }, enabled = index < selectedImages.lastIndex) { Text("下移") }
+                                androidx.compose.material3.IconButton(onClick = {
+                                    selectedImages = selectedImages.toMutableList().also { it.removeAt(index) }
+                                    imageNames = imageNames.toMutableList().also { it.removeAt(index) }
+                                }) { Icon(appLineIconVector("close"), contentDescription = "移除", tint = AppColors.MyText) }
+                            }
+                        }
+                    }
+                }
+                androidx.compose.material3.TextButton(onClick = { imagePickerVisible = true }) { Text("继续添加图片") }
             }
 
             Button(
                 onClick = {
                     val uri = selectedUri
-                    if (uri == null || busy) {
+                    if ((taskId == "image_pdf" && selectedImages.isEmpty()) || (taskId != "image_pdf" && uri == null) || busy) {
                         message = "请先选择需要转换的文件"
                     } else {
                         scope.launch {
                             busy = true
                             message = "正在转换，请稍候…"
                             try {
-                                val output = withContext(Dispatchers.IO) { ConversionEngine.convert(context, uri, taskId) }
+                                val output = withContext(Dispatchers.IO) {
+                                    if (taskId == "image_pdf") ConversionEngine.imagesToPdf(context, selectedImages)
+                                    else ConversionEngine.convert(context, uri!!, taskId)
+                                }
                                 pendingOutput = output
                                 message = "转换完成，选择保存位置"
                                 saveLauncher.launch(output.file.name)
@@ -293,7 +332,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         }
                     }
                 },
-                enabled = selectedUri != null && !busy,
+                enabled = (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null) && !busy,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -304,7 +343,31 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
             message?.let { Text(it, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp) }
         }
     }
+    if (imagePickerVisible) {
+        SharedPhotoPickerScreen(
+            onPick = { uri ->
+                selectedImages = listOf(uri)
+                imageNames = listOf(conversionImageName(context, uri, 1))
+                imagePickerVisible = false
+                message = null
+            },
+            onPickMany = { picked ->
+                val merged = (selectedImages + picked).distinct()
+                selectedImages = merged
+                imageNames = merged.mapIndexed { index, uri -> conversionImageName(context, uri, index + 1) }
+                imagePickerVisible = false
+                message = null
+            },
+            onClose = { imagePickerVisible = false },
+            limit = 50
+        )
+    }
 }
+
+private fun conversionImageName(context: android.content.Context, uri: android.net.Uri, index: Int): String =
+    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) it.getString(0) else "图片 $index"
+    } ?: "图片 $index"
 
 @Composable
 private fun FormatBlock(label: String) {
