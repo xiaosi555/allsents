@@ -659,14 +659,19 @@ private fun ConversionResultCard(
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.08f)))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(appLineIconVector("folder"), contentDescription = null,
-                    tint = AppColors.MyText.copy(alpha = 0.6f), modifier = Modifier.size(19.dp))
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onOpen),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(appLineIconVector("folder"), contentDescription = "打开已保存文件",
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                 Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("保存位置", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Text(locationHint, color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp,
+                    Text("保存位置 · 点击打开", color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(locationHint, color = AppColors.MyText.copy(alpha = 0.72f), fontSize = 11.sp,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                Icon(appLineIconVector("external-link"), contentDescription = null,
+                    tint = AppColors.MyText.copy(alpha = 0.48f), modifier = Modifier.size(16.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.OutlinedButton(
@@ -722,9 +727,22 @@ private fun ConversionPendingSaveCard(
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val saveFailed = message.startsWith("保存失败")
+            val saveCancelled = message.startsWith("已取消保存")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(appLineIconVector("file-check"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
-                Text("转换已完成", Modifier.padding(start = 8.dp), color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Icon(
+                    appLineIconVector(if (saveFailed) "alert-circle" else if (saveCancelled) "info" else "file-check"),
+                    contentDescription = null,
+                    tint = if (saveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(21.dp)
+                )
+                Text(
+                    if (saveFailed) "保存未完成" else if (saveCancelled) "等待保存" else "转换已完成",
+                    Modifier.padding(start = 8.dp),
+                    color = AppColors.MyText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).background(AppColors.Field, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
@@ -735,7 +753,11 @@ private fun ConversionPendingSaveCard(
                     Text("$sizeLabel · 尚未保存到设备", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
                 }
             }
-            Text(message, color = AppColors.MyText.copy(alpha = 0.72f), fontSize = 12.sp)
+            Text(
+                message,
+                color = if (saveFailed) MaterialTheme.colorScheme.error else AppColors.MyText.copy(alpha = 0.72f),
+                fontSize = 12.sp
+            )
             Button(
                 onClick = onSave,
                 modifier = Modifier.fillMaxWidth().height(44.dp),
