@@ -935,6 +935,11 @@ object ConversionEngine {
         return Triple(out.toByteArray(), "pdf", "application/pdf")
     }
     /** Read all worksheets using workbook relationships and preserve sparse cell coordinates. */
+    /**
+     * Read worksheets through workbook relationships, not assumed sheet1.xml paths.
+     * This follows MarkItDown's per-sheet heading + table output model while keeping
+     * the parser native and dependency-free for Android.
+     */
     private fun xlsxSheets(bytes: ByteArray): List<DocBlock> {
         val files = entries(bytes)
         val workbookBytes = files["xl/workbook.xml"] ?: error("文件不是有效的 XLSX")
@@ -944,10 +949,22 @@ object ConversionEngine {
         val relations = mutableMapOf<String, String>()
         for (i in 0 until relNodes.length) {
             val rel = relNodes.item(i) as org.w3c.dom.Element
-            val target = rel.getAttribute("Target").removePrefix("/")
-            relations[rel.getAttribute("Id")] = if (target.startsWith("xl/")) target else "xl/$target"
+            if (rel.getAttribute("TargetMode") == "External") continue
+            val target = rel.getAttribute("Target")
+            val rawPath = if (target.startsWith("/")) target.removePrefix("/") else "xl/$target"
+            val segments = mutableListOf<String>()
+            rawPath.split("/").forEach { part ->
+                when (part) {
+                    "", "." -> Unit
+                    ".." -> if (segments.isNotEmpty()) segments.removeAt(segments.lastIndex)
+                    else -> segments.add(part)
+                }
+            }
+            relations[rel.getAttribute("Id")] = segments.joinToString("/")
         }
-        val sharedNodes = files["xl/sharedStrings.xml"]?.let { parseXml(it).getElementsByTagNameNS("*", "si") }
+        val sharedNodes = files["xl/sharedStrings.xml"]?.let {
+            parseXml(it).getElementsByTagNameNS("*", "si")
+        }
         val shared = if (sharedNodes == null) emptyList() else (0 until sharedNodes.length).map { i ->
             val texts = (sharedNodes.item(i) as org.w3c.dom.Element).getElementsByTagNameNS("*", "t")
             (0 until texts.length).joinToString("") { texts.item(it).textContent.orEmpty() }
@@ -957,10 +974,13 @@ object ConversionEngine {
         for (sheetIndex in 0 until sheetNodes.length) {
             val sheet = sheetNodes.item(sheetIndex) as org.w3c.dom.Element
             val name = sheet.getAttribute("name").ifBlank { "工作表 " + (sheetIndex + 1) }
-            val relationId = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id").ifBlank { sheet.getAttribute("r:id") }
+            val relationId = sheet.getAttributeNS(
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
+            ).ifBlank { sheet.getAttribute("r:id") }
             val sheetPath = relations[relationId] ?: continue
             val sheetBytes = files[sheetPath] ?: continue
-            val rowNodes = parseXml(sheetBytes).getElementsByTagNameNS("*", "row")
+            val sheetDocument = parseXml(sheetBytes)
+            val rowNodes = sheetDocument.getElementsByTagNameNS("*", "row")
             val indexedRows = sortedMapOf<Int, Map<Int, String>>()
             var maxColumn = 0
             for (r in 0 until rowNodes.length) {
@@ -974,17 +994,16 @@ object ConversionEngine {
                     var column = 0
                     letters.forEach { ch -> column = column * 26 + (ch.code - 64) }
                     if (column <= 0) column = c + 1
+                    val rawValue = cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
                     val value = when (cell.getAttribute("t")) {
-                        "s" -> {
-                            val index = cell.getElementsByTagNameNS("*", "v").item(0)?.textContent?.toIntOrNull() ?: -1
-                            shared.getOrNull(index).orEmpty()
-                        }
+                        "s" -> rawValue.toIntOrNull()?.let { shared.getOrNull(it) }.orEmpty()
                         "inlineStr" -> {
                             val nodes = cell.getElementsByTagNameNS("*", "t")
                             (0 until nodes.length).joinToString("") { nodes.item(it).textContent.orEmpty() }
                         }
-                        "b" -> if (cell.getElementsByTagNameNS("*", "v").item(0)?.textContent == "1") "TRUE" else "FALSE"
-                        else -> cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
+                        "b" -> if (rawValue == "1") "TRUE" else "FALSE"
+                        "e" -> if (rawValue.isBlank()) "" else "#ERROR: $rawValue"
+                        else -> rawValue
                     }
                     cells[column] = value
                     maxColumn = maxOf(maxColumn, column)
@@ -993,8 +1012,8 @@ object ConversionEngine {
             }
             val lastRow = indexedRows.keys.maxOrNull() ?: 0
             if (lastRow > 0 && maxColumn > 0) {
-                // Preserve source row/column coordinates, including interior blank rows
-                // and trailing empty cells that would otherwise shift the worksheet grid.
+                // Keep actual row/column coordinates so sparse cells never shift left
+                // and blank rows between populated rows remain visible in the table.
                 val values = (1..lastRow).map { rowNumber ->
                     val cells = indexedRows[rowNumber].orEmpty()
                     (1..maxColumn).map { column -> cells[column].orEmpty() }
