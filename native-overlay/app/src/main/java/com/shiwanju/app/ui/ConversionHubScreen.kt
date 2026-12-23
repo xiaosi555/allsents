@@ -169,16 +169,16 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             conversionCategories.forEach { category ->
                 item(key = category.title) {
                     Column {
                         Text(category.title, color = AppColors.MyText,
                             fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         category.tools.chunked(4).forEachIndexed { rowIndex, rowTools ->
-                            if (rowIndex > 0) Spacer(Modifier.height(8.dp))
+                            if (rowIndex > 0) Spacer(Modifier.height(10.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 rowTools.forEach { tool ->
                                     ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
@@ -197,17 +197,27 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val tint = AppColors.MyText
     Column(
-        modifier = modifier.height(66.dp).clickable(onClick = onClick),
+        modifier = modifier.height(72.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            appLineIconVector(tool.icon),
-            contentDescription = tool.title,
-            tint = tint,
-            modifier = Modifier.size(26.dp)
-        )
-        Spacer(Modifier.height(5.dp))
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .background(
+                    color = AppColors.MyText.copy(alpha = 0.07f),
+                    shape = androidx.compose.foundation.shape.CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                appLineIconVector(tool.icon),
+                contentDescription = tool.title,
+                tint = tint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Text(tool.title, color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
