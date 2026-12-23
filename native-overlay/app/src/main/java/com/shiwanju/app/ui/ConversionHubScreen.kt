@@ -486,7 +486,13 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                )
+                ) {
+                    if (busy) CircularProgressIndicator(
+                        Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    ) else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
         }
     }
     if (imagePickerVisible) {
