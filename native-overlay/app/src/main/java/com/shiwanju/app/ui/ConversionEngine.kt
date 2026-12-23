@@ -258,6 +258,9 @@ object ConversionEngine {
                 else -> null
             }
         }.filterNotNull()
+        require(blocks.isNotEmpty()) {
+            "没有从该 DOCX 文件中提取到正文、表格或图片。请确认文件有效；仅包含文本框或特殊嵌入对象的文档暂不支持。"
+        }
         return StructuredDocument(title, "docx", blocks)
     }
 
