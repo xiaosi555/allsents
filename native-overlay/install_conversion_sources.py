@@ -24,8 +24,8 @@ ocr_dependency = 'implementation("com.google.android.gms:play-services-mlkit-tex
 if ocr_dependency not in gradle_text:
     import re
     gradle_text, count = re.subn(
-        r'(?m)^dependencies\\s*\\{',
-        lambda match: match.group(0) + "\\n    " + ocr_dependency,
+        r'(?m)^dependencies\s*\{',
+        lambda match: match.group(0) + "\n    " + ocr_dependency,
         gradle_text,
         count=1
     )
