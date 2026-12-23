@@ -49,6 +49,20 @@ for marker in ['private fun markdownOutput(document: StructuredDocument)', 'ZipO
         raise SystemExit("Markdown image bundle support is missing: " + marker)
 if 'append("](images/image_")' not in model or '图片资源缺失' not in model:
     raise SystemExit("Markdown image references are not wired to exported assets")
+# Regression guards for the MarkItDown-style semantic extraction improvements.
+for marker in [
+    'markdownText = inlineMarkdown.ifBlank { it }',
+    'hyperlinkTargets[rel.getAttribute("Id")] = target',
+    'listOrdered = numberFormat?.let { it in orderedFormats } == true',
+    'builtInDateFormats',
+    'formatExcelDate(rawValue, numberFormatId, numberFormatCode)',
+    'formula.takeIf { it.isNotBlank() }',
+    'DocumentBlock.Table(values, headerRow = true)',
+    'endsWith("/notesSlide")',
+    'DocumentBlock.Paragraph(noteText)'
+]:
+    if marker not in engine:
+        raise SystemExit("Office semantic extraction regression: " + marker)
 installer = Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8")
 for marker in ['"DocumentStructure.kt"', '"ConversionEngine.kt"', '"ConversionHubScreen.kt"']:
     if marker not in installer:
