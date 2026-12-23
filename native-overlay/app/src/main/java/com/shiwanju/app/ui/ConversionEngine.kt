@@ -60,7 +60,6 @@ object ConversionEngine {
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(xlsxSheets(input))
             "ppt_pdf" -> pptToPdf(input)
-            "image_pdf" -> imageToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
         }
         val displayName = base.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + "." + result.second
