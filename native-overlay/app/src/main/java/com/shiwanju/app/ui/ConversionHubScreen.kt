@@ -436,7 +436,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
 
             if (savedOutputUri == null && pendingOutput == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("输出信息", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("输出设置", color = AppColors.MyText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Card(
                         colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
                         shape = RoundedCornerShape(14.dp)
@@ -455,7 +455,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                 Icon(appLineIconVector("folder"), contentDescription = null, tint = AppColors.MyText.copy(alpha = 0.58f), modifier = Modifier.size(20.dp))
                                 Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("保存位置", color = AppColors.MyText.copy(alpha = 0.62f), fontSize = 13.sp)
-                                    Text("转换完成后选择目标文件夹", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp)
+                                    Text("开始转换后选择保存位置", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp)
                                 }
                             }
                         }
