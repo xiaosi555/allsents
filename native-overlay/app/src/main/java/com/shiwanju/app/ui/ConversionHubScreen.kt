@@ -255,19 +255,19 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("转换类型", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 12.sp)
+                    Text("转换格式", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         FormatBlock(task?.input ?: "源文件")
-                        Icon(appLineIconVector("swap"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                        Icon(appLineIconVector("arrow-right"), contentDescription = "转换为", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                         FormatBlock(task?.output ?: "目标格式")
                     }
                 }
             }
 
-            Text("选择需要转换的文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("源文件", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.weight(1f)); Text(if (taskId == "image_pdf") "最多 50 张" else "支持的格式", color = AppColors.MyText.copy(alpha = 0.48f), fontSize = 11.sp) }
             if (taskId == "image_pdf" || selectedUri == null) {
                 Card(
-                    modifier = Modifier.fillMaxWidth().height(132.dp).clickable {
+                    modifier = Modifier.fillMaxWidth().height(116.dp).clickable {
                         if (taskId == "image_pdf") imagePickerVisible = true else {
                             val mimeTypes = when (task?.input) {
                                 "PDF" -> arrayOf("application/pdf")
@@ -444,11 +444,8 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         }
                     }
                 )
-            } else {
-                message?.let { status ->
-                    Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
-                }
-            }
+            } 
+            if (savedOutputUri == null && message != null) ConversionStatusCard(message = message!!, busy = busy)
         }
         Box(
             Modifier.fillMaxWidth().background(AppColors.MyBg).padding(horizontal = 18.dp, vertical = 10.dp)
@@ -487,7 +484,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                         Modifier.size(18.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
-                    ) else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    ) else Text(if (savedOutputUri != null) "再次转换" else "开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
         }
     }
@@ -586,6 +583,30 @@ private fun ConversionResultCard(
     }
 }
 
+@Composable
+private fun ConversionStatusCard(message: String, busy: Boolean) {
+    val isError = message.startsWith("转换失败") || message.startsWith("保存失败") || message.startsWith("读取失败")
+    val isSuccess = message.contains("成功")
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    appLineIconVector(if (busy) "loader" else if (isError) "alert-circle" else if (isSuccess) "check-circle" else "info"),
+                    contentDescription = null,
+                    tint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(19.dp)
+                )
+                Text(message, Modifier.padding(start = 9.dp), color = AppColors.MyText, fontSize = 12.sp)
+            }
+            if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    }
+}
+
 private fun conversionImageName(context: android.content.Context, uri: android.net.Uri, index: Int): String =
     context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
         if (it.moveToFirst()) it.getString(0) else "图片 $index"
@@ -593,13 +614,23 @@ private fun conversionImageName(context: android.content.Context, uri: android.n
 
 @Composable
 private fun FormatBlock(label: String) {
+    val formatIcon = when (label.uppercase()) {
+        "PDF" -> "file-pdf"
+        "DOCX" -> "file-word"
+        "XLSX" -> "file-excel"
+        "PPTX" -> "file-ppt"
+        "PNG / JPG" -> "file-image"
+        "MD" -> "file-markdown"
+        "TXT" -> "file-txt"
+        else -> "file"
+    }
     Column(
-        Modifier.widthIn(min = 84.dp).background(AppColors.Field, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
+        Modifier.widthIn(min = 84.dp).background(AppColors.Field, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(appLineIconVector("article"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Text(label, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(appLineIconVector(formatIcon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(label, color = AppColors.MyText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
