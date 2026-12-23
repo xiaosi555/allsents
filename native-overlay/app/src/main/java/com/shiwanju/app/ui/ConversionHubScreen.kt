@@ -58,6 +58,32 @@ private data class ConversionCategory(
     val tools: List<ConversionTool>
 )
 
+private fun conversionInputExtensions(input: String): Set<String> = when (input) {
+    "PDF" -> setOf("pdf")
+    "DOCX" -> setOf("docx")
+    "XLSX" -> setOf("xlsx")
+    "PPTX" -> setOf("pptx")
+    "TXT" -> setOf("txt")
+    "CSV" -> setOf("csv")
+    "HTML" -> setOf("html", "htm", "xhtml")
+    "JSON" -> setOf("json")
+    "XML" -> setOf("xml")
+    else -> emptySet()
+}
+
+private fun conversionInputMimeTypes(input: String): Array<String> = when (input) {
+    "PDF" -> arrayOf("application/pdf")
+    "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+    "TXT" -> arrayOf("text/plain", "application/octet-stream")
+    "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")
+    "HTML" -> arrayOf("text/html", "application/xhtml+xml", "application/octet-stream")
+    "JSON" -> arrayOf("application/json", "text/json", "text/plain", "application/octet-stream")
+    "XML" -> arrayOf("application/xml", "text/xml", "text/plain", "application/octet-stream")
+    else -> arrayOf("*/*")
+}
+
 private val conversionCategories = listOf(
     ConversionCategory(
         "PDF 转换",
@@ -261,23 +287,30 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            clearResultForNewInput()
-            selectedUri = uri
-            selectedFile = null
-            selectedFileSize = null
-            selectedFileMime = null
+            var pickedName: String? = null
+            var pickedSize: Long? = null
             context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
                     val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
-                    selectedFile = if (nameIndex >= 0) cursor.getString(nameIndex) else uri.lastPathSegment
-                    selectedFileSize = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null
+                    pickedName = if (nameIndex >= 0) cursor.getString(nameIndex) else null
+                    pickedSize = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null
                 }
             }
-            selectedFileMime = context.contentResolver.getType(uri)
-            if (selectedFile == null) selectedFile = uri.lastPathSegment ?: "已选中文件"
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            message = null
+            val displayName = pickedName ?: uri.lastPathSegment ?: "已选中文件"
+            val extension = displayName.substringAfterLast('.', "").lowercase()
+            val allowedExtensions = conversionInputExtensions(task?.input.orEmpty())
+            if (allowedExtensions.isNotEmpty() && extension !in allowedExtensions) {
+                message = "文件格式不匹配：请选择 " + allowedExtensions.joinToString(", ") { ".$it" } + " 文件"
+            } else {
+                clearResultForNewInput()
+                selectedUri = uri
+                selectedFile = displayName
+                selectedFileSize = pickedSize
+                selectedFileMime = context.contentResolver.getType(uri)
+                runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                message = null
+            }
         } else {
             // Keep the previous selection and result when the picker is cancelled.
         }
@@ -332,18 +365,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             imagePickerReplaceMode = false
                             imagePickerVisible = true
                         } else {
-                            val mimeTypes = when (task?.input) {
-                                "PDF" -> arrayOf("application/pdf")
-                                "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-                                "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                                "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
-                                "TXT" -> arrayOf("text/plain")
-                                "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
-                                "HTML" -> arrayOf("text/html", "application/xhtml+xml")
-                                "JSON" -> arrayOf("application/json", "text/json")
-                                "XML" -> arrayOf("application/xml", "text/xml")
-                                else -> arrayOf("*/*")
-                            }
+                            val mimeTypes = conversionInputMimeTypes(task?.input.orEmpty())
                             filePicker.launch(mimeTypes)
                         }
                     },
@@ -389,18 +411,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             androidx.compose.material3.TextButton(
                                 enabled = !busy,
                                 onClick = {
-                                val mimeTypes = when (task?.input) {
-                                    "PDF" -> arrayOf("application/pdf")
-                                    "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-                                    "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                                    "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
-                                    "TXT" -> arrayOf("text/plain")
-                                    "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
-                                    "HTML" -> arrayOf("text/html", "application/xhtml+xml")
-                                    "JSON" -> arrayOf("application/json", "text/json")
-                                    "XML" -> arrayOf("application/xml", "text/xml")
-                                    else -> arrayOf("*/*")
-                                }
+                                val mimeTypes = conversionInputMimeTypes(task?.input.orEmpty())
                                 filePicker.launch(mimeTypes)
                             }) { Text("替换", fontSize = 12.sp) }
                             androidx.compose.material3.TextButton(
@@ -521,18 +532,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                             imagePickerReplaceMode = true
                             imagePickerVisible = true
                         } else {
-                            val mimeTypes = when (task?.input) {
-                                "PDF" -> arrayOf("application/pdf")
-                                "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-                                "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                                "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
-                                "TXT" -> arrayOf("text/plain")
-                                "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
-                                "HTML" -> arrayOf("text/html", "application/xhtml+xml")
-                                "JSON" -> arrayOf("application/json", "text/json")
-                                "XML" -> arrayOf("application/xml", "text/xml")
-                                else -> arrayOf("*/*")
-                            }
+                            val mimeTypes = conversionInputMimeTypes(task?.input.orEmpty())
                             filePicker.launch(mimeTypes)
                         }
                     }
@@ -560,18 +560,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                 imagePickerReplaceMode = true
                                 imagePickerVisible = true
                             } else {
-                                val mimeTypes = when (task?.input) {
-                                    "PDF" -> arrayOf("application/pdf")
-                                    "DOCX" -> arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-                                    "XLSX" -> arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                                    "PPTX" -> arrayOf("application/vnd.openxmlformats-officedocument.presentationml.presentation")
-                                    "TXT" -> arrayOf("text/plain")
-                                    "CSV" -> arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel")
-                                    "HTML" -> arrayOf("text/html", "application/xhtml+xml")
-                                    "JSON" -> arrayOf("application/json", "text/json")
-                                    "XML" -> arrayOf("application/xml", "text/xml")
-                                    else -> arrayOf("*/*")
-                                }
+                                val mimeTypes = conversionInputMimeTypes(task?.input.orEmpty())
                                 filePicker.launch(mimeTypes)
                             }
                             return@Button
