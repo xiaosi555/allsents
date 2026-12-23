@@ -88,34 +88,34 @@ private val conversionCategories = listOf(
     ConversionCategory(
         "PDF 转换",
         listOf(
-            ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "file-word"),
-            ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "file-excel"),
-            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG/JPG ZIP", "file-image"),
-            ConversionTool("pdf_md", "PDF 转 MD", "PDF", "MD", "file-markdown"),
-            ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "file-pdf-merge")
+            ConversionTool("pdf_word", "PDF 转 Word", "PDF", "DOCX", "convert-word"),
+            ConversionTool("pdf_excel", "PDF 转 Excel", "PDF", "XLSX", "convert-excel"),
+            ConversionTool("pdf_image", "PDF 转图片", "PDF", "PNG/JPG ZIP", "convert-pdf-image"),
+            ConversionTool("pdf_md", "PDF 转 MD", "PDF", "MD", "convert-markdown"),
+            ConversionTool("pdf_manage", "PDF 页面管理", "PDF", "排序 / 拆分 / 合并", "manage-pdf")
         )
     ),
     ConversionCategory(
         "Office 与文本转换",
         listOf(
-            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "file-pdf"),
-            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "file-pdf"),
-            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "file-ppt"),
-            ConversionTool("word_md", "Word 转 MD", "DOCX", "MD", "file-markdown"),
-            ConversionTool("excel_md", "Excel 转 MD", "XLSX", "MD", "file-markdown"),
-            ConversionTool("ppt_md", "PPT 转 MD", "PPTX", "MD", "file-markdown"),
-            ConversionTool("txt_md", "TXT 转 MD", "TXT", "MD", "file-txt"),
-            ConversionTool("csv_md", "CSV 转 MD", "CSV", "MD", "file-excel"),
-            ConversionTool("html_md", "HTML 转 MD", "HTML", "MD", "file-code"),
-            ConversionTool("json_md", "JSON 代码转 MD", "JSON", "代码块 MD", "file-code"),
-            ConversionTool("xml_md", "XML 代码转 MD", "XML", "代码块 MD", "file-code")
+            ConversionTool("word_pdf", "Word 转 PDF", "DOCX", "PDF", "convert-pdf-image"),
+            ConversionTool("excel_pdf", "Excel 转 PDF", "XLSX", "PDF", "convert-pdf-image"),
+            ConversionTool("ppt_pdf", "PPT 转 PDF", "PPTX", "PDF", "convert-ppt"),
+            ConversionTool("word_md", "Word 转 MD", "DOCX", "MD", "convert-markdown"),
+            ConversionTool("excel_md", "Excel 转 MD", "XLSX", "MD", "convert-markdown"),
+            ConversionTool("ppt_md", "PPT 转 MD", "PPTX", "MD", "convert-markdown"),
+            ConversionTool("txt_md", "TXT 转 MD", "TXT", "MD", "convert-text"),
+            ConversionTool("csv_md", "CSV 转 MD", "CSV", "MD", "convert-csv"),
+            ConversionTool("html_md", "HTML 转 MD", "HTML", "MD", "convert-html"),
+            ConversionTool("json_md", "JSON 代码转 MD", "JSON", "代码块 MD", "convert-json"),
+            ConversionTool("xml_md", "XML 代码转 MD", "XML", "代码块 MD", "convert-xml")
         )
     ),
     ConversionCategory(
         "其他格式转换",
         listOf(
-            ConversionTool("image_pdf", "图片转 PDF", "PNG / JPG", "PDF", "file-image"),
-            ConversionTool("word_txt", "Word 转 TXT", "DOCX", "TXT", "file-txt")
+            ConversionTool("image_pdf", "图片转 PDF", "PNG / JPG", "PDF", "convert-image-pdf"),
+            ConversionTool("word_txt", "Word 转 TXT", "DOCX", "TXT", "convert-word-text")
         )
     )
 )
@@ -195,7 +195,7 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tint = MaterialTheme.colorScheme.primary
+    val tint = AppColors.MyText
     Column(
         modifier = modifier.height(88.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
