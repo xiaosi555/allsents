@@ -585,13 +585,8 @@ private fun ConversionResultCard(
     ) {
         Column(
             Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("转换成功", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text("已保存", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
-            }
             Text(
                 fileName,
                 color = AppColors.MyText,
@@ -600,30 +595,48 @@ private fun ConversionResultCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(sizeLabel, color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
-            Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.MyText.copy(alpha = 0.07f)))
-            Column(
-                Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("保存位置", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(
+                        Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            appLineIconVector("check"),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                    Text("转换完成", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+                }
+                Text("·", color = AppColors.MyText.copy(alpha = 0.38f), fontSize = 11.sp)
+                Text(sizeLabel, color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp, maxLines = 1)
+                Text("·", color = AppColors.MyText.copy(alpha = 0.38f), fontSize = 11.sp)
                 Text(
                     locationHint,
-                    color = AppColors.MyText.copy(alpha = 0.78f),
-                    fontSize = 12.sp,
-                    maxLines = 2,
+                    modifier = Modifier.weight(1f).clickable(onClick = onOpen),
+                    color = AppColors.MyText.copy(alpha = 0.58f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                androidx.compose.material3.TextButton(onClick = onOpen) { Text("打开文件", fontSize = 12.sp) }
-                androidx.compose.material3.TextButton(onClick = onShare) { Text("分享", fontSize = 12.sp) }
-                Spacer(Modifier.weight(1f))
-                androidx.compose.material3.TextButton(onClick = onAgain) { Text("再次转换", fontSize = 12.sp) }
+                androidx.compose.material3.TextButton(onClick = onOpen) {
+                    Text("打开文件", fontSize = 12.sp)
+                }
+                androidx.compose.material3.TextButton(onClick = onShare) {
+                    Text("分享", fontSize = 12.sp)
+                }
             }
         }
     }
