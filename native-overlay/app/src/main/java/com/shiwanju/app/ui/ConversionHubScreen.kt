@@ -21,6 +21,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -245,7 +247,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
         }
 
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Card(
@@ -401,36 +403,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                 androidx.compose.material3.TextButton(onClick = { imagePickerVisible = true }) { Text("继续添加图片") }
             }
 
-            Button(
-                onClick = {
-                    val uri = selectedUri
-                    if ((taskId == "image_pdf" && selectedImages.isEmpty()) || (taskId != "image_pdf" && uri == null) || busy) {
-                        message = "请先选择需要转换的文件"
-                    } else {
-                        scope.launch {
-                            busy = true
-                            message = "正在转换，请稍候…"
-                            try {
-                                val output = withContext(Dispatchers.IO) {
-                                    if (taskId == "image_pdf") ConversionEngine.imagesToPdf(context, selectedImages)
-                                    else ConversionEngine.convert(context, uri!!, taskId)
-                                }
-                                pendingOutput = output
-                                message = "转换完成，选择保存位置"
-                                saveLauncher.launch(output.file.name)
-                            } catch (error: Throwable) {
-                                message = "转换失败：" + (error.message ?: "文件格式不受支持")
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }
-                },
-                enabled = (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null) && !busy,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
+ {
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 else Text("开始转换", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -480,6 +453,40 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     Text(status, color = AppColors.MyText.copy(alpha = 0.78f), fontSize = 12.sp)
                 }
             }
+        }
+        Box(
+            Modifier.fillMaxWidth().background(AppColors.MyBg).padding(horizontal = 18.dp, vertical = 10.dp)
+        ) {
+                Button(
+                    onClick = {
+                        val uri = selectedUri
+                        if ((taskId == "image_pdf" && selectedImages.isEmpty()) || (taskId != "image_pdf" && uri == null) || busy) {
+                            message = "请先选择需要转换的文件"
+                        } else {
+                            scope.launch {
+                                busy = true
+                                message = "正在转换，请稍候…"
+                                try {
+                                    val output = withContext(Dispatchers.IO) {
+                                        if (taskId == "image_pdf") ConversionEngine.imagesToPdf(context, selectedImages)
+                                        else ConversionEngine.convert(context, uri!!, taskId)
+                                    }
+                                    pendingOutput = output
+                                    message = "转换完成，选择保存位置"
+                                    saveLauncher.launch(output.file.name)
+                                } catch (error: Throwable) {
+                                    message = "转换失败：" + (error.message ?: "文件格式不受支持")
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = (if (taskId == "image_pdf") selectedImages.isNotEmpty() else selectedUri != null) && !busy,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                )
         }
     }
     if (imagePickerVisible) {
