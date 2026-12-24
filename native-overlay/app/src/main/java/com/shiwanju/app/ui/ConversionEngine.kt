@@ -119,9 +119,10 @@ object ConversionEngine {
         val size = section?.getElementsByTagNameNS("*", "pgSz")?.item(0) as? org.w3c.dom.Element
         val margins = section?.getElementsByTagNameNS("*", "pgMar")?.item(0) as? org.w3c.dom.Element
         fun attr(element: org.w3c.dom.Element?, name: String, fallback: Float): Float {
-            val raw = element?.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", name)
-                ?.ifEmpty { element.getAttribute("w:$name") }
-            return raw?.toFloatOrNull()?.takeIf { it > 0f } ?: fallback
+            if (element == null) return fallback
+            val raw = element.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", name)
+                .ifEmpty { element.getAttribute("w:$name") }
+            return raw.toFloatOrNull()?.takeIf { it > 0f } ?: fallback
         }
         val width = attr(size, "w", 11906f)
         val height = attr(size, "h", 16838f)
