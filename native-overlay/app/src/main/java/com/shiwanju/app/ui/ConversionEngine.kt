@@ -252,7 +252,7 @@ object ConversionEngine {
     private fun docxStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val blocks = docxBlocks(bytes).map { block ->
             when {
-                block.isTable -> DocumentBlock.Table(block.rows, headerRow = true)
+                block.isTable -> DocumentBlock.Table(block.rows, headerRow = true, mergedCells = block.mergedCells)
                 block.imageBytes != null -> DocumentBlock.Image(
                     altText = "Word 文档图片",
                     mediaType = imageMimeType(block.imageBytes),
