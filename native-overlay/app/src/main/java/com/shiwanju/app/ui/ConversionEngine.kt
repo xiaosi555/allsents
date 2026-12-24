@@ -1124,64 +1124,66 @@ object ConversionEngine {
         val orderedFormats = setOf("decimal", "decimalZero", "upperRoman", "lowerRoman", "upperLetter", "lowerLetter")
         val blocks = mutableListOf<DocBlock>()
 
+        fun directChild(element: org.w3c.dom.Element, localName: String): org.w3c.dom.Element? {
+            val children = element.childNodes
+            for (childIndex in 0 until children.length) {
+                val child = children.item(childIndex)
+                if (child.nodeType == org.w3c.dom.Node.ELEMENT_NODE &&
+                    (child.localName ?: child.nodeName.substringAfter(':')) == localName) {
+                    return child as org.w3c.dom.Element
+                }
+            }
+            return null
+        }
+        fun escapeMarkdownText(value: String): String = value
+            .replace("\\", "\\\\")
+            .replace("*", "\\*")
+            .replace("_", "\\_")
+            .replace("[", "\\[")
+            .replace("]", "\\]")
+        fun renderInline(element: org.w3c.dom.Node): String {
+            if (element.nodeType != org.w3c.dom.Node.ELEMENT_NODE) return ""
+            val name = element.localName ?: element.nodeName.substringAfter(':')
+            if (name == "t" || name == "delText") return escapeMarkdownText(element.textContent.orEmpty())
+            if (name == "tab") return "    "
+            if (name == "br" || name == "cr") return "  \n"
+            if (name == "pPr" || name == "rPr" || name == "proofErr" || name == "bookmarkStart" ||
+                name == "bookmarkEnd" || name == "commentRangeStart" || name == "commentRangeEnd") return ""
+            val rendered = buildString {
+                val children = element.childNodes
+                for (childIndex in 0 until children.length) append(renderInline(children.item(childIndex)))
+            }
+            if (name == "hyperlink") {
+                val link = element as org.w3c.dom.Element
+                val relationId = link.getAttributeNS(
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
+                ).ifBlank { link.getAttribute("r:id") }
+                val target = hyperlinkTargets[relationId]
+                return if (!target.isNullOrBlank() && rendered.isNotBlank()) {
+                    "[" + rendered + "](" + target.replace(" ", "%20").replace("(", "%28").replace(")", "%29") + ")"
+                } else rendered
+            }
+            if (name == "r") {
+                val run = element as org.w3c.dom.Element
+                val properties = directChild(run, "rPr")
+                fun enabled(property: String): Boolean {
+                    val setting = directChild(properties ?: return false, property) ?: return false
+                    val value = setting.getAttribute("val")
+                    return value.isBlank() || value !in setOf("0", "false", "off", "none")
+                }
+                var formatted = rendered
+                if (enabled("b")) formatted = "**$formatted**"
+                if (enabled("i")) formatted = "*$formatted*"
+                if (enabled("strike") || enabled("dstrike")) formatted = "~~$formatted~~"
+                if (enabled("u")) formatted = "<u>$formatted</u>"
+                return formatted
+            }
+            return rendered
+        }
+
+
         fun readParagraph(node: org.w3c.dom.Node) {
             val paragraph = node as org.w3c.dom.Element
-            fun directChild(element: org.w3c.dom.Element, localName: String): org.w3c.dom.Element? {
-                val children = element.childNodes
-                for (childIndex in 0 until children.length) {
-                    val child = children.item(childIndex)
-                    if (child.nodeType == org.w3c.dom.Node.ELEMENT_NODE &&
-                        (child.localName ?: child.nodeName.substringAfter(':')) == localName) {
-                        return child as org.w3c.dom.Element
-                    }
-                }
-                return null
-            }
-            fun escapeMarkdownText(value: String): String = value
-                .replace("\\", "\\\\")
-                .replace("*", "\\*")
-                .replace("_", "\\_")
-                .replace("[", "\\[")
-                .replace("]", "\\]")
-            fun renderInline(element: org.w3c.dom.Node): String {
-                if (element.nodeType != org.w3c.dom.Node.ELEMENT_NODE) return ""
-                val name = element.localName ?: element.nodeName.substringAfter(':')
-                if (name == "t" || name == "delText") return escapeMarkdownText(element.textContent.orEmpty())
-                if (name == "tab") return "    "
-                if (name == "br" || name == "cr") return "  \n"
-                if (name == "pPr" || name == "rPr" || name == "proofErr" || name == "bookmarkStart" ||
-                    name == "bookmarkEnd" || name == "commentRangeStart" || name == "commentRangeEnd") return ""
-                val rendered = buildString {
-                    val children = element.childNodes
-                    for (childIndex in 0 until children.length) append(renderInline(children.item(childIndex)))
-                }
-                if (name == "hyperlink") {
-                    val link = element as org.w3c.dom.Element
-                    val relationId = link.getAttributeNS(
-                        "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
-                    ).ifBlank { link.getAttribute("r:id") }
-                    val target = hyperlinkTargets[relationId]
-                    return if (!target.isNullOrBlank() && rendered.isNotBlank()) {
-                        "[" + rendered + "](" + target.replace(" ", "%20").replace("(", "%28").replace(")", "%29") + ")"
-                    } else rendered
-                }
-                if (name == "r") {
-                    val run = element as org.w3c.dom.Element
-                    val properties = directChild(run, "rPr")
-                    fun enabled(property: String): Boolean {
-                        val setting = directChild(properties ?: return false, property) ?: return false
-                        val value = setting.getAttribute("val")
-                        return value.isBlank() || value !in setOf("0", "false", "off", "none")
-                    }
-                    var formatted = rendered
-                    if (enabled("b")) formatted = "**$formatted**"
-                    if (enabled("i")) formatted = "*$formatted*"
-                    if (enabled("strike") || enabled("dstrike")) formatted = "~~$formatted~~"
-                    if (enabled("u")) formatted = "<u>$formatted</u>"
-                    return formatted
-                }
-                return rendered
-            }
             val inlineMarkdown = buildString {
                 val children = paragraph.childNodes
                 for (childIndex in 0 until children.length) append(renderInline(children.item(childIndex)))
@@ -1223,10 +1225,26 @@ object ConversionEngine {
         }
 
         fun readTable(node: org.w3c.dom.Node) {
-            val rows = (node as org.w3c.dom.Element).getElementsByTagNameNS("*", "tr")
-            val values = (0 until rows.length).map { r ->
-                val cells = (rows.item(r) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
-                (0 until cells.length).map { c -> nodeText(cells.item(c)) }
+            val table = node as org.w3c.dom.Element
+            val rows = table.getElementsByTagNameNS("*", "tr")
+            val values = (0 until rows.length).map { rowIndex ->
+                val row = rows.item(rowIndex) as org.w3c.dom.Element
+                val cells = row.getElementsByTagNameNS("*", "tc")
+                (0 until cells.length).map { cellIndex ->
+                    val cell = cells.item(cellIndex) as org.w3c.dom.Element
+                    val paragraphs = cell.getElementsByTagNameNS("*", "p")
+                    val richParagraphs = (0 until paragraphs.length).map { paragraphIndex ->
+                        val paragraph = paragraphs.item(paragraphIndex)
+                        buildString {
+                            val children = paragraph.childNodes
+                            for (childIndex in 0 until children.length) {
+                                append(renderInline(children.item(childIndex)))
+                            }
+                        }.trim()
+                    }.filter { it.isNotBlank() }
+                    if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \\n")
+                    else nodeText(cell).trim()
+                }
             }.filter { it.isNotEmpty() }
             if (values.isNotEmpty()) blocks.add(DocBlock(true, rows = values))
         }
