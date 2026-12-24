@@ -367,7 +367,55 @@ private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier =
     }
 }
 
+private fun positionedSlidePreview(context: android.content.Context, uri: android.net.Uri): Bitmap? {
+    val slide = runCatching { ConversionEngine.firstSlidePreview(context, uri) }.getOrNull() ?: return null
+    val bitmap = Bitmap.createBitmap(424, 300, Bitmap.Config.ARGB_8888)
+    bitmap.eraseColor(android.graphics.Color.WHITE)
+    val canvas = android.graphics.Canvas(bitmap)
+    val scale = minOf(424f / slide.width, 300f / slide.height)
+    val ox = (424f - slide.width * scale) / 2f
+    val oy = (300f - slide.height * scale) / 2f
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+    for (item in slide.items) {
+        val left = ox + item.x * scale
+        val top = oy + item.y * scale
+        val right = left + item.width * scale
+        val bottom = top + item.height * scale
+        canvas.save()
+        canvas.clipRect(left, top, right, bottom)
+        val bytes = item.image
+        if (bytes != null) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (sample < 1024 && (bounds.outWidth / sample > right - left || bounds.outHeight / sample > bottom - top)) sample *= 2
+            val image = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) }.getOrNull()
+            if (image != null) {
+                val fit = minOf((right-left)/image.width, (bottom-top)/image.height)
+                val w = image.width * fit
+                val h = image.height * fit
+                canvas.drawBitmap(image, null, android.graphics.RectF(left+(right-left-w)/2, top+(bottom-top-h)/2, left+(right-left+w)/2, top+(bottom-top+h)/2), paint)
+                image.recycle()
+            }
+        }
+        if (item.text.isNotEmpty()) {
+            val pad = 3f
+            val available = (right-left-pad*2).toInt().coerceAtLeast(1)
+            val size = ((bottom-top)/5f).coerceIn(8f, 20f)
+            val textPaint = android.text.TextPaint(paint).apply { color = android.graphics.Color.DKGRAY; textSize = size }
+            val layout = android.text.StaticLayout.Builder.obtain(item.text, 0, item.text.length, textPaint, available)
+                .setMaxLines(((bottom-top-pad*2)/(size*1.2f)).toInt().coerceAtLeast(1))
+                .setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+            canvas.translate(left+pad, top+pad)
+            layout.draw(canvas)
+        }
+        canvas.restore()
+    }
+    return bitmap
+}
+
 private fun officePagePreview(context: android.content.Context, uri: android.net.Uri, extension: String): Bitmap? {
+    if (extension == "pptx") positionedSlidePreview(context, uri)?.let { return it }
     val blocks = ConversionEngine.officePreviewBlocks(context, uri, extension)
     val pageWidth = if (extension == "pptx" || extension == "xlsx") 424 else 300
     val pageHeight = if (extension == "pptx" || extension == "xlsx") 300 else 424
