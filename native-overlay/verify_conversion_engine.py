@@ -67,6 +67,17 @@ if 'append("](images/image_")' not in model or '图片资源缺失' not in model
 # DOCX header/footer blocks are appended after the body, so the block collection must be mutable.
 if ".filterNotNull().toMutableList()" not in engine:
     raise SystemExit("DOCX header/footer extraction requires a mutable block collection")
+# DOCX table cells reuse the same inline renderer as body paragraphs so run
+# formatting and relationship-backed hyperlinks survive table extraction.
+for marker in [
+    'fun renderInline(element: org.w3c.dom.Node): String',
+    'val richParagraphs = (0 until paragraphs.length).map',
+    'append(renderInline(children.item(childIndex)))',
+    'richParagraphs.joinToString("  \\\\n")'
+]:
+    if marker not in engine:
+        raise SystemExit("DOCX rich table-cell extraction verification failed: " + marker)
+
 # Regression guards for the MarkItDown-style semantic extraction improvements.
 for marker in [
     'markdownText = inlineMarkdown.ifBlank { it }',
