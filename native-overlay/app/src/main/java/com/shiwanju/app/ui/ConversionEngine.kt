@@ -81,11 +81,15 @@ object ConversionEngine {
             error("检测到旧版二进制 Office 文件。当前解析器仅支持 OOXML，请先另存为新版格式")
         }
         val result = if (rtf && taskId in setOf("word_md", "word_pdf", "word_txt")) {
-            val text = android.text.Html.fromHtml(
-                android.text.Html.escapeHtml(input.toString(Charsets.UTF_8).replace(Regex("\\\\'[0-9a-fA-F]{2}"), " ")),
-                android.text.Html.FROM_HTML_MODE_LEGACY
-            ).toString()
-            val plain = text.replace(Regex("\\\\[a-zA-Z]+-?\\d* ?|[{}]"), "")
+            val source = input.toString(Charsets.ISO_8859_1)
+            val decoded = Regex("\\\\u(-?\\d+)\\??").replace(source) { match ->
+                match.groupValues[1].toInt().toChar().toString()
+            }
+            val plain = decoded.replace(Regex("\\\\par[d]?\\b ?"), "\n")
+                .replace(Regex("\\\\'[0-9a-fA-F]{2}")) { match ->
+                    byteArrayOf(match.value.takeLast(2).toInt(16).toByte()).toString(Charsets.ISO_8859_1)
+                }
+                .replace(Regex("\\\\[a-zA-Z]+-?\\d* ?|[{}]"), "")
             when (taskId) {
                 "word_md" -> Triple(plain.toByteArray(), "md", "text/markdown")
                 "word_txt" -> Triple(plain.toByteArray(), "txt", "text/plain")
