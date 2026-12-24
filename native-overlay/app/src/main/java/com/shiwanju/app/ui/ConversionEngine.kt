@@ -21,7 +21,6 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.hwpf.HWPFDocument
-import org.apache.poi.hwpf.usermodel.Table
 import org.apache.poi.hslf.usermodel.HSLFSlideShow
 import org.apache.poi.hslf.usermodel.HSLFTextShape
 import java.io.*
@@ -89,7 +88,7 @@ object ConversionEngine {
                     val anchors = block.mergedCells.associateBy { it.row to it.column }
                     val covered = block.mergedCells.flatMap { merge ->
                         (merge.row until merge.row + merge.rowSpan).flatMap { row ->
-                            (merge.column until merge.column + merge.colSpan).map { col -> row to col }
+                            (merge.column until merge.column + merge.columnSpan).map { col -> row to col }
                         }.filter { it != (merge.row to merge.column) }
                     }.toSet()
                     fun html(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
@@ -100,7 +99,7 @@ object ConversionEngine {
                             if ((rowIndex to col) !in covered) {
                                 val merge = anchors[rowIndex to col]
                                 append("<td")
-                                if (merge != null) append(" rowspan=\"").append(merge.rowSpan).append("\" colspan=\"").append(merge.colSpan).append("\"")
+                                if (merge != null) append(" rowspan=\"").append(merge.rowSpan).append("\" colspan=\"").append(merge.columnSpan).append("\"")
                                 append(">").append(html(value)).append("</td>")
                             }
                         }
