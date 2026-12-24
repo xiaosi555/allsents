@@ -33,6 +33,7 @@ for marker in ['"merge" ->', '"split" ->', '"extract" ->', '"delete" ->', '"rota
     if marker not in engine:
         raise SystemExit("PDF page operation missing: " + marker)
 model = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/DocumentStructure.kt").read_text(encoding="utf-8")
+writer = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/DocumentStructure.kt").read_text(encoding="utf-8")
 for marker in ["data class StructuredDocument(", "sealed class DocumentBlock", "data class Heading(", "data class Paragraph(", "data class ListItem(", "data class Table(", "data class Image(", "data class Link(", "data class Code(", "object DocumentMarkdownWriter", "appendTable("]:
     if marker not in model:
         raise SystemExit("Shared document model verification failed: " + marker)
