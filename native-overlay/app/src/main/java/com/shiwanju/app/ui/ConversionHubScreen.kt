@@ -261,7 +261,7 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit ) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
     val iconColor = if (dark) Color.White else Color.Black
     val iconBackground = if (dark) Color(0xFF303030) else Color(0xFFE9E9E9)
     Column(
