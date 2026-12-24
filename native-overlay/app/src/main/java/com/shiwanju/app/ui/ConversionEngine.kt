@@ -1183,8 +1183,8 @@ object ConversionEngine {
                     // Keep OCR rendering bounded for oversized pages (posters, A0 scans).
                     // Typical pages remain at 180 DPI; very large pages are downscaled
                     // to roughly 10 MP and a 4096 px maximum edge to avoid bitmap OOM.
-                    val mediaWidth = page.mediaBox.width.coerceAtLeast(1f)
-                    val mediaHeight = page.mediaBox.height.coerceAtLeast(1f)
+                    val mediaWidth = page.cropBox.width.coerceAtLeast(1f)
+                    val mediaHeight = page.cropBox.height.coerceAtLeast(1f)
                     val requestedWidth = mediaWidth / 72f * 180f
                     val requestedHeight = mediaHeight / 72f * 180f
                     val requestedPixels = requestedWidth * requestedHeight
@@ -1226,13 +1226,15 @@ object ConversionEngine {
                         }.filterNot { ocr ->
                             val normalizedOcr = ocr.cells.joinToString("") { it.text }
                                 .replace(Regex("\\s+"), "")
-                            rows.any { native ->
-                                val normalizedNative = native.cells.joinToString("") { it.text }
-                                    .replace(Regex("\\s+"), "")
+                            normalizedOcr.isNotEmpty() && rows.any { native ->
                                 kotlin.math.abs(native.y - ocr.y) <= 8f &&
-                                    (normalizedNative == normalizedOcr ||
-                                        normalizedNative.contains(normalizedOcr) ||
-                                        normalizedOcr.contains(normalizedNative))
+                                    native.cells.any { cell ->
+                                        val normalizedNative = cell.text.replace(Regex("\\s+"), "")
+                                        kotlin.math.abs(cell.x - (ocr.cells.firstOrNull()?.x ?: cell.x)) <= 20f &&
+                                            normalizedNative.isNotEmpty() &&
+                                            (normalizedNative == normalizedOcr ||
+                                                (normalizedOcr.length >= 4 && normalizedNative.contains(normalizedOcr)))
+                                    }
                             }
                         }
                     } catch (error: Exception) {
