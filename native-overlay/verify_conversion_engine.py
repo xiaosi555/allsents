@@ -50,6 +50,9 @@ if "application/octet-stream" not in hub:
 # that do not implement optional Xerces feature URIs without dropping XXE defenses.
 for marker in [
     "f.isNamespaceAware = true",
+    "f.isExpandEntityReferences = false",
+    "builder.setEntityResolver",
+    'org.xml.sax.InputSource(java.io.StringReader(""))',
     "runCatching {",
     "FEATURE_SECURE_PROCESSING",
     "disallow-doctype-decl",
@@ -227,6 +230,9 @@ for marker in [
 ]:
     if marker not in engine:
         raise SystemExit("PDF image OCR verification failed: " + marker)
+if "isXIncludeAware" in engine or "setXIncludeAware" in engine:
+    raise SystemExit("Android XML parser must not call unsupported DocumentBuilderFactory.setXIncludeAware")
+
 if "play-services-mlkit-text-recognition-chinese:16.0.1" not in Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8"):
     raise SystemExit("On-demand Chinese OCR dependency is not installed")
 
