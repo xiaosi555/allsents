@@ -6,6 +6,13 @@
 
 每次转换引擎结构性修改后，必须通过 Android Kotlin 编译和 APK 构建；静态源码标记检查不能替代编译。真实文件内容质量仍需按下方样本矩阵单独验证。
 
+## Android XML 解析器兼容专项
+
+- 在 Android 设备上分别运行 DOCX、XLSX、PPTX 转 MD，以及 Word/Excel/PPT 转 PDF；确认不会出现 `This parser does not support specification "Unknown" version "0.0"`。
+- 转换引擎不得调用 Android 不支持的 `DocumentBuilderFactory.setXIncludeAware()`；继续保留 namespace-aware、外部实体禁用和空实体解析器。
+- 用含正常 XML、DOCTYPE/外部实体声明的 Office 包分别测试：正常文档应可解析，外部实体不得被解析或访问。
+- 发生 XML 解析异常时，后续错误提示应能定位到转换任务/Office 部件，不应把所有格式都笼统标记为文件损坏。
+
 ## 测试前准备
 
 准备以下非敏感测试样本，保留原件并记录文件大小、页数/工作表数/幻灯片数及来源：
