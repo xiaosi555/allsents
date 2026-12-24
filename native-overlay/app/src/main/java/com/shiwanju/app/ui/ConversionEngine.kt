@@ -1336,6 +1336,7 @@ object ConversionEngine {
             val rowNodes = directChildren(table, "tr")
             val values = mutableListOf<List<String>>()
             val merges = mutableListOf<DocumentBlock.TableMerge>()
+            val tableImages = mutableListOf<ByteArray>()
             var activeVerticalMerges = mutableMapOf<Int, Int>()
 
             rowNodes.forEachIndexed { rowIndex, row ->
@@ -1358,8 +1359,20 @@ object ConversionEngine {
                             }
                         }.trim()
                     }.filter { it.isNotBlank() }
-                    val cellText = if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \\n")
-                        else nodeText(cell).trim()
+                    val cellEmbeds = cell.getElementsByTagNameNS("*", "blip")
+                    val cellImageCountBefore = tableImages.size
+                    for (imageIndex in 0 until cellEmbeds.length) {
+                        val blip = cellEmbeds.item(imageIndex) as? org.w3c.dom.Element ?: continue
+                        val relationId = blip.getAttributeNS(
+                            "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed"
+                        ).ifBlank { blip.getAttribute("r:embed") }
+                        relMap[relationId]?.let { tableImages.add(it) }
+                    }
+                    val imageMarker = if (tableImages.size > cellImageCountBefore) {
+                        " [表格图片 " + tableImages.size + "]"
+                    } else ""
+                    val cellText = (if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \\n")
+                        else nodeText(cell).trim()) + imageMarker
 
                     val existingMergeIndex = activeVerticalMerges[column]
                     if (isVerticalContinuation && existingMergeIndex != null &&
@@ -1388,6 +1401,11 @@ object ConversionEngine {
             val normalizedRows = values.map { row -> row + List((columnCount - row.size).coerceAtLeast(0)) { "" } }
             if (normalizedRows.isNotEmpty()) {
                 blocks.add(DocBlock(true, rows = normalizedRows, mergedCells = merges))
+                // Markdown tables cannot embed binary assets directly. Preserve each
+                // cell image as a real resource immediately after its containing table.
+                tableImages.forEach { imageBytes ->
+                    blocks.add(DocBlock(false, imageBytes = imageBytes))
+                }
             }
         }
 
