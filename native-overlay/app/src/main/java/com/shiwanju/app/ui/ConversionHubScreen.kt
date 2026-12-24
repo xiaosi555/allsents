@@ -320,13 +320,16 @@ private fun pdfPagePreview(context: android.content.Context, uri: android.net.Ur
 private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var bitmap by remember(uri, page) { mutableStateOf<Bitmap?>(null) }
+    var loading by remember(uri, page) { mutableStateOf(true) }
     LaunchedEffect(uri, page) {
         bitmap = withContext(Dispatchers.IO) { runCatching { pdfPagePreview(context, uri, page) }.getOrNull() }
+        loading = false
     }
     Box(modifier.background(Color(0xFFE8E8E8), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
         val image = bitmap
         if (image != null) Image(image.asImageBitmap(), "第 ${page + 1} 页预览", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        else Text("…", color = Color.DarkGray, fontSize = 12.sp)
+        else if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        else Text("预览失败", color = Color.DarkGray, fontSize = 10.sp)
     }
 }
 
@@ -337,7 +340,11 @@ private fun firstPagePreview(context: android.content.Context, uri: android.net.
     }
     if (ext in setOf("png","jpg","jpeg","webp","gif","bmp")) return conversionThumbnail(context, uri, 300)
     if (ext !in setOf("txt","md","csv","html","json","xml")) return null
-    val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText().take(1600) } ?: return null
+    val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+        val buffer = CharArray(1600)
+        val count = reader.read(buffer)
+        if (count > 0) String(buffer, 0, count) else ""
+    } ?: return null
     return Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888).also { bitmap ->
         bitmap.eraseColor(android.graphics.Color.WHITE)
         val canvas = android.graphics.Canvas(bitmap)
