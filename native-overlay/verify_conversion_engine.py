@@ -73,7 +73,7 @@ for marker in [
     'fun renderInline(element: org.w3c.dom.Node): String',
     'val richParagraphs = (0 until paragraphs.length).map',
     'append(renderInline(children.item(childIndex)))',
-    'richParagraphs.joinToString("  \\\\n")'
+    'richParagraphs.joinToString("  \\n")'
 ]:
     if marker not in engine:
         raise SystemExit("DOCX rich table-cell extraction verification failed: " + marker)
