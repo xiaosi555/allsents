@@ -1714,7 +1714,6 @@ object ConversionEngine {
                 result.add(DocBlock(false, name))
                 result.add(DocBlock(true, rows = values, mergedCells = merges))
             }
-            }
         }
         return result
     }
