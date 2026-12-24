@@ -67,6 +67,16 @@ if 'append("](images/image_")' not in model or '图片资源缺失' not in model
 # DOCX header/footer blocks are appended after the body, so the block collection must be mutable.
 if ".filterNotNull().toMutableList()" not in engine:
     raise SystemExit("DOCX header/footer extraction requires a mutable block collection")
+# HTML table cells must convert supported Markdown inline tokens after escaping.
+for marker in [
+    'private fun markdownInlineToHtml(value: String): String',
+    'html.replace(Regex("\\*\\*(.+?)\\*\\*"), "<strong>$1</strong>")',
+    'html.replace(Regex("~~(.+?)~~"), "<del>$1</del>")',
+    'append(markdownInlineToHtml(row.getOrNull(column).orEmpty()))'
+]:
+    if marker not in writer:
+        raise SystemExit("HTML table inline formatting verification failed: " + marker)
+
 # Word table gridSpan/vMerge metadata is carried into the shared table model.
 for marker in [
     'directChildren(it, "gridSpan")',
