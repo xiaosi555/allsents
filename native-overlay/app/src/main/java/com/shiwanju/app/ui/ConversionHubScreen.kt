@@ -971,6 +971,13 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var pageViewportHeight by remember { mutableIntStateOf(0) }
     var draggingPage by remember { mutableIntStateOf(-1) }
     val pageCellRootY = remember { mutableMapOf<Int, Float>() }
+    val pageCellRootX = remember { mutableMapOf<Int, Float>() }
+    var pageListRootX by remember { mutableFloatStateOf(0f) }
+    var dragPreviewPage by remember { mutableIntStateOf(-1) }
+    var dragPreviewX by remember { mutableFloatStateOf(0f) }
+    var dragPreviewY by remember { mutableFloatStateOf(0f) }
+    var dragOriginX by remember { mutableFloatStateOf(0f) }
+    var dragOriginY by remember { mutableFloatStateOf(0f) }
     var dragScrollPx by remember { mutableFloatStateOf(0f) }
     var pageListRootY by remember { mutableFloatStateOf(0f) }
     var dragScrollDirection by remember { mutableIntStateOf(0) }
@@ -1077,7 +1084,8 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 modifier = Modifier.size(24.dp).clickable(onClick = onBack))
             Text("PDF 页面管理", Modifier.padding(start = 18.dp), color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
-        LazyColumn(Modifier.fillMaxSize().onSizeChanged { pageViewportHeight = it.height }.onGloballyPositioned { pageListRootY = it.positionInRoot().y }, state = pageListState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().onSizeChanged { pageViewportHeight = it.height }.onGloballyPositioned { pageListRootY = it.positionInRoot().y; pageListRootX = it.positionInRoot().x }, state = pageListState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (uris.isNotEmpty()) {
                 items(uris.size, key = { uris[it].toString() }) { index ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1112,7 +1120,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                 Spacer(Modifier.weight(1f))
                             } else {
                                 Card(
-                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.onGloballyPositioned { coordinates -> pageCellRootY[position] = coordinates.positionInRoot().y }.pointerInput(position) {
+                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.onGloballyPositioned { coordinates -> pageCellRootY[position] = coordinates.positionInRoot().y; pageCellRootX[position] = coordinates.positionInRoot().x }.pointerInput(position) {
                                         var origin = 0
                                         var target = 0
                                         var dx = 0f
@@ -1122,16 +1130,23 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 origin = position
                                                 target = position
                                                 draggingPage = position
+                                                dragPreviewPage = pageIndex
+                                                dragOriginX = (pageCellRootX[position] ?: 0f) - pageListRootX
+                                                dragOriginY = (pageCellRootY[position] ?: 0f) - pageListRootY
+                                                dragPreviewX = dragOriginX
+                                                dragPreviewY = dragOriginY
                                                 dragScrollPx = 0f
                                                 dx = 0f
                                                 dy = 0f
                                             },
-                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0 },
+                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1 },
                                             onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0 },
                                             onDrag = { change, amount ->
                                                 change.consume()
                                                 dx += amount.x
                                                 dy += amount.y
+                                                dragPreviewX = dragOriginX + dx
+                                                dragPreviewY = dragOriginY + dy
                                                 val pointerY = (pageCellRootY[origin] ?: 0f) + change.position.y - pageListRootY
                                                 dragScrollDirection = when {
                                                     pointerY < 64.dp.toPx() -> -1
@@ -1250,6 +1265,23 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             }
             if (busy) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
             message?.let { status -> item { Text(status, color = AppColors.MyText.copy(alpha = 0.75f), fontSize = 12.sp) } }
+        }
+        if (dragPreviewPage >= 0 && uris.isNotEmpty()) {
+            Card(
+                modifier = Modifier.width(with(androidx.compose.ui.platform.LocalDensity.current) { pageCellWidthPx.toDp() }).offset {
+                    androidx.compose.ui.unit.IntOffset(dragPreviewX.toInt(), dragPreviewY.toInt())
+                },
+                colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    PdfPagePreview(uris.first(), dragPreviewPage, Modifier.fillMaxWidth().height(128.dp).graphicsLayer {
+                        rotationZ = if (dragPreviewPage in previewPages) previewRotation.toFloat() else 0f
+                    })
+                    Text("第 ${dragPreviewPage + 1} 页", color = AppColors.MyText, fontSize = 11.sp)
+                }
+            }
+        }
         }
     }
 }
