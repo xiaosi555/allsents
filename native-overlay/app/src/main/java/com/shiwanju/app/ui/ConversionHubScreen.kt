@@ -970,12 +970,13 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     val pageListState = rememberLazyListState()
     var pageViewportHeight by remember { mutableIntStateOf(0) }
     var draggingPage by remember { mutableIntStateOf(-1) }
-    var pageCellRootY by remember { mutableFloatStateOf(0f) }
+    val pageCellRootY = remember { mutableMapOf<Int, Float>() }
+    var dragScrollPx by remember { mutableFloatStateOf(0f) }
     var pageListRootY by remember { mutableFloatStateOf(0f) }
     var dragScrollDirection by remember { mutableIntStateOf(0) }
     LaunchedEffect(draggingPage, dragScrollDirection) {
         while (draggingPage >= 0 && dragScrollDirection != 0) {
-            pageListState.scrollBy(dragScrollDirection * 12f)
+            dragScrollPx += pageListState.scrollBy(dragScrollDirection * 12f)
             kotlinx.coroutines.delay(16)
         }
     }
@@ -1111,7 +1112,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                 Spacer(Modifier.weight(1f))
                             } else {
                                 Card(
-                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.onGloballyPositioned { coordinates -> if (position == draggingPage || draggingPage == -1) { pageCellRootY = coordinates.positionInRoot().y } }.pointerInput(position) {
+                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.onGloballyPositioned { coordinates -> pageCellRootY[position] = coordinates.positionInRoot().y }.pointerInput(position) {
                                         var origin = 0
                                         var target = 0
                                         var dx = 0f
@@ -1121,6 +1122,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 origin = position
                                                 target = position
                                                 draggingPage = position
+                                                dragScrollPx = 0f
                                                 dx = 0f
                                                 dy = 0f
                                             },
@@ -1130,7 +1132,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 change.consume()
                                                 dx += amount.x
                                                 dy += amount.y
-                                                val pointerY = pageCellRootY + change.position.y - pageListRootY
+                                                val pointerY = (pageCellRootY[origin] ?: 0f) + change.position.y - pageListRootY
                                                 dragScrollDirection = when {
                                                     pointerY < 64.dp.toPx() -> -1
                                                     pointerY > pageViewportHeight - 64.dp.toPx() -> 1
@@ -1138,7 +1140,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 }
                                                 val cellWidth = (pageCellWidthPx + 8.dp.toPx()).coerceAtLeast(1f)
                                                 val cellHeight = (pageRowHeightPx + 10.dp.toPx()).coerceAtLeast(1f)
-                                                val rowDelta = kotlin.math.round(dy / cellHeight).toInt()
+                                                val rowDelta = kotlin.math.round((dy + dragScrollPx) / cellHeight).toInt()
                                                 val colDelta = kotlin.math.round(dx / cellWidth).toInt()
                                                 val columnTarget = (origin % 3 + colDelta).coerceIn(0, 2)
                                                 val desired = ((origin / 3 + rowDelta) * 3 + columnTarget).coerceIn(0, pageOrder.lastIndex)
