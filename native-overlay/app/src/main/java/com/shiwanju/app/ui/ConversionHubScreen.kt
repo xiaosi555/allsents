@@ -301,20 +301,38 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
         )
     }
 }
-private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
-    val ext = name.substringAfterLast('.', "").lowercase()
-    if (ext == "pdf") {
-        return context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
-            android.graphics.pdf.PdfRenderer(fd).use { renderer ->
-                if (renderer.pageCount == 0) null else renderer.openPage(0).use { page ->
-                    val scale = 300f / maxOf(page.width, page.height)
-                    Bitmap.createBitmap(maxOf(1, (page.width * scale).toInt()), maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888).also { bitmap ->
-                        bitmap.eraseColor(android.graphics.Color.WHITE)
-                        page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    }
+private fun pdfPagePreview(context: android.content.Context, uri: android.net.Uri, index: Int): Bitmap? {
+    return context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+        android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+            if (index !in 0 until renderer.pageCount) null else renderer.openPage(index).use { page ->
+                val scale = 240f / maxOf(page.width, page.height)
+                Bitmap.createBitmap(maxOf(1, (page.width * scale).toInt()), maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888).also { bitmap ->
+                    bitmap.eraseColor(android.graphics.Color.WHITE)
+                    page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var bitmap by remember(uri, page) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(uri, page) {
+        bitmap = withContext(Dispatchers.IO) { runCatching { pdfPagePreview(context, uri, page) }.getOrNull() }
+    }
+    Box(modifier.background(Color(0xFFE8E8E8), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+        val image = bitmap
+        if (image != null) Image(image.asImageBitmap(), "第 ${page + 1} 页预览", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else Text("…", color = Color.DarkGray, fontSize = 12.sp)
+    }
+}
+
+private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    if (ext == "pdf") {
+        return pdfPagePreview(context, uri, 0)
     }
     if (ext in setOf("png","jpg","jpeg","webp","gif","bmp")) return conversionThumbnail(context, uri, 300)
     if (ext !in setOf("txt","md","csv","html","json","xml")) return null
@@ -1053,27 +1071,49 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             if (pageOrder.isEmpty()) {
                 item { Text("选择 PDF 后，可在此调整页面顺序并选择需要处理的页面。", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 13.sp) }
             } else {
-                items(pageOrder.size) { position ->
-                    val pageIndex = pageOrder[position]
-                    Card(colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(12.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = pageIndex in selected, onCheckedChange = { checked ->
-                                selected = if (checked) selected + pageIndex else selected - pageIndex
-                            })
-                            Column(Modifier.weight(1f)) {
-                                Text("原第 " + (pageIndex + 1) + " 页", color = AppColors.MyText, fontWeight = FontWeight.Medium)
-                                Text("当前位置 " + (position + 1), color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 11.sp)
+                items((pageOrder.size + 2) / 3) { rowIndex ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (column in 0..2) {
+                            val position = rowIndex * 3 + column
+                            val pageIndex = pageOrder.getOrNull(position)
+                            if (pageIndex == null) {
+                                Spacer(Modifier.weight(1f))
+                            } else {
+                                Card(
+                                    modifier = Modifier.weight(1f).clickable {
+                                        selected = if (pageIndex in selected) selected - pageIndex else selected + pageIndex
+                                    },
+                                    colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        uris.firstOrNull()?.let { uri ->
+                                            PdfPagePreview(uri, pageIndex, Modifier.fillMaxWidth().height(128.dp))
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(
+                                                checked = pageIndex in selected,
+                                                onCheckedChange = { checked -> selected = if (checked) selected + pageIndex else selected - pageIndex },
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Text("第 ${pageIndex + 1} 页", color = AppColors.MyText, fontSize = 11.sp)
+                                        }
+                                        Text("位置 ${position + 1}", color = AppColors.MyText.copy(alpha = 0.55f), fontSize = 10.sp)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            androidx.compose.material3.TextButton(contentPadding = PaddingValues(0.dp), onClick = {
+                                                if (position > 0) pageOrder = pageOrder.toMutableList().also { list ->
+                                                    val tmp = list[position - 1]; list[position - 1] = list[position]; list[position] = tmp
+                                                }
+                                            }, enabled = position > 0) { Text("↑") }
+                                            androidx.compose.material3.TextButton(contentPadding = PaddingValues(0.dp), onClick = {
+                                                if (position < pageOrder.lastIndex) pageOrder = pageOrder.toMutableList().also { list ->
+                                                    val tmp = list[position + 1]; list[position + 1] = list[position]; list[position] = tmp
+                                                }
+                                            }, enabled = position < pageOrder.lastIndex) { Text("↓") }
+                                        }
+                                    }
+                                }
                             }
-                            androidx.compose.material3.TextButton(onClick = {
-                                if (position > 0) pageOrder = pageOrder.toMutableList().also {
-                                    val tmp = it[position - 1]; it[position - 1] = it[position]; it[position] = tmp
-                                }
-                            }, enabled = position > 0) { Text("上移") }
-                            androidx.compose.material3.TextButton(onClick = {
-                                if (position < pageOrder.lastIndex) pageOrder = pageOrder.toMutableList().also {
-                                    val tmp = it[position + 1]; it[position + 1] = it[position]; it[position] = tmp
-                                }
-                            }, enabled = position < pageOrder.lastIndex) { Text("下移") }
                         }
                     }
                 }
