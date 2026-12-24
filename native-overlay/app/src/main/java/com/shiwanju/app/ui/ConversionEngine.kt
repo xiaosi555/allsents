@@ -107,7 +107,7 @@ object ConversionEngine {
 
     /** Reuses existing OOXML parsers; preview is a content approximation, not Office pagination. */
     data class SlidePreviewItem(val x: Long, val y: Long, val width: Long, val height: Long, val text: String, val image: ByteArray?)
-    data class SlidePreview(val width: Long, val height: Long, val items: List<SlidePreviewItem>)
+    data class SlidePreview(val width: Long, val height: Long, val items: List<SlidePreviewItem>, val backgroundColor: Int = android.graphics.Color.WHITE)
 
     data class WordPageGeometry(val widthTwips: Float, val heightTwips: Float, val leftTwips: Float, val topTwips: Float, val rightTwips: Float, val bottomTwips: Float)
 
@@ -207,6 +207,20 @@ object ConversionEngine {
         val width = size?.getAttribute("cx")?.toLongOrNull()?.takeIf { it > 0 } ?: 12192000L
         val height = size?.getAttribute("cy")?.toLongOrNull()?.takeIf { it > 0 } ?: 6858000L
         val slideRelations = relations(slidePath)
+        var backgroundColor = android.graphics.Color.WHITE
+        val backgrounds = slide.getElementsByTagNameNS("*", "bg")
+        if (backgrounds.length > 0) {
+            val bg = backgrounds.item(0) as org.w3c.dom.Element
+            val rgb = bg.getElementsByTagNameNS("*", "srgbClr")
+            if (rgb.length > 0) {
+                val hex = (rgb.item(0) as org.w3c.dom.Element).getAttribute("val")
+                if (hex.matches(Regex("[0-9A-Fa-f]{6}"))) {
+                    backgroundColor = android.graphics.Color.rgb(
+                        hex.substring(0, 2).toInt(16), hex.substring(2, 4).toInt(16), hex.substring(4, 6).toInt(16)
+                    )
+                }
+            }
+        }
         val items = mutableListOf<SlidePreviewItem>()
         val tree = slide.getElementsByTagNameNS("*", "spTree").item(0) as? org.w3c.dom.Element ?: return null
         val children = tree.childNodes
@@ -231,7 +245,7 @@ object ConversionEngine {
             val text = lines.joinToString("\n").trim()
             if (text.isNotEmpty() || image != null) items.add(SlidePreviewItem(x, y, w, h, text, image))
         }
-        return SlidePreview(width, height, items).takeIf { it.items.isNotEmpty() }
+        return SlidePreview(width, height, items, backgroundColor).takeIf { it.items.isNotEmpty() }
     }
 
     fun officePreviewBlocks(context: Context, uri: Uri, extension: String): List<DocumentBlock> {
