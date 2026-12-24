@@ -20,6 +20,9 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.apache.poi.ss.usermodel.DataFormatter
+import org.apache.poi.hwpf.HWPFDocument
+import org.apache.poi.hslf.usermodel.HSLFSlideShow
+import org.apache.poi.hslf.usermodel.HSLFTextShape
 import java.io.*
 import java.util.zip.*
 import javax.xml.parsers.DocumentBuilderFactory
@@ -42,7 +45,7 @@ object ConversionEngine {
     /** Binary Excel is parsed separately from OOXML; formulas use cached values. */
     private fun legacyXlsSheets(bytes: ByteArray): List<DocBlock> {
         return HSSFWorkbook(ByteArrayInputStream(bytes)).use { book ->
-            val formatter = DataFormatter(java.util.Locale.getDefault())
+            val formatter = DataFormatter(java.util.Locale.getDefault()).apply { setUseCachedValuesForFormulaCells(true) }
             val result = mutableListOf<DocBlock>()
             var total = 0L
             for (i in 0 until book.numberOfSheets) {
@@ -50,11 +53,13 @@ object ConversionEngine {
                 val last = sheet.lastRowNum
                 var width = 0
                 for (row in sheet) width = maxOf(width, row.lastCellNum.toInt())
+                for (i in 0 until sheet.numMergedRegions) width = maxOf(width, sheet.getMergedRegion(i).lastColumn + 1)
                 if (sheet.physicalNumberOfRows == 0 || width <= 0) continue
-                require(last < 100000 && width <= 1024) { "旧版 Excel 工作表范围过大" }
-                total += (last.toLong() + 1) * width
+                val lastRow = maxOf(last, (0 until sheet.numMergedRegions).maxOfOrNull { sheet.getMergedRegion(it).lastRow } ?: last)
+                require(lastRow < 100000 && width <= 1024) { "旧版 Excel 工作表范围过大" }
+                total += (lastRow.toLong() + 1) * width
                 require(total <= 1000000L) { "旧版 Excel 单元格范围超过支持上限" }
-                val rows = (0..last).map { rowIndex ->
+                val rows = (0..lastRow).map { rowIndex ->
                     val row = sheet.getRow(rowIndex)
                     (0 until width).map { col ->
                         val cell = row?.getCell(col)
@@ -84,6 +89,29 @@ object ConversionEngine {
         }
         return Triple(text.toByteArray(Charsets.UTF_8), "md", "text/markdown")
     }
+
+    private fun legacyWordLines(bytes: ByteArray): List<String> =
+        HWPFDocument(ByteArrayInputStream(bytes)).use { doc ->
+            val range = doc.range
+            require(range.numParagraphs <= 100000) { "旧版 Word 段落数量超过支持上限" }
+            (0 until range.numParagraphs).map { range.getParagraph(it).text().trimEnd('\r', '\n', '\u0007') }
+        }
+
+    private fun legacyWordDocument(title: String, bytes: ByteArray): StructuredDocument =
+        StructuredDocument(title, "doc", legacyWordLines(bytes).filter { it.isNotBlank() }.map { DocumentBlock.Paragraph(it) })
+
+    private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument =
+        HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
+            require(deck.slides.size <= 10000) { "旧版 PPT 幻灯片数量超过支持上限" }
+            val blocks = mutableListOf<DocumentBlock>()
+            deck.slides.forEachIndexed { index, slide ->
+                blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
+                slide.shapes.filterIsInstance<HSLFTextShape>().forEach { shape ->
+                    shape.text?.takeIf { it.isNotBlank() }?.let { blocks.add(DocumentBlock.Paragraph(it)) }
+                }
+            }
+            StructuredDocument(title, "ppt", blocks)
+        }
 
     private fun readBoundedInput(context: Context, uri: Uri): ByteArray {
         val output = ByteArrayOutputStream()
@@ -125,9 +153,6 @@ object ConversionEngine {
         val base = name.substringBeforeLast('.', "converted").ifBlank { "converted" }
         val ole = input.size >= 8 && input.take(8).map { it.toInt() and 255 } == listOf(208,207,17,224,161,177,26,225)
         val rtf = input.take(5).toByteArray().toString(Charsets.US_ASCII) == "{\\rtf"
-        if (ole && taskId in setOf("word_md", "word_pdf", "word_txt", "ppt_md", "ppt_pdf")) {
-            error("检测到旧版二进制 Office 文件。当前解析器仅支持 OOXML，请先另存为新版格式")
-        }
         if (rtf && taskId in setOf("word_md", "word_pdf", "word_txt")) {
             error("RTF 格式尚未接入可靠的解析器，暂不支持转换")
         }
@@ -135,18 +160,18 @@ object ConversionEngine {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))
-            "word_md" -> markdownOutput(docxStructuredDocument(base, input))
+            "word_md" -> markdownOutput(if (ole) legacyWordDocument(base, input) else docxStructuredDocument(base, input))
             "excel_md" -> if (ole) legacyXlsMarkdown(input) else markdownOutput(xlsxStructuredDocument(base, input))
-            "ppt_md" -> markdownOutput(pptStructuredDocument(base, input))
+            "ppt_md" -> markdownOutput(if (ole) legacyPptDocument(base, input) else pptStructuredDocument(base, input))
             "txt_md" -> markdownOutput(textStructuredDocument(base, input))
             "csv_md" -> markdownOutput(csvStructuredDocument(base, input))
             "html_md" -> markdownOutput(htmlStructuredDocument(base, input))
             "json_md" -> markdownOutput(codeStructuredDocument(base, "json", input))
             "xml_md" -> markdownOutput(codeStructuredDocument(base, "xml", input))
-            "word_pdf" -> docxToPdf(input)
-            "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
+            "word_pdf" -> if (ole) linesToPdf(legacyWordLines(input)) else docxToPdf(input)
+            "word_txt" -> Triple((if (ole) legacyWordLines(input) else docxLines(input)).joinToString("\n").toByteArray(Charsets.UTF_8), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(if (ole) legacyXlsSheets(input) else xlsxSheets(input))
-            "ppt_pdf" -> pptToPdf(input)
+            "ppt_pdf" -> if (ole) linesToPdf(legacyPptDocument(base, input).blocks.map { when (it) { is DocumentBlock.Heading -> it.text; is DocumentBlock.Paragraph -> it.text; else -> "" } }) else pptToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
         }
         val displayName = base.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + "." + result.second
