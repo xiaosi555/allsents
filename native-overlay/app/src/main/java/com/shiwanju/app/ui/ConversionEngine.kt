@@ -108,6 +108,7 @@ object ConversionEngine {
     /** Reuses existing OOXML parsers; preview is a content approximation, not Office pagination. */
     fun officePreviewBlocks(context: Context, uri: Uri, extension: String): List<DocumentBlock> {
         val bytes = readBoundedInput(context, uri)
+        validatePreviewArchive(bytes)
         val document = when (extension) {
             "docx" -> docxStructuredDocument("", bytes)
             "xlsx" -> xlsxStructuredDocument("", bytes)
@@ -115,14 +116,39 @@ object ConversionEngine {
             else -> return emptyList()
         }
         val result = mutableListOf<DocumentBlock>()
+        var sections = 0
         for (block in document.blocks) {
             if (block is DocumentBlock.PageBreak) break
-            if (extension == "pptx" && block is DocumentBlock.Heading &&
-                block.text == "幻灯片 2") break
+            if (block is DocumentBlock.Heading &&
+                (extension == "xlsx" || (extension == "pptx" && block.text.startsWith("幻灯片 ")))) {
+                if (sections++ > 0) break
+            }
             result.add(block)
             if (result.size >= 24) break
         }
         return result
+    }
+
+    /** Validate actual inflated bytes before invoking the shared OOXML parsers. */
+    private fun validatePreviewArchive(bytes: ByteArray) {
+        var expanded = 0L
+        var count = 0
+        val buffer = ByteArray(8192)
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                require(++count <= 2048) { "预览文件包含过多压缩条目" }
+                if (!entry.isDirectory) {
+                    while (true) {
+                        val n = zip.read(buffer)
+                        if (n < 0) break
+                        expanded += n
+                        require(expanded <= 64L * 1024 * 1024) { "预览文件解压内容超过限制" }
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
     }
 
     fun pdfPageCount(context: Context, uri: Uri): Int {
