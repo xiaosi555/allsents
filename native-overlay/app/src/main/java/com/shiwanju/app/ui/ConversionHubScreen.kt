@@ -474,7 +474,13 @@ private fun previewExtension(context: android.content.Context, uri: android.net.
 }
 
 private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
-    val key = "first:$uri:$name"
+    val version = runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) "${cursor.getLong(0)}:${cursor.getLong(1)}" else ""
+        }
+    }.getOrDefault("")
+    val key = "first:$uri:$name:$version"
     ConversionPreviewCache.get(key)?.let { return it }
     val ext = previewExtension(context, uri, name)
     val result = renderFirstPagePreview(context, uri, ext)
@@ -508,16 +514,23 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
     val context = LocalContext.current
     var bitmap by remember(uri, name) { mutableStateOf<Bitmap?>(null) }
     var loading by remember(uri, name) { mutableStateOf(true) }
+    var failureLabel by remember(uri, name) { mutableStateOf("预览失败") }
     LaunchedEffect(uri, name) {
         loading = true
-        bitmap = withContext(Dispatchers.IO) { runCatching { firstPagePreview(context, uri, name) }.getOrNull() }
+        val result = withContext(Dispatchers.IO) { runCatching {
+            val ext = previewExtension(context, uri, name)
+            val supported = ext in setOf("pdf","png","jpg","jpeg","webp","gif","bmp","docx","xlsx","pptx","txt","md","csv","html","json","xml")
+            if (!supported) Pair(null, "暂不支持预览") else Pair(firstPagePreview(context, uri, name), "预览失败")
+        }.getOrElse { Pair(null, "预览失败") } }
+        bitmap = result.first
+        failureLabel = result.second
         loading = false
     }
     Box(modifier.background(Color(0xFFE8E8E8), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
         val image = bitmap
         if (image != null) Image(image.asImageBitmap(), "文件第一页预览", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         else if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        else Text("暂无预览", color = Color.DarkGray, fontSize = 9.sp)
+        else Text(failureLabel, color = Color.DarkGray, fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -1208,6 +1221,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
         if (action in listOf("extract", "delete", "rotate", "split") && selected.isEmpty()) {
             message = "请先勾选页面"; return
         }
+        if (action == "rotate") { previewPages = selected.toSet(); previewRotation = 90 }
         scope.launch {
             busy = true; message = "正在处理 PDF…"
             try {
@@ -1372,7 +1386,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                         Button(onClick = { execute("delete") }, enabled = selected.isNotEmpty() && selected.size < pageCount && !busy, modifier = Modifier.weight(1f)) { Text("删除选中页") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { previewPages = selected.toSet(); previewRotation = 90; execute("rotate") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("旋转 90°") }
+                        Button(onClick = { execute("rotate") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("旋转 90°") }
                         Button(onClick = { execute("split") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("拆分为单页") }
                     }
                     Button(onClick = { execute("merge") }, enabled = uris.size > 1 && !busy, modifier = Modifier.fillMaxWidth()) { Text("按文件选择顺序合并") }
