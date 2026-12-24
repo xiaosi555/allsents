@@ -961,6 +961,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var pageCount by remember { mutableStateOf(0) }
     var previewRotation by remember { mutableIntStateOf(0) }
+    var previewPages by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<ConversionOutput?>(null) }
@@ -986,6 +987,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             }.onFailure { message = "保存失败：" + (it.message ?: "未知错误") }
         }
         pending = null
+        previewRotation = 0; previewPages = emptySet()
     }
     val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { destination ->
         val output = pending
@@ -1011,7 +1013,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 if (it.moveToFirst()) it.getString(0) else "PDF " + (index + 1)
             } ?: "PDF " + (index + 1)
         }
-        selected = emptySet(); pageOrder = emptyList(); pageCount = 0; previewRotation = 0; message = null
+        selected = emptySet(); pageOrder = emptyList(); pageCount = 0; previewRotation = 0; previewPages = emptySet(); message = null
         picked.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         picked.firstOrNull()?.let { uri ->
             scope.launch {
@@ -1040,10 +1042,10 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                     ConversionEngine.managePdf(context, uris, pageOrder, selected, action)
                 }
                 pending = output
-                if (action == "rotate") previewRotation = 0
                 if (action == "split") saveZip.launch(output.file.name) else savePdf.launch(output.file.name)
                 message = "处理完成，请选择保存位置"
             } catch (error: Throwable) {
+                if (action == "rotate") { previewRotation = 0; previewPages = emptySet() }
                 message = "处理失败：" + (error.message ?: "PDF 操作失败")
             } finally { busy = false }
         }
@@ -1098,7 +1100,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         uris.firstOrNull()?.let { uri ->
-                                            PdfPagePreview(uri, pageIndex, Modifier.fillMaxWidth().height(128.dp).graphicsLayer { rotationZ = if (pageIndex in selected) previewRotation.toFloat() else 0f })
+                                            PdfPagePreview(uri, pageIndex, Modifier.fillMaxWidth().height(128.dp).graphicsLayer { rotationZ = if (pageIndex in previewPages) previewRotation.toFloat() else 0f })
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(
@@ -1144,7 +1146,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                         Button(onClick = { execute("delete") }, enabled = selected.isNotEmpty() && selected.size < pageCount && !busy, modifier = Modifier.weight(1f)) { Text("删除选中页") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { previewRotation = if (previewRotation == 0) 90 else 0; if (previewRotation == 90) execute("rotate") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("旋转 90°") }
+                        Button(onClick = { previewPages = selected.toSet(); previewRotation = 90; execute("rotate") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("旋转 90°") }
                         Button(onClick = { execute("split") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("拆分为单页") }
                     }
                     Button(onClick = { execute("merge") }, enabled = uris.size > 1 && !busy, modifier = Modifier.fillMaxWidth()) { Text("按文件选择顺序合并") }
