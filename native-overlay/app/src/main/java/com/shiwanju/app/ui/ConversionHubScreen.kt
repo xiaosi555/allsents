@@ -510,6 +510,7 @@ private fun epubCoverPreview(context: android.content.Context, uri: android.net.
             var count = 0
             while (entry != null && count++ < 2048 && total < 64L * 1024 * 1024) {
                 val path = entry.name.lowercase()
+                if (entry.isDirectory || !path.matches(Regex(".*\\.(png|jpe?g|webp)")) || (!path.contains("cover") && !path.contains("front"))) break
                 if (!entry.isDirectory && path.matches(Regex(".*\\.(png|jpe?g|webp)")) && (path.contains("cover") || path.contains("front"))) {
                     val output = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
@@ -517,7 +518,7 @@ private fun epubCoverPreview(context: android.content.Context, uri: android.net.
                     while (n > 0 && output.size() + n <= 8 * 1024 * 1024 && total + n <= 64L * 1024 * 1024) {
                         output.write(buffer, 0, n); total += n; n = zip.read(buffer)
                     }
-                    if (n < 0 && output.size() > 0) candidates.add(path to output.toByteArray())
+                    if (n < 0 && output.size() > 0) candidates.add(path to output.toByteArray()) else break
                 }
                 zip.closeEntry(); entry = zip.nextEntry
             }
@@ -525,7 +526,7 @@ private fun epubCoverPreview(context: android.content.Context, uri: android.net.
     }
     for ((_, bytes) in candidates.sortedByDescending { it.first.substringAfterLast("/").contains("cover") }) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) continue
         var sample = 1
         while (sample < 1024 && maxOf(bounds.outWidth, bounds.outHeight) / sample > 600) sample *= 2
@@ -556,7 +557,7 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
     val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
         val buffer = CharArray(1600)
         val count = reader.read(buffer)
-        if (count > 0) String(buffer, 0, count) else ""
+        if (count > 0) String(buffer, 0, count).removePrefix("\\uFEFF") else ""
     } ?: return null
     return Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888).also { bitmap ->
         bitmap.eraseColor(android.graphics.Color.WHITE)
@@ -578,7 +579,7 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
         val result = withContext(Dispatchers.IO) { runCatching {
             val ext = previewExtension(context, uri, name)
             val supported = ext in setOf("pdf","png","jpg","jpeg","webp","gif","bmp","docx","xlsx","pptx","epub","txt","md","csv","html","json","xml")
-            if (!supported) Pair(null, "暂不支持预览") else Pair(firstPagePreview(context, uri, name), "预览失败")
+            if (!supported) Pair(null, "暂不支持预览") else Pair(firstPagePreview(context, uri, name), if (ext == "epub") "未找到可预览封面" else "预览失败")
         }.getOrElse { Pair(null, "预览失败") } }
         bitmap = result.first
         failureLabel = result.second
