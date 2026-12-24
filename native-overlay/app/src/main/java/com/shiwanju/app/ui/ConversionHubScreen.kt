@@ -319,8 +319,17 @@ private object ConversionPreviewCache {
     }
 }
 
+private fun previewCacheVersion(context: android.content.Context, uri: android.net.Uri): String {
+    fun column(name: String): String = runCatching {
+        context.contentResolver.query(uri, arrayOf(name), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0).toString() else ""
+        }.orEmpty()
+    }.getOrDefault("")
+    return "${column(android.provider.OpenableColumns.SIZE)}:${column(DocumentsContract.Document.COLUMN_LAST_MODIFIED)}"
+}
+
 private fun pdfPagePreview(context: android.content.Context, uri: android.net.Uri, index: Int): Bitmap? {
-    val key = "pdf:$uri:$index"
+    val key = "pdf:$uri:${previewCacheVersion(context, uri)}:$index"
     ConversionPreviewCache.get(key)?.let { return it }
     val result = context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
         android.graphics.pdf.PdfRenderer(fd).use { renderer ->
@@ -338,7 +347,7 @@ private fun pdfPagePreview(context: android.content.Context, uri: android.net.Ur
 }
 
 @Composable
-private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier = Modifier) {
+private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier = Modifier, rotation: Int = 0) {
     val context = LocalContext.current
     var bitmap by remember(uri, page) { mutableStateOf<Bitmap?>(null) }
     var loading by remember(uri, page) { mutableStateOf(true) }
@@ -346,8 +355,12 @@ private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier =
         bitmap = withContext(Dispatchers.IO) { runCatching { pdfPagePreview(context, uri, page) }.getOrNull() }
         loading = false
     }
+    val image = remember(bitmap, rotation) {
+        bitmap?.let { source ->
+            if (rotation % 360 == 0) source else Bitmap.createBitmap(source, 0, 0, source.width, source.height, android.graphics.Matrix().apply { postRotate(rotation.toFloat()) }, true)
+        }
+    }
     Box(modifier.background(Color(0xFFE8E8E8), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
-        val image = bitmap
         if (image != null) Image(image.asImageBitmap(), "第 ${page + 1} 页预览", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         else if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         else Text("预览失败", color = Color.DarkGray, fontSize = 10.sp)
@@ -474,12 +487,7 @@ private fun previewExtension(context: android.content.Context, uri: android.net.
 }
 
 private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
-    val version = runCatching {
-        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) "${cursor.getLong(0)}:${cursor.getLong(1)}" else ""
-        }
-    }.getOrDefault("")
+    val version = previewCacheVersion(context, uri)
     val key = "first:$uri:$name:$version"
     ConversionPreviewCache.get(key)?.let { return it }
     val ext = previewExtension(context, uri, name)
@@ -1200,6 +1208,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             } ?: "PDF " + (index + 1)
         }
         selected = emptySet(); pageOrder = emptyList(); pageCount = 0; previewRotation = 0; previewPages = emptySet(); message = null
+        draggingPage = -1; dragTargetSlot = -1; dragPreviewPage = -1; dragScrollDirection = 0; pageCellRootX.clear(); pageCellRootY.clear()
         picked.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         picked.firstOrNull()?.let { uri ->
             scope.launch {
@@ -1215,18 +1224,18 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
         }
     }
 
-    fun execute(action: String) {
+    fun execute(action: String, rotationDegrees: Int = 90) {
         if (uris.isEmpty() || busy) { message = "请先选择 PDF 文件"; return }
         if (action != "merge" && pageCount == 0) { message = "尚未读取页面"; return }
         if (action in listOf("extract", "delete", "rotate", "split") && selected.isEmpty()) {
             message = "请先勾选页面"; return
         }
-        if (action == "rotate") { previewPages = selected.toSet(); previewRotation = 90 }
+        if (action == "rotate") { previewPages = selected.toSet(); previewRotation = rotationDegrees }
         scope.launch {
             busy = true; message = "正在处理 PDF…"
             try {
                 val output = withContext(Dispatchers.IO) {
-                    ConversionEngine.managePdf(context, uris, pageOrder, selected, action)
+                    ConversionEngine.managePdf(context, uris, pageOrder, selected, action, rotationDegrees)
                 }
                 pending = output
                 if (action == "split") saveZip.launch(output.file.name) else savePdf.launch(output.file.name)
@@ -1303,7 +1312,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 dy = 0f
                                             },
                                             onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1; dragTargetSlot = -1 },
-                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1 },
+                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1; dragTargetSlot = -1 },
                                             onDrag = { change, amount ->
                                                 change.consume()
                                                 dx += amount.x
@@ -1339,8 +1348,12 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        uris.firstOrNull()?.let { uri ->
-                                            PdfPagePreview(uri, pageIndex, Modifier.fillMaxWidth().height(128.dp).graphicsLayer { rotationZ = if (pageIndex in previewPages) previewRotation.toFloat() else 0f })
+                                        if (draggingPage >= 0 && pageIndex == dragPreviewPage) {
+                                            Box(Modifier.fillMaxWidth().height(128.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                                                Text("放置到此", color = AppColors.MyText, fontSize = 11.sp)
+                                            }
+                                        } else uris.firstOrNull()?.let { uri ->
+                                            PdfPagePreview(uri, pageIndex, Modifier.fillMaxWidth().height(128.dp), if (pageIndex in previewPages) previewRotation else 0)
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(
@@ -1386,9 +1399,11 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                         Button(onClick = { execute("delete") }, enabled = selected.isNotEmpty() && selected.size < pageCount && !busy, modifier = Modifier.weight(1f)) { Text("删除选中页") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { execute("rotate") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("旋转 90°") }
-                        Button(onClick = { execute("split") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("拆分为单页") }
+                        Button(onClick = { execute("rotate", 90) }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("右转90°") }
+                        Button(onClick = { execute("rotate", 270) }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("左转90°") }
+                        Button(onClick = { execute("rotate", 180) }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("180°") }
                     }
+                    Button(onClick = { execute("split") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth()) { Text("拆分为单页") }
                     Button(onClick = { execute("merge") }, enabled = uris.size > 1 && !busy, modifier = Modifier.fillMaxWidth()) { Text("按文件选择顺序合并") }
                 }
             }
@@ -1439,9 +1454,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PdfPagePreview(uris.first(), dragPreviewPage, Modifier.fillMaxWidth().height(128.dp).graphicsLayer {
-                        rotationZ = if (dragPreviewPage in previewPages) previewRotation.toFloat() else 0f
-                    })
+                    PdfPagePreview(uris.first(), dragPreviewPage, Modifier.fillMaxWidth().height(128.dp), if (dragPreviewPage in previewPages) previewRotation else 0)
                     Text("第 ${dragPreviewPage + 1} 页", color = AppColors.MyText, fontSize = 11.sp)
                 }
             }
