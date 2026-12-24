@@ -417,6 +417,7 @@ private fun positionedSlidePreview(context: android.content.Context, uri: androi
 private fun officePagePreview(context: android.content.Context, uri: android.net.Uri, extension: String): Bitmap? {
     if (extension == "pptx") positionedSlidePreview(context, uri)?.let { return it }
     val blocks = ConversionEngine.officePreviewBlocks(context, uri, extension)
+    val sheetGeometry = if (extension == "xlsx") runCatching { ConversionEngine.firstSheetGeometry(context, uri) }.getOrNull() else null
     val pageWidth = if (extension == "pptx" || extension == "xlsx") 424 else 300
     val pageHeight = if (extension == "pptx" || extension == "xlsx") 300 else 424
     val margin = if (extension == "xlsx") 12f else 20f
@@ -459,15 +460,20 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                 val rows = block.rows.take(16)
                 val columns = rows.maxOfOrNull { it.size.coerceAtMost(if (extension == "xlsx") 10 else 5) } ?: 0
                 if (columns > 0) {
-                    val cellWidth = contentWidth.toFloat() / columns
-                    val cellHeight = 23f
+                    val widths = (0 until columns).map { i -> sheetGeometry?.columns?.getOrNull(i)?.let { if (it == 0f) 0f else it * 7f + 5f } ?: 40f }
+                    val totalWidth = widths.sum().coerceAtLeast(1f)
+                    val factor = if (sheetGeometry != null) minOf(contentWidth / totalWidth, (bottom - y) / ((0 until rows.size).sumOf { i -> ((sheetGeometry.rows.getOrNull(i) ?: 15f) * 4f / 3f).toDouble() }.toFloat().coerceAtLeast(1f)) else 1f
+                    val colOffsets = FloatArray(columns + 1)
+                    val rowOffsets = FloatArray(rows.size + 1)
+                    for (i in 0 until columns) colOffsets[i+1] = colOffsets[i] + if (sheetGeometry != null) widths[i] * factor else contentWidth.toFloat() / columns
+                    for (i in rows.indices) rowOffsets[i+1] = rowOffsets[i] + if (sheetGeometry != null) (sheetGeometry.rows.getOrNull(i) ?: 15f) * 4f / 3f * factor else 23f
                     val grid = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                         color = android.graphics.Color.LTGRAY
                         style = android.graphics.Paint.Style.STROKE
                     }
                     val top = y
                     for (row in rows.indices) {
-                        if (top + (row + 1) * cellHeight > bottom) break
+                        if (top + rowOffsets[row + 1] > bottom) break
                         for (column in 0 until columns) {
                             val covering = block.mergedCells.firstOrNull {
                                 row >= it.row && row < it.row + it.rowSpan &&
@@ -476,10 +482,11 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                             if (covering != null && (covering.row != row || covering.column != column)) continue
                             val spanX = (covering?.columnSpan ?: 1).coerceAtLeast(1).coerceAtMost(columns - column)
                             val spanY = (covering?.rowSpan ?: 1).coerceAtLeast(1).coerceAtMost(rows.size - row)
-                            val left = margin + column * cellWidth
-                            val cellTop = top + row * cellHeight
-                            val right = left + spanX * cellWidth
-                            val cellBottom = minOf(bottom, cellTop + spanY * cellHeight)
+                            val left = margin + colOffsets[column]
+                            val cellTop = top + rowOffsets[row]
+                            val right = margin + colOffsets[column + spanX]
+                            val cellBottom = minOf(bottom, top + rowOffsets[row + spanY])
+                            if (right <= left) continue
                             if (cellBottom <= cellTop) continue
                             canvas.drawRect(left, cellTop, right, cellBottom, grid)
                             val value = rows[row].getOrNull(column).orEmpty().replace(Regex("<[^>]+>"), "").trim()
@@ -498,7 +505,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                             }
                         }
                     }
-                    y = minOf(bottom, top + rows.size * cellHeight) + 6f
+                    y = minOf(bottom, top + rowOffsets.last()) + 6f
                 }
             }
             is DocumentBlock.Image -> {
