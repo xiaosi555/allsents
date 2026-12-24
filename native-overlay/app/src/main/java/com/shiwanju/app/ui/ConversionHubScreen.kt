@@ -567,7 +567,7 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
     if (ext in setOf("docx", "xlsx", "pptx")) return officePagePreview(context, uri, ext)
     if (ext == "epub") return epubCoverPreview(context, uri)
     if (ext !in setOf("txt","md","csv","html","json","xml")) return null
-    val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+    val text = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
         val buffer = CharArray(1600)
         val count = reader.read(buffer)
         if (count > 0) String(buffer, 0, count).removePrefix("\\uFEFF") else ""
@@ -576,7 +576,10 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
         bitmap.eraseColor(android.graphics.Color.WHITE)
         val canvas = android.graphics.Canvas(bitmap)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; textSize = 9f }
-        val previewText = if (ext == "html") android.text.Html.fromHtml(text, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim() else text
+        val previewText = if (ext == "html") {
+            val visible = text.replace(Regex("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>"), "")
+            android.text.Html.fromHtml(visible, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim()
+        } else text
         val layout = android.text.StaticLayout.Builder.obtain(previewText, 0, previewText.length, android.text.TextPaint(paint), 186).setMaxLines(25).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         canvas.save(); canvas.translate(12f, 12f); layout.draw(canvas); canvas.restore()
     }
