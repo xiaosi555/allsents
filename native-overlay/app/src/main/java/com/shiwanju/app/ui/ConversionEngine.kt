@@ -1869,15 +1869,16 @@ object ConversionEngine {
             val relationId = sheet.getAttributeNS(
                 "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
             ).ifBlank { sheet.getAttribute("r:id") }
-            val sheetPath = relations[relationId] ?: continue
-            val sheetBytes = files[sheetPath] ?: continue
+            val sheetPath = relations[relationId] ?: error("Excel 工作表关系缺失：$name")
+            val sheetBytes = files[sheetPath] ?: error("Excel 工作表文件缺失：$name")
             val sheetDocument = parseXml(sheetBytes)
             val rowNodes = sheetDocument.getElementsByTagNameNS("*", "row")
             val indexedRows = sortedMapOf<Int, Map<Int, String>>()
             var maxColumn = 0
             for (r in 0 until rowNodes.length) {
                 val row = rowNodes.item(r) as org.w3c.dom.Element
-                val rowNumber = row.getAttribute("r").toIntOrNull()?.coerceAtLeast(1) ?: (r + 1)
+                val rowNumber = row.getAttribute("r").toIntOrNull() ?: (r + 1)
+                require(rowNumber in 1..100000 && !indexedRows.containsKey(rowNumber)) { "Excel 行号超出支持范围或重复：$rowNumber" }
                 val cellNodes = row.getElementsByTagNameNS("*", "c")
                 val cells = sortedMapOf<Int, String>()
                 for (c in 0 until cellNodes.length) {
@@ -1886,6 +1887,7 @@ object ConversionEngine {
                     var column = 0
                     letters.forEach { ch -> column = column * 26 + (ch.code - 64) }
                     if (column <= 0) column = c + 1
+                    require(column in 1..1024 && !cells.containsKey(column)) { "Excel 列号超出支持范围或重复：$column" }
                     val rawValue = cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
                     val styleIndex = cell.getAttribute("s").toIntOrNull() ?: 0
                     val numberFormatId = styleNumberFormats.getOrNull(styleIndex) ?: 0
