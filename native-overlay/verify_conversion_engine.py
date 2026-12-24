@@ -107,6 +107,18 @@ for marker in [
     if marker not in engine:
         raise SystemExit("DOCX merged-cell extraction verification failed: " + marker)
 
+# DOCX table-cell images are extracted through cell drawing relationships.
+for marker in [
+    'val tableImages = mutableListOf<ByteArray>()',
+    'val cellEmbeds = cell.getElementsByTagNameNS("*", "blip")',
+    'relMap[relationId]?.let { tableImages.add(it) }',
+    '" [表格图片 " + tableImages.size + "]"',
+    'tableImages.forEach { imageBytes ->',
+    'blocks.add(DocBlock(false, imageBytes = imageBytes))'
+]:
+    if marker not in engine:
+        raise SystemExit("DOCX table image extraction verification failed: " + marker)
+
 # DOCX table cells reuse the same inline renderer as body paragraphs so run
 # formatting and relationship-backed hyperlinks survive table extraction.
 for marker in [
