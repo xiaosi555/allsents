@@ -986,7 +986,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                                     else -> "$bytes B"
                                 }
                             } ?: "大小未知"
-                            Text("${selectedFileMime ?: task?.input ?: "文件"} · $sizeLabel", color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
+                            Text(sizeLabel, color = AppColors.MyText.copy(alpha = 0.58f), fontSize = 11.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
                             androidx.compose.material3.TextButton(
