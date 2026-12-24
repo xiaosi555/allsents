@@ -75,7 +75,23 @@ object ConversionEngine {
             if (it.moveToFirst()) it.getString(0) else "converted"
         } ?: "converted"
         val base = name.substringBeforeLast('.', "converted").ifBlank { "converted" }
-        val result = when (taskId) {
+        val ole = input.size >= 8 && input.take(8).map { it.toInt() and 255 } == listOf(208,207,17,224,161,177,26,225)
+        val rtf = input.take(5).toByteArray().toString(Charsets.US_ASCII) == "{\\rtf"
+        if (ole && taskId in setOf("word_md", "word_pdf", "word_txt", "excel_md", "excel_pdf", "ppt_md", "ppt_pdf")) {
+            error("检测到旧版二进制 Office 文件。当前解析器仅支持 OOXML，请先另存为新版格式")
+        }
+        val result = if (rtf && taskId in setOf("word_md", "word_pdf", "word_txt")) {
+            val text = android.text.Html.fromHtml(
+                android.text.Html.escapeHtml(input.toString(Charsets.UTF_8).replace(Regex("\\\\'[0-9a-fA-F]{2}"), " ")),
+                android.text.Html.FROM_HTML_MODE_LEGACY
+            ).toString()
+            val plain = text.replace(Regex("\\\\[a-zA-Z]+-?\\d* ?|[{}]"), "")
+            when (taskId) {
+                "word_md" -> Triple(plain.toByteArray(), "md", "text/markdown")
+                "word_txt" -> Triple(plain.toByteArray(), "txt", "text/plain")
+                else -> linesToPdf(plain.lines())
+            }
+        } else when (taskId) {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))
