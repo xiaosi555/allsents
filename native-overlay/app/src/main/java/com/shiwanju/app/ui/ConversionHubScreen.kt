@@ -15,6 +15,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -963,6 +967,10 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var pageCount by remember { mutableStateOf(0) }
     var pageCellWidthPx by remember { mutableIntStateOf(0) }
     var pageRowHeightPx by remember { mutableIntStateOf(0) }
+    val pageListState = rememberLazyListState()
+    var pageViewportHeight by remember { mutableIntStateOf(0) }
+    var draggingPage by remember { mutableIntStateOf(-1) }
+    var pageCellRootY by remember { mutableFloatStateOf(0f) }
     var previewRotation by remember { mutableIntStateOf(0) }
     var previewPages by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
@@ -1060,7 +1068,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 modifier = Modifier.size(24.dp).clickable(onClick = onBack))
             Text("PDF 页面管理", Modifier.padding(start = 18.dp), color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().onSizeChanged { pageViewportHeight = it.height }, state = pageListState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (uris.isNotEmpty()) {
                 items(uris.size, key = { uris[it].toString() }) { index ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1095,26 +1103,27 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                 Spacer(Modifier.weight(1f))
                             } else {
                                 Card(
-                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.pointerInput(position, pageCellWidthPx, pageRowHeightPx) {
+                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.onGloballyPositioned { coordinates -> if (position == draggingPage || draggingPage == -1) { pageCellRootY = coordinates.positionInRoot().y } }.pointerInput(position) {
                                         var origin = 0
                                         var target = 0
                                         var dx = 0f
                                         var dy = 0f
-                                        val cellWidth = (pageCellWidthPx + 8.dp.toPx()).coerceAtLeast(1f)
-                                        val cellHeight = (pageRowHeightPx + 10.dp.toPx()).coerceAtLeast(1f)
                                         detectDragGesturesAfterLongPress(
                                             onDragStart = {
                                                 origin = position
                                                 target = position
+                                                draggingPage = position
                                                 dx = 0f
                                                 dy = 0f
                                             },
-                                            onDragEnd = { dx = 0f; dy = 0f },
-                                            onDragCancel = { dx = 0f; dy = 0f },
+                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1 },
+                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1 },
                                             onDrag = { change, amount ->
                                                 change.consume()
                                                 dx += amount.x
                                                 dy += amount.y
+                                                val cellWidth = (pageCellWidthPx + 8.dp.toPx()).coerceAtLeast(1f)
+                                                val cellHeight = (pageRowHeightPx + 10.dp.toPx()).coerceAtLeast(1f)
                                                 val rowDelta = kotlin.math.round(dy / cellHeight).toInt()
                                                 val colDelta = kotlin.math.round(dx / cellWidth).toInt()
                                                 val columnTarget = (origin % 3 + colDelta).coerceIn(0, 2)
@@ -1131,7 +1140,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                     }.clickable {
                                         selected = if (pageIndex in selected) selected - pageIndex else selected + pageIndex
                                     },
-                                    colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
+                                    colors = CardDefaults.cardColors(containerColor = if (draggingPage == position) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else AppColors.MyCard),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
