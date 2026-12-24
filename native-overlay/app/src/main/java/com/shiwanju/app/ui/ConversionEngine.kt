@@ -1056,16 +1056,29 @@ object ConversionEngine {
                             ChineseTextRecognizerOptions.Builder().build()
                         ).also { recognizer = it }
                         val recognized = Tasks.await(activeRecognizer.process(InputImage.fromBitmap(bitmap, 0)))
-                        val scaleX = page.mediaBox.width / bitmap.width.toFloat()
-                        val scaleY = page.mediaBox.height / bitmap.height.toFloat()
-                        recognized.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-                            val bounds = line.boundingBox ?: return@mapNotNull null
-                            val value = line.text.trim()
-                            if (value.isBlank()) return@mapNotNull null
-                            PdfRow(
-                                bounds.centerY() * scaleY,
-                                listOf(PdfCell(bounds.left * scaleX, value))
-                            )
+                        // PDFRenderer renders the crop box, not necessarily the media box.
+                        val visible = page.cropBox
+                        val scaleX = visible.width / bitmap.width.toFloat()
+                        val scaleY = visible.height / bitmap.height.toFloat()
+                        val fragments = recognized.textBlocks.flatMap { it.lines }.flatMap { line ->
+                            val elements = line.elements
+                            if (elements.isEmpty()) listOf(line.text to line.boundingBox)
+                            else elements.map { it.text to it.boundingBox }
+                        }.mapNotNull { (text, bounds) ->
+                            val rect = bounds ?: return@mapNotNull null
+                            val value = text.trim()
+                            if (value.isBlank()) null else Triple(rect.centerY() * scaleY, rect.left * scaleX, value)
+                        }.sortedWith(compareBy<Triple<Float, Float, String>> { it.first }.thenBy { it.second })
+                        val ocrGroups = mutableListOf<MutableList<Triple<Float, Float, String>>>()
+                        fragments.forEach { fragment ->
+                            val group = ocrGroups.lastOrNull()
+                            if (group == null || kotlin.math.abs(group.first().first - fragment.first) > 5f) {
+                                ocrGroups.add(mutableListOf(fragment))
+                            } else group.add(fragment)
+                        }
+                        ocrGroups.map { group ->
+                            PdfRow(group.map { it.first }.average().toFloat(),
+                                group.sortedBy { it.second }.map { PdfCell(it.second, it.third) })
                         }.filterNot { ocr ->
                             val normalizedOcr = ocr.cells.joinToString("") { it.text }
                                 .replace(Regex("\\s+"), "")
