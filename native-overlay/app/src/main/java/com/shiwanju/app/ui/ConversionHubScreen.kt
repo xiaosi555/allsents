@@ -1382,6 +1382,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     var uris by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var names by remember { mutableStateOf<List<String>>(emptyList()) }
+    var activePdfIndex by remember { mutableIntStateOf(0) }
     var pageOrder by remember { mutableStateOf<List<Int>>(emptyList()) }
     var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var pageCount by remember { mutableStateOf(0) }
@@ -1474,6 +1475,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked ->
         uris = picked
+        activePdfIndex = 0
         names = picked.mapIndexed { index, uri ->
             context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) else "PDF " + (index + 1)
@@ -1498,7 +1500,6 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
 
     fun execute(action: String, rotationDegrees: Int = 90) {
         if (uris.isEmpty() || busy) { message = "请先选择 PDF 文件"; return }
-        if (action != "merge" && uris.size != 1) { message = "页面操作请先只选择一个 PDF；多文件仅支持合并"; return }
         if (action != "merge" && pageCount == 0) { message = "尚未读取页面"; return }
         if (action in listOf("extract", "delete", "rotate", "split") && selected.isEmpty()) {
             message = "请先勾选页面"; return
@@ -1508,7 +1509,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             busy = true; message = "正在处理 PDF…"
             try {
                 val output = withContext(Dispatchers.IO) {
-                    ConversionEngine.managePdf(context, uris, pageOrder, selected, action, rotationDegrees)
+                    ConversionEngine.managePdf(context, if (action == "merge") uris else listOf(uris[activePdfIndex]), pageOrder, selected, action, rotationDegrees)
                 }
                 pending = output
                 if (action == "split") saveZip.launch(output.file.name) else savePdf.launch(output.file.name)
@@ -1530,9 +1531,22 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize().onSizeChanged { pageViewportHeight = it.height }.onGloballyPositioned { pageListRootY = it.positionInRoot().y; pageListRootX = it.positionInRoot().x }, state = pageListState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (uris.isNotEmpty()) {
                 items(uris.size, key = { uris[it].toString() }) { index ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable(enabled = !busy && activePdfIndex != index) {
+                        activePdfIndex = index
+                        selected = emptySet(); pageOrder = emptyList(); pageCount = 0; previewRotation = 0; previewPages = emptySet()
+                        val uri = uris[index]
+                        scope.launch {
+                            busy = true
+                            try {
+                                pageCount = withContext(Dispatchers.IO) { ConversionEngine.pdfPageCount(context, uri) }
+                                pageOrder = (0 until pageCount).toList()
+                                message = null
+                            } catch (error: Throwable) { message = "读取失败：" + (error.message ?: "文件不是有效 PDF") }
+                            finally { busy = false }
+                        }
+                    }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         ConversionFilePreview(uris[index], names.getOrElse(index) { "PDF" }, Modifier.size(48.dp, 64.dp))
-                        Text(names.getOrElse(index) { "PDF" }, Modifier.padding(start = 12.dp), color = AppColors.MyText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(names.getOrElse(index) { "PDF" } + if (activePdfIndex == index) " · 当前编辑" else "", Modifier.padding(start = 12.dp), color = if (activePdfIndex == index) MaterialTheme.colorScheme.primary else AppColors.MyText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -1549,7 +1563,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            item { Text(if (uris.size > 1) "仅预览第一个文件 · 多文件请直接合并" else if (pageCount > 0) "页面顺序 · 共 " + pageCount + " 页 · 已选 " + selected.size + " 页" else "页面列表", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            item { Text(if (pageCount > 0) "页面顺序 · 共 " + pageCount + " 页 · 已选 " + selected.size + " 页" else "页面列表", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             if (pageOrder.isEmpty()) {
                 item { Text("选择 PDF 后，可在此调整页面顺序并选择需要处理的页面。", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 13.sp) }
             } else {
@@ -1615,7 +1629,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                             Box(Modifier.fillMaxWidth().height(128.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
                                                 Text("放置到此", color = AppColors.MyText, fontSize = 11.sp)
                                             }
-                                        } else uris.firstOrNull()?.let { uri ->
+                                        } else uris.getOrNull(activePdfIndex)?.let { uri ->
                                             PdfPagePreview(uri, pageIndex, Modifier.fillMaxWidth().height(128.dp), if (pageIndex in previewPages) previewRotation else 0)
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1657,7 +1671,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             item {
                 Text("页面操作", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { execute("reorder") }, enabled = uris.size == 1 && pageOrder.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth()) { Text("按当前顺序导出") }
+                    Button(onClick = { execute("reorder") }, enabled = uris.isNotEmpty() && pageOrder.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth()) { Text("按当前顺序导出") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { execute("extract") }, enabled = uris.size == 1 && selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("提取选中页") }
                         Button(onClick = { execute("delete") }, enabled = uris.size == 1 && selected.isNotEmpty() && selected.size < pageCount && !busy, modifier = Modifier.weight(1f)) { Text("删除选中页") }
@@ -1718,7 +1732,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PdfPagePreview(uris.first(), dragPreviewPage, Modifier.fillMaxWidth().height(128.dp), if (dragPreviewPage in previewPages) previewRotation else 0)
+                    PdfPagePreview(uris[activePdfIndex], dragPreviewPage, Modifier.fillMaxWidth().height(128.dp), if (dragPreviewPage in previewPages) previewRotation else 0)
                     Text("第 ${dragPreviewPage + 1} 页", color = AppColors.MyText, fontSize = 11.sp)
                 }
             }
