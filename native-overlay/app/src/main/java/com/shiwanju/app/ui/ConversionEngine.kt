@@ -18,6 +18,8 @@ import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import org.apache.poi.hssf.usermodel.HSSFWorkbook
+import org.apache.poi.ss.usermodel.DataFormatter
 import java.io.*
 import java.util.zip.*
 import javax.xml.parsers.DocumentBuilderFactory
@@ -36,6 +38,52 @@ object ConversionEngine {
         return File.createTempFile(safeBase + "_", "." + extension, context.cacheDir)
     }
     private const val MAX_BUFFERED_INPUT_BYTES = 64L * 1024L * 1024L
+
+    /** Binary Excel is parsed separately from OOXML; formulas use cached values. */
+    private fun legacyXlsSheets(bytes: ByteArray): List<DocBlock> {
+        return HSSFWorkbook(ByteArrayInputStream(bytes)).use { book ->
+            val formatter = DataFormatter(java.util.Locale.getDefault())
+            val result = mutableListOf<DocBlock>()
+            var total = 0L
+            for (i in 0 until book.numberOfSheets) {
+                val sheet = book.getSheetAt(i)
+                val last = sheet.lastRowNum
+                var width = 0
+                for (row in sheet) width = maxOf(width, row.lastCellNum.toInt())
+                if (sheet.physicalNumberOfRows == 0 || width <= 0) continue
+                require(last < 100000 && width <= 1024) { "旧版 Excel 工作表范围过大" }
+                total += (last.toLong() + 1) * width
+                require(total <= 1000000L) { "旧版 Excel 单元格范围超过支持上限" }
+                val rows = (0..last).map { rowIndex ->
+                    val row = sheet.getRow(rowIndex)
+                    (0 until width).map { col ->
+                        val cell = row?.getCell(col)
+                        if (cell == null) "" else formatter.formatCellValue(cell)
+                    }
+                }
+                result.add(DocBlock(false, sheet.sheetName))
+                result.add(DocBlock(true, rows = rows))
+            }
+            require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
+            result
+        }
+    }
+
+    private fun legacyXlsMarkdown(bytes: ByteArray): Triple<ByteArray, String, String> {
+        fun escape(value: String) = value.replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+        val text = legacyXlsSheets(bytes).joinToString("\n\n") { block ->
+            if (!block.table) "## " + block.text
+            else buildString {
+                val rows = block.rows
+                if (rows.isNotEmpty()) {
+                    appendLine("| " + rows.first().joinToString(" | ") { escape(it) } + " |")
+                    appendLine("| " + rows.first().joinToString(" | ") { "---" } + " |")
+                    rows.drop(1).forEach { appendLine("| " + it.joinToString(" | ") { value -> escape(value) } + " |") }
+                }
+            }.trimEnd()
+        }
+        return Triple(text.toByteArray(Charsets.UTF_8), "md", "text/markdown")
+    }
 
     private fun readBoundedInput(context: Context, uri: Uri): ByteArray {
         val output = ByteArrayOutputStream()
@@ -77,7 +125,7 @@ object ConversionEngine {
         val base = name.substringBeforeLast('.', "converted").ifBlank { "converted" }
         val ole = input.size >= 8 && input.take(8).map { it.toInt() and 255 } == listOf(208,207,17,224,161,177,26,225)
         val rtf = input.take(5).toByteArray().toString(Charsets.US_ASCII) == "{\\rtf"
-        if (ole && taskId in setOf("word_md", "word_pdf", "word_txt", "excel_md", "excel_pdf", "ppt_md", "ppt_pdf")) {
+        if (ole && taskId in setOf("word_md", "word_pdf", "word_txt", "ppt_md", "ppt_pdf")) {
             error("检测到旧版二进制 Office 文件。当前解析器仅支持 OOXML，请先另存为新版格式")
         }
         if (rtf && taskId in setOf("word_md", "word_pdf", "word_txt")) {
@@ -88,7 +136,7 @@ object ConversionEngine {
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))
             "word_md" -> markdownOutput(docxStructuredDocument(base, input))
-            "excel_md" -> markdownOutput(xlsxStructuredDocument(base, input))
+            "excel_md" -> if (ole) legacyXlsMarkdown(input) else markdownOutput(xlsxStructuredDocument(base, input))
             "ppt_md" -> markdownOutput(pptStructuredDocument(base, input))
             "txt_md" -> markdownOutput(textStructuredDocument(base, input))
             "csv_md" -> markdownOutput(csvStructuredDocument(base, input))
@@ -97,7 +145,7 @@ object ConversionEngine {
             "xml_md" -> markdownOutput(codeStructuredDocument(base, "xml", input))
             "word_pdf" -> docxToPdf(input)
             "word_txt" -> Triple(docxLines(input).joinToString("\n").toByteArray(), "txt", "text/plain")
-            "excel_pdf" -> rowsToPdf(xlsxSheets(input))
+            "excel_pdf" -> rowsToPdf(if (ole) legacyXlsSheets(input) else xlsxSheets(input))
             "ppt_pdf" -> pptToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
         }
