@@ -1277,6 +1277,27 @@ object ConversionEngine {
         }
 
 
+        fun imageRelationIds(node: org.w3c.dom.Node): List<String> {
+            val ids = linkedSetOf<String>()
+            val elements = node as? org.w3c.dom.Element ?: return emptyList()
+            val drawingImages = elements.getElementsByTagNameNS("*", "blip")
+            for (index in 0 until drawingImages.length) {
+                val image = drawingImages.item(index) as? org.w3c.dom.Element ?: continue
+                image.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
+                    .ifBlank { image.getAttribute("r:embed") }
+                    .takeIf { it.isNotBlank() }?.let(ids::add)
+            }
+            // Legacy Word/VML pictures use v:imagedata r:id rather than a:blip r:embed.
+            val legacyImages = elements.getElementsByTagNameNS("*", "imagedata")
+            for (index in 0 until legacyImages.length) {
+                val image = legacyImages.item(index) as? org.w3c.dom.Element ?: continue
+                image.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")
+                    .ifBlank { image.getAttribute("r:id") }
+                    .takeIf { it.isNotBlank() }?.let(ids::add)
+            }
+            return ids.toList()
+        }
+
         fun readParagraph(node: org.w3c.dom.Node) {
             val paragraph = node as org.w3c.dom.Element
             val inlineMarkdown = buildString {
@@ -1310,12 +1331,8 @@ object ConversionEngine {
                     markdownText = inlineMarkdown.ifBlank { it }
                 ))
             }
-            val embeds = paragraph.getElementsByTagNameNS("*", "blip")
-            for (imageIndex in 0 until embeds.length) {
-                val blip = embeds.item(imageIndex) as org.w3c.dom.Element
-                val rid = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
-                    .ifBlank { blip.getAttribute("r:embed") }
-                relMap[rid]?.let { blocks.add(DocBlock(false, imageBytes = it)) }
+            imageRelationIds(paragraph).forEach { relationId ->
+                relMap[relationId]?.let { blocks.add(DocBlock(false, imageBytes = it)) }
             }
         }
 
@@ -1359,13 +1376,8 @@ object ConversionEngine {
                             }
                         }.trim()
                     }.filter { it.isNotBlank() }
-                    val cellEmbeds = cell.getElementsByTagNameNS("*", "blip")
                     val cellImageCountBefore = tableImages.size
-                    for (imageIndex in 0 until cellEmbeds.length) {
-                        val blip = cellEmbeds.item(imageIndex) as? org.w3c.dom.Element ?: continue
-                        val relationId = blip.getAttributeNS(
-                            "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed"
-                        ).ifBlank { blip.getAttribute("r:embed") }
+                    imageRelationIds(cell).forEach { relationId ->
                         relMap[relationId]?.let { tableImages.add(it) }
                     }
                     val imageMarker = if (tableImages.size > cellImageCountBefore) {
@@ -1660,45 +1672,48 @@ object ConversionEngine {
                 }
                 indexedRows[rowNumber] = cells
             }
-            val lastRow = indexedRows.keys.maxOrNull() ?: 0
+            // Parse merge ranges before sizing the grid: Excel often omits the
+            // blank bottom/right cells inside a merged range from sheetData.
+            fun cellCoordinate(reference: String): Pair<Int, Int>? {
+                val match = Regex("^\\$?([A-Za-z]+)\\$?([0-9]+)$").matchEntire(reference.trim())
+                    ?: return null
+                var column = 0
+                match.groupValues[1].uppercase().forEach { ch ->
+                    column = column * 26 + (ch.code - 64)
+                }
+                val row = match.groupValues[2].toIntOrNull() ?: return null
+                if (column <= 0 || row <= 0) return null
+                return row to column
+            }
+            val mergeNodes = sheetDocument.getElementsByTagNameNS("*", "mergeCell")
+            val merges = (0 until mergeNodes.length).mapNotNull { mergeIndex ->
+                val ref = (mergeNodes.item(mergeIndex) as? org.w3c.dom.Element)
+                    ?.getAttribute("ref").orEmpty()
+                val parts = ref.split(":")
+                if (parts.size != 2) return@mapNotNull null
+                val start = cellCoordinate(parts[0]) ?: return@mapNotNull null
+                val finish = cellCoordinate(parts[1]) ?: return@mapNotNull null
+                if (finish.first < start.first || finish.second < start.second) return@mapNotNull null
+                DocumentBlock.TableMerge(
+                    row = start.first - 1,
+                    column = start.second - 1,
+                    rowSpan = finish.first - start.first + 1,
+                    columnSpan = finish.second - start.second + 1
+                )
+            }
+            val lastRow = maxOf(indexedRows.keys.maxOrNull() ?: 0,
+                merges.maxOfOrNull { it.row + it.rowSpan } ?: 0)
+            maxColumn = maxOf(maxColumn, merges.maxOfOrNull { it.column + it.columnSpan } ?: 0)
             if (lastRow > 0 && maxColumn > 0) {
-                // Keep actual row/column coordinates so sparse cells never shift left
-                // and blank rows between populated rows remain visible in the table.
+                // Preserve sparse coordinates and materialize blank cells covered
+                // by a merge without copying the top-left value into them.
                 val values = (1..lastRow).map { rowNumber ->
                     val cells = indexedRows[rowNumber].orEmpty()
                     (1..maxColumn).map { column -> cells[column].orEmpty() }
                 }
-                // A merged range stores its content only in the top-left cell. Preserve
-                // the range geometry instead of copying that value into covered cells.
-                fun columnNumber(reference: String): Int {
-                    var number = 0
-                    reference.takeWhile { it.isLetter() }.uppercase().forEach { ch ->
-                        number = number * 26 + (ch.code - 64)
-                    }
-                    return number
-                }
-                val mergeNodes = sheetDocument.getElementsByTagNameNS("*", "mergeCell")
-                val merges = (0 until mergeNodes.length).mapNotNull { mergeIndex ->
-                    val ref = (mergeNodes.item(mergeIndex) as? org.w3c.dom.Element)
-                        ?.getAttribute("ref").orEmpty()
-                    val parts = ref.split(":")
-                    if (parts.size != 2) return@mapNotNull null
-                    val start = parts[0].uppercase()
-                    val finish = parts[1].uppercase()
-                    val startRow = start.filter { it.isDigit() }.toIntOrNull() ?: return@mapNotNull null
-                    val endRow = finish.filter { it.isDigit() }.toIntOrNull() ?: return@mapNotNull null
-                    val startColumn = columnNumber(start)
-                    val endColumn = columnNumber(finish)
-                    if (startColumn <= 0 || endColumn < startColumn || endRow < startRow) return@mapNotNull null
-                    DocumentBlock.TableMerge(
-                        row = startRow - 1,
-                        column = startColumn - 1,
-                        rowSpan = endRow - startRow + 1,
-                        columnSpan = endColumn - startColumn + 1
-                    )
-                }
                 result.add(DocBlock(false, name))
                 result.add(DocBlock(true, rows = values, mergedCells = merges))
+            }
             }
         }
         return result
