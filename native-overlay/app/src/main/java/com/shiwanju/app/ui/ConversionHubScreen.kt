@@ -1092,7 +1092,40 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                 Spacer(Modifier.weight(1f))
                             } else {
                                 Card(
-                                    modifier = Modifier.weight(1f).clickable {
+                                    modifier = Modifier.weight(1f).pointerInput(Unit) {
+                                        var origin = 0
+                                        var target = 0
+                                        var dx = 0f
+                                        var dy = 0f
+                                        val cellWidth = 110.dp.toPx()
+                                        val cellHeight = 220.dp.toPx()
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                origin = position
+                                                target = position
+                                                dx = 0f
+                                                dy = 0f
+                                            },
+                                            onDragEnd = { dx = 0f; dy = 0f },
+                                            onDragCancel = { dx = 0f; dy = 0f },
+                                            onDrag = { change, amount ->
+                                                change.consume()
+                                                dx += amount.x
+                                                dy += amount.y
+                                                val rowDelta = kotlin.math.round(dy / cellHeight).toInt()
+                                                val colDelta = kotlin.math.round(dx / cellWidth).toInt()
+                                                val columnTarget = (origin % 3 + colDelta).coerceIn(0, 2)
+                                                val desired = ((origin / 3 + rowDelta) * 3 + columnTarget).coerceIn(0, pageOrder.lastIndex)
+                                                if (desired != target && target in pageOrder.indices) {
+                                                    pageOrder = pageOrder.toMutableList().also { list ->
+                                                        val moved = list.removeAt(target)
+                                                        list.add(desired, moved)
+                                                    }
+                                                    target = desired
+                                                }
+                                            }
+                                        )
+                                    }.clickable {
                                         selected = if (pageIndex in selected) selected - pageIndex else selected + pageIndex
                                     },
                                     colors = CardDefaults.cardColors(containerColor = AppColors.MyCard),
