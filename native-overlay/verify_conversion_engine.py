@@ -55,8 +55,8 @@ for marker in [
     "disallow-doctype-decl",
     "external-general-entities",
     "external-parameter-entities",
-    "ACCESS_EXTERNAL_DTD",
-    "ACCESS_EXTERNAL_SCHEMA",
+    "http://javax.xml.XMLConstants/property/accessExternalDTD",
+    "http://javax.xml.XMLConstants/property/accessExternalSchema",
     "builder.setEntityResolver",
     'org.xml.sax.InputSource(java.io.StringReader(""))'
 ]:
