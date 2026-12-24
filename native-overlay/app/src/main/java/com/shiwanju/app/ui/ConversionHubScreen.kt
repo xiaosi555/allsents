@@ -971,6 +971,14 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var pageViewportHeight by remember { mutableIntStateOf(0) }
     var draggingPage by remember { mutableIntStateOf(-1) }
     var pageCellRootY by remember { mutableFloatStateOf(0f) }
+    var pageListRootY by remember { mutableFloatStateOf(0f) }
+    var dragScrollDirection by remember { mutableIntStateOf(0) }
+    LaunchedEffect(draggingPage, dragScrollDirection) {
+        while (draggingPage >= 0 && dragScrollDirection != 0) {
+            pageListState.scrollBy(dragScrollDirection * 12f)
+            kotlinx.coroutines.delay(16)
+        }
+    }
     var previewRotation by remember { mutableIntStateOf(0) }
     var previewPages by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
@@ -1068,7 +1076,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 modifier = Modifier.size(24.dp).clickable(onClick = onBack))
             Text("PDF 页面管理", Modifier.padding(start = 18.dp), color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
-        LazyColumn(Modifier.fillMaxSize().onSizeChanged { pageViewportHeight = it.height }, state = pageListState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().onSizeChanged { pageViewportHeight = it.height }.onGloballyPositioned { pageListRootY = it.positionInRoot().y }, state = pageListState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (uris.isNotEmpty()) {
                 items(uris.size, key = { uris[it].toString() }) { index ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1116,12 +1124,18 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 dx = 0f
                                                 dy = 0f
                                             },
-                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1 },
-                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1 },
+                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0 },
+                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0 },
                                             onDrag = { change, amount ->
                                                 change.consume()
                                                 dx += amount.x
                                                 dy += amount.y
+                                                val pointerY = pageCellRootY + change.position.y - pageListRootY
+                                                dragScrollDirection = when {
+                                                    pointerY < 64.dp.toPx() -> -1
+                                                    pointerY > pageViewportHeight - 64.dp.toPx() -> 1
+                                                    else -> 0
+                                                }
                                                 val cellWidth = (pageCellWidthPx + 8.dp.toPx()).coerceAtLeast(1f)
                                                 val cellHeight = (pageRowHeightPx + 10.dp.toPx()).coerceAtLeast(1f)
                                                 val rowDelta = kotlin.math.round(dy / cellHeight).toInt()
