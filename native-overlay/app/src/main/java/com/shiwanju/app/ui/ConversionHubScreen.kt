@@ -377,13 +377,14 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
     val bitmap = Bitmap.createBitmap(pageWidth, pageHeight, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(android.graphics.Color.WHITE)
     val canvas = android.graphics.Canvas(bitmap)
-    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    canvas.clipRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat())
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
         color = android.graphics.Color.DKGRAY
         textSize = 13f
     }
     var y = 24f
     fun line(value: String, size: Float = 13f) {
-        if (y > bottom) return
+        if (y >= bottom) return
         paint.textSize = size
         val clean = value.replace(Regex("<[^>]+>"), "").trim()
         if (clean.isEmpty()) return
@@ -392,6 +393,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
             .setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         canvas.save()
         canvas.translate(20f, y)
+        canvas.clipRect(0f, 0f, contentWidth.toFloat(), (bottom - y).coerceAtLeast(0f))
         layout.draw(canvas)
         canvas.restore()
         y += layout.height + 5f
@@ -405,7 +407,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
             is DocumentBlock.Paragraph -> line(block.text)
             is DocumentBlock.ListItem -> line("• " + block.text)
             is DocumentBlock.Table -> {
-                val rows = block.rows.take(8)
+                val rows = block.rows.take(16)
                 val columns = rows.maxOfOrNull { it.size.coerceAtMost(5) } ?: 0
                 if (columns > 0) {
                     val cellWidth = contentWidth.toFloat() / columns
@@ -422,11 +424,13 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                             val value = row.getOrNull(column).orEmpty().replace(Regex("<[^>]+>"), "").trim()
                             if (value.isNotEmpty()) {
                                 paint.textSize = 10f
+                                paint.color = android.graphics.Color.DKGRAY
                                 val layout = android.text.StaticLayout.Builder.obtain(value, 0, value.length,
                                     android.text.TextPaint(paint), (cellWidth - 6).toInt().coerceAtLeast(1))
                                     .setMaxLines(1).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
                                 canvas.save()
                                 canvas.translate(left + 3, y + 4)
+                                canvas.clipRect(0f, 0f, (cellWidth - 6).coerceAtLeast(1f), cellHeight - 4)
                                 layout.draw(canvas)
                                 canvas.restore()
                             }
@@ -450,7 +454,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                         val scale = minOf(contentWidth.toFloat() / image.width, 160f / image.height, (bottom - y).coerceAtLeast(0f) / image.height, 1f)
                         val w = image.width * scale
                         val h = image.height * scale
-                        canvas.drawBitmap(image, null, android.graphics.RectF(20f, y, 20f + w, y + h), paint)
+                        canvas.drawBitmap(image, null, android.graphics.RectF(20f, y, 20f + w, y + h), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
                         y += h + 6f
                         image.recycle()
                     }
