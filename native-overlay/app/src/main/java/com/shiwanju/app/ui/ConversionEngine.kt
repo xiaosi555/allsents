@@ -157,9 +157,10 @@ object ConversionEngine {
         return PDDocument.load(ByteArrayInputStream(bytes)).use { it.numberOfPages }
     }
 
-    fun managePdf(context: Context, uris: List<Uri>, pageOrder: List<Int>, selectedPages: Set<Int>, action: String): ConversionOutput {
+    fun managePdf(context: Context, uris: List<Uri>, pageOrder: List<Int>, selectedPages: Set<Int>, action: String, rotationDegrees: Int = 90): ConversionOutput {
         PDFBoxResourceLoader.init(context.applicationContext)
         require(uris.isNotEmpty()) { "请先选择 PDF 文件" }
+        require(action != "rotate" || rotationDegrees in setOf(90, 180, 270)) { "不支持的旋转角度" }
         val name = context.contentResolver.query(uris.first(), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else "document.pdf"
         } ?: "document.pdf"
@@ -203,7 +204,7 @@ object ConversionEngine {
                 extension = "zip"; mime = "application/zip"
             }
             else -> {
-                val bytes = context.contentResolver.openInputStream(uris.first())?.use { it.readBytes() } ?: error("无法读取 PDF")
+                val bytes = readBoundedInput(context, uris.first())
                 PDDocument.load(ByteArrayInputStream(bytes)).use { source ->
                     val outputDoc = PDDocument()
                     try {
@@ -215,7 +216,7 @@ object ConversionEngine {
                         require(order.isNotEmpty()) { "操作后没有剩余页面" }
                         order.forEach { index ->
                             val page = source.getPage(index)
-                            if (action == "rotate" && index in selectedPages) page.rotation = (page.rotation + 90) % 360
+                            if (action == "rotate" && index in selectedPages) page.rotation = (page.rotation + rotationDegrees) % 360
                             outputDoc.importPage(page)
                         }
                         outputDoc.save(output)
