@@ -421,6 +421,8 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
     val pageWidth = if (extension == "pptx" || extension == "xlsx") 424 else 300
     val pageHeight = if (extension == "pptx" || extension == "xlsx") 300 else 424
     val margin = if (extension == "xlsx") 12f else 20f
+    // Use the first section's page geometry when available; retain A4-like fallback.
+    val wordGeometry = if (extension == "docx") runCatching { ConversionEngine.firstWordPageGeometry(context, uri) }.getOrNull() else null
     val contentWidth = pageWidth - (margin * 2).toInt()
     val bottom = pageHeight - margin
     val bitmap = Bitmap.createBitmap(pageWidth, pageHeight, Bitmap.Config.ARGB_8888)
@@ -432,6 +434,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
         textSize = 13f
     }
     var y = margin
+    if (wordGeometry != null) canvas.save()
     fun line(value: String, size: Float = 13f) {
         if (y >= bottom) return
         paint.textSize = size
