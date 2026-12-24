@@ -338,12 +338,72 @@ private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier =
     }
 }
 
+private fun officePagePreview(context: android.content.Context, uri: android.net.Uri, extension: String): Bitmap? {
+    val blocks = ConversionEngine.officePreviewBlocks(context, uri, extension)
+    if (blocks.isEmpty()) return null
+    val bitmap = Bitmap.createBitmap(300, 424, Bitmap.Config.ARGB_8888)
+    bitmap.eraseColor(android.graphics.Color.WHITE)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.DKGRAY
+        textSize = 13f
+    }
+    var y = 24f
+    fun line(value: String, size: Float = 13f) {
+        if (y > 400f) return
+        paint.textSize = size
+        val clean = value.replace(Regex("<[^>]+>"), "").trim()
+        if (clean.isEmpty()) return
+        val layout = android.text.StaticLayout.Builder.obtain(clean, 0, clean.length,
+            android.text.TextPaint(paint), 260).setMaxLines(4)
+            .setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+        canvas.save()
+        canvas.translate(20f, y)
+        layout.draw(canvas)
+        canvas.restore()
+        y += layout.height + 5f
+    }
+    for (block in blocks) {
+        if (y > 390f) break
+        when (block) {
+            is DocumentBlock.Heading -> line(block.text, 17f)
+            is DocumentBlock.Paragraph -> line(block.text)
+            is DocumentBlock.ListItem -> line("• " + block.text)
+            is DocumentBlock.Table -> block.rows.take(8).forEach { row -> line(row.take(5).joinToString("  |  ")) }
+            is DocumentBlock.Image -> {
+                val bytes = block.bytes
+                if (bytes != null) {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / sample > 260 || bounds.outHeight / sample > 180) sample *= 2
+                    val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                        BitmapFactory.Options().apply { inSampleSize = sample })
+                    if (image != null) {
+                        val scale = minOf(260f / image.width, 160f / image.height, 1f)
+                        val w = image.width * scale
+                        val h = image.height * scale
+                        canvas.drawBitmap(image, null, android.graphics.RectF(20f, y, 20f + w, y + h), paint)
+                        y += h + 6f
+                        image.recycle()
+                    }
+                }
+            }
+            is DocumentBlock.Code -> line(block.text)
+            is DocumentBlock.Link -> line(block.text)
+            is DocumentBlock.PageBreak -> break
+        }
+    }
+    return bitmap
+}
+
 private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
     val ext = name.substringAfterLast('.', "").lowercase()
     if (ext == "pdf") {
         return pdfPagePreview(context, uri, 0)
     }
     if (ext in setOf("png","jpg","jpeg","webp","gif","bmp")) return conversionThumbnail(context, uri, 300)
+    if (ext in setOf("docx", "xlsx", "pptx")) return officePagePreview(context, uri, ext)
     if (ext !in setOf("txt","md","csv","html","json","xml")) return null
     val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
         val buffer = CharArray(1600)
