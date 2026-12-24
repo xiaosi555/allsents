@@ -490,10 +490,10 @@ private fun previewExtension(context: android.content.Context, uri: android.net.
     if (starts(80, 75, 3, 4) && extension in setOf("docx", "xlsx", "pptx", "epub")) return extension
     if (extension in setOf("pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp")) return ""
     val mime = context.contentResolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase().orEmpty()
-    if (extension in setOf("txt", "md", "csv", "html", "json", "xml")) return extension
+    if (extension in setOf("txt", "md", "csv", "html", "json", "xml") && (mime.isBlank() || mime == "application/octet-stream" || mime.startsWith("text/") || mime in setOf("application/json", "application/xml", "application/xhtml+xml"))) return extension
     return when {
         mime == "application/pdf" -> "pdf"
-        mime.startsWith("image/") -> mime.substringAfter('/')
+        mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp") -> mime.substringAfter('/')
         mime == "text/plain" -> "txt"
         mime in setOf("text/html", "application/xhtml+xml") -> "html"
         mime in setOf("text/csv", "application/csv", "text/comma-separated-values") -> "csv"
