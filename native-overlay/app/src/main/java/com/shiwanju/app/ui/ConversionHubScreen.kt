@@ -489,14 +489,16 @@ private fun previewExtension(context: android.content.Context, uri: android.net.
         String(header, 8, 4, Charsets.US_ASCII) == "WEBP") return "webp"
     if (starts(80, 75, 3, 4) && extension in setOf("docx", "xlsx", "pptx", "epub")) return extension
     if (extension in setOf("pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp")) return ""
-    val mime = context.contentResolver.getType(uri)?.lowercase().orEmpty()
+    val mime = context.contentResolver.getType(uri)?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+    if (extension in setOf("txt", "md", "csv", "html", "json", "xml")) return extension
     return when {
         mime == "application/pdf" -> "pdf"
         mime.startsWith("image/") -> mime.substringAfter('/')
         mime == "text/plain" -> "txt"
-        mime == "text/html" -> "html"
-        mime == "text/csv" -> "csv"
-        mime == "application/json" -> "json"
+        mime in setOf("text/html", "application/xhtml+xml") -> "html"
+        mime in setOf("text/csv", "application/csv", "text/comma-separated-values") -> "csv"
+        mime == "text/markdown" -> "md"
+        mime in setOf("application/json", "text/json") -> "json"
         mime in setOf("application/xml", "text/xml") -> "xml"
         mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
         mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> "xlsx"
