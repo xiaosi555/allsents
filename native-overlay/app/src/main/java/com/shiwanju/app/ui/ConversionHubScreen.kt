@@ -233,10 +233,10 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(12.dp))
                         category.tools.chunked(4).forEachIndexed { rowIndex, rowTools ->
-                            if (rowIndex > 0) Spacer(Modifier.height(8.dp))
+                            if (rowIndex > 0) Spacer(Modifier.height(10.dp))
                             Row(
                                 Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 rowTools.forEach { tool ->
                                     ConversionToolCard(tool, Modifier.weight(1f)) { onOpenTool(tool.id) }
@@ -261,17 +261,18 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 
 @Composable
 private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tint = AppColors.MyText
     Column(
-        modifier = modifier.height(84.dp).clickable(onClick = onClick),
+        modifier = modifier.height(96.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Keep the symbol itself clean: no document-shaped tile or nested frame.
+        // The larger soft circle is the only visual backing for the functional icon.
         Box(
             modifier = Modifier
-                .size(50.dp)
+                .size(60.dp)
                 .background(
-                    color = AppColors.MyText.copy(alpha = 0.075f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     shape = androidx.compose.foundation.shape.CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -279,21 +280,21 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
             Icon(
                 appLineIconVector(tool.icon),
                 contentDescription = tool.title,
-                tint = tint,
-                modifier = Modifier.size(28.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp)
             )
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             tool.title,
-            color = AppColors.MyText,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
+            color = AppColors.MyText.copy(alpha = 0.78f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            lineHeight = 14.sp
+            lineHeight = 13.sp
         )
     }
 }
