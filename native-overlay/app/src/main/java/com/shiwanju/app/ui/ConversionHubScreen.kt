@@ -385,7 +385,38 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
             is DocumentBlock.Heading -> line(block.text, 17f)
             is DocumentBlock.Paragraph -> line(block.text)
             is DocumentBlock.ListItem -> line("• " + block.text)
-            is DocumentBlock.Table -> block.rows.take(8).forEach { row -> line(row.take(5).joinToString("  |  ")) }
+            is DocumentBlock.Table -> {
+                val rows = block.rows.take(8)
+                val columns = rows.maxOfOrNull { it.size.coerceAtMost(5) } ?: 0
+                if (columns > 0) {
+                    val cellWidth = 260f / columns
+                    val cellHeight = 23f
+                    val grid = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.LTGRAY
+                        style = android.graphics.Paint.Style.STROKE
+                    }
+                    for (row in rows) {
+                        if (y + cellHeight > 400f) break
+                        for (column in 0 until columns) {
+                            val left = 20f + column * cellWidth
+                            canvas.drawRect(left, y, left + cellWidth, y + cellHeight, grid)
+                            val value = row.getOrNull(column).orEmpty().replace(Regex("<[^>]+>"), "").trim()
+                            if (value.isNotEmpty()) {
+                                paint.textSize = 10f
+                                val layout = android.text.StaticLayout.Builder.obtain(value, 0, value.length,
+                                    android.text.TextPaint(paint), (cellWidth - 6).toInt().coerceAtLeast(1))
+                                    .setMaxLines(1).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+                                canvas.save()
+                                canvas.translate(left + 3, y + 4)
+                                layout.draw(canvas)
+                                canvas.restore()
+                            }
+                        }
+                        y += cellHeight
+                    }
+                    y += 6f
+                }
+            }
             is DocumentBlock.Image -> {
                 val bytes = block.bytes
                 if (bytes != null) {
@@ -1083,6 +1114,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     val pageListState = rememberLazyListState()
     var pageViewportHeight by remember { mutableIntStateOf(0) }
     var draggingPage by remember { mutableIntStateOf(-1) }
+    var dragTargetSlot by remember { mutableIntStateOf(-1) }
     val pageCellRootY = remember { mutableMapOf<Int, Float>() }
     val pageCellRootX = remember { mutableMapOf<Int, Float>() }
     var pageListRootX by remember { mutableFloatStateOf(0f) }
@@ -1246,7 +1278,8 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 origin = position
                                                 target = position
                                                 draggingPage = position
-                                                dragPreviewPage = pageIndex
+                                                dragTargetSlot = position
+                                                dragPreviewPage = currentPageOrder.getOrElse(position) { pageIndex }
                                                 dragOriginX = (pageCellRootX[position] ?: 0f) - pageListRootX
                                                 dragOriginY = (pageCellRootY[position] ?: 0f) - pageListRootY
                                                 dragPreviewX = dragOriginX
@@ -1255,7 +1288,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 dx = 0f
                                                 dy = 0f
                                             },
-                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1 },
+                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1; dragTargetSlot = -1 },
                                             onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1 },
                                             onDrag = { change, amount ->
                                                 change.consume()
@@ -1281,13 +1314,14 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                         list.add(desired, moved)
                                                     }
                                                     target = desired
+                                                    dragTargetSlot = desired
                                                 }
                                             }
                                         )
                                     }.clickable {
                                         selected = if (pageIndex in selected) selected - pageIndex else selected + pageIndex
                                     },
-                                    colors = CardDefaults.cardColors(containerColor = if (draggingPage == position) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else AppColors.MyCard),
+                                    colors = CardDefaults.cardColors(containerColor = if (dragTargetSlot == position) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else AppColors.MyCard),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
