@@ -137,6 +137,19 @@ object DocumentMarkdownWriter {
         return longest
     }
 
+    private fun markdownInlineToHtml(value: String): String {
+        var html = escapeHtml(value)
+        html = html.replace(Regex("\\*\\*(.+?)\\*\\*"), "<strong>$1</strong>")
+        html = html.replace(Regex("~~(.+?)~~"), "<del>$1</del>")
+        html = html.replace(Regex("\\*(.+?)\\*"), "<em>$1</em>")
+        html = html.replace(Regex("&lt;u&gt;(.+?)&lt;/u&gt;"), "<u>$1</u>")
+        html = html.replace(
+            Regex("\\[([^\\]]+)]\\((https?://[^\\s)]+)\\)"),
+            "<a href=\"$2\">$1</a>"
+        )
+        return html
+    }
+
     private fun StringBuilder.appendTable(table: DocumentBlock.Table) {
         val rows = table.rows.filter { it.isNotEmpty() }
         if (rows.isEmpty()) return
@@ -175,7 +188,7 @@ object DocumentMarkdownWriter {
                     if (merge != null && merge.rowSpan > 1) append(" rowspan=\"").append(merge.rowSpan).append("\"")
                     if (merge != null && merge.columnSpan > 1) append(" colspan=\"").append(merge.columnSpan).append("\"")
                     append(">")
-                    append(escapeHtml(row.getOrNull(column).orEmpty()))
+                    append(markdownInlineToHtml(row.getOrNull(column).orEmpty()))
                     append("</").append(tag).append(">")
                 }
                 append("</tr>\n")
@@ -191,7 +204,7 @@ object DocumentMarkdownWriter {
             rows.forEach { row ->
                 append("<tr>")
                 (0 until columns).forEach { column ->
-                    append("<td>").append(escapeHtml(row.getOrNull(column).orEmpty())).append("</td>")
+                    append("<td>").append(markdownInlineToHtml(row.getOrNull(column).orEmpty())).append("</td>")
                 }
                 append("</tr>\n")
             }
