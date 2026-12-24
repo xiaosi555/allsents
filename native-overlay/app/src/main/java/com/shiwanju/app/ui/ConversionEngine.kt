@@ -161,7 +161,7 @@ object ConversionEngine {
             val blocks = mutableListOf<DocumentBlock>()
             deck.slides.forEachIndexed { index, slide ->
                 blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
-                slide.shapes.filterIsInstance<HSLFTextShape>().forEach { shape ->
+                slide.shapes.filterIsInstance<HSLFTextShape>().sortedWith(compareBy({ it.anchor?.y ?: 0.0 }, { it.anchor?.x ?: 0.0 })).forEach { shape ->
                     shape.text?.takeIf { it.isNotBlank() }?.let { blocks.add(DocumentBlock.Paragraph(it)) }
                 }
             }
@@ -1244,7 +1244,14 @@ object ConversionEngine {
             val xs = rows.filter { it.cells.size == columnCount }.map { it.cells[column].x }
             xs.isNotEmpty() && xs.maxOrNull()!! - xs.minOrNull()!! <= 14f
         }
-        return aligned >= 2
+        if (aligned < 2) return false
+        return (1 until columnCount).any { col ->
+            val matching = rows.filter { it.cells.size == columnCount }
+            val gaps = matching.map { it.cells[col].x - it.cells[col - 1].x }
+            val minGap = gaps.minOrNull() ?: 0f
+            val maxGap = gaps.maxOrNull() ?: 0f
+            minGap >= 24f && maxGap - minGap <= 28f
+        }
     }
 
     private fun pdfToDocx(context: Context, bytes: ByteArray): Triple<ByteArray,String,String> {
