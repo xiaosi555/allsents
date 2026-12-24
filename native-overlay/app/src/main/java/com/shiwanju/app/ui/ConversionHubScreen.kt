@@ -469,7 +469,12 @@ private fun previewExtension(context: android.content.Context, uri: android.net.
     val header = runCatching {
         context.contentResolver.openInputStream(uri)?.use { input ->
             val bytes = ByteArray(16)
-            val count = input.read(bytes)
+            var count = 0
+            while (count < bytes.size) {
+                val n = input.read(bytes, count, bytes.size - count)
+                if (n <= 0) break
+                count += n
+            }
             if (count > 0) bytes.copyOf(count) else byteArrayOf()
         }
     }.getOrNull() ?: byteArrayOf()
@@ -510,7 +515,9 @@ private fun epubCoverPreview(context: android.content.Context, uri: android.net.
             var count = 0
             while (entry != null && count++ < 2048 && total < 64L * 1024 * 1024) {
                 val path = entry.name.lowercase()
-                if (entry.isDirectory || !path.matches(Regex(".*\\.(png|jpe?g|webp)")) || (!path.contains("cover") && !path.contains("front"))) break
+                if (entry.isDirectory || !path.matches(Regex(".*\\.(png|jpe?g|webp)")) || (!path.contains("cover") && !path.contains("front"))) {
+                    zip.closeEntry(); entry = zip.nextEntry; continue
+                }
                 if (!entry.isDirectory && path.matches(Regex(".*\\.(png|jpe?g|webp)")) && (path.contains("cover") || path.contains("front"))) {
                     val output = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
@@ -563,7 +570,8 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
         bitmap.eraseColor(android.graphics.Color.WHITE)
         val canvas = android.graphics.Canvas(bitmap)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; textSize = 9f }
-        val layout = android.text.StaticLayout.Builder.obtain(text, 0, text.length, android.text.TextPaint(paint), 186).setMaxLines(25).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+        val previewText = if (ext == "html") android.text.Html.fromHtml(text, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim() else text
+        val layout = android.text.StaticLayout.Builder.obtain(previewText, 0, previewText.length, android.text.TextPaint(paint), 186).setMaxLines(25).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         canvas.save(); canvas.translate(12f, 12f); layout.draw(canvas); canvas.restore()
     }
 }
