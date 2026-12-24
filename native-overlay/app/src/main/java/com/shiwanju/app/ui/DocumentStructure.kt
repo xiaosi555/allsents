@@ -142,6 +142,48 @@ object DocumentMarkdownWriter {
         if (rows.isEmpty()) return
         val columns = rows.maxOfOrNull { it.size } ?: return
 
+        if (table.mergedCells.isNotEmpty()) {
+            // Markdown pipe tables cannot represent merged cells. Emit semantic HTML
+            // so row/column spans survive instead of flattening or duplicating values.
+            val anchors = mutableMapOf<Pair<Int, Int>, DocumentBlock.TableMerge>()
+            val covered = mutableSetOf<Pair<Int, Int>>()
+            table.mergedCells.forEach { merge ->
+                val row = merge.row
+                val column = merge.column
+                if (row !in rows.indices || column !in 0 until columns) return@forEach
+                val rowSpan = merge.rowSpan.coerceAtLeast(1).coerceAtMost(rows.size - row)
+                val columnSpan = merge.columnSpan.coerceAtLeast(1).coerceAtMost(columns - column)
+                val normalized = merge.copy(rowSpan = rowSpan, columnSpan = columnSpan)
+                val anchor = row to column
+                if (anchor in covered || anchors.containsKey(anchor)) return@forEach
+                anchors[anchor] = normalized
+                for (r in row until row + rowSpan) {
+                    for (c in column until column + columnSpan) {
+                        if (r != row || c != column) covered.add(r to c)
+                    }
+                }
+            }
+            append("<table>\n")
+            rows.forEachIndexed { rowIndex, row ->
+                append("<tr>")
+                for (column in 0 until columns) {
+                    val coordinate = rowIndex to column
+                    if (coordinate in covered) continue
+                    val merge = anchors[coordinate]
+                    val tag = if (table.headerRow && rowIndex == 0) "th" else "td"
+                    append("<").append(tag)
+                    if (merge != null && merge.rowSpan > 1) append(" rowspan=\"").append(merge.rowSpan).append("\"")
+                    if (merge != null && merge.columnSpan > 1) append(" colspan=\"").append(merge.columnSpan).append("\"")
+                    append(">")
+                    append(escapeHtml(row.getOrNull(column).orEmpty()))
+                    append("</").append(tag).append(">")
+                }
+                append("</tr>\n")
+            }
+            append("</table>\n\n")
+            return
+        }
+
         if (!table.headerRow) {
             // Markdown pipe tables always interpret the first row as a header.
             // Use a simple HTML table when the source explicitly has no header row.
