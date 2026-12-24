@@ -34,6 +34,19 @@ if ocr_dependency not in gradle_text:
     gradle.write_text(gradle_text, encoding="utf-8")
     print("Added on-demand Chinese OCR dependency (unbundled model).")
 
+# HSSF is the binary XLS reader; keep the existing OOXML adapters.
+legacy_xls_dependency = 'implementation("org.apache.poi:poi:5.5.1")'
+if legacy_xls_dependency not in gradle_text:
+    import re
+    gradle_text, count = re.subn(
+        r'(?m)^dependencies\s*\{',
+        lambda match: match.group(0) + "\n    " + legacy_xls_dependency,
+        gradle_text, count=1
+    )
+    if count != 1:
+        raise SystemExit("Could not locate dependencies block for binary XLS reader")
+    gradle.write_text(gradle_text, encoding="utf-8")
+
 TARGET.mkdir(parents=True, exist_ok=True)
 for name in FILES:
     src = SOURCE / name
