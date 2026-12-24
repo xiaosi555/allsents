@@ -369,11 +369,11 @@ private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier =
 
 private fun officePagePreview(context: android.content.Context, uri: android.net.Uri, extension: String): Bitmap? {
     val blocks = ConversionEngine.officePreviewBlocks(context, uri, extension)
-    if (blocks.isEmpty()) return null
-    val pageWidth = if (extension == "pptx") 424 else 300
-    val pageHeight = if (extension == "pptx") 300 else 424
-    val contentWidth = pageWidth - 40
-    val bottom = pageHeight - 24f
+    val pageWidth = if (extension == "pptx" || extension == "xlsx") 424 else 300
+    val pageHeight = if (extension == "pptx" || extension == "xlsx") 300 else 424
+    val margin = if (extension == "xlsx") 12f else 20f
+    val contentWidth = pageWidth - (margin * 2).toInt()
+    val bottom = pageHeight - margin
     val bitmap = Bitmap.createBitmap(pageWidth, pageHeight, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(android.graphics.Color.WHITE)
     val canvas = android.graphics.Canvas(bitmap)
@@ -382,17 +382,18 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
         color = android.graphics.Color.DKGRAY
         textSize = 13f
     }
-    var y = 24f
+    var y = margin
     fun line(value: String, size: Float = 13f) {
         if (y >= bottom) return
         paint.textSize = size
         val clean = value.replace(Regex("<[^>]+>"), "").trim()
         if (clean.isEmpty()) return
         val layout = android.text.StaticLayout.Builder.obtain(clean, 0, clean.length,
-            android.text.TextPaint(paint), contentWidth).setMaxLines(4)
+            android.text.TextPaint(paint), contentWidth)
+            .setMaxLines(minOf(8, ((bottom - y) / (size * 1.2f)).toInt().coerceAtLeast(1)))
             .setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         canvas.save()
-        canvas.translate(20f, y)
+        canvas.translate(margin, y)
         canvas.clipRect(0f, 0f, contentWidth.toFloat(), (bottom - y).coerceAtLeast(0f))
         layout.draw(canvas)
         canvas.restore()
@@ -408,7 +409,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
             is DocumentBlock.ListItem -> line("• " + block.text)
             is DocumentBlock.Table -> {
                 val rows = block.rows.take(16)
-                val columns = rows.maxOfOrNull { it.size.coerceAtMost(5) } ?: 0
+                val columns = rows.maxOfOrNull { it.size.coerceAtMost(if (extension == "xlsx") 10 else 5) } ?: 0
                 if (columns > 0) {
                     val cellWidth = contentWidth.toFloat() / columns
                     val cellHeight = 23f
@@ -419,7 +420,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                     for (row in rows) {
                         if (y + cellHeight > bottom) break
                         for (column in 0 until columns) {
-                            val left = 20f + column * cellWidth
+                            val left = margin + column * cellWidth
                             canvas.drawRect(left, y, left + cellWidth, y + cellHeight, grid)
                             val value = row.getOrNull(column).orEmpty().replace(Regex("<[^>]+>"), "").trim()
                             if (value.isNotEmpty()) {
@@ -454,7 +455,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                         val scale = minOf(contentWidth.toFloat() / image.width, 160f / image.height, (bottom - y).coerceAtLeast(0f) / image.height, 1f)
                         val w = image.width * scale
                         val h = image.height * scale
-                        canvas.drawBitmap(image, null, android.graphics.RectF(20f, y, 20f + w, y + h), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+                        canvas.drawBitmap(image, null, android.graphics.RectF(margin, y, margin + w, y + h), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
                         y += h + 6f
                         image.recycle()
                     }
@@ -559,7 +560,7 @@ private fun firstPagePreview(context: android.content.Context, uri: android.net.
     ConversionPreviewCache.get(key)?.let { return it }
     val ext = previewExtension(context, uri, name)
     val result = renderFirstPagePreview(context, uri, ext)
-    ConversionPreviewCache.put(key, result)
+    if (version != ":" && previewCacheVersion(context, uri) == version) ConversionPreviewCache.put(key, result)
     return result
 }
 
@@ -611,6 +612,8 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
     var failureLabel by remember(uri, name) { mutableStateOf("预览失败") }
     LaunchedEffect(uri, name) {
         loading = true
+        bitmap = null
+        failureLabel = "预览失败"
         val result = withContext(Dispatchers.IO) { runCatching {
             val size = runCatching {
                 context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
@@ -625,6 +628,7 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
             Pair(null, when (error) {
                 is SecurityException -> "没有文件读取权限"
                 is java.io.FileNotFoundException -> "文件不存在或已被移除"
+                is java.io.IOException -> "文件读取失败"
                 else -> "预览失败或文件已损坏"
             })
         } }
