@@ -109,6 +109,27 @@ object ConversionEngine {
     data class SlidePreviewItem(val x: Long, val y: Long, val width: Long, val height: Long, val text: String, val image: ByteArray?)
     data class SlidePreview(val width: Long, val height: Long, val items: List<SlidePreviewItem>)
 
+    data class WordPageGeometry(val widthTwips: Float, val heightTwips: Float, val leftTwips: Float, val topTwips: Float, val rightTwips: Float, val bottomTwips: Float)
+
+    fun firstWordPageGeometry(context: Context, uri: Uri): WordPageGeometry? {
+        val bytes = readBoundedInput(context, uri)
+        validatePreviewArchive(bytes)
+        val document = parseXml(entries(bytes)["word/document.xml"] ?: return null)
+        val section = document.getElementsByTagNameNS("*", "sectPr").item(0) as? org.w3c.dom.Element
+        val size = section?.getElementsByTagNameNS("*", "pgSz")?.item(0) as? org.w3c.dom.Element
+        val margins = section?.getElementsByTagNameNS("*", "pgMar")?.item(0) as? org.w3c.dom.Element
+        fun attr(element: org.w3c.dom.Element?, name: String, fallback: Float): Float {
+            val raw = element?.getAttributeNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main", name)
+                ?.ifEmpty { element.getAttribute("w:$name") }
+            return raw?.toFloatOrNull()?.takeIf { it > 0f } ?: fallback
+        }
+        val width = attr(size, "w", 11906f)
+        val height = attr(size, "h", 16838f)
+        return WordPageGeometry(width, height,
+            attr(margins, "left", 1440f), attr(margins, "top", 1440f),
+            attr(margins, "right", 1440f), attr(margins, "bottom", 1440f))
+    }
+
     data class SheetPreviewGeometry(val columns: List<Float>, val rows: List<Float>)
 
     fun firstSheetGeometry(context: Context, uri: Uri): SheetPreviewGeometry? {
