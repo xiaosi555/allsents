@@ -475,7 +475,14 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                 if (columns > 0) {
                     val widths = (0 until columns).map { i -> sheetGeometry?.columns?.getOrNull(i)?.let { if (it == 0f) 0f else it * 7f + 5f } ?: 40f }
                     val totalWidth = widths.sum().coerceAtLeast(1f)
-                    val factor = if (sheetGeometry != null) minOf(contentWidth / totalWidth, (bottom - y) / ((0 until rows.size).sumOf { i -> ((sheetGeometry.rows.getOrNull(i) ?: 15f) * 4f / 3f).toDouble() }.toFloat().coerceAtLeast(1f)) else 1f
+                    val totalHeight = rows.indices.sumOf { i ->
+                        ((sheetGeometry?.rows?.getOrNull(i) ?: 15f) * 4f / 3f).toDouble()
+                    }.toFloat().coerceAtLeast(1f)
+                    val factor = if (sheetGeometry != null) {
+                        minOf(contentWidth / totalWidth, (bottom - y) / totalHeight)
+                    } else {
+                        1f
+                    }
                     val colOffsets = FloatArray(columns + 1)
                     val rowOffsets = FloatArray(rows.size + 1)
                     for (i in 0 until columns) colOffsets[i+1] = colOffsets[i] + if (sheetGeometry != null) widths[i] * factor else contentWidth.toFloat() / columns
