@@ -571,10 +571,24 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
     if (ext in setOf("docx", "xlsx", "pptx")) return officePagePreview(context, uri, ext)
     if (ext == "epub") return epubCoverPreview(context, uri)
     if (ext !in setOf("txt","md","csv","html","json","xml")) return null
-    val text = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
-        val buffer = CharArray(1600)
-        val count = reader.read(buffer)
-        if (count > 0) String(buffer, 0, count).removePrefix("\\uFEFF") else ""
+    val text = context.contentResolver.openInputStream(uri)?.use { input ->
+        val buffered = java.io.BufferedInputStream(input)
+        buffered.mark(4)
+        val prefix = ByteArray(4)
+        val count = buffered.read(prefix)
+        buffered.reset()
+        val charset = when {
+            count >= 4 && prefix[0] == 0.toByte() && prefix[1] == 0.toByte() && prefix[2] == 0xFE.toByte() && prefix[3] == 0xFF.toByte() -> java.nio.charset.Charset.forName("UTF-32BE")
+            count >= 4 && prefix[0] == 0xFF.toByte() && prefix[1] == 0xFE.toByte() && prefix[2] == 0.toByte() && prefix[3] == 0.toByte() -> java.nio.charset.Charset.forName("UTF-32LE")
+            count >= 2 && prefix[0] == 0xFF.toByte() && prefix[1] == 0xFE.toByte() -> Charsets.UTF_16LE
+            count >= 2 && prefix[0] == 0xFE.toByte() && prefix[1] == 0xFF.toByte() -> Charsets.UTF_16BE
+            else -> Charsets.UTF_8
+        }
+        buffered.reader(charset).use { reader ->
+            val buffer = CharArray(1600)
+            val count = reader.read(buffer)
+            if (count > 0) String(buffer, 0, count).removePrefix("\uFEFF") else ""
+        }
     } ?: return null
     return Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888).also { bitmap ->
         bitmap.eraseColor(android.graphics.Color.WHITE)
@@ -1581,5 +1595,25 @@ private fun conversionThumbnail(
         inSampleSize = sample
         inPreferredConfig = if (bounds.outMimeType in setOf("image/png", "image/webp", "image/gif")) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
     }
-    return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+    if (android.os.Build.VERSION.SDK_INT < 24) return decoded
+    val orientation = runCatching {
+        context.contentResolver.openInputStream(uri)?.use {
+            android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)
+        }
+    }.getOrNull() ?: return decoded
+    val matrix = android.graphics.Matrix()
+    when (orientation) {
+        android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+        android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+        android.media.ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.setRotate(90f); matrix.postScale(-1f, 1f) }
+        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+        android.media.ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.setRotate(-90f); matrix.postScale(-1f, 1f) }
+        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+        else -> return decoded
+    }
+    val corrected = runCatching { Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true) }.getOrNull() ?: return decoded
+    if (corrected !== decoded) decoded.recycle()
+    return corrected
 }
