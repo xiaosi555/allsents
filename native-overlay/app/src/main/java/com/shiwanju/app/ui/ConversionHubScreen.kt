@@ -523,11 +523,15 @@ private fun epubCoverPreview(context: android.content.Context, uri: android.net.
                 if (!entry.isDirectory && path.matches(Regex(".*\\.(png|jpe?g|webp)")) && (path.contains("cover") || path.contains("front"))) {
                     val output = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
-                    var n = zip.read(buffer)
-                    while (n > 0 && output.size() + n <= 8 * 1024 * 1024 && total + n <= 64L * 1024 * 1024) {
-                        output.write(buffer, 0, n); total += n; n = zip.read(buffer)
+                    var oversized = false
+                    while (true) {
+                        val n = zip.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        if (total > 64L * 1024 * 1024) return@use
+                        if (!oversized && output.size() + n <= 8 * 1024 * 1024) output.write(buffer, 0, n) else oversized = true
                     }
-                    if (n < 0 && output.size() > 0) candidates.add(path to output.toByteArray()) else break
+                    if (!oversized && output.size() > 0) candidates.add(path to output.toByteArray())
                 }
                 zip.closeEntry(); entry = zip.nextEntry
             }
@@ -1551,8 +1555,9 @@ private fun conversionThumbnail(
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val limit = targetSize.coerceIn(1, 1024) * 2
     var sample = 1
-    while (bounds.outWidth / sample > targetSize * 2 || bounds.outHeight / sample > targetSize * 2) sample *= 2
+    while (sample < 1 shl 30 && (bounds.outWidth / sample > limit || bounds.outHeight / sample > limit)) sample *= 2
     val options = BitmapFactory.Options().apply {
         inSampleSize = sample
         inPreferredConfig = if (bounds.outMimeType in setOf("image/png", "image/webp", "image/gif")) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
