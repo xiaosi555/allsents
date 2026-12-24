@@ -1306,6 +1306,8 @@ object ConversionEngine {
             while (true) {
                 val e = z.nextEntry ?: break
                 require(++count <= 2048) { "Office 文件包含过多压缩条目" }
+                require(e.name.isNotBlank() && !e.name.startsWith("/") && !e.name.contains('\\') &&
+                    e.name.split('/').none { it == "." || it == ".." }) { "Office 文件包含不安全的压缩路径" }
                 if (!e.isDirectory) {
                     require(!map.containsKey(e.name)) { "Office 文件包含重复条目" }
                     val out = ByteArrayOutputStream()
@@ -1964,7 +1966,7 @@ object ConversionEngine {
         val nodes = parseXml(rels).getElementsByTagNameNS("*", "Relationship")
         for (i in 0 until nodes.length) {
             val node = nodes.item(i) as org.w3c.dom.Element
-            if (node.getAttribute("TargetMode") == "External") continue
+            if (node.getAttribute("TargetMode").equals("External", ignoreCase = true)) continue
             if (!node.getAttribute("Type").endsWith("/slide")) continue
             val target = node.getAttribute("Target")
             val parts = mutableListOf<String>()
@@ -1976,13 +1978,16 @@ object ConversionEngine {
                     else -> parts.add(part)
                 }
             }
-            relations[node.getAttribute("Id")] = parts.joinToString("/")
+            val id = node.getAttribute("Id")
+            require(id.isNotBlank() && relations.put(id, parts.joinToString("/")) == null) { "PPT 幻灯片关系 ID 缺失或重复" }
         }
         val ids = parseXml(presentation).getElementsByTagNameNS("*", "sldId")
+        val seen = mutableSetOf<String>()
         return (0 until ids.length).map { i ->
             val node = ids.item(i) as org.w3c.dom.Element
             val id = node.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")
                 .ifBlank { node.getAttribute("r:id") }
+            require(seen.add(id)) { "PPT 幻灯片引用重复：$id" }
             val path = relations[id] ?: error("幻灯片关系缺失：$id")
             require(files.containsKey(path)) { "幻灯片文件缺失：$path" }
             path
