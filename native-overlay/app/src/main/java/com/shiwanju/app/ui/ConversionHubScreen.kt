@@ -370,7 +370,7 @@ private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier =
 private fun positionedSlidePreview(context: android.content.Context, uri: android.net.Uri): Bitmap? {
     val slide = runCatching { ConversionEngine.firstSlidePreview(context, uri) }.getOrNull() ?: return null
     val bitmap = Bitmap.createBitmap(424, 300, Bitmap.Config.ARGB_8888)
-    bitmap.eraseColor(android.graphics.Color.WHITE)
+    bitmap.eraseColor(slide.backgroundColor)
     val canvas = android.graphics.Canvas(bitmap)
     val scale = minOf(424f / slide.width, 300f / slide.height)
     val ox = (424f - slide.width * scale) / 2f
