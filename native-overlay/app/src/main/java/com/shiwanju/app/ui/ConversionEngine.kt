@@ -1965,6 +1965,7 @@ object ConversionEngine {
         for (i in 0 until nodes.length) {
             val node = nodes.item(i) as org.w3c.dom.Element
             if (node.getAttribute("TargetMode") == "External") continue
+            if (!node.getAttribute("Type").endsWith("/slide")) continue
             val target = node.getAttribute("Target")
             val parts = mutableListOf<String>()
             val path = if (target.startsWith("/")) target.drop(1) else "ppt/$target"
@@ -1990,9 +1991,7 @@ object ConversionEngine {
 
     private fun pptSlides(bytes: ByteArray): List<List<String>> {
         val e = entries(bytes)
-        return e.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
-            .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
-            .map { path ->
+        return orderedSlidePaths(e).map { path ->
                 val nodes = parseXml(e.getValue(path)).getElementsByTagNameNS("*","t")
                 (0 until nodes.length).map { nodes.item(it).textContent ?: "" }
             }
