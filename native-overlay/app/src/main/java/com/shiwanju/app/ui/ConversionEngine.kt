@@ -1100,7 +1100,8 @@ object ConversionEngine {
                         bitmap.recycle()
                     }
                 } else emptyList()
-                PdfPageLayout(page.mediaBox.width, page.mediaBox.height, (rows + ocrRows).sortedBy { it.y })
+                // Use the same visible page geometry as the OCR coordinate transform.
+                PdfPageLayout(page.cropBox.width, page.cropBox.height, (rows + ocrRows).sortedBy { it.y })
             }
             } finally {
                 recognizer?.close()
