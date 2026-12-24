@@ -482,15 +482,57 @@ private fun previewExtension(context: android.content.Context, uri: android.net.
     if (starts(66, 77)) return "bmp"
     if (starts(82, 73, 70, 70) && header.size >= 12 &&
         String(header, 8, 4, Charsets.US_ASCII) == "WEBP") return "webp"
-    if (starts(80, 75, 3, 4) && extension in setOf("docx", "xlsx", "pptx")) return extension
+    if (starts(80, 75, 3, 4) && extension in setOf("docx", "xlsx", "pptx", "epub")) return extension
     if (extension in setOf("pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp")) return ""
     val mime = context.contentResolver.getType(uri)?.lowercase().orEmpty()
     return when {
         mime == "application/pdf" -> "pdf"
         mime.startsWith("image/") -> mime.substringAfter('/')
         mime == "text/plain" -> "txt"
+        mime == "text/html" -> "html"
+        mime == "text/csv" -> "csv"
+        mime == "application/json" -> "json"
+        mime in setOf("application/xml", "text/xml") -> "xml"
+        mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx"
+        mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> "xlsx"
+        mime == "application/vnd.openxmlformats-officedocument.presentationml.presentation" -> "pptx"
+        mime == "application/epub+zip" -> "epub"
         else -> extension
     }
+}
+
+private fun epubCoverPreview(context: android.content.Context, uri: android.net.Uri): Bitmap? {
+    val candidates = mutableListOf<Pair<String, ByteArray>>()
+    var total = 0L
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        java.util.zip.ZipInputStream(input).use { zip ->
+            var entry = zip.nextEntry
+            var count = 0
+            while (entry != null && count++ < 2048 && total < 64L * 1024 * 1024) {
+                val path = entry.name.lowercase()
+                if (!entry.isDirectory && path.matches(Regex(".*\\.(png|jpe?g|webp)")) && (path.contains("cover") || path.contains("front"))) {
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var n = zip.read(buffer)
+                    while (n > 0 && output.size() + n <= 8 * 1024 * 1024 && total + n <= 64L * 1024 * 1024) {
+                        output.write(buffer, 0, n); total += n; n = zip.read(buffer)
+                    }
+                    if (n < 0 && output.size() > 0) candidates.add(path to output.toByteArray())
+                }
+                zip.closeEntry(); entry = zip.nextEntry
+            }
+        }
+    }
+    for ((_, bytes) in candidates.sortedByDescending { it.first.substringAfterLast("/").contains("cover") }) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) continue
+        var sample = 1
+        while (sample < 1024 && maxOf(bounds.outWidth, bounds.outHeight) / sample > 600) sample *= 2
+        val image = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) }.getOrNull()
+        if (image != null) return image
+    }
+    return null
 }
 
 private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
@@ -509,6 +551,7 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
     }
     if (ext in setOf("png","jpg","jpeg","webp","gif","bmp")) return conversionThumbnail(context, uri, 300)
     if (ext in setOf("docx", "xlsx", "pptx")) return officePagePreview(context, uri, ext)
+    if (ext == "epub") return epubCoverPreview(context, uri)
     if (ext !in setOf("txt","md","csv","html","json","xml")) return null
     val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
         val buffer = CharArray(1600)
@@ -534,7 +577,7 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
         loading = true
         val result = withContext(Dispatchers.IO) { runCatching {
             val ext = previewExtension(context, uri, name)
-            val supported = ext in setOf("pdf","png","jpg","jpeg","webp","gif","bmp","docx","xlsx","pptx","txt","md","csv","html","json","xml")
+            val supported = ext in setOf("pdf","png","jpg","jpeg","webp","gif","bmp","docx","xlsx","pptx","epub","txt","md","csv","html","json","xml")
             if (!supported) Pair(null, "暂不支持预览") else Pair(firstPagePreview(context, uri, name), "预览失败")
         }.getOrElse { Pair(null, "预览失败") } }
         bitmap = result.first
@@ -543,7 +586,7 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
     }
     Box(modifier.background(Color(0xFFE8E8E8), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
         val image = bitmap
-        if (image != null) Image(image.asImageBitmap(), "文件第一页预览", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        if (image != null) Image(image.asImageBitmap(), "文件第一页预览", Modifier.fillMaxSize().background(Color.White), contentScale = ContentScale.Fit)
         else if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         else Text(failureLabel, color = Color.DarkGray, fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
@@ -1501,7 +1544,7 @@ private fun conversionThumbnail(
     while (bounds.outWidth / sample > targetSize * 2 || bounds.outHeight / sample > targetSize * 2) sample *= 2
     val options = BitmapFactory.Options().apply {
         inSampleSize = sample
-        inPreferredConfig = Bitmap.Config.RGB_565
+        inPreferredConfig = if (bounds.outMimeType in setOf("image/png", "image/webp", "image/gif")) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
     }
     return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }
