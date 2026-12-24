@@ -170,6 +170,19 @@ for marker in [
     if marker not in engine:
         raise SystemExit("PPTX visual reading-order verification failed: " + marker)
 
+# PPTX embedded charts export cached categories and series values as Markdown tables.
+for marker in [
+    'val chartRelationId = chart?.getAttributeNS(',
+    'val chartBytes = targets[chartRelationId]',
+    'getElementsByTagNameNS("*", "ser")',
+    'cachedValues(valueNode, "numCache")',
+    'cachedValues(categoryNode, "strCache")',
+    'DocumentBlock.Heading("图表数据", 3)',
+    'DocumentBlock.Table(listOf(headers) + rows, headerRow = true)'
+]:
+    if marker not in engine:
+        raise SystemExit("PPTX chart extraction verification failed: " + marker)
+
 # PDF OCR must cover scanned pages and raster images embedded in mixed pages,
 # while keeping ordinary text-only pages on the lightweight PDFBox path.
 for marker in [
