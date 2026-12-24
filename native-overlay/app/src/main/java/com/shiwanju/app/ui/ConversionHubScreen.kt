@@ -418,11 +418,24 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
     if (extension == "pptx") positionedSlidePreview(context, uri)?.let { return it }
     val blocks = ConversionEngine.officePreviewBlocks(context, uri, extension)
     val sheetGeometry = if (extension == "xlsx") runCatching { ConversionEngine.firstSheetGeometry(context, uri) }.getOrNull() else null
-    val pageWidth = if (extension == "pptx" || extension == "xlsx") 424 else 300
-    val pageHeight = if (extension == "pptx" || extension == "xlsx") 300 else 424
-    val margin = if (extension == "xlsx") 12f else 20f
-    val contentWidth = pageWidth - (margin * 2).toInt()
-    val bottom = pageHeight - margin
+    val wordGeometry = if (extension == "docx") runCatching { ConversionEngine.firstWordPageGeometry(context, uri) }.getOrNull() else null
+    val pageWidth: Int
+    val pageHeight: Int
+    if (wordGeometry != null) {
+        val ratio = (wordGeometry.widthTwips / wordGeometry.heightTwips).coerceIn(0.45f, 2.2f)
+        pageHeight = if (ratio < 1f) 424 else (424f / ratio).toInt().coerceAtLeast(220)
+        pageWidth = (pageHeight * ratio).toInt().coerceAtLeast(220)
+    } else {
+        pageWidth = if (extension == "pptx" || extension == "xlsx") 424 else 300
+        pageHeight = if (extension == "pptx" || extension == "xlsx") 300 else 424
+    }
+    val scale = if (wordGeometry != null) pageHeight / wordGeometry.heightTwips else 1f
+    val margin = if (extension == "xlsx") 12f else if (wordGeometry != null) wordGeometry.leftTwips * scale else 20f
+    val topMargin = if (wordGeometry != null) wordGeometry.topTwips * scale else margin
+    val rightMargin = if (wordGeometry != null) wordGeometry.rightTwips * scale else margin
+    val bottomMargin = if (wordGeometry != null) wordGeometry.bottomTwips * scale else margin
+    val contentWidth = (pageWidth - margin - rightMargin).toInt().coerceAtLeast(1)
+    val bottom = pageHeight - bottomMargin
     val bitmap = Bitmap.createBitmap(pageWidth, pageHeight, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(android.graphics.Color.WHITE)
     val canvas = android.graphics.Canvas(bitmap)
@@ -431,7 +444,7 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
         color = android.graphics.Color.DKGRAY
         textSize = 13f
     }
-    var y = margin
+    var y = topMargin
     fun line(value: String, size: Float = 13f) {
         if (y >= bottom) return
         paint.textSize = size
