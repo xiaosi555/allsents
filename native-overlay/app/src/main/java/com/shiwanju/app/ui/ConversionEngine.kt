@@ -1047,10 +1047,10 @@ object ConversionEngine {
             f.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
         }
         runCatching {
-            f.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "")
+            f.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "")
         }
         runCatching {
-            f.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+            f.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "")
         }
         val builder = f.newDocumentBuilder()
         // Defense in depth: even when a provider does not implement the feature
