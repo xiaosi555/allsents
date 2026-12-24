@@ -1100,7 +1100,11 @@ object ConversionEngine {
         // adapters. Some Android parser providers reject optional Xerces feature URIs;
         // do not let an unsupported hardening flag abort an otherwise valid document.
         f.isNamespaceAware = true
-        f.isXIncludeAware = false
+        // Android's built-in DocumentBuilderFactory does not implement
+        // setXIncludeAware(), even when passed false. Calling it throws
+        // UnsupportedOperationException ("Unknown" version "0.0").
+        // Do not invoke that unsupported API; external entity resolution is
+        // disabled below and optional hardening features remain best-effort.
         f.isExpandEntityReferences = false
         runCatching {
             f.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true)
