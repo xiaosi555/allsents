@@ -45,6 +45,24 @@ for task in ["pdf_md", "word_md", "excel_md", "ppt_md", "txt_md", "csv_md", "htm
         raise SystemExit("Markdown export tool is missing from conversion hub: " + task)
 if "application/octet-stream" not in hub:
     raise SystemExit("Markdown bundle output must allow dynamic .md or .zip extensions")
+
+# Android's XML parser must be namespace-aware for OOXML and tolerate providers
+# that do not implement optional Xerces feature URIs without dropping XXE defenses.
+for marker in [
+    "f.isNamespaceAware = true",
+    "runCatching {",
+    "FEATURE_SECURE_PROCESSING",
+    "disallow-doctype-decl",
+    "external-general-entities",
+    "external-parameter-entities",
+    "ACCESS_EXTERNAL_DTD",
+    "ACCESS_EXTERNAL_SCHEMA",
+    "builder.setEntityResolver",
+    'org.xml.sax.InputSource(java.io.StringReader(""))'
+]:
+    if marker not in engine:
+        raise SystemExit("Android XML parser compatibility/security verification failed: " + marker)
+
 # HTML extraction must match complete nested semantic blocks, retain link targets,
 # distinguish header cells, and fail clearly when no readable body content exists.
 for marker in [
