@@ -417,28 +417,40 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                         color = android.graphics.Color.LTGRAY
                         style = android.graphics.Paint.Style.STROKE
                     }
-                    for (row in rows) {
-                        if (y + cellHeight > bottom) break
+                    val top = y
+                    for (row in rows.indices) {
+                        if (top + (row + 1) * cellHeight > bottom) break
                         for (column in 0 until columns) {
+                            val covering = block.mergedCells.firstOrNull {
+                                row >= it.row && row < it.row + it.rowSpan &&
+                                    column >= it.column && column < it.column + it.columnSpan
+                            }
+                            if (covering != null && (covering.row != row || covering.column != column)) continue
+                            val spanX = (covering?.columnSpan ?: 1).coerceAtLeast(1).coerceAtMost(columns - column)
+                            val spanY = (covering?.rowSpan ?: 1).coerceAtLeast(1).coerceAtMost(rows.size - row)
                             val left = margin + column * cellWidth
-                            canvas.drawRect(left, y, left + cellWidth, y + cellHeight, grid)
-                            val value = row.getOrNull(column).orEmpty().replace(Regex("<[^>]+>"), "").trim()
+                            val cellTop = top + row * cellHeight
+                            val right = left + spanX * cellWidth
+                            val cellBottom = minOf(bottom, cellTop + spanY * cellHeight)
+                            if (cellBottom <= cellTop) continue
+                            canvas.drawRect(left, cellTop, right, cellBottom, grid)
+                            val value = rows[row].getOrNull(column).orEmpty().replace(Regex("<[^>]+>"), "").trim()
                             if (value.isNotEmpty()) {
                                 paint.textSize = 10f
                                 paint.color = android.graphics.Color.DKGRAY
                                 val layout = android.text.StaticLayout.Builder.obtain(value, 0, value.length,
-                                    android.text.TextPaint(paint), (cellWidth - 6).toInt().coerceAtLeast(1))
-                                    .setMaxLines(1).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+                                    android.text.TextPaint(paint), (right - left - 6).toInt().coerceAtLeast(1))
+                                    .setMaxLines(((cellBottom - cellTop - 4) / 12).toInt().coerceAtLeast(1))
+                                    .setEllipsize(android.text.TextUtils.TruncateAt.END).build()
                                 canvas.save()
-                                canvas.translate(left + 3, y + 4)
-                                canvas.clipRect(0f, 0f, (cellWidth - 6).coerceAtLeast(1f), cellHeight - 4)
+                                canvas.translate(left + 3, cellTop + 2)
+                                canvas.clipRect(0f, 0f, (right - left - 6).coerceAtLeast(1f), (cellBottom - cellTop - 4).coerceAtLeast(1f))
                                 layout.draw(canvas)
                                 canvas.restore()
                             }
                         }
-                        y += cellHeight
                     }
-                    y += 6f
+                    y = minOf(bottom, top + rows.size * cellHeight) + 6f
                 }
             }
             is DocumentBlock.Image -> {
@@ -564,6 +576,69 @@ private fun firstPagePreview(context: android.content.Context, uri: android.net.
     return result
 }
 
+private fun drawCsvPreview(canvas: android.graphics.Canvas, source: String) {
+    val rows = mutableListOf<List<String>>()
+    var row = mutableListOf<String>()
+    val field = StringBuilder()
+    var quoted = false
+    var index = 0
+    while (index < source.length && rows.size < 14) {
+        val c = source[index]
+        when {
+            c == '"' && quoted && index + 1 < source.length && source[index + 1] == '"' -> { field.append('"'); index++ }
+            c == '"' && (quoted || field.isEmpty()) -> quoted = !quoted
+            c == ',' && !quoted -> { if (row.size < 8) row.add(field.toString()); field.clear() }
+            (c == '\n' || c == '\r') && !quoted -> {
+                if (row.size < 8) row.add(field.toString())
+                field.clear(); rows.add(row); row = mutableListOf()
+                if (c == '\r' && index + 1 < source.length && source[index + 1] == '\n') index++
+            }
+            else -> if (field.length < 500) field.append(c)
+        }
+        index++
+    }
+    if (rows.size < 14 && (field.isNotEmpty() || row.isNotEmpty())) { if (row.size < 8) row.add(field.toString()); rows.add(row) }
+    val columns = rows.maxOfOrNull { it.size } ?: 0
+    if (columns == 0) return
+    val width = 186f / columns
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; textSize = 8f }
+    val border = android.graphics.Paint().apply { color = android.graphics.Color.LTGRAY; style = android.graphics.Paint.Style.STROKE }
+    rows.forEachIndexed { r, cells ->
+        for (c in 0 until columns) {
+            val left = 12f + c * width
+            val top = 12f + r * 19f
+            if (r == 0) canvas.drawRect(left, top, left + width, top + 19f, android.graphics.Paint().apply { color = android.graphics.Color.rgb(235, 235, 235) })
+            canvas.drawRect(left, top, left + width, top + 19f, border)
+            val value = cells.getOrNull(c).orEmpty().replace('\n', ' ')
+            val layout = android.text.StaticLayout.Builder.obtain(value, 0, value.length, android.text.TextPaint(paint), (width - 4).toInt().coerceAtLeast(1)).setMaxLines(1).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+            canvas.save(); canvas.translate(left + 2, top + 4); canvas.clipRect(0f, 0f, width - 4, 14f); layout.draw(canvas); canvas.restore()
+        }
+    }
+}
+
+private fun drawMarkdownPreview(canvas: android.graphics.Canvas, source: String) {
+    var y = 12f
+    var code = false
+    for (raw in source.lines()) {
+        if (y >= 280f) break
+        val line = raw.trim()
+        if (line.startsWith("```")) { code = !code; continue }
+        if (line.isEmpty()) { y += 5f; continue }
+        val level = if (!code) line.takeWhile { it == '#' }.length else 0
+        val heading = level in 1..6 && line.getOrNull(level) == ' '
+        val size = if (heading) (15f - level).coerceAtLeast(10f) else 9f
+        val value = if (heading) line.drop(level + 1) else line.removePrefix("> ").replace(Regex("\\[([^]]+)]\\([^)]+\\)"), "$1")
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.DKGRAY
+            textSize = size
+            typeface = if (code) android.graphics.Typeface.MONOSPACE else if (heading) android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD) else android.graphics.Typeface.DEFAULT
+        }
+        val layout = android.text.StaticLayout.Builder.obtain(value, 0, value.length, paint, 186).setMaxLines(8).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+        canvas.save(); canvas.translate(12f, y); canvas.clipRect(0f, 0f, 186f, 280f - y); layout.draw(canvas); canvas.restore()
+        y += layout.height + if (heading) 6f else 3f
+    }
+}
+
 private fun renderFirstPagePreview(context: android.content.Context, uri: android.net.Uri, ext: String): Bitmap? {
     if (ext == "pdf") {
         return pdfPagePreview(context, uri, 0)
@@ -599,6 +674,8 @@ private fun renderFirstPagePreview(context: android.content.Context, uri: androi
             val visible = text.replace(Regex("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>"), "")
             android.text.Html.fromHtml(visible, android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim()
         } else text
+        if (ext == "csv") { drawCsvPreview(canvas, previewText); return@also }
+        if (ext == "md") { drawMarkdownPreview(canvas, previewText); return@also }
         val layout = android.text.StaticLayout.Builder.obtain(previewText, 0, previewText.length, android.text.TextPaint(paint), 186).setMaxLines(25).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         canvas.save(); canvas.translate(12f, 12f); layout.draw(canvas); canvas.restore()
     }
