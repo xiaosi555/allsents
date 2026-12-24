@@ -1046,7 +1046,8 @@ object ConversionEngine {
         val headingLevel: Int? = null,
         val listLevel: Int? = null,
         val listOrdered: Boolean = false,
-        val markdownText: String? = null
+        val markdownText: String? = null,
+        val mergedCells: List<DocumentBlock.TableMerge> = emptyList()
     )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
@@ -1485,8 +1486,37 @@ object ConversionEngine {
                     val cells = indexedRows[rowNumber].orEmpty()
                     (1..maxColumn).map { column -> cells[column].orEmpty() }
                 }
+                // A merged range stores its content only in the top-left cell. Preserve
+                // the range geometry instead of copying that value into covered cells.
+                fun columnNumber(reference: String): Int {
+                    var number = 0
+                    reference.takeWhile { it.isLetter() }.uppercase().forEach { ch ->
+                        number = number * 26 + (ch.code - 64)
+                    }
+                    return number
+                }
+                val mergeNodes = sheetDocument.getElementsByTagNameNS("*", "mergeCell")
+                val merges = (0 until mergeNodes.length).mapNotNull { mergeIndex ->
+                    val ref = (mergeNodes.item(mergeIndex) as? org.w3c.dom.Element)
+                        ?.getAttribute("ref").orEmpty()
+                    val parts = ref.split(":")
+                    if (parts.size != 2) return@mapNotNull null
+                    val start = parts[0].uppercase()
+                    val finish = parts[1].uppercase()
+                    val startRow = start.filter { it.isDigit() }.toIntOrNull() ?: return@mapNotNull null
+                    val endRow = finish.filter { it.isDigit() }.toIntOrNull() ?: return@mapNotNull null
+                    val startColumn = columnNumber(start)
+                    val endColumn = columnNumber(finish)
+                    if (startColumn <= 0 || endColumn < startColumn || endRow < startRow) return@mapNotNull null
+                    DocumentBlock.TableMerge(
+                        row = startRow - 1,
+                        column = startColumn - 1,
+                        rowSpan = endRow - startRow + 1,
+                        columnSpan = endColumn - startColumn + 1
+                    )
+                }
                 result.add(DocBlock(false, name))
-                result.add(DocBlock(true, rows = values))
+                result.add(DocBlock(true, rows = values, mergedCells = merges))
             }
         }
         return result
