@@ -106,6 +106,70 @@ object ConversionEngine {
 
 
     /** Reuses existing OOXML parsers; preview is a content approximation, not Office pagination. */
+    data class SlidePreviewItem(val x: Long, val y: Long, val width: Long, val height: Long, val text: String, val image: ByteArray?)
+    data class SlidePreview(val width: Long, val height: Long, val items: List<SlidePreviewItem>)
+
+    fun firstSlidePreview(context: Context, uri: Uri): SlidePreview? {
+        val bytes = readBoundedInput(context, uri)
+        validatePreviewArchive(bytes)
+        val files = entries(bytes)
+        fun part(base: String, target: String): String {
+            val stack = mutableListOf<String>()
+            val full = if (target.startsWith("/")) target.drop(1) else base.substringBeforeLast('/') + "/" + target
+            full.split('/').forEach { when (it) { "", "." -> Unit; ".." -> if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); else -> stack.add(it) } }
+            return stack.joinToString("/")
+        }
+        fun relations(path: String): Map<String, String> {
+            val relPath = path.substringBeforeLast('/') + "/_rels/" + path.substringAfterLast('/') + ".rels"
+            val data = files[relPath] ?: return emptyMap()
+            val nodes = parseXml(data).getElementsByTagNameNS("*", "Relationship")
+            return (0 until nodes.length).map { nodes.item(it) as org.w3c.dom.Element }
+                .filter { it.getAttribute("TargetMode") != "External" }
+                .associate { it.getAttribute("Id") to part(path, it.getAttribute("Target")) }
+        }
+        fun child(e: org.w3c.dom.Element, name: String): org.w3c.dom.Element? {
+            val nodes = e.getElementsByTagNameNS("*", name)
+            return if (nodes.length > 0) nodes.item(0) as org.w3c.dom.Element else null
+        }
+        val presentationPath = "ppt/presentation.xml"
+        val presentation = parseXml(files[presentationPath] ?: return null)
+        val slideIds = presentation.getElementsByTagNameNS("*", "sldId")
+        if (slideIds.length == 0) return null
+        val firstId = slideIds.item(0) as org.w3c.dom.Element
+        val relId = firstId.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id").ifEmpty { firstId.getAttribute("r:id") }
+        val slidePath = relations(presentationPath)[relId] ?: return null
+        val slide = parseXml(files[slidePath] ?: return null)
+        val size = presentation.getElementsByTagNameNS("*", "sldSz").item(0) as? org.w3c.dom.Element
+        val width = size?.getAttribute("cx")?.toLongOrNull()?.takeIf { it > 0 } ?: 12192000L
+        val height = size?.getAttribute("cy")?.toLongOrNull()?.takeIf { it > 0 } ?: 6858000L
+        val slideRelations = relations(slidePath)
+        val items = mutableListOf<SlidePreviewItem>()
+        val tree = slide.getElementsByTagNameNS("*", "spTree").item(0) as? org.w3c.dom.Element ?: return null
+        val children = tree.childNodes
+        for (index in 0 until children.length) {
+            val shape = children.item(index) as? org.w3c.dom.Element ?: continue
+            if (shape.localName !in setOf("sp", "pic")) continue
+            val transform = child(shape, "xfrm") ?: continue
+            val offset = child(transform, "off") ?: continue
+            val extent = child(transform, "ext") ?: continue
+            val x = offset.getAttribute("x").toLongOrNull() ?: continue
+            val y = offset.getAttribute("y").toLongOrNull() ?: continue
+            val w = extent.getAttribute("cx").toLongOrNull()?.takeIf { it > 0 } ?: continue
+            val h = extent.getAttribute("cy").toLongOrNull()?.takeIf { it > 0 } ?: continue
+            val paragraphs = shape.getElementsByTagNameNS("*", "p")
+            val lines = (0 until paragraphs.length).map { n ->
+                val texts = (paragraphs.item(n) as org.w3c.dom.Element).getElementsByTagNameNS("*", "t")
+                (0 until texts.length).joinToString("") { texts.item(it).textContent.orEmpty() }
+            }
+            val blip = child(shape, "blip")
+            val imageId = blip?.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed").orEmpty()
+            val image = slideRelations[imageId]?.let { files[it] }
+            val text = lines.joinToString("\n").trim()
+            if (text.isNotEmpty() || image != null) items.add(SlidePreviewItem(x, y, w, h, text, image))
+        }
+        return SlidePreview(width, height, items).takeIf { it.items.isNotEmpty() }
+    }
+
     fun officePreviewBlocks(context: Context, uri: Uri, extension: String): List<DocumentBlock> {
         val bytes = readBoundedInput(context, uri)
         validatePreviewArchive(bytes)
