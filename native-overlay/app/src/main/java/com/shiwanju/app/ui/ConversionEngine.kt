@@ -407,13 +407,81 @@ object ConversionEngine {
                     }
                     "graphicFrame" -> {
                         val table = element.getElementsByTagNameNS("*", "tbl").item(0) as? org.w3c.dom.Element
-                            ?: return@forEach
-                        val rows = table.getElementsByTagNameNS("*", "tr")
-                        val values = (0 until rows.length).map { rowIndex ->
-                            val cells = (rows.item(rowIndex) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
-                            (0 until cells.length).map { cellIndex -> nodeText(cells.item(cellIndex)).trim() }
-                        }.filter { row -> row.any { it.isNotBlank() } }
-                        if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = true))
+                        if (table != null) {
+                            val rows = table.getElementsByTagNameNS("*", "tr")
+                            val values = (0 until rows.length).map { rowIndex ->
+                                val cells = (rows.item(rowIndex) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
+                                (0 until cells.length).map { cellIndex -> nodeText(cells.item(cellIndex)).trim() }
+                            }.filter { row -> row.any { it.isNotBlank() } }
+                            if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = true))
+                        } else {
+                            val chart = element.getElementsByTagNameNS("*", "chart").item(0) as? org.w3c.dom.Element
+                            val chartRelationId = chart?.getAttributeNS(
+                                "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
+                            ).orEmpty().ifBlank { chart?.getAttribute("r:id").orEmpty() }
+                            val chartBytes = targets[chartRelationId]
+                            if (chartBytes != null) {
+                                val chartDocument = parseXml(chartBytes)
+                                val seriesNodes = chartDocument.getElementsByTagNameNS("*", "ser")
+                                data class ChartSeries(
+                                    val name: String,
+                                    val categories: List<String>,
+                                    val values: List<String>
+                                )
+                                fun cachedValues(parent: org.w3c.dom.Element?, tag: String): List<String> {
+                                    if (parent == null) return emptyList()
+                                    val container = parent.getElementsByTagNameNS("*", tag).item(0)
+                                        as? org.w3c.dom.Element ?: return emptyList()
+                                    val points = container.getElementsByTagNameNS("*", "pt")
+                                    if (points.length == 0) {
+                                        val directValues = container.getElementsByTagNameNS("*", "v")
+                                        return (0 until directValues.length).map { directValues.item(it).textContent.orEmpty() }
+                                    }
+                                    val indexed = sortedMapOf<Int, String>()
+                                    for (pointIndex in 0 until points.length) {
+                                        val point = points.item(pointIndex) as? org.w3c.dom.Element ?: continue
+                                        val indexValue = point.getAttribute("idx").toIntOrNull() ?: pointIndex
+                                        val value = point.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
+                                        indexed[indexValue] = value
+                                    }
+                                    return indexed.values.toList()
+                                }
+                                val chartSeries = (0 until seriesNodes.length).mapNotNull { seriesIndex ->
+                                    val series = seriesNodes.item(seriesIndex) as? org.w3c.dom.Element ?: return@mapNotNull null
+                                    val titleNode = series.getElementsByTagNameNS("*", "tx").item(0) as? org.w3c.dom.Element
+                                    val titleValue = titleNode?.let { title ->
+                                        val values = title.getElementsByTagNameNS("*", "v")
+                                        if (values.length > 0) values.item(0).textContent.orEmpty()
+                                        else title.getElementsByTagNameNS("*", "t").item(0)?.textContent.orEmpty()
+                                    }.orEmpty().ifBlank { "系列 " + (seriesIndex + 1) }
+                                    val categoryNode = series.getElementsByTagNameNS("*", "cat").item(0) as? org.w3c.dom.Element
+                                    val valueNode = series.getElementsByTagNameNS("*", "val").item(0) as? org.w3c.dom.Element
+                                    val values = cachedValues(valueNode, "numCache").ifEmpty {
+                                        cachedValues(valueNode, "strCache")
+                                    }
+                                    if (values.isEmpty()) return@mapNotNull null
+                                    ChartSeries(
+                                        titleValue,
+                                        cachedValues(categoryNode, "strCache").ifEmpty {
+                                            cachedValues(categoryNode, "numCache")
+                                        },
+                                        values
+                                    )
+                                }
+                                if (chartSeries.isNotEmpty()) {
+                                    val rowCount = chartSeries.maxOf { maxOf(it.categories.size, it.values.size) }
+                                    val headers = listOf("类别") + chartSeries.map { it.name }
+                                    val rows = (0 until rowCount).map { rowIndex ->
+                                        listOf(
+                                            chartSeries.firstNotNullOfOrNull { it.categories.getOrNull(rowIndex) }
+                                                ?: "项目 " + (rowIndex + 1)
+                                        ) + chartSeries.map { it.values.getOrNull(rowIndex).orEmpty() }
+                                    }
+                                    blocks.add(DocumentBlock.Heading("图表数据", 3))
+                                    blocks.add(DocumentBlock.Table(listOf(headers) + rows, headerRow = true))
+                                }
+                            }
+                        }
                     }
                     "pic" -> {
                         val blip = element.getElementsByTagNameNS("*", "blip").item(0) as? org.w3c.dom.Element
