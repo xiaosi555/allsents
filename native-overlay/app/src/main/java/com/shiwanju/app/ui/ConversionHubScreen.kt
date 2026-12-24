@@ -598,10 +598,22 @@ private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: 
     LaunchedEffect(uri, name) {
         loading = true
         val result = withContext(Dispatchers.IO) { runCatching {
+            val size = runCatching {
+                context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+                }
+            }.getOrNull()
+            if (size == 0L) return@runCatching Pair(null, "空文件，无法预览")
             val ext = previewExtension(context, uri, name)
             val supported = ext in setOf("pdf","png","jpg","jpeg","webp","gif","bmp","docx","xlsx","pptx","epub","txt","md","csv","html","json","xml")
             if (!supported) Pair(null, "暂不支持预览") else Pair(firstPagePreview(context, uri, name), if (ext == "epub") "未找到可预览封面" else "预览失败")
-        }.getOrElse { Pair(null, "预览失败") } }
+        }.getOrElse { error ->
+            Pair(null, when (error) {
+                is SecurityException -> "没有文件读取权限"
+                is java.io.FileNotFoundException -> "文件不存在或已被移除"
+                else -> "预览失败或文件已损坏"
+            })
+        } }
         bitmap = result.first
         failureLabel = result.second
         loading = false
