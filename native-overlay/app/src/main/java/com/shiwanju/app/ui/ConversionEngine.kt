@@ -1242,7 +1242,7 @@ object ConversionEngine {
                             }
                         }.trim()
                     }.filter { it.isNotBlank() }
-                    if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \\n")
+                    if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \n")
                     else nodeText(cell).trim()
                 }
             }.filter { it.isNotEmpty() }
