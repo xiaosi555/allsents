@@ -370,7 +370,11 @@ private fun PdfPagePreview(uri: android.net.Uri, page: Int, modifier: Modifier =
 private fun officePagePreview(context: android.content.Context, uri: android.net.Uri, extension: String): Bitmap? {
     val blocks = ConversionEngine.officePreviewBlocks(context, uri, extension)
     if (blocks.isEmpty()) return null
-    val bitmap = Bitmap.createBitmap(300, 424, Bitmap.Config.ARGB_8888)
+    val pageWidth = if (extension == "pptx") 424 else 300
+    val pageHeight = if (extension == "pptx") 300 else 424
+    val contentWidth = pageWidth - 40
+    val bottom = pageHeight - 24f
+    val bitmap = Bitmap.createBitmap(pageWidth, pageHeight, Bitmap.Config.ARGB_8888)
     bitmap.eraseColor(android.graphics.Color.WHITE)
     val canvas = android.graphics.Canvas(bitmap)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -379,12 +383,12 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
     }
     var y = 24f
     fun line(value: String, size: Float = 13f) {
-        if (y > 400f) return
+        if (y > bottom) return
         paint.textSize = size
         val clean = value.replace(Regex("<[^>]+>"), "").trim()
         if (clean.isEmpty()) return
         val layout = android.text.StaticLayout.Builder.obtain(clean, 0, clean.length,
-            android.text.TextPaint(paint), 260).setMaxLines(4)
+            android.text.TextPaint(paint), contentWidth).setMaxLines(4)
             .setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         canvas.save()
         canvas.translate(20f, y)
@@ -393,23 +397,25 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
         y += layout.height + 5f
     }
     for (block in blocks) {
-        if (y > 390f) break
+        if (y > bottom - 10f) break
         when (block) {
-            is DocumentBlock.Heading -> line(block.text, 17f)
+            is DocumentBlock.Heading -> {
+                if (extension != "pptx" || !block.text.matches(Regex("幻灯片 \\d+"))) line(block.text, 17f)
+            }
             is DocumentBlock.Paragraph -> line(block.text)
             is DocumentBlock.ListItem -> line("• " + block.text)
             is DocumentBlock.Table -> {
                 val rows = block.rows.take(8)
                 val columns = rows.maxOfOrNull { it.size.coerceAtMost(5) } ?: 0
                 if (columns > 0) {
-                    val cellWidth = 260f / columns
+                    val cellWidth = contentWidth.toFloat() / columns
                     val cellHeight = 23f
                     val grid = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                         color = android.graphics.Color.LTGRAY
                         style = android.graphics.Paint.Style.STROKE
                     }
                     for (row in rows) {
-                        if (y + cellHeight > 400f) break
+                        if (y + cellHeight > bottom) break
                         for (column in 0 until columns) {
                             val left = 20f + column * cellWidth
                             canvas.drawRect(left, y, left + cellWidth, y + cellHeight, grid)
@@ -434,13 +440,14 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
                 val bytes = block.bytes
                 if (bytes != null) {
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds) }
                     var sample = 1
-                    while (bounds.outWidth / sample > 260 || bounds.outHeight / sample > 180) sample *= 2
-                    val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
-                        BitmapFactory.Options().apply { inSampleSize = sample })
+                    while (sample < 1024 && (bounds.outWidth / sample > contentWidth || bounds.outHeight / sample > 180)) sample *= 2
+                    val image = if (bounds.outWidth > 0 && bounds.outHeight > 0) runCatching {
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                    }.getOrNull() else null
                     if (image != null) {
-                        val scale = minOf(260f / image.width, 160f / image.height, 1f)
+                        val scale = minOf(contentWidth.toFloat() / image.width, 160f / image.height, (bottom - y).coerceAtLeast(0f) / image.height, 1f)
                         val w = image.width * scale
                         val h = image.height * scale
                         canvas.drawBitmap(image, null, android.graphics.RectF(20f, y, 20f + w, y + h), paint)
