@@ -87,6 +87,25 @@ for marker in [
 ]:
     if marker not in engine:
         raise SystemExit("Office semantic extraction regression: " + marker)
+# XLSX merged ranges preserve their original geometry in HTML table output.
+for marker in [
+    'getElementsByTagNameNS("*", "mergeCell")',
+    'DocumentBlock.TableMerge(',
+    'mergedCells = block.mergedCells',
+    'val rowSpan = merge.rowSpan',
+    'val columnSpan = merge.columnSpan'
+]:
+    if marker not in engine:
+        raise SystemExit("XLSX merged-cell extraction verification failed: " + marker)
+for marker in [
+    'if (table.mergedCells.isNotEmpty())',
+    'append(" rowspan=\\\"")',
+    'append(" colspan=\\\"")',
+    'if (coordinate in covered) continue'
+]:
+    if marker not in model:
+        raise SystemExit("Merged-cell Markdown serialization verification failed: " + marker)
+
 # PPTX Markdown extraction orders top-level text, tables and pictures by slide coordinates.
 for marker in [
     'data class PositionedNode(val x: Long, val y: Long',
