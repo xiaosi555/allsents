@@ -17,6 +17,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -960,6 +961,8 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var pageOrder by remember { mutableStateOf<List<Int>>(emptyList()) }
     var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var pageCount by remember { mutableStateOf(0) }
+    var pageCellWidthPx by remember { mutableIntStateOf(0) }
+    var pageRowHeightPx by remember { mutableIntStateOf(0) }
     var previewRotation by remember { mutableIntStateOf(0) }
     var previewPages by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
@@ -1084,7 +1087,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 item { Text("选择 PDF 后，可在此调整页面顺序并选择需要处理的页面。", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 13.sp) }
             } else {
                 items((pageOrder.size + 2) / 3) { rowIndex ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().onSizeChanged { pageRowHeightPx = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (column in 0..2) {
                             val position = rowIndex * 3 + column
                             val pageIndex = pageOrder.getOrNull(position)
@@ -1092,13 +1095,13 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                 Spacer(Modifier.weight(1f))
                             } else {
                                 Card(
-                                    modifier = Modifier.weight(1f).pointerInput(Unit) {
+                                    modifier = Modifier.weight(1f).onSizeChanged { pageCellWidthPx = it.width }.pointerInput(position, pageCellWidthPx, pageRowHeightPx) {
                                         var origin = 0
                                         var target = 0
                                         var dx = 0f
                                         var dy = 0f
-                                        val cellWidth = 110.dp.toPx()
-                                        val cellHeight = 220.dp.toPx()
+                                        val cellWidth = (pageCellWidthPx + 8.dp.toPx()).coerceAtLeast(1f)
+                                        val cellHeight = (pageRowHeightPx + 10.dp.toPx()).coerceAtLeast(1f)
                                         detectDragGesturesAfterLongPress(
                                             onDragStart = {
                                                 origin = position
