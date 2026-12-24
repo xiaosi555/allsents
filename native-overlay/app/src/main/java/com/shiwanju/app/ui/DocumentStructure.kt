@@ -203,7 +203,7 @@ object DocumentMarkdownWriter {
             append("| ")
             (0 until columns).forEach { column ->
                 if (column > 0) append(" | ")
-                append(row.getOrNull(column).orEmpty().replace("|", "\\|").replace("\n", " "))
+                append(row.getOrNull(column).orEmpty().replace("|", "\\|").replace("\n", "<br>"))
             }
             append(" |\n")
             if (rowIndex == 0) {
