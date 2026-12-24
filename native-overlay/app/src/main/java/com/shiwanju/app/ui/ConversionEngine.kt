@@ -80,22 +80,10 @@ object ConversionEngine {
         if (ole && taskId in setOf("word_md", "word_pdf", "word_txt", "excel_md", "excel_pdf", "ppt_md", "ppt_pdf")) {
             error("检测到旧版二进制 Office 文件。当前解析器仅支持 OOXML，请先另存为新版格式")
         }
-        val result = if (rtf && taskId in setOf("word_md", "word_pdf", "word_txt")) {
-            val source = input.toString(Charsets.ISO_8859_1)
-            val decoded = Regex("\\\\u(-?\\d+)\\??").replace(source) { match ->
-                match.groupValues[1].toInt().toChar().toString()
-            }
-            val plain = decoded.replace(Regex("\\\\par[d]?\\b ?"), "\n")
-                .replace(Regex("\\\\'[0-9a-fA-F]{2}")) { match ->
-                    byteArrayOf(match.value.takeLast(2).toInt(16).toByte()).toString(Charsets.ISO_8859_1)
-                }
-                .replace(Regex("\\\\[a-zA-Z]+-?\\d* ?|[{}]"), "")
-            when (taskId) {
-                "word_md" -> Triple(plain.toByteArray(), "md", "text/markdown")
-                "word_txt" -> Triple(plain.toByteArray(), "txt", "text/plain")
-                else -> linesToPdf(plain.lines())
-            }
-        } else when (taskId) {
+        if (rtf && taskId in setOf("word_md", "word_pdf", "word_txt")) {
+            error("RTF 格式尚未接入可靠的解析器，暂不支持转换")
+        }
+        val result = when (taskId) {
             "pdf_word" -> pdfToDocx(context, input)
             "pdf_excel" -> pdfToXlsx(context, input)
             "pdf_md" -> markdownOutput(pdfStructuredDocument(base, context, input))
@@ -1297,10 +1285,30 @@ object ConversionEngine {
         return Triple(out.toByteArray(), "pdf", "application/pdf")
     }
     private fun entries(bytes: ByteArray): Map<String,ByteArray> {
-        val map = linkedMapOf<String,ByteArray>()
+        val map = linkedMapOf<String, ByteArray>()
+        var expanded = 0L
+        var count = 0
         ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
-            while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) map[e.name] = z.readBytes(); z.closeEntry() }
+            val buffer = ByteArray(8192)
+            while (true) {
+                val e = z.nextEntry ?: break
+                require(++count <= 2048) { "Office 文件包含过多压缩条目" }
+                if (!e.isDirectory) {
+                    require(!map.containsKey(e.name)) { "Office 文件包含重复条目" }
+                    val out = ByteArrayOutputStream()
+                    while (true) {
+                        val n = z.read(buffer)
+                        if (n < 0) break
+                        expanded += n
+                        require(expanded <= MAX_BUFFERED_INPUT_BYTES) { "Office 文件解压内容超过 64 MB" }
+                        out.write(buffer, 0, n)
+                    }
+                    map[e.name] = out.toByteArray()
+                }
+                z.closeEntry()
+            }
         }
+        require(map.containsKey("[Content_Types].xml")) { "不是有效的 Office Open XML 文件" }
         return map
     }
     private fun parseXml(bytes: ByteArray): org.w3c.dom.Document {
