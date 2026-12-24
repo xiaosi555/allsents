@@ -324,58 +324,57 @@ object ConversionEngine {
 
     private fun pptStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val files = entries(bytes)
-        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
+        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\\\.xml").matches(it) }
             .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
         require(slidePaths.isNotEmpty()) { "PPTX 中没有可识别的幻灯片" }
         val blocks = mutableListOf<DocumentBlock>()
 
+        data class PositionedNode(val x: Long, val y: Long, val order: Int, val element: org.w3c.dom.Element)
+
         slidePaths.forEachIndexed { index, slidePath ->
             val slide = parseXml(files.getValue(slidePath))
             blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
-            // Keep table cells as a real Markdown table instead of flattening them
-            // into unrelated text paragraphs.
-            fun isInsideTable(node: org.w3c.dom.Node): Boolean {
-                var parent = node.parentNode
-                while (parent != null) {
-                    if ((parent.localName ?: parent.nodeName.substringAfter(':')) == "tbl") return true
-                    parent = parent.parentNode
-                }
-                return false
-            }
-            val textNodes = slide.getElementsByTagNameNS("*", "t")
-            val slideTexts = (0 until textNodes.length)
-                .map { textNodes.item(it) }
-                .filterNot { isInsideTable(it) }
-                .map { it.textContent.orEmpty().trim() }
-                .filter { it.isNotBlank() }
-            slideTexts.forEachIndexed { textIndex, text ->
-                blocks.add(if (textIndex == 0) DocumentBlock.Heading(text, 3) else DocumentBlock.Paragraph(text))
-            }
-            val tableNodes = slide.getElementsByTagNameNS("*", "tbl")
-            for (tableIndex in 0 until tableNodes.length) {
-                val table = tableNodes.item(tableIndex) as org.w3c.dom.Element
-                val rows = table.getElementsByTagNameNS("*", "tr")
-                val values = (0 until rows.length).map { rowIndex ->
-                    val cells = (rows.item(rowIndex) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
-                    (0 until cells.length).map { cellIndex ->
-                        nodeText(cells.item(cellIndex)).trim()
+            val tree = slide.getElementsByTagNameNS("*", "spTree").item(0)
+            val children = mutableListOf<org.w3c.dom.Element>()
+            if (tree != null) {
+                var child = tree.firstChild
+                while (child != null) {
+                    if (child.nodeType == org.w3c.dom.Node.ELEMENT_NODE) {
+                        val element = child as org.w3c.dom.Element
+                        val local = element.localName ?: element.nodeName.substringAfter(':')
+                        if (local == "sp" || local == "graphicFrame" || local == "pic") children.add(element)
                     }
-                }.filter { row -> row.any { it.isNotBlank() } }
-                if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = true))
+                    child = child.nextSibling
+                }
             }
+            fun coordinates(element: org.w3c.dom.Element): Pair<Long, Long> {
+                val transforms = element.getElementsByTagNameNS("*", "xfrm")
+                for (i in 0 until transforms.length) {
+                    val transform = transforms.item(i) as? org.w3c.dom.Element ?: continue
+                    val offset = transform.getElementsByTagNameNS("*", "off").item(0) as? org.w3c.dom.Element
+                        ?: continue
+                    return (offset.getAttribute("x").toLongOrNull() ?: 0L) to
+                        (offset.getAttribute("y").toLongOrNull() ?: 0L)
+                }
+                return 0L to 0L
+            }
+            val positioned = children.mapIndexed { childIndex, element ->
+                val point = coordinates(element)
+                PositionedNode(point.first, point.second, childIndex, element)
+            }.sortedWith(compareBy<PositionedNode> { it.y }.thenBy { it.x }.thenBy { it.order })
 
-            // Resolve slide relationships so embedded media is included in the Markdown package.
+            // Resolve slide relationships once so pictures remain in their visual reading order.
             val relPath = slidePath.substringBeforeLast("/") + "/_rels/" + slidePath.substringAfterLast("/") + ".rels"
             val relationBytes = files[relPath]
+            val targets = mutableMapOf<String, ByteArray>()
             if (relationBytes != null) {
                 val relationships = parseXml(relationBytes).getElementsByTagNameNS("*", "Relationship")
-                val targets = mutableMapOf<String, ByteArray>()
                 for (r in 0 until relationships.length) {
                     val relation = relationships.item(r) as org.w3c.dom.Element
                     if (relation.getAttribute("TargetMode") == "External") continue
                     val target = relation.getAttribute("Target")
-                    val rawPath = if (target.startsWith("/")) target.removePrefix("/") else
-                        slidePath.substringBeforeLast("/") + "/" + target
+                    val rawPath = if (target.startsWith("/")) target.removePrefix("/")
+                        else slidePath.substringBeforeLast("/") + "/" + target
                     val segments = mutableListOf<String>()
                     rawPath.split("/").forEach { part ->
                         when (part) {
@@ -386,23 +385,49 @@ object ConversionEngine {
                     }
                     files[segments.joinToString("/")]?.let { targets[relation.getAttribute("Id")] = it }
                 }
-                val pictures = slide.getElementsByTagNameNS("*", "pic")
-                for (pictureIndex in 0 until pictures.length) {
-                    val picture = pictures.item(pictureIndex) as org.w3c.dom.Element
-                    val blip = picture.getElementsByTagNameNS("*", "blip").item(0) as? org.w3c.dom.Element ?: continue
-                    val relationId = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
-                        .ifBlank { blip.getAttribute("r:embed") }
-                    val imageBytes = targets[relationId] ?: continue
-                    blocks.add(DocumentBlock.Image(
-                        altText = "幻灯片 " + (index + 1) + " 图片",
-                        mediaType = imageMimeType(imageBytes),
-                        bytes = imageBytes
-                    ))
+            }
+
+            positioned.forEach { positionedNode ->
+                val element = positionedNode.element
+                when (element.localName ?: element.nodeName.substringAfter(':')) {
+                    "sp" -> {
+                        val paragraphs = element.getElementsByTagNameNS("*", "p")
+                        val shapeTexts = (0 until paragraphs.length).map { paragraphIndex ->
+                            val paragraph = paragraphs.item(paragraphIndex)
+                            val textNodes = (paragraph as org.w3c.dom.Element).getElementsByTagNameNS("*", "t")
+                            (0 until textNodes.length).joinToString("") { textNodes.item(it).textContent.orEmpty() }.trim()
+                        }.filter { it.isNotBlank() }
+                        shapeTexts.forEach { text ->
+                            blocks.add(DocumentBlock.Paragraph(text))
+                        }
+                    }
+                    "graphicFrame" -> {
+                        val table = element.getElementsByTagNameNS("*", "tbl").item(0) as? org.w3c.dom.Element
+                            ?: return@forEach
+                        val rows = table.getElementsByTagNameNS("*", "tr")
+                        val values = (0 until rows.length).map { rowIndex ->
+                            val cells = (rows.item(rowIndex) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
+                            (0 until cells.length).map { cellIndex -> nodeText(cells.item(cellIndex)).trim() }
+                        }.filter { row -> row.any { it.isNotBlank() } }
+                        if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = true))
+                    }
+                    "pic" -> {
+                        val blip = element.getElementsByTagNameNS("*", "blip").item(0) as? org.w3c.dom.Element
+                            ?: return@forEach
+                        val relationId = blip.getAttributeNS(
+                            "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed"
+                        ).ifBlank { blip.getAttribute("r:embed") }
+                        val imageBytes = targets[relationId] ?: return@forEach
+                        blocks.add(DocumentBlock.Image(
+                            altText = "幻灯片 " + (index + 1) + " 图片",
+                            mediaType = imageMimeType(imageBytes),
+                            bytes = imageBytes
+                        ))
+                    }
                 }
             }
 
-            // Speaker notes are part of the source document's meaning; resolve the
-            // notes relationship and append them as a distinct section when present.
+            // Speaker notes remain after slide content and are kept as a separate section.
             if (relationBytes != null) {
                 val relationships = parseXml(relationBytes).getElementsByTagNameNS("*", "Relationship")
                 for (r in 0 until relationships.length) {
@@ -423,7 +448,7 @@ object ConversionEngine {
                     val notesBytes = files[segments.joinToString("/")] ?: continue
                     val notes = parseXml(notesBytes).getElementsByTagNameNS("*", "t")
                     val noteText = (0 until notes.length).map { notes.item(it).textContent.orEmpty().trim() }
-                        .filter { it.isNotBlank() && !it.matches(Regex("\\d+")) }
+                        .filter { it.isNotBlank() && !it.matches(Regex("\\\\d+")) }
                         .joinToString(" ")
                     if (noteText.isNotBlank()) {
                         blocks.add(DocumentBlock.Heading("演讲者备注", 3))
