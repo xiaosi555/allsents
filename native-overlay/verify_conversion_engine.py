@@ -87,6 +87,19 @@ for marker in [
 ]:
     if marker not in engine:
         raise SystemExit("Office semantic extraction regression: " + marker)
+# PPTX Markdown extraction orders top-level text, tables and pictures by slide coordinates.
+for marker in [
+    'data class PositionedNode(val x: Long, val y: Long',
+    'local == "sp" || local == "graphicFrame" || local == "pic"',
+    'sortedWith(compareBy<PositionedNode> { it.y }.thenBy { it.x }',
+    '"graphicFrame" ->',
+    '"pic" ->',
+    'targets[relationId]',
+    'endsWith("/notesSlide")'
+]:
+    if marker not in engine:
+        raise SystemExit("PPTX visual reading-order verification failed: " + marker)
+
 # PDF OCR must cover scanned pages and raster images embedded in mixed pages,
 # while keeping ordinary text-only pages on the lightweight PDFBox path.
 for marker in [
