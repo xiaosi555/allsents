@@ -375,7 +375,7 @@ object ConversionEngine {
 
     private fun pptStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val files = entries(bytes)
-        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\\\.xml").matches(it) }
+        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
             .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
         require(slidePaths.isNotEmpty()) { "PPTX 中没有可识别的幻灯片" }
         val blocks = mutableListOf<DocumentBlock>()
