@@ -1028,10 +1028,37 @@ object ConversionEngine {
     }
     private fun parseXml(bytes: ByteArray): org.w3c.dom.Document {
         val f = DocumentBuilderFactory.newInstance()
-        f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-        f.setFeature("http://xml.org/sax/features/external-general-entities", false)
-        f.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-        return f.newDocumentBuilder().parse(ByteArrayInputStream(bytes))
+        // OOXML parts rely on namespace-aware lookups throughout the DOCX/XLSX/PPTX
+        // adapters. Some Android parser providers reject optional Xerces feature URIs;
+        // do not let an unsupported hardening flag abort an otherwise valid document.
+        f.isNamespaceAware = true
+        f.isXIncludeAware = false
+        f.isExpandEntityReferences = false
+        runCatching {
+            f.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true)
+        }
+        runCatching {
+            f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        }
+        runCatching {
+            f.setFeature("http://xml.org/sax/features/external-general-entities", false)
+        }
+        runCatching {
+            f.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+        }
+        runCatching {
+            f.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "")
+        }
+        runCatching {
+            f.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+        }
+        val builder = f.newDocumentBuilder()
+        // Defense in depth: even when a provider does not implement the feature
+        // flags above, never resolve external entities or fetch remote resources.
+        builder.setEntityResolver { _, _ ->
+            org.xml.sax.InputSource(java.io.StringReader(""))
+        }
+        return builder.parse(ByteArrayInputStream(bytes))
     }
     private fun docxLines(bytes: ByteArray): List<String> {
         val xml = entries(bytes)["word/document.xml"] ?: error("文件不是有效的 DOCX")
