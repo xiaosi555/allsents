@@ -65,3 +65,15 @@ for name in FILES:
         raise SystemExit("ConversionHubScreen.kt is missing structured Markdown tools")
     shutil.copy2(src, TARGET / name)
     print(f"Installed {name} -> {TARGET / name}")
+
+legacy_office_dependency = 'implementation("org.apache.poi:poi-scratchpad:5.5.1")'
+if legacy_office_dependency not in gradle_text:
+    import re
+    gradle_text, count = re.subn(
+        r'(?m)^dependencies\s*\{',
+        lambda match: match.group(0) + '\n    ' + legacy_office_dependency,
+        gradle_text, count=1
+    )
+    if count != 1:
+        raise SystemExit("Could not locate dependencies block for binary DOC/PPT reader")
+    gradle.write_text(gradle_text, encoding="utf-8")
