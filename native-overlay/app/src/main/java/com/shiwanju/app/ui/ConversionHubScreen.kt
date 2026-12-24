@@ -1132,6 +1132,7 @@ private fun conversionImageName(context: android.content.Context, uri: android.n
 fun PdfPageManagerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
     var uris by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var names by remember { mutableStateOf<List<String>>(emptyList()) }
     var pageOrder by remember { mutableStateOf<List<Int>>(emptyList()) }
@@ -1152,12 +1153,29 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var dragOriginX by remember { mutableFloatStateOf(0f) }
     var dragOriginY by remember { mutableFloatStateOf(0f) }
     var dragScrollPx by remember { mutableFloatStateOf(0f) }
+    var dragDx by remember { mutableFloatStateOf(0f) }
+    var dragDy by remember { mutableFloatStateOf(0f) }
+    var dragOriginSlot by remember { mutableIntStateOf(-1) }
+    fun updateDragTarget() {
+        if (dragOriginSlot < 0 || dragTargetSlot !in pageOrder.indices || pageOrder.isEmpty()) return
+        val width = (pageCellWidthPx + with(density) { 8.dp.toPx() }).coerceAtLeast(1f)
+        val height = (pageRowHeightPx + with(density) { 10.dp.toPx() }).coerceAtLeast(1f)
+        val row = dragOriginSlot / 3 + kotlin.math.round((dragDy + dragScrollPx) / height).toInt()
+        val col = (dragOriginSlot % 3 + kotlin.math.round(dragDx / width).toInt()).coerceIn(0, 2)
+        val desired = (row * 3 + col).coerceIn(0, pageOrder.lastIndex)
+        if (desired != dragTargetSlot) {
+            pageOrder = pageOrder.toMutableList().also { it.add(desired, it.removeAt(dragTargetSlot)) }
+            dragTargetSlot = desired
+        }
+    }
     val currentPageOrder by rememberUpdatedState(pageOrder)
     var pageListRootY by remember { mutableFloatStateOf(0f) }
     var dragScrollDirection by remember { mutableIntStateOf(0) }
     LaunchedEffect(draggingPage, dragScrollDirection) {
         while (draggingPage >= 0 && dragScrollDirection != 0) {
-            dragScrollPx += pageListState.scrollBy(dragScrollDirection * 12f)
+            val consumed = pageListState.scrollBy(dragScrollDirection * 12f)
+            dragScrollPx += consumed
+            if (consumed != 0f) updateDragTarget()
             kotlinx.coroutines.delay(16)
         }
     }
@@ -1215,7 +1233,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             } ?: "PDF " + (index + 1)
         }
         selected = emptySet(); pageOrder = emptyList(); pageCount = 0; previewRotation = 0; previewPages = emptySet(); message = null
-        draggingPage = -1; dragTargetSlot = -1; dragPreviewPage = -1; dragScrollDirection = 0; pageCellRootX.clear(); pageCellRootY.clear()
+        draggingPage = -1; dragTargetSlot = -1; dragPreviewPage = -1; dragScrollDirection = 0; dragOriginSlot = -1; pageCellRootX.clear(); pageCellRootY.clear()
         picked.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         picked.firstOrNull()?.let { uri ->
             scope.launch {
@@ -1233,6 +1251,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
 
     fun execute(action: String, rotationDegrees: Int = 90) {
         if (uris.isEmpty() || busy) { message = "请先选择 PDF 文件"; return }
+        if (action != "merge" && uris.size != 1) { message = "页面操作请先只选择一个 PDF；多文件仅支持合并"; return }
         if (action != "merge" && pageCount == 0) { message = "尚未读取页面"; return }
         if (action in listOf("extract", "delete", "rotate", "split") && selected.isEmpty()) {
             message = "请先勾选页面"; return
@@ -1283,7 +1302,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            item { Text(if (pageCount > 0) "页面顺序 · 共 " + pageCount + " 页" else "页面列表", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            item { Text(if (uris.size > 1) "仅预览第一个文件 · 多文件请直接合并" else if (pageCount > 0) "页面顺序 · 共 " + pageCount + " 页 · 已选 " + selected.size + " 页" else "页面列表", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             if (pageOrder.isEmpty()) {
                 item { Text("选择 PDF 后，可在此调整页面顺序并选择需要处理的页面。", color = AppColors.MyText.copy(alpha = 0.6f), fontSize = 13.sp) }
             } else {
@@ -1307,6 +1326,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 pointerStartY = (pageCellRootY[position] ?: 0f) + start.y - pageListRootY
                                                 origin = position
                                                 target = position
+                                                dragOriginSlot = position; dragDx = 0f; dragDy = 0f
                                                 draggingPage = position
                                                 dragTargetSlot = position
                                                 dragPreviewPage = currentPageOrder.getOrElse(position) { pageIndex }
@@ -1318,12 +1338,13 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 dx = 0f
                                                 dy = 0f
                                             },
-                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1; dragTargetSlot = -1 },
+                                            onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1; dragTargetSlot = -1; dragOriginSlot = -1 },
                                             onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1; dragTargetSlot = -1 },
                                             onDrag = { change, amount ->
                                                 change.consume()
                                                 dx += amount.x
                                                 dy += amount.y
+                                                dragDx = dx; dragDy = dy
                                                 dragPreviewX = dragOriginX + dx
                                                 dragPreviewY = dragOriginY + dy
                                                 val pointerY = pointerStartY + dy
@@ -1332,20 +1353,8 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                     pointerY > pageViewportHeight - 64.dp.toPx() -> 1
                                                     else -> 0
                                                 }
-                                                val cellWidth = (pageCellWidthPx + 8.dp.toPx()).coerceAtLeast(1f)
-                                                val cellHeight = (pageRowHeightPx + 10.dp.toPx()).coerceAtLeast(1f)
-                                                val rowDelta = kotlin.math.round((dy + dragScrollPx) / cellHeight).toInt()
-                                                val colDelta = kotlin.math.round(dx / cellWidth).toInt()
-                                                val columnTarget = (origin % 3 + colDelta).coerceIn(0, 2)
-                                                val desired = ((origin / 3 + rowDelta) * 3 + columnTarget).coerceIn(0, currentPageOrder.lastIndex)
-                                                if (desired != target && target in currentPageOrder.indices) {
-                                                    pageOrder = currentPageOrder.toMutableList().also { list ->
-                                                        val moved = list.removeAt(target)
-                                                        list.add(desired, moved)
-                                                    }
-                                                    target = desired
-                                                    dragTargetSlot = desired
-                                                }
+                                                updateDragTarget()
+                                                target = dragTargetSlot
                                             }
                                         )
                                     }.clickable {
@@ -1394,6 +1403,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.material3.TextButton(onClick = { selected = pageOrder.toSet() }, enabled = pageOrder.isNotEmpty()) { Text("全选") }
                     androidx.compose.material3.TextButton(onClick = { selected = emptySet() }, enabled = selected.isNotEmpty()) { Text("清空") }
+                    androidx.compose.material3.TextButton(onClick = { selected = pageOrder.filterNot { it in selected }.toSet() }, enabled = pageOrder.isNotEmpty()) { Text("反选") }
                     androidx.compose.material3.TextButton(onClick = { pageOrder = pageOrder.sorted() }, enabled = pageOrder.isNotEmpty()) { Text("恢复原序") }
                 }
             }
@@ -1402,15 +1412,15 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { execute("reorder") }, enabled = uris.size == 1 && pageOrder.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth()) { Text("按当前顺序导出") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { execute("extract") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("提取选中页") }
-                        Button(onClick = { execute("delete") }, enabled = selected.isNotEmpty() && selected.size < pageCount && !busy, modifier = Modifier.weight(1f)) { Text("删除选中页") }
+                        Button(onClick = { execute("extract") }, enabled = uris.size == 1 && selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("提取选中页") }
+                        Button(onClick = { execute("delete") }, enabled = uris.size == 1 && selected.isNotEmpty() && selected.size < pageCount && !busy, modifier = Modifier.weight(1f)) { Text("删除选中页") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { execute("rotate", 90) }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("右转90°") }
+                        Button(onClick = { execute("rotate", 90) }, enabled = uris.size == 1 && selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("右转90°") }
                         Button(onClick = { execute("rotate", 270) }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("左转90°") }
                         Button(onClick = { execute("rotate", 180) }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text("180°") }
                     }
-                    Button(onClick = { execute("split") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth()) { Text("拆分为单页") }
+                    Button(onClick = { execute("split") }, enabled = uris.size == 1 && selected.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth()) { Text("拆分为单页") }
                     Button(onClick = { execute("merge") }, enabled = uris.size > 1 && !busy, modifier = Modifier.fillMaxWidth()) { Text("按文件选择顺序合并") }
                 }
             }
