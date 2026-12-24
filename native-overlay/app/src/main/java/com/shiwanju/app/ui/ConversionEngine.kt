@@ -316,7 +316,11 @@ object ConversionEngine {
 
     private fun xlsxStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val blocks = xlsxSheets(bytes).map { block ->
-            if (block.isTable) DocumentBlock.Table(block.rows, headerRow = true)
+            if (block.isTable) DocumentBlock.Table(
+                block.rows,
+                headerRow = true,
+                mergedCells = block.mergedCells
+            )
             else DocumentBlock.Heading(block.text, 2)
         }
         return StructuredDocument(title, "xlsx", blocks)
