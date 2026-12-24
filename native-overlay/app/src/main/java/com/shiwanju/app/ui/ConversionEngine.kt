@@ -1940,6 +1940,11 @@ object ConversionEngine {
                 merges.maxOfOrNull { it.row + it.rowSpan } ?: 0)
             maxColumn = maxOf(maxColumn, merges.maxOfOrNull { it.column + it.columnSpan } ?: 0)
             if (lastRow > 0 && maxColumn > 0) {
+                // Reject pathological sparse grids before allocating rectangular output.
+                require(lastRow <= 100_000 && maxColumn <= 1024 &&
+                    lastRow.toLong() * maxColumn.toLong() <= 1_000_000L) {
+                    "工作表范围过大，暂不支持转换；请缩小有效单元格或合并区域"
+                }
                 // Preserve sparse coordinates and materialize blank cells covered
                 // by a merge without copying the top-left value into them.
                 val values = (1..lastRow).map { rowNumber ->
