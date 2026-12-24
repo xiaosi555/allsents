@@ -23,6 +23,8 @@ import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.hwpf.HWPFDocument
 import org.apache.poi.hslf.usermodel.HSLFSlideShow
 import org.apache.poi.hslf.usermodel.HSLFTextShape
+import org.apache.poi.hslf.usermodel.HSLFTable
+import org.apache.poi.hslf.usermodel.HSLFPictureShape
 import java.io.*
 import java.util.zip.*
 import javax.xml.parsers.DocumentBuilderFactory
@@ -161,8 +163,23 @@ object ConversionEngine {
             val blocks = mutableListOf<DocumentBlock>()
             deck.slides.forEachIndexed { index, slide ->
                 blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
-                slide.shapes.filterIsInstance<HSLFTextShape>().sortedWith(compareBy({ it.anchor?.y ?: 0.0 }, { it.anchor?.x ?: 0.0 })).forEach { shape ->
-                    shape.text?.takeIf { it.isNotBlank() }?.let { blocks.add(DocumentBlock.Paragraph(it)) }
+                slide.shapes.sortedWith(compareBy({ it.anchor?.y ?: 0.0 }, { it.anchor?.x ?: 0.0 })).forEach { shape ->
+                    when (shape) {
+                        is HSLFTable -> {
+                            require(shape.numberOfRows <= 10000 && shape.numberOfColumns <= 1024) { "旧版 PPT 表格范围过大" }
+                            val rows = (0 until shape.numberOfRows).map { row ->
+                                (0 until shape.numberOfColumns).map { col -> shape.getCell(row, col)?.text.orEmpty() }
+                            }
+                            if (rows.isNotEmpty()) blocks.add(DocumentBlock.Table(rows, headerRow = false))
+                        }
+                        is HSLFTextShape -> shape.text?.takeIf { it.isNotBlank() }?.let { blocks.add(DocumentBlock.Paragraph(it)) }
+                        is HSLFPictureShape -> {
+                            val data = shape.pictureData?.data
+                            if (data != null && data.size <= 16 * 1024 * 1024) {
+                                blocks.add(DocumentBlock.Image(altText = "幻灯片图片", mediaType = imageMimeType(data), bytes = data))
+                            }
+                        }
+                    }
                 }
             }
             StructuredDocument(title, "ppt", blocks)
