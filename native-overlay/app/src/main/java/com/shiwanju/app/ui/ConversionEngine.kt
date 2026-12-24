@@ -1059,11 +1059,11 @@ object ConversionEngine {
                         val visible = page.cropBox
                         val scaleX = visible.width / bitmap.width.toFloat()
                         val scaleY = visible.height / bitmap.height.toFloat()
-                        val fragments = recognized.textBlocks.flatMap { it.lines }.flatMap { line ->
-                            val elements = line.elements
-                            if (elements.isEmpty()) listOf(line.text to line.boundingBox)
-                            else elements.map { it.text to it.boundingBox }
-                        }.mapNotNull { (text, bounds) ->
+                        // ML Kit lines are already coherent reading units. Keep them intact:
+                        // word-level cells made ordinary paragraphs look like tables.
+                        val fragments = recognized.textBlocks.flatMap { it.lines }
+                            .map { it.text to it.boundingBox }
+                            .mapNotNull { (text, bounds) ->
                             val rect = bounds ?: return@mapNotNull null
                             val value = text.trim()
                             if (value.isBlank()) null else Triple(rect.centerY() * scaleY, rect.left * scaleX, value)
