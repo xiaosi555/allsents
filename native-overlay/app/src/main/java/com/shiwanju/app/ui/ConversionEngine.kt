@@ -105,6 +105,26 @@ object ConversionEngine {
     }
 
 
+    /** Reuses existing OOXML parsers; preview is a content approximation, not Office pagination. */
+    fun officePreviewBlocks(context: Context, uri: Uri, extension: String): List<DocumentBlock> {
+        val bytes = readBoundedInput(context, uri)
+        val document = when (extension) {
+            "docx" -> docxStructuredDocument("", bytes)
+            "xlsx" -> xlsxStructuredDocument("", bytes)
+            "pptx" -> pptStructuredDocument("", bytes)
+            else -> return emptyList()
+        }
+        val result = mutableListOf<DocumentBlock>()
+        for (block in document.blocks) {
+            if (block is DocumentBlock.PageBreak) break
+            if (extension == "pptx" && block is DocumentBlock.Heading &&
+                block.text == "幻灯片 2") break
+            result.add(block)
+            if (result.size >= 24) break
+        }
+        return result
+    }
+
     fun pdfPageCount(context: Context, uri: Uri): Int {
         PDFBoxResourceLoader.init(context.applicationContext)
         val bytes = readBoundedInput(context, uri)
