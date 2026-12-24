@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -307,8 +308,21 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
         )
     }
 }
+private object ConversionPreviewCache {
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
+    fun get(key: String): Bitmap? = synchronized(cache) { cache.get(key) }
+    fun put(key: String, bitmap: Bitmap?) {
+        if (bitmap != null) synchronized(cache) { cache.put(key, bitmap) }
+    }
+}
+
 private fun pdfPagePreview(context: android.content.Context, uri: android.net.Uri, index: Int): Bitmap? {
-    return context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+    val key = "pdf:$uri:$index"
+    ConversionPreviewCache.get(key)?.let { return it }
+    val result = context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
         android.graphics.pdf.PdfRenderer(fd).use { renderer ->
             if (index !in 0 until renderer.pageCount) null else renderer.openPage(index).use { page ->
                 val scale = 240f / maxOf(page.width, page.height)
@@ -319,6 +333,8 @@ private fun pdfPagePreview(context: android.content.Context, uri: android.net.Ur
             }
         }
     }
+    ConversionPreviewCache.put(key, result)
+    return result
 }
 
 @Composable
@@ -397,8 +413,45 @@ private fun officePagePreview(context: android.content.Context, uri: android.net
     return bitmap
 }
 
+private fun previewExtension(context: android.content.Context, uri: android.net.Uri, name: String): String {
+    val extension = name.substringAfterLast('.', "").lowercase()
+    val header = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = ByteArray(16)
+            val count = input.read(bytes)
+            if (count > 0) bytes.copyOf(count) else byteArrayOf()
+        }
+    }.getOrNull() ?: byteArrayOf()
+    fun starts(vararg signature: Int) = header.size >= signature.size &&
+        signature.indices.all { (header[it].toInt() and 255) == signature[it] }
+    if (starts(37, 80, 68, 70, 45)) return "pdf"
+    if (starts(137, 80, 78, 71)) return "png"
+    if (starts(255, 216, 255)) return "jpg"
+    if (starts(71, 73, 70, 56)) return "gif"
+    if (starts(66, 77)) return "bmp"
+    if (starts(82, 73, 70, 70) && header.size >= 12 &&
+        String(header, 8, 4, Charsets.US_ASCII) == "WEBP") return "webp"
+    if (starts(80, 75, 3, 4) && extension in setOf("docx", "xlsx", "pptx")) return extension
+    if (extension in setOf("pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp")) return ""
+    val mime = context.contentResolver.getType(uri)?.lowercase().orEmpty()
+    return when {
+        mime == "application/pdf" -> "pdf"
+        mime.startsWith("image/") -> mime.substringAfter('/')
+        mime == "text/plain" -> "txt"
+        else -> extension
+    }
+}
+
 private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
-    val ext = name.substringAfterLast('.', "").lowercase()
+    val key = "first:$uri:$name"
+    ConversionPreviewCache.get(key)?.let { return it }
+    val ext = previewExtension(context, uri, name)
+    val result = renderFirstPagePreview(context, uri, ext)
+    ConversionPreviewCache.put(key, result)
+    return result
+}
+
+private fun renderFirstPagePreview(context: android.content.Context, uri: android.net.Uri, ext: String): Bitmap? {
     if (ext == "pdf") {
         return pdfPagePreview(context, uri, 0)
     }
@@ -1039,6 +1092,7 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
     var dragOriginX by remember { mutableFloatStateOf(0f) }
     var dragOriginY by remember { mutableFloatStateOf(0f) }
     var dragScrollPx by remember { mutableFloatStateOf(0f) }
+    val currentPageOrder by rememberUpdatedState(pageOrder)
     var pageListRootY by remember { mutableFloatStateOf(0f) }
     var dragScrollDirection by remember { mutableIntStateOf(0) }
     LaunchedEffect(draggingPage, dragScrollDirection) {
@@ -1185,8 +1239,10 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                         var target = 0
                                         var dx = 0f
                                         var dy = 0f
+                                        var pointerStartY = 0f
                                         detectDragGesturesAfterLongPress(
-                                            onDragStart = {
+                                            onDragStart = { start ->
+                                                pointerStartY = (pageCellRootY[position] ?: 0f) + start.y - pageListRootY
                                                 origin = position
                                                 target = position
                                                 draggingPage = position
@@ -1200,14 +1256,14 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 dy = 0f
                                             },
                                             onDragEnd = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1 },
-                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0 },
+                                            onDragCancel = { dx = 0f; dy = 0f; draggingPage = -1; dragScrollDirection = 0; dragPreviewPage = -1 },
                                             onDrag = { change, amount ->
                                                 change.consume()
                                                 dx += amount.x
                                                 dy += amount.y
                                                 dragPreviewX = dragOriginX + dx
                                                 dragPreviewY = dragOriginY + dy
-                                                val pointerY = (pageCellRootY[origin] ?: 0f) + change.position.y - pageListRootY
+                                                val pointerY = pointerStartY + dy
                                                 dragScrollDirection = when {
                                                     pointerY < 64.dp.toPx() -> -1
                                                     pointerY > pageViewportHeight - 64.dp.toPx() -> 1
@@ -1218,9 +1274,9 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
                                                 val rowDelta = kotlin.math.round((dy + dragScrollPx) / cellHeight).toInt()
                                                 val colDelta = kotlin.math.round(dx / cellWidth).toInt()
                                                 val columnTarget = (origin % 3 + colDelta).coerceIn(0, 2)
-                                                val desired = ((origin / 3 + rowDelta) * 3 + columnTarget).coerceIn(0, pageOrder.lastIndex)
-                                                if (desired != target && target in pageOrder.indices) {
-                                                    pageOrder = pageOrder.toMutableList().also { list ->
+                                                val desired = ((origin / 3 + rowDelta) * 3 + columnTarget).coerceIn(0, currentPageOrder.lastIndex)
+                                                if (desired != target && target in currentPageOrder.indices) {
+                                                    pageOrder = currentPageOrder.toMutableList().also { list ->
                                                         val moved = list.removeAt(target)
                                                         list.add(desired, moved)
                                                     }
