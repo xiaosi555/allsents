@@ -21,6 +21,7 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.hwpf.HWPFDocument
+import org.apache.poi.hwpf.usermodel.Table
 import org.apache.poi.hslf.usermodel.HSLFSlideShow
 import org.apache.poi.hslf.usermodel.HSLFTextShape
 import java.io.*
@@ -67,7 +68,11 @@ object ConversionEngine {
                     }
                 }
                 result.add(DocBlock(false, sheet.sheetName))
-                result.add(DocBlock(true, rows = rows))
+                val merges = (0 until sheet.numMergedRegions).map { index ->
+                    val region = sheet.getMergedRegion(index)
+                    DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
+                }
+                result.add(DocBlock(true, rows = rows, mergedCells = merges))
             }
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
             result
@@ -80,7 +85,29 @@ object ConversionEngine {
             if (!block.isTable) "## " + block.text
             else buildString {
                 val rows = block.rows
-                if (rows.isNotEmpty()) {
+                if (block.mergedCells.isNotEmpty()) {
+                    val anchors = block.mergedCells.associateBy { it.row to it.column }
+                    val covered = block.mergedCells.flatMap { merge ->
+                        (merge.row until merge.row + merge.rowSpan).flatMap { row ->
+                            (merge.column until merge.column + merge.colSpan).map { col -> row to col }
+                        }.filter { it != (merge.row to merge.column) }
+                    }.toSet()
+                    fun html(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
+                    appendLine("<table>")
+                    rows.forEachIndexed { rowIndex, row ->
+                        append("<tr>")
+                        row.forEachIndexed { col, value ->
+                            if ((rowIndex to col) !in covered) {
+                                val merge = anchors[rowIndex to col]
+                                append("<td")
+                                if (merge != null) append(" rowspan=\"").append(merge.rowSpan).append("\" colspan=\"").append(merge.colSpan).append("\"")
+                                append(">").append(html(value)).append("</td>")
+                            }
+                        }
+                        appendLine("</tr>")
+                    }
+                    appendLine("</table>")
+                } else if (rows.isNotEmpty()) {
                     appendLine("| " + rows.first().joinToString(" | ") { escape(it) } + " |")
                     appendLine("| " + rows.first().joinToString(" | ") { "---" } + " |")
                     rows.drop(1).forEach { appendLine("| " + it.joinToString(" | ") { value -> escape(value) } + " |") }
@@ -90,15 +117,44 @@ object ConversionEngine {
         return Triple(text.toByteArray(Charsets.UTF_8), "md", "text/markdown")
     }
 
-    private fun legacyWordLines(bytes: ByteArray): List<String> =
+    private fun legacyWordBlocks(bytes: ByteArray): List<DocBlock> =
         HWPFDocument(ByteArrayInputStream(bytes)).use { doc ->
             val range = doc.range
             require(range.numParagraphs <= 100000) { "旧版 Word 段落数量超过支持上限" }
-            (0 until range.numParagraphs).map { range.getParagraph(it).text().trimEnd('\r', '\n', '\u0007') }
+            val blocks = mutableListOf<DocBlock>()
+            var index = 0
+            fun clean(text: String) = text.trimEnd('\r', '\n', '\u0007')
+            while (index < range.numParagraphs) {
+                val paragraph = range.getParagraph(index)
+                if (paragraph.isInTable) {
+                    val table = range.getTable(paragraph)
+                    require(table.numRows <= 10000) { "旧版 Word 表格行数超过支持上限" }
+                    val rows = (0 until table.numRows).map { rowIndex ->
+                        val row = table.getRow(rowIndex)
+                        require(row.numCells <= 1024) { "旧版 Word 表格列数超过支持上限" }
+                        (0 until row.numCells).map { col -> clean(row.getCell(col).text()) }
+                    }
+                    if (rows.isNotEmpty()) blocks.add(DocBlock(true, rows = rows))
+                    val end = table.endOffset
+                    do { index++ } while (index < range.numParagraphs && range.getParagraph(index).startOffset < end)
+                } else {
+                    val text = clean(paragraph.text())
+                    if (text.isNotBlank()) blocks.add(DocBlock(false, text))
+                    index++
+                }
+            }
+            blocks
+        }
+
+    private fun legacyWordLines(bytes: ByteArray): List<String> =
+        legacyWordBlocks(bytes).flatMap { block ->
+            if (block.isTable) block.rows.map { it.joinToString("\t") } else listOf(block.text)
         }
 
     private fun legacyWordDocument(title: String, bytes: ByteArray): StructuredDocument =
-        StructuredDocument(title, "doc", legacyWordLines(bytes).filter { it.isNotBlank() }.map { DocumentBlock.Paragraph(it) })
+        StructuredDocument(title, "doc", legacyWordBlocks(bytes).map { block ->
+            if (block.isTable) DocumentBlock.Table(block.rows, headerRow = false) else DocumentBlock.Paragraph(block.text)
+        })
 
     private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument =
         HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
