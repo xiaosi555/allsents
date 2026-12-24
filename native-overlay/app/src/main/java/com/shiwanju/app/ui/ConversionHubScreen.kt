@@ -67,9 +67,9 @@ private data class ConversionCategory(
 
 private fun conversionInputExtensions(input: String): Set<String> = when (input) {
     "PDF" -> setOf("pdf")
-    "DOCX" -> setOf("docx")
-    "XLSX" -> setOf("xlsx")
-    "PPTX" -> setOf("pptx")
+    "DOCX" -> setOf("docx", "docm", "dotx", "dotm")
+    "XLSX" -> setOf("xlsx", "xlsm", "xltx", "xltm")
+    "PPTX" -> setOf("pptx", "pptm", "ppsx", "ppsm", "potx", "potm")
     "TXT" -> setOf("txt")
     "CSV" -> setOf("csv")
     "HTML" -> setOf("html", "htm", "xhtml")
