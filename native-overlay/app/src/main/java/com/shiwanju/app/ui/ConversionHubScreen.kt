@@ -301,6 +301,51 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
         )
     }
 }
+private fun firstPagePreview(context: android.content.Context, uri: android.net.Uri, name: String): Bitmap? {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    if (ext == "pdf") {
+        return context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+            android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+                if (renderer.pageCount == 0) null else renderer.openPage(0).use { page ->
+                    val scale = 300f / maxOf(page.width, page.height)
+                    Bitmap.createBitmap(maxOf(1, (page.width * scale).toInt()), maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888).also { bitmap ->
+                        bitmap.eraseColor(android.graphics.Color.WHITE)
+                        page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
+                }
+            }
+        }
+    }
+    if (ext in setOf("png","jpg","jpeg","webp","gif","bmp")) return conversionThumbnail(context, uri, 300)
+    if (ext !in setOf("txt","md","csv","html","json","xml")) return null
+    val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText().take(1600) } ?: return null
+    return Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888).also { bitmap ->
+        bitmap.eraseColor(android.graphics.Color.WHITE)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; textSize = 9f }
+        val layout = android.text.StaticLayout.Builder.obtain(text, 0, text.length, android.text.TextPaint(paint), 186).setMaxLines(25).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+        canvas.save(); canvas.translate(12f, 12f); layout.draw(canvas); canvas.restore()
+    }
+}
+
+@Composable
+private fun ConversionFilePreview(uri: android.net.Uri, name: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var bitmap by remember(uri, name) { mutableStateOf<Bitmap?>(null) }
+    var loading by remember(uri, name) { mutableStateOf(true) }
+    LaunchedEffect(uri, name) {
+        loading = true
+        bitmap = withContext(Dispatchers.IO) { runCatching { firstPagePreview(context, uri, name) }.getOrNull() }
+        loading = false
+    }
+    Box(modifier.background(Color(0xFFE8E8E8), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+        val image = bitmap
+        if (image != null) Image(image.asImageBitmap(), "文件第一页预览", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        else Text("暂无预览", color = Color.DarkGray, fontSize = 9.sp)
+    }
+}
+
 @Composable
 fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
     if (taskId == "pdf_manage") { PdfPageManagerScreen(onBack); return }
@@ -481,9 +526,7 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).background(AppColors.Field, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                            Icon(appLineIconVector("file-text"), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
-                        }
+                        selectedUri?.let { ConversionFilePreview(it, selectedFile.orEmpty(), Modifier.size(44.dp, 58.dp)) }
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(selectedFile ?: "已选中文件", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             val sizeLabel = selectedFileSize?.let { bytes ->
@@ -985,6 +1028,14 @@ fun PdfPageManagerScreen(onBack: () -> Unit) {
             Text("PDF 页面管理", Modifier.padding(start = 18.dp), color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (uris.isNotEmpty()) {
+                items(uris.size, key = { uris[it].toString() }) { index ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ConversionFilePreview(uris[index], names.getOrElse(index) { "PDF" }, Modifier.size(48.dp, 64.dp))
+                        Text(names.getOrElse(index) { "PDF" }, Modifier.padding(start = 12.dp), color = AppColors.MyText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             item {
                 Card(Modifier.fillMaxWidth().clickable { picker.launch(arrayOf("application/pdf")) },
                     colors = CardDefaults.cardColors(containerColor = AppColors.MyCard), shape = RoundedCornerShape(14.dp)) {
