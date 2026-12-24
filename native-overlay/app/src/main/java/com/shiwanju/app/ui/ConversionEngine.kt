@@ -1226,15 +1226,36 @@ object ConversionEngine {
 
         fun readTable(node: org.w3c.dom.Node) {
             val table = node as org.w3c.dom.Element
-            val rows = table.getElementsByTagNameNS("*", "tr")
-            val values = (0 until rows.length).map { rowIndex ->
-                val row = rows.item(rowIndex) as org.w3c.dom.Element
-                val cells = row.getElementsByTagNameNS("*", "tc")
-                (0 until cells.length).map { cellIndex ->
-                    val cell = cells.item(cellIndex) as org.w3c.dom.Element
-                    val paragraphs = cell.getElementsByTagNameNS("*", "p")
-                    val richParagraphs = (0 until paragraphs.length).map { paragraphIndex ->
-                        val paragraph = paragraphs.item(paragraphIndex)
+            fun directChildren(parent: org.w3c.dom.Element, localName: String): List<org.w3c.dom.Element> {
+                val result = mutableListOf<org.w3c.dom.Element>()
+                val children = parent.childNodes
+                for (index in 0 until children.length) {
+                    val child = children.item(index)
+                    if (child.nodeType == org.w3c.dom.Node.ELEMENT_NODE &&
+                        (child.localName ?: child.nodeName.substringAfter(':')) == localName) {
+                        result.add(child as org.w3c.dom.Element)
+                    }
+                }
+                return result
+            }
+            val rowNodes = directChildren(table, "tr")
+            val values = mutableListOf<List<String>>()
+            val merges = mutableListOf<DocumentBlock.TableMerge>()
+            var activeVerticalMerges = mutableMapOf<Int, Int>()
+
+            rowNodes.forEachIndexed { rowIndex, row ->
+                val rowValues = mutableListOf<String>()
+                val nextVerticalMerges = mutableMapOf<Int, Int>()
+                var column = 0
+                directChildren(row, "tc").forEach { cell ->
+                    val properties = directChildren(cell, "tcPr").firstOrNull()
+                    val gridSpan = properties?.let { directChildren(it, "gridSpan").firstOrNull() }
+                        ?.getAttribute("val")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                    val verticalMerge = properties?.let { directChildren(it, "vMerge").firstOrNull() }
+                    val verticalValue = verticalMerge?.getAttribute("val").orEmpty()
+                    val isVerticalContinuation = verticalMerge != null && verticalValue != "restart"
+                    val paragraphs = directChildren(cell, "p")
+                    val richParagraphs = paragraphs.map { paragraph ->
                         buildString {
                             val children = paragraph.childNodes
                             for (childIndex in 0 until children.length) {
@@ -1242,11 +1263,37 @@ object ConversionEngine {
                             }
                         }.trim()
                     }.filter { it.isNotBlank() }
-                    if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \n")
-                    else nodeText(cell).trim()
+                    val cellText = if (richParagraphs.isNotEmpty()) richParagraphs.joinToString("  \\n")
+                        else nodeText(cell).trim()
+
+                    val existingMergeIndex = activeVerticalMerges[column]
+                    if (isVerticalContinuation && existingMergeIndex != null &&
+                        merges[existingMergeIndex].columnSpan == gridSpan) {
+                        val existing = merges[existingMergeIndex]
+                        merges[existingMergeIndex] = existing.copy(rowSpan = existing.rowSpan + 1)
+                        nextVerticalMerges[column] = existingMergeIndex
+                        repeat(gridSpan) { rowValues.add("") }
+                    } else {
+                        val mergeIndex = if (gridSpan > 1 || verticalMerge != null) {
+                            merges.add(DocumentBlock.TableMerge(rowIndex, column, 1, gridSpan))
+                            merges.lastIndex
+                        } else null
+                        if (verticalMerge != null && verticalValue == "restart" && mergeIndex != null) {
+                            nextVerticalMerges[column] = mergeIndex
+                        }
+                        rowValues.add(cellText)
+                        repeat(gridSpan - 1) { rowValues.add("") }
+                    }
+                    column += gridSpan
                 }
-            }.filter { it.isNotEmpty() }
-            if (values.isNotEmpty()) blocks.add(DocBlock(true, rows = values))
+                values.add(rowValues)
+                activeVerticalMerges = nextVerticalMerges
+            }
+            val columnCount = values.maxOfOrNull { it.size } ?: 0
+            val normalizedRows = values.map { row -> row + List((columnCount - row.size).coerceAtLeast(0)) { "" } }
+            if (normalizedRows.isNotEmpty()) {
+                blocks.add(DocBlock(true, rows = normalizedRows, mergedCells = merges))
+            }
         }
 
         // Word may wrap the visible body in content controls (w:sdt), custom XML,
