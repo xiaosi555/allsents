@@ -109,6 +109,48 @@ object ConversionEngine {
     data class SlidePreviewItem(val x: Long, val y: Long, val width: Long, val height: Long, val text: String, val image: ByteArray?)
     data class SlidePreview(val width: Long, val height: Long, val items: List<SlidePreviewItem>)
 
+    data class SheetPreviewGeometry(val columns: List<Float>, val rows: List<Float>)
+
+    fun firstSheetGeometry(context: Context, uri: Uri): SheetPreviewGeometry? {
+        val bytes = readBoundedInput(context, uri)
+        validatePreviewArchive(bytes)
+        val files = entries(bytes)
+        val workbook = files["xl/workbook.xml"] ?: return null
+        val sheets = parseXml(workbook).getElementsByTagNameNS("*", "sheet")
+        if (sheets.length == 0) return null
+        val sheet = sheets.item(0) as org.w3c.dom.Element
+        val id = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id").ifEmpty { sheet.getAttribute("r:id") }
+        val rels = files["xl/_rels/workbook.xml.rels"] ?: return null
+        val nodes = parseXml(rels).getElementsByTagNameNS("*", "Relationship")
+        val target = (0 until nodes.length).map { nodes.item(it) as org.w3c.dom.Element }.firstOrNull { it.getAttribute("Id") == id }?.getAttribute("Target") ?: return null
+        val stack = mutableListOf<String>()
+        val path = if (target.startsWith("/")) target.drop(1) else "xl/" + target
+        path.split('/').forEach { when (it) { "", "." -> Unit; ".." -> if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); else -> stack.add(it) } }
+        val xml = files[stack.joinToString("/")] ?: return null
+        val doc = parseXml(xml)
+        val defaults = doc.getElementsByTagNameNS("*", "sheetFormatPr").item(0) as? org.w3c.dom.Element
+        val defaultColumn = defaults?.getAttribute("defaultColWidth")?.toFloatOrNull()?.takeIf { it > 0f } ?: 8.43f
+        val defaultRow = defaults?.getAttribute("defaultRowHeight")?.toFloatOrNull()?.takeIf { it > 0f } ?: 15f
+        val widths = MutableList(10) { defaultColumn }
+        val heights = MutableList(16) { defaultRow }
+        val cols = doc.getElementsByTagNameNS("*", "col")
+        for (i in 0 until cols.length) {
+            val col = cols.item(i) as org.w3c.dom.Element
+            val start = col.getAttribute("min").toIntOrNull() ?: continue
+            val end = col.getAttribute("max").toIntOrNull() ?: continue
+            val width = if (col.getAttribute("hidden") == "1") 0f else col.getAttribute("width").toFloatOrNull()?.coerceAtLeast(0f) ?: defaultColumn
+            for (n in start.coerceAtLeast(1)..end.coerceAtMost(widths.size)) widths[n-1] = width
+        }
+        val rows = doc.getElementsByTagNameNS("*", "row")
+        for (i in 0 until rows.length) {
+            val row = rows.item(i) as org.w3c.dom.Element
+            val n = row.getAttribute("r").toIntOrNull() ?: continue
+            if (n !in 1..heights.size) continue
+            heights[n-1] = if (row.getAttribute("hidden") == "1") 0f else row.getAttribute("ht").toFloatOrNull()?.coerceAtLeast(0f) ?: defaultRow
+        }
+        return SheetPreviewGeometry(widths, heights)
+    }
+
     fun firstSlidePreview(context: Context, uri: Uri): SlidePreview? {
         val bytes = readBoundedInput(context, uri)
         validatePreviewArchive(bytes)
