@@ -525,8 +525,7 @@ object ConversionEngine {
 
     private fun pptStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val files = entries(bytes)
-        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
-            .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
+        val slidePaths = orderedSlidePaths(files)
         require(slidePaths.isNotEmpty()) { "PPTX 中没有可识别的幻灯片" }
         val blocks = mutableListOf<DocumentBlock>()
 
@@ -1958,6 +1957,37 @@ object ConversionEngine {
         return result
     }
 
+    private fun orderedSlidePaths(files: Map<String, ByteArray>): List<String> {
+        val presentation = files["ppt/presentation.xml"] ?: error("PPT 缺少演示文稿信息")
+        val rels = files["ppt/_rels/presentation.xml.rels"] ?: error("PPT 缺少幻灯片关系")
+        val relations = mutableMapOf<String, String>()
+        val nodes = parseXml(rels).getElementsByTagNameNS("*", "Relationship")
+        for (i in 0 until nodes.length) {
+            val node = nodes.item(i) as org.w3c.dom.Element
+            if (node.getAttribute("TargetMode") == "External") continue
+            val target = node.getAttribute("Target")
+            val parts = mutableListOf<String>()
+            val path = if (target.startsWith("/")) target.drop(1) else "ppt/$target"
+            path.split('/').forEach { part ->
+                when (part) {
+                    "", "." -> Unit
+                    ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
+                    else -> parts.add(part)
+                }
+            }
+            relations[node.getAttribute("Id")] = parts.joinToString("/")
+        }
+        val ids = parseXml(presentation).getElementsByTagNameNS("*", "sldId")
+        return (0 until ids.length).map { i ->
+            val node = ids.item(i) as org.w3c.dom.Element
+            val id = node.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")
+                .ifBlank { node.getAttribute("r:id") }
+            val path = relations[id] ?: error("幻灯片关系缺失：$id")
+            require(files.containsKey(path)) { "幻灯片文件缺失：$path" }
+            path
+        }
+    }
+
     private fun pptSlides(bytes: ByteArray): List<List<String>> {
         val e = entries(bytes)
         return e.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
@@ -1983,8 +2013,7 @@ object ConversionEngine {
         val scale = pageWidth / sourceWidth
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
         val pdf = PdfDocument()
-        val slidePaths = files.keys.filter { Regex("ppt/slides/slide[0-9]+\\.xml").matches(it) }
-            .sortedBy { it.substringAfter("slide").substringBefore(".").toIntOrNull() ?: 0 }
+        val slidePaths = orderedSlidePaths(files)
         if (slidePaths.isEmpty()) error("PPTX 中没有可识别的幻灯片")
         slidePaths.forEachIndexed { index, slidePath ->
             val page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create())
