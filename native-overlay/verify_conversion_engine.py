@@ -119,6 +119,18 @@ for marker in [
     if marker not in engine:
         raise SystemExit("DOCX table image extraction verification failed: " + marker)
 
+# DOCX images support both DrawingML a:blip and legacy VML v:imagedata references.
+for marker in [
+    'fun imageRelationIds(node: org.w3c.dom.Node): List<String>',
+    'getElementsByTagNameNS("*", "blip")',
+    'getElementsByTagNameNS("*", "imagedata")',
+    'image.getAttribute("r:id")',
+    'imageRelationIds(paragraph)',
+    'imageRelationIds(cell)'
+]:
+    if marker not in engine:
+        raise SystemExit("DOCX DrawingML/VML image relationship verification failed: " + marker)
+
 # DOCX table cells reuse the same inline renderer as body paragraphs so run
 # formatting and relationship-backed hyperlinks survive table extraction.
 for marker in [
@@ -153,6 +165,10 @@ for marker in [
 # XLSX merged ranges preserve their original geometry in HTML table output.
 for marker in [
     'getElementsByTagNameNS("*", "mergeCell")',
+    'fun cellCoordinate(reference: String): Pair<Int, Int>?',
+    'Regex("^\\\\$?([A-Za-z]+)\\\\$?([0-9]+)$")',
+    'merges.maxOfOrNull { it.row + it.rowSpan }',
+    'merges.maxOfOrNull { it.column + it.columnSpan }',
     'DocumentBlock.TableMerge(',
     'mergedCells = block.mergedCells',
     'val rowSpan = merge.rowSpan',
