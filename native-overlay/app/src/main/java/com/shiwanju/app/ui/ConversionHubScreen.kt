@@ -260,7 +260,10 @@ fun ConversionHubScreen(onOpenTool: (String) -> Unit, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifier, onClick: () -> Unit ) {
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val iconColor = if (dark) Color.White else Color.Black
+    val iconBackground = if (dark) Color(0xFF303030) else Color(0xFFE9E9E9)
     Column(
         modifier = modifier.height(96.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -272,7 +275,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
             modifier = Modifier
                 .size(60.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    color = iconBackground,
                     shape = androidx.compose.foundation.shape.CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -280,14 +283,14 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
             Icon(
                 appLineIconVector(tool.icon),
                 contentDescription = tool.title,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = iconColor,
                 modifier = Modifier.size(34.dp)
             )
         }
         Spacer(Modifier.height(6.dp))
         Text(
             tool.title,
-            color = AppColors.MyText.copy(alpha = 0.78f),
+            color = iconColor.copy(alpha = 0.68f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Normal,
             maxLines = 1,
