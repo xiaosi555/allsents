@@ -124,65 +124,47 @@ object ConversionEngine {
             require(range.numParagraphs <= 100000) { "旧版 Word 段落数量超过支持上限" }
             val blocks = mutableListOf<DocBlock>()
             var index = 0
-            fun clean(text: String) = text.trimEnd('\r', '\n', '\u0007')
+            var totalImageBytes = 0L
+            fun clean(text: String) = text.replace("\u0001", "").trimEnd('\r', '\n', '\u0007')
+            fun images(paragraph: org.apache.poi.hwpf.usermodel.Paragraph): List<DocBlock> {
+                val result = mutableListOf<DocBlock>()
+                for (c in 0 until paragraph.numCharacterRuns()) {
+                    val run = paragraph.getCharacterRun(c)
+                    if (!run.text().contains('\u0001') || !doc.picturesTable.hasPicture(run)) continue
+                    val data = doc.picturesTable.extractPicture(run, true)?.content ?: continue
+                    totalImageBytes += data.size
+                    require(data.size <= 16 * 1024 * 1024 && totalImageBytes <= 64L * 1024 * 1024) { "旧版 Word 图片数据超过支持上限" }
+                    if (imageMimeType(data) != null) result.add(DocBlock(false, imageBytes = data))
+                }
+                return result
+            }
             while (index < range.numParagraphs) {
                 val paragraph = range.getParagraph(index)
                 if (paragraph.isInTable) {
                     val table = range.getTable(paragraph)
                     require(table.numRows <= 10000) { "旧版 Word 表格行数超过支持上限" }
+                    val tableImages = mutableListOf<DocBlock>()
                     val rows = (0 until table.numRows).map { rowIndex ->
                         val row = table.getRow(rowIndex)
                         require(row.numCells <= 1024) { "旧版 Word 表格列数超过支持上限" }
-                        (0 until row.numCells).map { col -> clean(row.getCell(col).text()) }
+                        (0 until row.numCells).map { col ->
+                            val cell = row.getCell(col)
+                            for (p in 0 until cell.numParagraphs()) tableImages.addAll(images(cell.getParagraph(p)))
+                            clean(cell.text())
+                        }
                     }
                     if (rows.isNotEmpty()) blocks.add(DocBlock(true, rows = rows))
+                    blocks.addAll(tableImages)
                     val end = table.endOffset
                     do { index++ } while (index < range.numParagraphs && range.getParagraph(index).startOffset < end)
                 } else {
                     val text = clean(paragraph.text())
                     if (text.isNotBlank()) blocks.add(DocBlock(false, text))
+                    blocks.addAll(images(paragraph))
                     index++
                 }
             }
-            // HWPF exposes embedded Office pictures separately from paragraph text.
-            // Associate each picture with the paragraph containing its character run.
-            val positioned = mutableListOf<Pair<Int, ByteArray>>()
-            var totalImageBytes = 0L
-            for (p in 0 until range.numParagraphs) {
-                val paragraph = range.getParagraph(p)
-                for (c in 0 until paragraph.numCharacterRuns()) {
-                    val run = paragraph.getCharacterRun(c)
-                    val picture = run.text().contains('\u0001') && doc.picturesTable.hasPicture(run)
-                    if (!picture) continue
-                    val data = doc.picturesTable.extractPicture(run, true)?.content ?: continue
-                    totalImageBytes += data.size
-                    require(data.size <= 16 * 1024 * 1024 && totalImageBytes <= 64L * 1024 * 1024) { "旧版 Word 图片数据超过支持上限" }
-                    if (imageMimeType(data) != null) positioned.add(p to data)
-                }
-            }
-            if (positioned.isEmpty()) blocks else {
-                // Preserve text/table order; insert images at the nearest preceding body block.
-                // A table remains one block, so pictures inside a table follow that table.
-                val ordered = mutableListOf<DocBlock>()
-                var paragraphIndex = 0
-                var blockIndex = 0
-                var pictureIndex = 0
-                while (paragraphIndex < range.numParagraphs) {
-                    val paragraph = range.getParagraph(paragraphIndex)
-                    val end = if (paragraph.isInTable) range.getTable(paragraph).endOffset else paragraph.endOffset
-                    val text = clean(paragraph.text())
-                    if (paragraph.isInTable || text.isNotBlank()) {
-                        if (blockIndex < blocks.size) ordered.add(blocks[blockIndex++])
-                    }
-                    while (paragraphIndex < range.numParagraphs && range.getParagraph(paragraphIndex).startOffset < end) {
-                        while (pictureIndex < positioned.size && positioned[pictureIndex].first == paragraphIndex) {
-                            ordered.add(DocBlock(false, imageBytes = positioned[pictureIndex++].second))
-                        }
-                        paragraphIndex++
-                    }
-                }
-                ordered
-            }
+            blocks
         }
 
     private fun legacyWordLines(bytes: ByteArray): List<String> =
