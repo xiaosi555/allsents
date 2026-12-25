@@ -287,12 +287,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                appLineIconVector(tool.icon),
-                contentDescription = tool.title,
-                tint = iconColor,
-                modifier = Modifier.size(28.dp)
-            )
+            ConversionFormatPair(tool.input, tool.output, Modifier.size(28.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -308,6 +303,52 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
         )
     }
 }
+
+// Filled file-type glyphs: visual references to native format identities, not official logo assets.
+@Composable
+private fun ConversionFormatPair(input: String, output: String, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val unit = size.minDimension / 28f
+        val native = drawContext.canvas.nativeCanvas
+        native.save()
+        native.scale(unit, unit)
+        fun glyph(raw: String, x: Float, y: Float, w: Float, h: Float, darkText: Boolean = false) {
+            val format = raw.uppercase()
+            val (fill, label) = when {
+                format.contains("排序") -> 0xFF64748B.toInt() to "PDF"
+                format.contains("DOC") -> 0xFF185ABD.toInt() to "W"
+                format.contains("XLS") -> 0xFF107C41.toInt() to "X"
+                format.contains("PPT") -> 0xFFC43E1C.toInt() to "P"
+                format.contains("PDF") -> 0xFFD93D35.toInt() to "PDF"
+                format.contains("PNG") || format.contains("JPG") -> 0xFF26865A.toInt() to "IMG"
+                format.contains("JSON") -> 0xFF786321.toInt() to "{}"
+                format.contains("XML") -> 0xFF7855A6.toInt() to "</>"
+                format.contains("HTML") -> 0xFFE46632.toInt() to "H"
+                format.contains("CSV") -> 0xFF278653.toInt() to "CSV"
+                format.contains("MD") -> 0xFF475569.toInt() to "M↓"
+                else -> 0xFF667085.toInt() to "TXT"
+            }
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.color = fill
+            native.drawRoundRect(x, y, x+w, y+h, w*0.16f, w*0.16f, paint)
+            paint.color = android.graphics.Color.WHITE
+            paint.textAlign = android.graphics.Paint.Align.CENTER
+            paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            paint.textSize = w * if (label.length > 2) 0.29f else 0.48f
+            val baseline = y+h/2f-(paint.ascent()+paint.descent())/2f
+            native.drawText(label, x+w/2f, baseline, paint)
+        }
+        glyph(input, 2f, 2f, 20f, 23f)
+        // A small clear separation makes the overlaid output legible on either theme.
+        val clear = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+        }
+        native.drawRoundRect(13f, 13f, 27f, 27f, 3f, 3f, clear)
+        glyph(output, 14f, 14f, 12f, 12f)
+        native.restore()
+    }
+}
+
 private object ConversionPreviewCache {
     private val cache = object : LruCache<String, Bitmap>(8 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int =
