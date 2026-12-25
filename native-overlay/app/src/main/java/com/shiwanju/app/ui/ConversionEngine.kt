@@ -2003,26 +2003,63 @@ object ConversionEngine {
                     if (startColumn > 0 && y > 48f) nextPage()
                     val columns = minOf(columnsPerPage, totalColumns - startColumn)
                     val columnWidth = usable / columns
-                    block.rows.forEach { row ->
+                    val merges = block.mergedCells.filter { it.row >= 0 && it.column >= 0 && it.rowSpan > 0 && it.columnSpan > 0 }
+                    fun mergeAt(row: Int, col: Int) = merges.firstOrNull {
+                        row >= it.row && row.toLong() < it.row.toLong() + it.rowSpan &&
+                        col >= it.column && col.toLong() < it.column.toLong() + it.columnSpan
+                    }
+                    val header = block.rows.firstOrNull()?.let { row ->
+                        (startColumn until startColumn + columns).map { wrapCell(row.getOrNull(it).orEmpty(), columnWidth - 10f) }
+                    }
+                    fun repeatHeader() {
+                        val h = header ?: return
+                        val count = h.maxOfOrNull { it.size } ?: 1
+                        if (count > 3 || block.rows.first().none { it.isNotBlank() } || merges.any { it.row == 0 && it.rowSpan > 1 }) return
+                        val height = count * 15f + 10f
+                        h.forEachIndexed { col, lines ->
+                            val x = left + col * columnWidth
+                            page.canvas.drawRect(x, y, x + columnWidth, y + height, grid)
+                            lines.forEachIndexed { i, line -> page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint) }
+                        }
+                        y += height
+                    }
+                    block.rows.forEachIndexed { rowIndex, row ->
                         val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
                         val wrapped = values.map { wrapCell(it, columnWidth - 10f) }
                         val lineCount = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
                         var lineStart = 0
                         while (lineStart < lineCount) {
                             val available = ((800f - y - 10f) / 15f).toInt()
-                            if (available < 1) { nextPage(); continue }
+                            if (available < 1) { nextPage(); if (rowIndex > 0) repeatHeader(); continue }
                             val count = minOf(available, lineCount - lineStart)
                             val rowHeight = count * 15f + 10f
                             values.indices.forEach { col ->
+                                val actualCol = startColumn + col
+                                val merge = mergeAt(rowIndex, actualCol)
                                 val x = left + col * columnWidth
-                                page.canvas.drawRect(x, y, x + columnWidth, y + rowHeight, grid)
-                                wrapped[col].drop(lineStart).take(count).forEachIndexed { lineIndex, line ->
-                                    page.canvas.drawText(line, x + 5f, y + 14f + lineIndex * 15f, paint)
+                                val x2 = x + columnWidth
+                                if (merge == null) page.canvas.drawRect(x, y, x2, y + rowHeight, grid)
+                                else {
+                                    val first = maxOf(startColumn, merge.column)
+                                    val last = minOf(startColumn + columns - 1, merge.column + merge.columnSpan - 1)
+                                    if (actualCol == first) page.canvas.drawLine(x, y, x, y + rowHeight, grid)
+                                    if (actualCol == last) page.canvas.drawLine(x2, y, x2, y + rowHeight, grid)
+                                    if (rowIndex == merge.row && lineStart == 0) page.canvas.drawLine(x, y, x2, y, grid)
+                                    if (rowIndex == merge.row + merge.rowSpan - 1 && lineStart + count == lineCount) page.canvas.drawLine(x, y + rowHeight, x2, y + rowHeight, grid)
+                                }
+                                if (merge == null) wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
+                                    page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
+                                }
+                                else if (rowIndex == merge.row && actualCol == merge.column && lineStart == 0) {
+                                    val width = (minOf(startColumn + columns, merge.column + merge.columnSpan) - merge.column) * columnWidth
+                                    wrapCell(values[col], width - 10f).take(count).forEachIndexed { i, line ->
+                                        page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
+                                    }
                                 }
                             }
                             y += rowHeight
                             lineStart += count
-                            if (lineStart < lineCount) nextPage()
+                            if (lineStart < lineCount) { nextPage(); if (rowIndex > 0) repeatHeader() }
                         }
                     }
                     y += 14f
