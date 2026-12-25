@@ -90,19 +90,6 @@ import java.util.Calendar
 
 private const val HOME_ENTRY_HEIGHT = 72
 
-/**
- * Keep homepage previews on the same original image URL and Coil cache key as
- * the fast-loading official-account covers. Coil handles target sizing itself.
- */
-private fun homeImageRequest(context: Context, rawUrl: String): ImageRequest =
-    ImageRequest.Builder(context.applicationContext)
-        .data(rawUrl)
-        .memoryCachePolicy(CachePolicy.ENABLED)
-        .diskCachePolicy(CachePolicy.ENABLED)
-        .networkCachePolicy(CachePolicy.ENABLED)
-        .crossfade(false)
-        .build()
-
 
 private tailrec fun Context.findHomeActivity(): Activity? = when (this) {
     is Activity -> this
@@ -350,15 +337,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val density = LocalDensity.current
     val imageLoader = remember(context) { context.imageLoader }
     val bannerAccents = remember(banners) { mutableStateOf(List(banners.size) { Color(0xFF40549A) }) }
-    // Preload only the visible banner and the next two pages; do not download all originals at launch.
-    LaunchedEffect(pager, banners, imageLoader) {
-        snapshotFlow { pager.currentPage }.collect { page ->
-            listOf(page, page + 1, page + 2).distinct().forEach { virtualPage ->
-                val url = banners[Math.floorMod(virtualPage, banners.size)]
-                imageLoader.enqueue(homeImageRequest(context, url))
-            }
-        }
-    }
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
@@ -456,8 +434,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
                     coil.compose.AsyncImage(
-                        model = homeImageRequest(context, banners[page % banners.size]),
+                        model = banners[Math.floorMod(page, banners.size)],
                         contentDescription = "首页轮播图",
+                        onError = { android.util.Log.e("HomeImage", "Banner load failed: ${banners[Math.floorMod(page, banners.size)]}", it.result.throwable) },
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -615,16 +594,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 val copyLayouts = vm.data.layout.filter {
                     it.category != "文章" && (it.category == "文案" || it.id in defaultCopyLayoutIds)
                 }
-                // Preload a small window around the visible cards; distant previews stay on demand.
-                LaunchedEffect(copyLayouts, layoutListState.firstVisibleItemIndex, imageLoader) {
-                    val start = layoutListState.firstVisibleItemIndex.coerceAtLeast(0)
-                    copyLayouts.drop(start).take(5)
-                        .map { homeLayoutPreviewImage(it.name) }
-                        .distinct()
-                        .forEach { url ->
-                            imageLoader.enqueue(homeImageRequest(context, url))
-                        }
-                }
                 fun openCopyLayouts() {
                     val selected = copyLayouts.firstOrNull { it.id == vm.ui.layoutId } ?: copyLayouts.firstOrNull()
                     if (selected == null) vm.message = "暂无版式，添加版式后即可使用"
@@ -688,8 +657,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                     }
                                 ) {
                                     coil.compose.AsyncImage(
-                                        model = homeImageRequest(context, homeLayoutPreviewImage(layout.name)),
+                                        model = homeLayoutPreviewImage(layout.name),
                                         contentDescription = layout.name,
+                                        onError = { android.util.Log.e("HomeImage", "Layout load failed: ${homeLayoutPreviewImage(layout.name)}", it.result.throwable) },
                                         modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                                             .clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
                                         contentScale = ContentScale.Crop
