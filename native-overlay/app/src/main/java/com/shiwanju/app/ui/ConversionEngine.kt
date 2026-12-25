@@ -53,17 +53,40 @@ object ConversionEngine {
             for (i in 0 until book.numberOfSheets) {
                 if (book.isSheetHidden(i) || book.isSheetVeryHidden(i)) continue
                 val sheet = book.getSheetAt(i)
+                require(sheet.numMergedRegions <= 10000) { "旧版 Excel 合并区域数量超过支持上限" }
+                val regions = (0 until sheet.numMergedRegions).map { sheet.getMergedRegion(it) }
+                regions.forEach { region ->
+                    require(region.firstRow >= 0 && region.firstColumn >= 0 &&
+                        region.lastRow >= region.firstRow && region.lastColumn >= region.firstColumn &&
+                        region.lastRow < 100000 && region.lastColumn < 1024) {
+                        "旧版 Excel 合并区域坐标或范围无效"
+                    }
+                }
+                // Sweep only vertically overlapping ranges; cap comparisons to avoid hostile
+                // workbooks turning merge validation into a quadratic-time operation.
+                val active = mutableListOf<org.apache.poi.ss.util.CellRangeAddress>()
+                var comparisons = 0
+                regions.sortedWith(compareBy({ it.firstRow }, { it.firstColumn })).forEach { current ->
+                    active.removeAll { it.lastRow < current.firstRow }
+                    active.forEach { previous ->
+                        comparisons++
+                        require(comparisons <= 1000000) { "旧版 Excel 合并区域关系过于复杂" }
+                        require(current.lastColumn < previous.firstColumn || current.firstColumn > previous.lastColumn) {
+                            "旧版 Excel 存在重叠的合并区域"
+                        }
+                    }
+                    active.add(current)
+                }
                 val last = sheet.lastRowNum
                 var width = 0
                 for (row in sheet) width = maxOf(width, row.lastCellNum.toInt())
-                for (i in 0 until sheet.numMergedRegions) width = maxOf(width, sheet.getMergedRegion(i).lastColumn + 1)
+                for (region in regions) width = maxOf(width, region.lastColumn + 1)
                 if (sheet.physicalNumberOfRows == 0 || width <= 0) continue
-                val lastRow = maxOf(last, (0 until sheet.numMergedRegions).maxOfOrNull { sheet.getMergedRegion(it).lastRow } ?: last)
+                val lastRow = maxOf(last, regions.maxOfOrNull { it.lastRow } ?: last)
                 require(lastRow < 100000 && width <= 1024) { "旧版 Excel 工作表范围过大" }
                 total += (lastRow.toLong() + 1) * width
                 require(total <= 1000000L) { "旧版 Excel 单元格范围超过支持上限" }
-                val merges = (0 until sheet.numMergedRegions).map { index ->
-                    val region = sheet.getMergedRegion(index)
+                val merges = regions.map { region ->
                     DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
                 }
                 val mergeAnchorColumnsByRow = merges.groupBy { it.row }
