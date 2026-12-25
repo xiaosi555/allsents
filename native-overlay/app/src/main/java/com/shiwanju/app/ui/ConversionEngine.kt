@@ -233,6 +233,7 @@ object ConversionEngine {
         HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
             require(deck.slides.size <= 10000) { "旧版 PPT 幻灯片数量超过支持上限" }
             val blocks = mutableListOf<DocumentBlock>()
+            var totalPictureBytes = 0L
             deck.slides.forEachIndexed { index, slide ->
                 blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
                 slide.shapes.sortedWith(compareBy({ it.anchor?.y ?: 0.0 }, { it.anchor?.x ?: 0.0 })).forEach { shape ->
@@ -247,7 +248,11 @@ object ConversionEngine {
                         is HSLFTextShape -> shape.text?.takeIf { it.isNotBlank() }?.let { blocks.add(DocumentBlock.Paragraph(it)) }
                         is HSLFPictureShape -> {
                             val data = shape.pictureData?.data
-                            if (data != null && data.size <= 16 * 1024 * 1024) {
+                            if (data != null && imageMimeType(data) != null) {
+                                totalPictureBytes += data.size
+                                require(data.size <= 16 * 1024 * 1024 && totalPictureBytes <= 64L * 1024 * 1024) {
+                                    "旧版 PPT 图片数据超过支持上限"
+                                }
                                 blocks.add(DocumentBlock.Image(altText = "幻灯片图片", mediaType = imageMimeType(data), bytes = data))
                             }
                         }
@@ -266,6 +271,7 @@ object ConversionEngine {
                 require(size.width > 0 && size.height > 0 && deck.slides.isNotEmpty() && deck.slides.size <= 10000) { "旧版 PPT 页面尺寸或数量无效" }
                 val scale = 960f / size.width.toFloat()
                 val height = (size.height.toFloat() * scale).toInt().coerceIn(1, 1800)
+                var totalPictureBytes = 0L
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
                 val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; style = Paint.Style.STROKE; strokeWidth = 1f }
                 deck.slides.forEachIndexed { index, slide ->
@@ -317,7 +323,11 @@ object ConversionEngine {
                                 }
                                 is HSLFPictureShape -> {
                                     val data = shape.pictureData?.data
-                                    if (data != null && data.size <= 16 * 1024 * 1024) {
+                                    if (data != null && imageMimeType(data) != null) {
+                                        totalPictureBytes += data.size
+                                        require(data.size <= 16 * 1024 * 1024 && totalPictureBytes <= 64L * 1024 * 1024) {
+                                            "旧版 PPT 图片数据超过支持上限"
+                                        }
                                         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                                         BitmapFactory.decodeByteArray(data, 0, data.size, options)
                                         if (options.outWidth > 0 && options.outHeight > 0) {
