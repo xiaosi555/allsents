@@ -185,7 +185,13 @@ object ConversionEngine {
             var totalPictures = 0
             var totalCells = 0L
             fun clean(text: String) = org.apache.poi.hwpf.usermodel.Range.stripFields(text)
-                .replace("\u0001", "").replace("\u0007", "\n").trimEnd('\r', '\n')
+                .replace("\u0001", "")
+                .replace("\u0007", "\n")
+                .replace("\u000B", "\n")
+                .replace("\u000C", "\n")
+                .replace("\r\n", "\n")
+                .replace('\r', '\n')
+                .trimEnd('\n')
             fun images(paragraph: org.apache.poi.hwpf.usermodel.Paragraph): List<DocBlock> {
                 val result = mutableListOf<DocBlock>()
                 for (c in 0 until paragraph.numCharacterRuns()) {
