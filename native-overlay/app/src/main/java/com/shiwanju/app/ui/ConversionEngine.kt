@@ -76,7 +76,7 @@ object ConversionEngine {
                     DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
                 }
                 result.add(DocBlock(true, rows = rows, mergedCells = merges,
-                    columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it).toFloat() },
+                    columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it) / 256f },
                     rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints })
             }
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
@@ -2046,11 +2046,24 @@ object ConversionEngine {
             } else {
                 val totalColumns = (block.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
                 val columnsPerPage = 8
-                for (startColumn in 0 until totalColumns step columnsPerPage) {
-                    if (startColumn > 0 && y > 48f) nextPage()
-                    val columns = minOf(columnsPerPage, totalColumns - startColumn)
-                    val weights = (startColumn until startColumn + columns).map { block.columnWidths.getOrNull(it)?.takeIf { w -> w.isFinite() }?.coerceIn(0f, 255f) ?: 8.43f }
-                    val visibleWeights = if (weights.any { it > 0f }) weights else List(columns) { 1f }
+                fun weight(index: Int): Float = block.columnWidths.getOrNull(index)?.takeIf { it.isFinite() }?.coerceIn(0f, 255f) ?: 8.43f
+                val windows = mutableListOf<IntRange>()
+                var first = 0
+                while (first < totalColumns) {
+                    var end = first
+                    var visible = 0
+                    while (end < totalColumns && (visible < columnsPerPage || weight(end) == 0f)) {
+                        if (weight(end) > 0f) visible++
+                        end++
+                    }
+                    if (visible > 0) windows.add(first until end)
+                    first = end
+                }
+                for ((windowIndex, window) in windows.withIndex()) {
+                    val startColumn = window.first
+                    if (windowIndex > 0 && y > 48f) nextPage()
+                    val columns = window.last - startColumn + 1
+                    val visibleWeights = window.map { weight(it) }
                     val totalWeight = visibleWeights.sum()
                     val offsets = FloatArray(columns + 1)
                     for (i in 0 until columns) offsets[i + 1] = offsets[i] + usable * visibleWeights[i] / totalWeight
@@ -2078,6 +2091,7 @@ object ConversionEngine {
                         val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
                         val wrapped = values.mapIndexed { col, value ->
                             val actualCol = startColumn + col
+                            if (visibleWeights[col] <= 0f) return@mapIndexed emptyList<String>()
                             val merge = mergeAt(rowIndex, actualCol)
                             val visibleAnchor = merge?.let { maxOf(startColumn, it.column) }
                             if (merge != null && (merge.row != rowIndex || visibleAnchor != actualCol)) emptyList()
