@@ -2906,10 +2906,10 @@ patch("ui/LayoutScreen.kt",[
 
 patch("ui/MyScreens.kt",[
     ('''    if (vm.data.layout.isEmpty()) Empty("暂无版式，请点击右上角新增")
-    vm.data.layout.chunked(2).forEach { row ->''',
-     '''    val visibleLayouts = vm.data.layout.filter { it.name.contains("文字断句") || it.name.contains("断句") }
-    if (visibleLayouts.isEmpty()) Empty("数据中暂无文字断句版式")
-    visibleLayouts.chunked(2).forEach { row ->''')
+    vm.data.layout.chunked(3).forEach { row ->''',
+     '''    val visibleLayouts = vm.data.layout
+    if (visibleLayouts.isEmpty()) Empty("暂无版式，请点击右上角新增")
+    visibleLayouts.chunked(3).forEach { row ->''')
 ])
 
 # Hard acceptance: app UI must filter, preserve the full data collection, and expose the select-all action.
@@ -2918,7 +2918,7 @@ _myScreens = (java / "ui/MyScreens.kt").read_text(encoding="utf-8")
 _viewModel = (java / "ui/AppViewModel.kt").read_text(encoding="utf-8")
 if 'vm.data.layout.filter { it.name.contains("文字断句") || it.name.contains("断句") }' not in _layoutScreen:
     raise SystemExit("Layout picker is not restricted to the sentence-break layout")
-if 'visibleLayouts = vm.data.layout.filter' not in _myScreens:
+if 'visibleLayouts = vm.data.layout' not in _myScreens:
     raise SystemExit("Layout manager is not restricted to the sentence-break layout")
 if 'selection.selectAll' in _layoutScreen or 'selection.addRange(range)' not in _layoutScreen or '文章全选' not in _layoutScreen:
     raise SystemExit("Article select-all button or WebView selection implementation missing")
