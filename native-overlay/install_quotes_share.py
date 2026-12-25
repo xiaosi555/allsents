@@ -1,4 +1,6 @@
 from pathlib import Path
+from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 ROOT = Path("source/ShiWanJu-Android/app")
@@ -32,8 +34,28 @@ if not launcher_icon.is_file():
 icon_target = ROOT / "src/main/res/drawable-nodpi/quote_share_app_icon.png"
 icon_target.write_bytes(launcher_icon.read_bytes())
 print(f"Installed exact default launcher avatar: {icon_target} ({icon_target.stat().st_size} bytes)")
+def download_asset(source, attempts=5):
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            with urlopen(BASE + source, timeout=30) as response:
+                data = response.read()
+            return data
+        except (HTTPError, URLError, TimeoutError, OSError) as error:
+            last_error = error
+            # GitHub raw occasionally returns transient 5xx/connection errors.
+            # Retry only the download; do not hide invalid or missing assets.
+            if isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if attempt + 1 < attempts:
+                delay = min(2 ** attempt, 16)
+                print(f"Temporary download error for {source}: {error}; retrying in {delay}s ({attempt + 2}/{attempts})")
+                sleep(delay)
+    raise RuntimeError(f"Could not download Quotes-app resource {source} after {attempts} attempts: {last_error}") from last_error
+
+
 for output, (source, signature) in assets.items():
-    data = urlopen(BASE + source, timeout=30).read()
+    data = download_asset(source)
     if not data.startswith(signature):
         raise SystemExit(f"Invalid Quotes-app resource: {source}")
     (DRAWABLE / output).write_bytes(data)
