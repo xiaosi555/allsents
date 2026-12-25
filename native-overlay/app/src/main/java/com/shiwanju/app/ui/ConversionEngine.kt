@@ -2058,7 +2058,16 @@ object ConversionEngine {
                     fun repeatHeader() = Unit
                     block.rows.forEachIndexed { rowIndex, row ->
                         val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
-                        val wrapped = values.map { wrapCell(it, columnWidth - 10f) }
+                        val wrapped = values.mapIndexed { col, value ->
+                            val actualCol = startColumn + col
+                            val merge = mergeAt(rowIndex, actualCol)
+                            if (merge != null && (merge.row != rowIndex || merge.column != actualCol)) emptyList()
+                            else {
+                                val span = if (merge == null) 1 else
+                                    minOf(startColumn + columns, merge.column + merge.columnSpan) - merge.column
+                                wrapCell(value, span * columnWidth - 10f)
+                            }
+                        }
                         val lineCount = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
                         var lineStart = 0
                         while (lineStart < lineCount) {
@@ -2084,8 +2093,7 @@ object ConversionEngine {
                                     page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                 }
                                 else if (rowIndex == merge.row && actualCol == merge.column && lineStart == 0) {
-                                    val width = (minOf(startColumn + columns, merge.column + merge.columnSpan) - merge.column) * columnWidth
-                                    wrapCell(values[col], width - 10f).take(count).forEachIndexed { i, line ->
+                                    wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                         page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                     }
                                 }
