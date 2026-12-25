@@ -204,6 +204,49 @@ private fun Color.darkenForHomeEntryText(): Color {
 }
 
 
+
+// Original supplied SVG paths, compressed to avoid adding nine runtime XML parsers.
+private const val HOME_SVG_DATA = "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"
+private data class HomeSvgGlyph(val bounds: FloatArray, val paths: List<Pair<Boolean, androidx.compose.ui.graphics.Path>>)
+private val homeSvgGlyphs: Map<String, HomeSvgGlyph> by lazy {
+    val json = java.util.zip.InflaterInputStream(
+        java.io.ByteArrayInputStream(android.util.Base64.decode(HOME_SVG_DATA, android.util.Base64.DEFAULT))
+    ).bufferedReader().use { org.json.JSONObject(it.readText()) }
+    json.keys().asSequence().associateWith { key ->
+        val item = json.getJSONArray(key)
+        val bounds = item.getJSONArray(2)
+        val paths = item.getJSONArray(3)
+        HomeSvgGlyph(FloatArray(4) { bounds.getDouble(it).toFloat() },
+            (0 until paths.length()).map { index ->
+                val entry = paths.getJSONArray(index)
+                (entry.getInt(0) == 1) to androidx.compose.ui.graphics.vector.PathParser().parsePathString(entry.getString(1)).toPath()
+            })
+    }
+}
+
+@Composable
+private fun HomeShortcutGlyph(title: String, fallback: ImageVector, tint: Color, modifier: Modifier = Modifier) {
+    val glyph = homeSvgGlyphs[title]
+    if (glyph == null) {
+        Icon(fallback, contentDescription = title, tint = tint, modifier = modifier)
+        return
+    }
+    Canvas(modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
+        val b = glyph.bounds
+        val w = b[2] - b[0]
+        val h = b[3] - b[1]
+        // Optical normalization: 75% of the common 24dp canvas, without stretching.
+        val scale = size.minDimension * 0.75f / maxOf(w, h)
+        val x = (size.width - w * scale) / 2f - b[0] * scale
+        val y = (size.height - h * scale) / 2f - b[1] * scale
+        withTransform({ translate(x, y); scale(scale, scale, androidx.compose.ui.geometry.Offset.Zero) }) {
+            glyph.paths.forEach { (cutout, path) ->
+                drawPath(path, tint, blendMode = if (cutout) androidx.compose.ui.graphics.BlendMode.Clear else androidx.compose.ui.graphics.BlendMode.SrcOver)
+            }
+        }
+    }
+}
+
 /** 24x24 stroke-only homepage icon set; artwork stays within the 3..21 safe area. */
 private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 
@@ -829,7 +872,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("copy-page"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(24.dp))
+                            HomeShortcutGlyph("文案页", homeFilledIcon("copy-page"), Color.White, Modifier.size(24.dp))
                             Text("文案页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -842,7 +885,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("article-page"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(24.dp))
+                            HomeShortcutGlyph("文章页", homeFilledIcon("article-page"), Color.White, Modifier.size(24.dp))
                             Text("文章页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -920,7 +963,7 @@ private fun HomePrimaryEntry(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
+            HomeShortcutGlyph(title, icon, Color.White, Modifier.size(26.dp))
             Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
@@ -957,7 +1000,7 @@ private fun HomeSecondaryEntry(
                 )
             }
         } else {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
+            HomeShortcutGlyph(title, icon, Color.White, Modifier.size(26.dp))
         }
         Spacer(Modifier.height(3.dp))
         Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
@@ -972,7 +1015,7 @@ private fun HomeToolEntry(
     Column(modifier.height(66.dp).clip(RoundedCornerShape(4.dp))
         .clickable { onClick?.invoke() },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(26.dp))
+        HomeShortcutGlyph(title, icon, AppColors.MyText, Modifier.size(26.dp))
         Spacer(Modifier.height(5.dp))
         Text(title, color = AppColors.MyText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
