@@ -443,7 +443,7 @@ object ConversionEngine {
             val col = cols.item(i) as org.w3c.dom.Element
             val start = col.getAttribute("min").toIntOrNull() ?: continue
             val end = col.getAttribute("max").toIntOrNull() ?: continue
-            val width = if (col.getAttribute("hidden") == "1") 0f else col.getAttribute("width").toFloatOrNull()?.coerceAtLeast(0f) ?: defaultColumn
+            val width = if (col.getAttribute("hidden") in setOf("1", "true", "TRUE")) 0f else col.getAttribute("width").toFloatOrNull()?.coerceAtLeast(0f) ?: defaultColumn
             for (n in start.coerceAtLeast(1)..end.coerceAtMost(widths.size)) widths[n-1] = width
         }
         val rows = doc.getElementsByTagNameNS("*", "row")
@@ -451,7 +451,7 @@ object ConversionEngine {
             val row = rows.item(i) as org.w3c.dom.Element
             val n = row.getAttribute("r").toIntOrNull() ?: continue
             if (n !in 1..heights.size) continue
-            heights[n-1] = if (row.getAttribute("hidden") == "1") 0f else row.getAttribute("ht").toFloatOrNull()?.coerceAtLeast(0f) ?: defaultRow
+            heights[n-1] = if (row.getAttribute("hidden") in setOf("1", "true", "TRUE")) 0f else row.getAttribute("ht").toFloatOrNull()?.coerceAtLeast(0f) ?: defaultRow
         }
         return SheetPreviewGeometry(widths, heights)
     }
