@@ -259,16 +259,16 @@ internal fun quoteEntries(raw: String): List<String> {
 
 // Presentation-only samples; never written to imported/user quote storage.
 internal fun defaultDailyQuotes(): List<QuoteCardItem> = listOf(
+    Triple("其实地上本没有路，走的人多了，也便成了路。", "鲁迅", "《故乡》"),
+    Triple("前途似海，来日方长。", "梁启超", "《少年中国说》"),
+    Triple("穷则独善其身，达则兼善天下。", "孟子", "《孟子·尽心上》"),
+    Triple("己所不欲，勿施于人。", "孔子及其弟子", "《论语·颜渊》"),
+    Triple("吾生也有涯，而知也无涯。", "庄子", "《庄子·养生主》"),
+    Triple("苟日新，日日新，又日新。", "", "《礼记·大学》"),
     Triple("天行健，君子以自强不息。", "", "《周易·乾卦》"),
-    Triple("路漫漫其修远兮，吾将上下而求索。", "屈原", "《离骚》"),
     Triple("不积跬步，无以至千里。", "荀子", "《荀子·劝学》"),
-    Triple("海内存知己，天涯若比邻。", "王勃", "《送杜少府之任蜀州》"),
-    Triple("会当凌绝顶，一览众山小。", "杜甫", "《望岳》"),
-    Triple("长风破浪会有时，直挂云帆济沧海。", "李白", "《行路难·其一》"),
     Triple("行到水穷处，坐看云起时。", "王维", "《终南别业》"),
-    Triple("山重水复疑无路，柳暗花明又一村。", "陆游", "《游山西村》"),
-    Triple("沉舟侧畔千帆过，病树前头万木春。", "刘禹锡", "《酬乐天扬州初逢席上见赠》"),
-    Triple("纸上得来终觉浅，绝知此事要躬行。", "陆游", "《冬夜读书示子聿》")
+    Triple("山重水复疑无路，柳暗花明又一村。", "陆游", "《游山西村》")
 ).mapIndexed { index, (text, author, source) ->
     QuoteCardItem("default_daily_quote_$index", "经典名句", text, author, source, index.toLong())
 }
