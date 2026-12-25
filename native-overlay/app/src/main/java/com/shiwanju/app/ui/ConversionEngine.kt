@@ -119,7 +119,7 @@ object ConversionEngine {
     }
 
     private fun legacyXlsMarkdown(bytes: ByteArray): Triple<ByteArray, String, String> {
-        fun escape(value: String) = value.replace("\\", "\\\").replace("|", "\\|").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+        fun escape(value: String) = value.replace("\\", "\\\\").replace("|", "\\|").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
         val text = legacyXlsSheets(bytes).joinToString("\n\n") { block ->
             if (!block.isTable) "## " + block.text.replace("\\", "\\\\").replace("#", "\\#").replace("\r", " ").replace("\n", " ")
             else buildString {
