@@ -62,19 +62,23 @@ object ConversionEngine {
                 require(lastRow < 100000 && width <= 1024) { "旧版 Excel 工作表范围过大" }
                 total += (lastRow.toLong() + 1) * width
                 require(total <= 1000000L) { "旧版 Excel 单元格范围超过支持上限" }
+                val merges = (0 until sheet.numMergedRegions).map { index ->
+                    val region = sheet.getMergedRegion(index)
+                    DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
+                }
+                val mergeAnchorColumnsByRow = merges.groupBy { it.row }
+                    .mapValues { (_, rowMerges) -> rowMerges.map { it.column }.toHashSet() }
+                val hiddenColumns = (0 until width).filter { sheet.isColumnHidden(it) }.toHashSet()
                 val rows = (0..lastRow).map { rowIndex ->
                     val row = sheet.getRow(rowIndex)
+                    val mergeAnchors = mergeAnchorColumnsByRow[rowIndex].orEmpty()
                     (0 until width).map { col ->
-                        if ((row?.zeroHeight == true || sheet.isColumnHidden(col)) && !(0 until sheet.numMergedRegions).any { index -> sheet.getMergedRegion(index).let { it.firstRow == rowIndex && it.firstColumn == col } }) return@map ""
+                        if ((row?.zeroHeight == true || col in hiddenColumns) && col !in mergeAnchors) return@map ""
                         val cell = row?.getCell(col)
                         if (cell == null) "" else formatter.formatCellValue(cell)
                     }
                 }
                 result.add(DocBlock(false, sheet.sheetName, pageBreakBefore = true))
-                val merges = (0 until sheet.numMergedRegions).map { index ->
-                    val region = sheet.getMergedRegion(index)
-                    DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
-                }
                 result.add(DocBlock(true, rows = rows, mergedCells = merges,
                     columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it) / 256f },
                     rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints })
