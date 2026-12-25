@@ -55,14 +55,14 @@ proguard_text = proguard.read_text(encoding="utf-8") if proguard.exists() else "
 poi_rules = """\n# Apache POI desktop-only optional APIs are not present on Android.\n-dontwarn java.awt.**\n-dontwarn javax.imageio.**\n-dontwarn org.apache.logging.log4j.**\n-dontwarn org.osgi.**\n-dontwarn aQute.bnd.annotation.**\n-dontwarn edu.umd.cs.findbugs.annotations.**\n"""
 if "-dontwarn java.awt.**" not in proguard_text:
     proguard.parent.mkdir(parents=True, exist_ok=True)
-    proguard.write_text(proguard_text.rstrip() + "\\n" + poi_rules.lstrip(), encoding="utf-8")
+    proguard.write_text(proguard_text.rstrip() + "\n" + poi_rules.lstrip(), encoding="utf-8")
     print("Added Android-only optional POI linkage suppressions to proguard-rules.pro.")
 
 gradle_text = gradle.read_text(encoding="utf-8")
 if "proguard-rules.pro" not in gradle_text:
     import re
     gradle_text, count = re.subn(
-        r'proguardFiles\\(([^)]*)\\)',
+        r'proguardFiles\(([^)]*)\)',
         lambda match: 'proguardFiles(' + match.group(1).rstrip() + ', "proguard-rules.pro")',
         gradle_text,
         count=1
