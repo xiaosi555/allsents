@@ -44,6 +44,7 @@ object ConversionEngine {
 
     /** Binary Excel is parsed separately from OOXML; formulas use cached values. */
     private fun legacyXlsSheets(bytes: ByteArray): List<DocBlock> {
+        try {
         return HSSFWorkbook(ByteArrayInputStream(bytes)).use { book ->
             val formatter = DataFormatter(java.util.Locale.getDefault()).apply { setUseCachedValuesForFormulaCells(true) }
             val result = mutableListOf<DocBlock>()
@@ -107,27 +108,37 @@ object ConversionEngine {
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
             result
         }
+        } catch (error: LinkageError) {
+            throw IllegalArgumentException(
+                "当前 Android 环境无法加载旧版 Excel 解析组件。请先在 Office 中另存为 XLSX，再进行转换。",
+                error
+            )
+        }
     }
 
     private fun legacyXlsMarkdown(bytes: ByteArray): Triple<ByteArray, String, String> {
         fun escape(value: String) = value.replace("|", "\\|").replace("\r", " ").replace("\n", " ")
         val text = legacyXlsSheets(bytes).joinToString("\n\n") { block ->
-            if (!block.isTable) "## " + block.text
+            if (!block.isTable) "## " + block.text.replace("\\", "\\\\").replace("#", "\\#").replace("\r", " ").replace("\n", " ")
             else buildString {
                 val rows = block.rows
                 if (block.mergedCells.isNotEmpty()) {
                     val anchors = block.mergedCells.associateBy { it.row to it.column }
-                    val covered = block.mergedCells.flatMap { merge ->
-                        (merge.row until merge.row + merge.rowSpan).flatMap { row ->
-                            (merge.column until merge.column + merge.columnSpan).map { col -> row to col }
-                        }.filter { it != (merge.row to merge.column) }
-                    }.toSet()
-                    fun html(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
+                    // Track merge intervals per row, not every covered cell.
+                    // Large merged regions must not allocate one Pair per cell.
+                    val intervals = mutableMapOf<Int, MutableList<IntRange>>()
+                    block.mergedCells.forEach { merge ->
+                        for (row in merge.row until merge.row + merge.rowSpan) {
+                            intervals.getOrPut(row) { mutableListOf() }
+                                .add(merge.column until merge.column + merge.columnSpan)
+                        }
+                    }
+                    fun html(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\r\n", "<br>").replace("\r", "<br>").replace("\n", "<br>")
                     appendLine("<table>")
                     rows.forEachIndexed { rowIndex, row ->
                         append("<tr>")
                         row.forEachIndexed { col, value ->
-                            if ((rowIndex to col) !in covered) {
+                            if (anchors.containsKey(rowIndex to col) || intervals[rowIndex].orEmpty().none { col in it }) {
                                 val merge = anchors[rowIndex to col]
                                 append("<td")
                                 if (merge != null) append(" rowspan=\"").append(merge.rowSpan).append("\" colspan=\"").append(merge.columnSpan).append("\"")
