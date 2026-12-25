@@ -285,9 +285,14 @@ private fun homeFilledIcon(name: String): ImageVector {
     }.build()
 }
 
-internal fun homeLayoutPreviewImage(name: String): String {
+internal fun homeLayoutPreviewImage(name: String, id: String = ""): String {
     val n = name.trim().lowercase()
     return when {
+        id == "layout_moments" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
+        id == "layout_sentence" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"
+        id == "layout_card" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"
+        id == "layout_duan" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg"
+        id == "layout_douyin" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg"
         "朋友圈" in n || "moments" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
         "文字断句" in n || "断句" in n || "sentence" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"
         "卡片" in n || "card" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"
@@ -650,7 +655,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(9.dp),
                             contentPadding = PaddingValues(end = 1.dp)
                         ) {
-                            items(copyLayouts.size) { index ->
+                            items(copyLayouts.size, key = { copyLayouts[it].id }) { index ->
                                 val layout = copyLayouts[index]
                                 Column(
                                     Modifier.width(cardWidth).clip(RoundedCornerShape(6.dp)).clickable {
@@ -660,14 +665,26 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                         onNavigate("layout")
                                     }
                                 ) {
-                                    coil.compose.AsyncImage(
-                                        model = homeLayoutPreviewImage(layout.name),
-                                        contentDescription = layout.name,
-                                        onError = { android.util.Log.e("HomeImage", "Layout load failed: ${homeLayoutPreviewImage(layout.name)}", it.result.throwable) },
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                                            .clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
-                                        contentScale = ContentScale.Crop
-                                    )
+                                    val previewUrl = homeLayoutPreviewImage(layout.name, layout.id)
+                                    val previewFailed = remember(layout.id, previewUrl) { mutableStateOf(false) }
+                                    val previewModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                                        .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
+                                    if (previewFailed.value) {
+                                        // Use the same real template renderer as the layout page,
+                                        // rather than leaving an empty thumbnail after a network failure.
+                                        RenderedLayoutPreview(vm, layout, previewModifier)
+                                    } else {
+                                        coil.compose.AsyncImage(
+                                            model = previewUrl,
+                                            contentDescription = layout.name,
+                                            onError = {
+                                                android.util.Log.e("HomeImage", "Layout load failed: $previewUrl", it.result.throwable)
+                                                previewFailed.value = true
+                                            },
+                                            modifier = previewModifier,
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
                                     Text(
                                         layout.name,
                                         Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
