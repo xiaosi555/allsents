@@ -131,8 +131,7 @@ home = UI / "HomeHubScreen.kt"
 s = home.read_text(encoding="utf-8")
 old_home = """    SideEffect {
         context.findHomeActivity()?.window?.let { window ->
-            // The expanded hero uses white icons; the sticky surface switches to
-            // theme-aware status-bar contrast as it fades in below the safe area.
+            // The expanded hero uses white icons; the sticky surface uses theme-aware contrast.
             val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
             WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
         }
