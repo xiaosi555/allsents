@@ -252,6 +252,19 @@ if "isXIncludeAware" in engine or "setXIncludeAware" in engine:
 if "play-services-mlkit-text-recognition-chinese:16.0.1" not in Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8"):
     raise SystemExit("On-demand Chinese OCR dependency is not installed")
 
+# POI Android compatibility rules must be installed into the actual R8 input.
+for marker in [
+    'proguard-rules.pro',
+    '-dontwarn java.awt.**',
+    '-dontwarn javax.imageio.**',
+    '-dontwarn org.apache.logging.log4j.**',
+    '-dontwarn org.osgi.**',
+    '-dontwarn aQute.bnd.annotation.**',
+    '-dontwarn edu.umd.cs.findbugs.annotations.**',
+]:
+    if marker not in Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8"):
+        raise SystemExit("Android POI R8 compatibility rule missing: " + marker)
+
 installer = Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8")
 for marker in ['"DocumentStructure.kt"', '"ConversionEngine.kt"', '"ConversionHubScreen.kt"']:
     if marker not in installer:
