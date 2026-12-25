@@ -631,20 +631,21 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     val calendar = Calendar.getInstance()
                     "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}"
                 }
-                val dailyTenQuotes = remember(allDailyQuotes, dailyTenDate) {
+                val dailyQuotePool = allDailyQuotes.ifEmpty { defaultDailyQuotes() }
+                val dailyTenQuotes = remember(dailyQuotePool, dailyTenDate) {
                     val savedDate = dailyTenPrefs.getString("daily_ten_date", null)
                     val savedIds = dailyTenPrefs.getString("daily_ten_ids", null)
                         ?.lineSequence()?.filter(String::isNotBlank)?.toList().orEmpty()
                     val savedQuotes = if (savedDate == dailyTenDate) {
-                        savedIds.mapNotNull { id -> allDailyQuotes.firstOrNull { it.id == id } }
+                        savedIds.mapNotNull { id -> dailyQuotePool.firstOrNull { it.id == id } }
                     } else emptyList()
                     val selected = if (
-                        savedQuotes.size == minOf(10, allDailyQuotes.size) &&
+                        savedQuotes.size == minOf(10, dailyQuotePool.size) &&
                         savedQuotes.map { it.id }.distinct().size == savedQuotes.size
                     ) {
                         savedQuotes
                     } else {
-                        allDailyQuotes.shuffled().take(10)
+                        dailyQuotePool.shuffled().take(10)
                     }
                     if (savedDate != dailyTenDate || savedIds != selected.map { it.id }) {
                         dailyTenPrefs.edit()
