@@ -313,10 +313,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
     val hostView = LocalView.current
     val density = LocalDensity.current
-    val collapseProgress = (
-        (homeScrollState.value - with(density) { 120.dp.roundToPx() }).toFloat() /
-            with(density) { 80.dp.toPx() }
-        ).coerceIn(0f, 1f)
+    // Switch the homepage header as one unit. Avoid a partially faded sticky
+    // surface lingering over content while the hero and content are still moving.
+    val stickyThresholdPx = with(density) { 200.dp.roundToPx() }
+    val collapseProgress = if (homeScrollState.value >= stickyThresholdPx) 1f else 0f
     SideEffect {
         context.findHomeActivity()?.window?.let { window ->
             // The expanded hero uses white icons; the sticky surface switches to
@@ -380,9 +380,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val overlap = 16.dp
     val homeHeaderHeight = bannerHeight + 84.dp + 12.dp + 76.dp - overlap
     val scrollOffsetDp = with(density) { homeScrollState.value.toDp() }
-    val collapsedContentOffset = (
-        homeHeaderHeight + 176.dp - scrollOffsetDp - topInset - 64.dp
-    ).coerceAtLeast(0.dp) * collapseProgress
+    val collapsedContentOffset = if (collapseProgress > 0f) {
+        (homeHeaderHeight + 176.dp - scrollOffsetDp - topInset - 64.dp).coerceAtLeast(0.dp)
+    } else 0.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
     // Keep fractional interpolation precise even though the virtual page index is large.
