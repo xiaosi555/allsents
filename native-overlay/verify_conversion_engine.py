@@ -255,6 +255,17 @@ for marker in ['legacyShapeCoordinate(', 'legacyGeometryValue(', 'getPageSize', 
     if marker in engine:
         raise SystemExit("Android-incompatible legacy PPT geometry API remains: " + marker)
 
+# PPTX success requires real content, not generated slide/section headings.
+for marker in [
+    'blocks.any { it is DocumentBlock.Paragraph || it is DocumentBlock.Table || it is DocumentBlock.Image }',
+    'val noteShapes = parseXml(notesBytes).getElementsByTagNameNS("*", "sp")',
+    'setOf("sldNum", "dt", "hdr", "ftr")',
+    'val paragraphs = shape.getElementsByTagNameNS("*", "p")',
+    '.filter { it.isNotBlank() }.joinToString("\\n")',
+]:
+    if marker not in engine:
+        raise SystemExit("PPTX content/notes verification failed: " + marker)
+
 # PPTX embedded charts export cached categories and series values as Markdown tables.
 for marker in [
     'val chartRelationId = chart?.getAttributeNS(',
