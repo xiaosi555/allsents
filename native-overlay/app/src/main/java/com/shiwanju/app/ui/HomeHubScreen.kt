@@ -90,21 +90,12 @@ import java.util.Calendar
 private const val HOME_ENTRY_HEIGHT = 72
 
 /**
- * Cloudinary serves device-sized WebP/AVIF variants instead of the original full-size JPEG.
- * Non-Cloudinary user-provided URLs remain untouched.
+ * Keep homepage previews on the same original image URL and Coil cache key as
+ * the fast-loading official-account covers. Coil handles target sizing itself.
  */
-private fun homeSizedImageUrl(rawUrl: String, width: Int): String {
-    if (!rawUrl.contains("res.cloudinary.com/") || !rawUrl.contains("/image/upload/")) return rawUrl
-    val marker = "/image/upload/"
-    val start = rawUrl.indexOf(marker) + marker.length
-    if (rawUrl.substring(start).startsWith("f_auto,")) return rawUrl
-    return rawUrl.substring(0, start) + "f_auto,q_auto,w_${width},c_limit/" + rawUrl.substring(start)
-}
-
-private fun homeImageRequest(context: Context, rawUrl: String, width: Int, height: Int): ImageRequest =
+private fun homeImageRequest(context: Context, rawUrl: String): ImageRequest =
     ImageRequest.Builder(context.applicationContext)
-        .data(homeSizedImageUrl(rawUrl, width))
-        .size(width, height)
+        .data(rawUrl)
         .memoryCachePolicy(CachePolicy.ENABLED)
         .diskCachePolicy(CachePolicy.ENABLED)
         .networkCachePolicy(CachePolicy.ENABLED)
@@ -137,7 +128,7 @@ private suspend fun extractHomeImageColor(
 ): Color = withContext(Dispatchers.IO) {
     runCatching {
         val request = ImageRequest.Builder(context.applicationContext)
-            .data(homeSizedImageUrl(imageUrl, 480))
+            .data(imageUrl)
             .size(96)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
@@ -320,7 +311,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         snapshotFlow { pager.currentPage }.collect { page ->
             listOf(page, page + 1, page + 2).distinct().forEach { virtualPage ->
                 val url = banners[Math.floorMod(virtualPage, banners.size)]
-                imageLoader.enqueue(homeImageRequest(context, url, 1440, 900))
+                imageLoader.enqueue(homeImageRequest(context, url))
             }
         }
     }
@@ -371,7 +362,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // The sticky header appears exactly when the content has reached its final
     // anchored position. This keeps the direct switch from introducing a layout jump.
     val stickyThresholdPx = with(density) {
-        (homeHeaderHeight + 176.dp - topInset - 64.dp).roundToPx()
+        (homeHeaderHeight - topInset - 64.dp).coerceAtLeast(0.dp).roundToPx()
     }
     val collapseProgress = if (homeScrollState.value >= stickyThresholdPx) 1f else 0f
     SideEffect {
@@ -382,7 +373,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
         }
     }
     val collapsedContentOffset = if (collapseProgress > 0f) {
-        (homeHeaderHeight + 176.dp - scrollOffsetDp - topInset - 64.dp).coerceAtLeast(0.dp)
+        (homeHeaderHeight - scrollOffsetDp - topInset - 64.dp).coerceAtLeast(0.dp)
     } else 0.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
@@ -422,7 +413,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
                     coil.compose.AsyncImage(
-                        model = homeImageRequest(context, banners[page % banners.size], 1440, 900),
+                        model = homeImageRequest(context, banners[page % banners.size]),
                         contentDescription = "首页轮播图",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -588,7 +579,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         .map { homeLayoutPreviewImage(it.name) }
                         .distinct()
                         .forEach { url ->
-                            imageLoader.enqueue(homeImageRequest(context, url, 520, 780))
+                            imageLoader.enqueue(homeImageRequest(context, url))
                         }
                 }
                 fun openCopyLayouts() {
@@ -654,7 +645,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                     }
                                 ) {
                                     coil.compose.AsyncImage(
-                                        model = homeImageRequest(context, homeLayoutPreviewImage(layout.name), 520, 780),
+                                        model = homeImageRequest(context, homeLayoutPreviewImage(layout.name)),
                                         contentDescription = layout.name,
                                         modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                                             .clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
