@@ -724,8 +724,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         ) {
                             items(dailyTenQuotes, key = { it.id }) { quote ->
                                 Box(
-                                    modifier = Modifier.width(cardWidth).height(136.dp)
-                                        .clip(CutCornerShape(18.dp))
+                                    modifier = Modifier.width(cardWidth).aspectRatio(2f / 3f)
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(AppColors.MyCard)
                                         .clickable {
                                             dailyTenPrefs.edit().putString("open_quote_id", quote.id).apply()
@@ -735,11 +735,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 ) {
                                     Text(
                                         text = quote.text,
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 16.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 12.dp),
                                         color = AppColors.MyText,
                                         fontSize = 12.sp,
-                                        lineHeight = 19.sp,
-                                        textAlign = TextAlign.Center,
+                                        lineHeight = 18.sp,
+                                        textAlign = TextAlign.Start,
                                         maxLines = 5,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -781,14 +781,14 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                         model = article.cover,
                                         contentDescription = article.title,
                                         modifier = Modifier.fillMaxWidth()
-                                            .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(8.dp)),
+                                            .aspectRatio(2f / 3f)
+                                            .clip(RoundedCornerShape(6.dp)),
                                         contentScale = ContentScale.Crop,
-                                        alignment = Alignment.CenterEnd
+                                        alignment = Alignment.CenterStart
                                     )
                                     Text(
                                         text = article.title,
-                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
                                         color = AppColors.MyText,
                                         fontSize = 12.sp,
                                         lineHeight = 17.sp,
