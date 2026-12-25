@@ -23,8 +23,6 @@ import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.hwpf.HWPFDocument
 import org.apache.poi.hslf.usermodel.HSLFSlideShow
 import org.apache.poi.hslf.usermodel.HSLFTextShape
-import org.apache.poi.hslf.usermodel.HSLFTable
-import org.apache.poi.hslf.usermodel.HSLFPictureShape
 import java.io.*
 import java.util.zip.*
 import javax.xml.parsers.DocumentBuilderFactory
@@ -229,146 +227,55 @@ object ConversionEngine {
             when { block.isTable -> DocumentBlock.Table(block.rows, headerRow = false); block.imageBytes != null -> DocumentBlock.Image(altText = "Word 文档图片", mediaType = imageMimeType(block.imageBytes), bytes = block.imageBytes); else -> DocumentBlock.Paragraph(block.text) }
         })
 
-    private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument =
-        HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
-            require(deck.slides.size <= 10000) { "旧版 PPT 幻灯片数量超过支持上限" }
-            val blocks = mutableListOf<DocumentBlock>()
-            var totalPictureBytes = 0L
-            deck.slides.forEachIndexed { index, slide ->
-                blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
-                slide.shapes.sortedWith(compareBy<org.apache.poi.hslf.usermodel.HSLFShape>({ legacyShapeCoordinate(it, "y") }, { legacyShapeCoordinate(it, "x") })).forEach { shape ->
-                    when (shape) {
-                        is HSLFTable -> {
-                            require(shape.numberOfRows <= 10000 && shape.numberOfColumns <= 1024) { "旧版 PPT 表格范围过大" }
-                            val rows = (0 until shape.numberOfRows).map { row ->
-                                (0 until shape.numberOfColumns).map { col -> shape.getCell(row, col)?.text.orEmpty() }
-                            }
-                            if (rows.isNotEmpty()) blocks.add(DocumentBlock.Table(rows, headerRow = false))
-                        }
-                        is HSLFTextShape -> shape.text?.takeIf { it.isNotBlank() }?.let { blocks.add(DocumentBlock.Paragraph(it)) }
-                        is HSLFPictureShape -> {
-                            val data = shape.pictureData?.data
-                            if (data != null && imageMimeType(data) != null) {
-                                totalPictureBytes += data.size
-                                require(data.size <= 16 * 1024 * 1024 && totalPictureBytes <= 64L * 1024 * 1024) {
-                                    "旧版 PPT 图片数据超过支持上限"
-                                }
-                                blocks.add(DocumentBlock.Image(altText = "幻灯片图片", mediaType = imageMimeType(data), bytes = data))
-                            }
+    /**
+     * Android-safe legacy PPT text extraction.
+     *
+     * HSLF shape geometry APIs expose java.awt types. Do not call getAnchor(),
+     * getPageSize(), or table layout APIs on Android. Extract text in stored
+     * shape order and report linkage failures instead of crashing the conversion.
+     */
+    private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument {
+        try {
+            return HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
+                require(deck.slides.size <= 10000) { "旧版 PPT 幻灯片数量超过支持上限" }
+                val blocks = mutableListOf<DocumentBlock>()
+                deck.slides.forEachIndexed { index, slide ->
+                    blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
+                    slide.shapes.forEach { shape ->
+                        val text = (shape as? HSLFTextShape)?.text
+                        if (!text.isNullOrBlank()) {
+                            blocks.add(DocumentBlock.Paragraph(text))
                         }
                     }
                 }
+                require(blocks.any { it is DocumentBlock.Paragraph }) { "旧版 PPT 中没有可提取的文字内容" }
+                StructuredDocument(title, "ppt", blocks)
             }
-            StructuredDocument(title, "ppt", blocks)
+        } catch (error: LinkageError) {
+            throw IllegalArgumentException(
+                "当前 Android 环境无法加载旧版 PPT 所需的图形类。请先在 Office 中另存为 PPTX，再进行转换。",
+                error
+            )
         }
-
-    /** Read POI geometry through reflection so Android does not link java.awt types. */
-    private fun legacyShapeCoordinate(shape: Any, coordinate: String): Double {
-        return runCatching {
-            val anchor = shape.javaClass.methods.first { it.name == "getAnchor" && it.parameterCount == 0 }.invoke(shape)
-                ?: return@runCatching 0.0
-            val getter = "get" + coordinate.replaceFirstChar { it.uppercase() }
-            (anchor.javaClass.methods.first { it.name == getter && it.parameterCount == 0 }.invoke(anchor) as? Number)?.toDouble() ?: 0.0
-        }.getOrDefault(0.0)
     }
 
-    private fun legacyGeometryValue(target: Any, getter: String): Float {
-        return runCatching {
-            (target.javaClass.methods.first { it.name == getter && it.parameterCount == 0 }.invoke(target) as? Number)?.toFloat() ?: 0f
-        }.getOrDefault(0f)
-    }
-
-    /** One PDF page per binary slide; retain slide geometry rather than flattening content. */
+    /** Export legacy PPT text to PDF without invoking desktop AWT geometry APIs. */
     private fun legacyPptToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
-        val pdf = PdfDocument()
-        try {
-            HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
-                val size = deck.javaClass.methods.first { it.name == "getPageSize" && it.parameterCount == 0 }.invoke(deck)
-                    ?: error("旧版 PPT 页面尺寸缺失")
-                val pageWidth = legacyGeometryValue(size, "getWidth")
-                val pageHeight = legacyGeometryValue(size, "getHeight")
-                require(pageWidth > 0f && pageHeight > 0f && deck.slides.isNotEmpty() && deck.slides.size <= 10000) { "旧版 PPT 页面尺寸或数量无效" }
-                val scale = 960f / pageWidth
-                val height = (pageHeight * scale).toInt().coerceIn(1, 1800)
-                var totalPictureBytes = 0L
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
-                val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; style = Paint.Style.STROKE; strokeWidth = 1f }
-                deck.slides.forEachIndexed { index, slide ->
-                    val page = pdf.startPage(PdfDocument.PageInfo.Builder(960, height, index + 1).create())
-                    try {
-                        slide.shapes.forEach { shape ->
-                            val a = runCatching { shape.javaClass.methods.first { it.name == "getAnchor" && it.parameterCount == 0 }.invoke(shape) }.getOrNull() ?: return@forEach
-                            val x = legacyGeometryValue(a, "getX") * scale; val y = legacyGeometryValue(a, "getY") * scale
-                            val w = legacyGeometryValue(a, "getWidth") * scale; val h = legacyGeometryValue(a, "getHeight") * scale
-                            if (w <= 0f || h <= 0f) return@forEach
-                            val canvas = page.canvas
-                            val save = canvas.save()
-                            canvas.clipRect(x, y, x + w, y + h)
-                            when (shape) {
-                                is HSLFTable -> {
-                                    val rows = shape.numberOfRows; val cols = shape.numberOfColumns
-                                    require(rows in 1..10000 && cols in 1..1024) { "旧版 PPT 表格范围过大" }
-                                    val cw = w / cols; val ch = h / rows
-                                    for (row in 0 until rows) for (col in 0 until cols) {
-                                        val cx = x + col * cw; val cy = y + row * ch
-                                        canvas.drawRect(cx, cy, cx + cw, cy + ch, grid)
-                                        val cellSave = canvas.save()
-                                        canvas.clipRect(cx, cy, cx + cw, cy + ch)
-                                        val value = shape.getCell(row, col)?.text.orEmpty().replace('\n', ' ').replace('\r', ' ')
-                                        var line = ""; var ty = cy + 16f
-                                        for (c in value) {
-                                            if (line.isNotEmpty() && paint.measureText(line + c) > (cw - 8f).coerceAtLeast(1f)) {
-                                                canvas.drawText(line, cx + 4f, ty, paint); line = ""; ty += 20f
-                                            }
-                                            line += c
-                                        }
-                                        if (line.isNotEmpty()) canvas.drawText(line, cx + 4f, ty, paint)
-                                        canvas.restoreToCount(cellSave)
-                                    }
-                                }
-                                is HSLFTextShape -> {
-                                    var ty = y + 20f
-                                    shape.text.orEmpty().split(Regex("[\\r\\n]+")).forEach { paragraph ->
-                                        var line = ""
-                                        for (c in paragraph) {
-                                            if (line.isNotEmpty() && paint.measureText(line + c) > (w - 8f).coerceAtLeast(1f)) {
-                                                canvas.drawText(line, x + 4f, ty, paint); line = ""; ty += 22f
-                                            }
-                                            line += c
-                                        }
-                                        if (line.isNotEmpty()) canvas.drawText(line, x + 4f, ty, paint)
-                                        ty += 22f
-                                    }
-                                }
-                                is HSLFPictureShape -> {
-                                    val data = shape.pictureData?.data
-                                    if (data != null && imageMimeType(data) != null) {
-                                        totalPictureBytes += data.size
-                                        require(data.size <= 16 * 1024 * 1024 && totalPictureBytes <= 64L * 1024 * 1024) {
-                                            "旧版 PPT 图片数据超过支持上限"
-                                        }
-                                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                                        BitmapFactory.decodeByteArray(data, 0, data.size, options)
-                                        if (options.outWidth > 0 && options.outHeight > 0) {
-                                            var sample = 1
-                                            while (maxOf(options.outWidth, options.outHeight) / sample > 2048) sample *= 2
-                                            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
-                                            if (bitmap != null) {
-                                                canvas.drawBitmap(bitmap, null, android.graphics.RectF(x, y, x + w, y + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-                                                bitmap.recycle()
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            canvas.restoreToCount(save)
-                        }
-                    } finally { pdf.finishPage(page) }
-                }
+        val document = legacyPptDocument("", bytes)
+        val blocks = document.blocks.mapNotNull { block ->
+            when (block) {
+                is DocumentBlock.Heading -> DocBlock(
+                    isTable = false,
+                    text = block.text,
+                    headingLevel = block.level,
+                    pageBreakBefore = block.level == 2
+                )
+                is DocumentBlock.Paragraph -> DocBlock(isTable = false, text = block.text)
+                else -> null
             }
-            val out = ByteArrayOutputStream(); pdf.writeTo(out)
-            return Triple(out.toByteArray(), "pdf", "application/pdf")
-        } finally { pdf.close() }
+        }
+        require(blocks.any { it.text.isNotBlank() }) { "旧版 PPT 中没有可导出的文字内容" }
+        return blocksToPdf(blocks)
     }
 
     private fun readBoundedInput(context: Context, uri: Uri): ByteArray {
