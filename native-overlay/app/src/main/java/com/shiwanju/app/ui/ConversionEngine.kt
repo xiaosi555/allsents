@@ -1017,7 +1017,7 @@ object ConversionEngine {
             }
             if (index < slidePaths.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
         }
-        require(blocks.any { it !is DocumentBlock.Heading || it.text != "幻灯片 1" }) {
+        require(blocks.any { it is DocumentBlock.Paragraph || it is DocumentBlock.Table || it is DocumentBlock.Image || (it is DocumentBlock.Heading && it.level == 3) }) {
             "PPTX 中没有提取到可用内容"
         }
         return StructuredDocument(title, "pptx", blocks)
