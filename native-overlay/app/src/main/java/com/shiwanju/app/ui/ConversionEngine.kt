@@ -2092,8 +2092,6 @@ object ConversionEngine {
                             block.rowHeights.getOrNull(index)?.let { it.isFinite() && it <= 0f } != true
                         }
                     }
-                    // Repeating print titles require explicit workbook metadata.
-                    fun repeatHeader() = Unit
                     block.rows.forEachIndexed { rowIndex, row ->
                         val requestedHeight = block.rowHeights.getOrNull(rowIndex)
                         if (requestedHeight != null && requestedHeight <= 0f) return@forEachIndexed
@@ -2120,7 +2118,7 @@ object ConversionEngine {
                         var lineStart = 0
                         while (lineStart < lineCount) {
                             val available = ((800f - y - 10f) / 15f).toInt()
-                            if (available < 1) { nextPage(); if (rowIndex > 0) repeatHeader(); continue }
+                            if (available < 1) { nextPage(); continue }
                             val count = minOf(available, lineCount - lineStart)
                             val rowHeight = count * 15f + 10f
                             values.indices.forEach { col ->
@@ -2148,7 +2146,7 @@ object ConversionEngine {
                             }
                             y += rowHeight
                             lineStart += count
-                            if (lineStart < lineCount) { nextPage(); if (rowIndex > 0) repeatHeader() }
+                            if (lineStart < lineCount) nextPage()
                         }
                     }
                     y += 14f
