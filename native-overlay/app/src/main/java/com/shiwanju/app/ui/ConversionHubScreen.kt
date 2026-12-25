@@ -314,7 +314,7 @@ private fun ConversionFormatPair(input: String, output: String, foreground: Colo
         val native = drawContext.canvas.nativeCanvas
         native.save()
         native.scale(unit, unit)
-        fun glyph(raw: String, x: Float, y: Float, w: Float, h: Float, darkText: Boolean = false) {
+        fun glyph(raw: String, x: Float, y: Float, w: Float, h: Float) {
             val format = raw.uppercase()
             val label = when {
                 format.contains("排序") -> "PDF"
@@ -330,23 +330,21 @@ private fun ConversionFormatPair(input: String, output: String, foreground: Colo
                 format.contains("MD") -> "M↓"
                 else -> "TXT"
             }
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            paint.color = foreground.toArgb()
-            native.drawRoundRect(x, y, x+w, y+h, w*0.16f, w*0.16f, paint)
-            paint.color = backing.toArgb()
-            paint.textAlign = android.graphics.Paint.Align.CENTER
-            paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-            paint.textSize = w * if (label.length > 2) 0.29f else 0.48f
-            val baseline = y+h/2f-(paint.ascent()+paint.descent())/2f
-            native.drawText(label, x+w/2f, baseline, paint)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = foreground.toArgb()
+                textAlign = android.graphics.Paint.Align.CENTER
+                typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                textSize = h * 0.85f
+            }
+            val measured = paint.measureText(label)
+            if (measured > w) paint.textSize *= w / measured
+            val baseline = y + h / 2f - (paint.ascent() + paint.descent()) / 2f
+            native.drawText(label, x + w / 2f, baseline, paint)
         }
-        glyph(input, 2f, 2f, 20f, 23f)
-        // A small clear separation makes the overlaid output legible on either theme.
-        val clear = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = backing.toArgb()
-        }
-        native.drawRoundRect(13f, 13f, 27f, 27f, 3f, 3f, clear)
-        glyph(output, 14f, 14f, 12f, 12f)
+        // Separate horizontal bounds preserve both complete glyphs; only their vertical
+        // silhouettes overlap. No background patch erases either format.
+        glyph(input, 0.5f, 1.5f, 16f, 21f)
+        glyph(output, 17.5f, 14.5f, 10f, 12f)
         native.restore()
     }
 }
