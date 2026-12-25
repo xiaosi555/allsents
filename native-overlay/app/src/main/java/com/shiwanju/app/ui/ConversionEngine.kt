@@ -125,7 +125,8 @@ object ConversionEngine {
             val blocks = mutableListOf<DocBlock>()
             var index = 0
             var totalImageBytes = 0L
-            fun clean(text: String) = text.replace("\u0001", "").trimEnd('\r', '\n', '\u0007')
+            var totalCells = 0L
+            fun clean(text: String) = text.replace("\u0001", "").replace("\u0007", "\n").trimEnd('\r', '\n')
             fun images(paragraph: org.apache.poi.hwpf.usermodel.Paragraph): List<DocBlock> {
                 val result = mutableListOf<DocBlock>()
                 for (c in 0 until paragraph.numCharacterRuns()) {
@@ -147,6 +148,8 @@ object ConversionEngine {
                     val rows = (0 until table.numRows).map { rowIndex ->
                         val row = table.getRow(rowIndex)
                         require(row.numCells <= 1024) { "旧版 Word 表格列数超过支持上限" }
+                        totalCells += row.numCells
+                        require(totalCells <= 1000000L) { "旧版 Word 表格单元格数量超过支持上限" }
                         (0 until row.numCells).map { col ->
                             val cell = row.getCell(col)
                             for (p in 0 until cell.numParagraphs()) tableImages.addAll(images(cell.getParagraph(p)))
