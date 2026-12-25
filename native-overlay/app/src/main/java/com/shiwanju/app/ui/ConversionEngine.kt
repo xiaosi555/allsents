@@ -281,8 +281,13 @@ object ConversionEngine {
                 deck.slides.forEachIndexed { index, slide ->
                     blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
                     slide.shapes.forEach { shape ->
+                        // HSLF uses vertical tabs for soft line breaks. Normalize them
+                        // before serialization and discard empty placeholder text.
                         val text = (shape as? HSLFTextShape)?.text
-                        if (!text.isNullOrBlank()) {
+                            ?.replace('\u000B', '\n')
+                            ?.replace("\u0000", "")
+                            ?.trim()
+                        if (!text.isNullOrEmpty()) {
                             blocks.add(DocumentBlock.Paragraph(text))
                         }
                     }
