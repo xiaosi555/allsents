@@ -75,7 +75,8 @@ object ConversionEngine {
                     val region = sheet.getMergedRegion(index)
                     DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
                 }
-                result.add(DocBlock(true, rows = rows, mergedCells = merges))
+                result.add(DocBlock(true, rows = rows, mergedCells = merges,
+                    columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it).toFloat() }))
             }
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
             result
@@ -1665,7 +1666,8 @@ object ConversionEngine {
         val listOrdered: Boolean = false,
         val markdownText: String? = null,
         val mergedCells: List<DocumentBlock.TableMerge> = emptyList(),
-        val pageBreakBefore: Boolean = false
+        val pageBreakBefore: Boolean = false,
+        val columnWidths: List<Float> = emptyList()
     )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
@@ -2045,7 +2047,11 @@ object ConversionEngine {
                 for (startColumn in 0 until totalColumns step columnsPerPage) {
                     if (startColumn > 0 && y > 48f) nextPage()
                     val columns = minOf(columnsPerPage, totalColumns - startColumn)
-                    val columnWidth = usable / columns
+                    val weights = (startColumn until startColumn + columns).map { block.columnWidths.getOrNull(it)?.takeIf { w -> w.isFinite() }?.coerceIn(0f, 255f) ?: 8.43f }
+                    val visibleWeights = if (weights.any { it > 0f }) weights else List(columns) { 1f }
+                    val totalWeight = visibleWeights.sum()
+                    val offsets = FloatArray(columns + 1)
+                    for (i in 0 until columns) offsets[i + 1] = offsets[i] + usable * visibleWeights[i] / totalWeight
                     val merges = block.mergedCells.filter { it.row >= 0 && it.column >= 0 && it.rowSpan > 0 && it.columnSpan > 0 }
                     fun mergeAt(row: Int, col: Int) = merges.firstOrNull {
                         row >= it.row && row.toLong() < it.row.toLong() + it.rowSpan &&
@@ -2064,7 +2070,7 @@ object ConversionEngine {
                                 val span = if (merge == null) 1 else
                                     minOf(startColumn + columns, merge.column + merge.columnSpan) - actualCol
                                 val text = if (merge == null) value else row.getOrNull(merge.column).orEmpty()
-                                wrapCell(text, span * columnWidth - 10f)
+                                wrapCell(text, offsets[col + span] - offsets[col] - 10f)
                             }
                         }
                         val lineCount = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
@@ -2077,8 +2083,8 @@ object ConversionEngine {
                             values.indices.forEach { col ->
                                 val actualCol = startColumn + col
                                 val merge = mergeAt(rowIndex, actualCol)
-                                val x = left + col * columnWidth
-                                val x2 = x + columnWidth
+                                val x = left + offsets[col]
+                                val x2 = left + offsets[col + 1]
                                 if (merge == null) page.canvas.drawRect(x, y, x2, y + rowHeight, grid)
                                 else {
                                     val first = maxOf(startColumn, merge.column)
@@ -2197,14 +2203,17 @@ object ConversionEngine {
             val sheetBytes = files[sheetPath] ?: error("Excel 工作表文件缺失：$name")
             val sheetDocument = parseXml(sheetBytes)
             val hiddenColumns = mutableListOf<IntRange>()
+            val columnWidths = mutableMapOf<Int, Float>()
             val columnNodes = sheetDocument.getElementsByTagNameNS("*", "col")
             for (i in 0 until columnNodes.length) {
                 val column = columnNodes.item(i) as org.w3c.dom.Element
-                if (column.getAttribute("hidden") !in setOf("1", "true", "TRUE")) continue
                 val first = column.getAttribute("min").toIntOrNull() ?: continue
                 val last = column.getAttribute("max").toIntOrNull() ?: continue
                 require(first in 1..16384 && last in first..16384) { "Excel 隐藏列范围无效" }
-                hiddenColumns.add(first..last)
+                val hidden = column.getAttribute("hidden") in setOf("1", "true", "TRUE")
+                val width = column.getAttribute("width").toFloatOrNull()?.takeIf { it.isFinite() && it in 0f..255f }
+                if (hidden) hiddenColumns.add(first..last)
+                if (hidden || width != null) for (col in first..minOf(last, 1024)) columnWidths[col] = if (hidden) 0f else width!!
             }
             val hiddenRows = mutableSetOf<Int>()
             val rowNodes = sheetDocument.getElementsByTagNameNS("*", "row")
@@ -2301,7 +2310,8 @@ object ConversionEngine {
                     }
                 }
                 result.add(DocBlock(false, name, pageBreakBefore = true))
-                result.add(DocBlock(true, rows = values, mergedCells = merges))
+                result.add(DocBlock(true, rows = values, mergedCells = merges,
+                    columnWidths = (1..maxColumn).map { columnWidths[it] ?: 8.43f }))
             }
         }
         return result
