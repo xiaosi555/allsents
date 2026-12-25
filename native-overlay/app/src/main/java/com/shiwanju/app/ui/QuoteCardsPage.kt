@@ -584,27 +584,27 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
-    val displayEntries = entries.ifEmpty { defaultDailyQuotes() }
+    val displayEntries = displayEntries.ifEmpty { defaultDailyQuotes() }
     // Shuffle across all categories and source names instead of following file/import order.
-    val randomizedEntries = remember(entries) { entries.shuffled() }
+    val randomizedEntries = remember(displayEntries) { displayEntries.shuffled() }
     val todayKey = remember {
         val calendar = Calendar.getInstance()
         "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}"
     }
     // A fresh install gets a random quote immediately; the chosen ID is persisted for this date.
     // On the next date, choose again and avoid repeating yesterday when alternatives exist.
-    val dailyQuote = remember(entries, todayKey) {
-        if (entries.isEmpty()) {
+    val dailyQuote = remember(displayEntries, todayKey) {
+        if (displayEntries.isEmpty()) {
             null
         } else {
             val savedDate = prefs.getString("daily_quote_date", null)
             val savedId = prefs.getString("daily_quote_id", null)
             val chosen = if (savedDate == todayKey) {
-                entries.firstOrNull { it.id == savedId }
+                displayEntries.firstOrNull { it.id == savedId }
             } else null
             val next = chosen ?: run {
                 val previousId = savedId
-                val candidates = if (entries.size > 1) entries.filterNot { it.id == previousId } else entries
+                val candidates = if (displayEntries.size > 1) displayEntries.filterNot { it.id == previousId } else displayEntries
                 candidates.random()
             }
             if (savedDate != todayKey || savedId != next.id) {
@@ -616,7 +616,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             next
         }
     }
-    val requestedQuoteId = remember(entries) { prefs.getString("open_quote_id", null) }
+    val requestedQuoteId = remember(displayEntries) { prefs.getString("open_quote_id", null) }
     val initialDeck = remember(randomizedEntries, requestedQuoteId) {
         if (requestedQuoteId.isNullOrBlank()) randomizedEntries
         else {
@@ -824,7 +824,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
 
     if (showFavoritesPage) {
         QuoteFavoritesPage(
-            items = entries.filter { it.id in favoriteIds },
+            items = displayEntries.filter { it.id in favoriteIds },
             styleIndex = selectedVisualStyle,
             isDarkAppearance = isDarkAppearance,
             pageBackground = pageBackground,
