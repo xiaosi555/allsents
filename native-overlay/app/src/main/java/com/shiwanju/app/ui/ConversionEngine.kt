@@ -283,6 +283,16 @@ object ConversionEngine {
      * shape order and report linkage failures instead of crashing the conversion.
      */
     private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument {
+        // Binary PPT is an OLE compound file. Reject renamed OOXML and
+        // truncated input before handing it to the legacy POI parser.
+        require(bytes.size >= 8) { "旧版 PPT 文件过短或已损坏" }
+        val oleMagic = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A, 0xE1.toByte())
+        val isOle = oleMagic.indices.all { bytes[it] == oleMagic[it] }
+        val isZip = bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
+        require(isOle) {
+            if (isZip) "该文件是 ZIP/OOXML 格式，不是旧版 PPT，请使用 PPTX 转换入口。"
+            else "文件不是有效的旧版 PPT（OLE）格式，或文件头已损坏。"
+        }
         try {
             return HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
                 require(deck.slides.size <= 10000) { "旧版 PPT 幻灯片数量超过支持上限" }
