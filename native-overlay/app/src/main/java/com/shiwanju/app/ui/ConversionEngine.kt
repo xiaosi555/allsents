@@ -1965,6 +1965,8 @@ object ConversionEngine {
             if (line.isNotEmpty()) lines.add(line.toString())
             return lines
         }
+        fun wrapCell(value: String, width: Float): List<String> =
+            value.split('\n').flatMap { wrap(it.trimEnd('\r'), width) }
 
         blocks.forEach { block ->
             if (block.pageBreakBefore && y > 48f) nextPage()
@@ -1996,18 +1998,26 @@ object ConversionEngine {
                     val columns = minOf(columnsPerPage, totalColumns - startColumn)
                     val columnWidth = usable / columns
                     block.rows.forEach { row ->
-                    val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
-                    val wrapped = values.map { wrap(it, columnWidth - 10f) }
-                    val rowHeight = (wrapped.maxOfOrNull { it.size } ?: 1) * 15f + 10f
-                    if (y + rowHeight > 800f) nextPage()
-                    values.indices.forEach { col ->
-                        val x = left + col * columnWidth
-                        page.canvas.drawRect(x, y, x + columnWidth, y + rowHeight, grid)
-                        wrapped[col].forEachIndexed { lineIndex, line ->
-                            page.canvas.drawText(line, x + 5f, y + 14f + lineIndex * 15f, paint)
+                        val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
+                        val wrapped = values.map { wrapCell(it, columnWidth - 10f) }
+                        val lineCount = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+                        var lineStart = 0
+                        while (lineStart < lineCount) {
+                            val available = ((800f - y - 10f) / 15f).toInt()
+                            if (available < 1) { nextPage(); continue }
+                            val count = minOf(available, lineCount - lineStart)
+                            val rowHeight = count * 15f + 10f
+                            values.indices.forEach { col ->
+                                val x = left + col * columnWidth
+                                page.canvas.drawRect(x, y, x + columnWidth, y + rowHeight, grid)
+                                wrapped[col].drop(lineStart).take(count).forEachIndexed { lineIndex, line ->
+                                    page.canvas.drawText(line, x + 5f, y + 14f + lineIndex * 15f, paint)
+                                }
+                            }
+                            y += rowHeight
+                            lineStart += count
+                            if (lineStart < lineCount) nextPage()
                         }
-                    }
-                    y += rowHeight
                     }
                     y += 14f
                 }
