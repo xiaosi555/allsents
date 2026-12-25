@@ -717,7 +717,7 @@ object ConversionEngine {
     private fun docxStructuredDocument(title: String, bytes: ByteArray): StructuredDocument {
         val blocks = docxBlocks(bytes).map { block ->
             when {
-                block.isTable -> DocumentBlock.Table(block.rows, headerRow = true, mergedCells = block.mergedCells)
+                block.isTable -> DocumentBlock.Table(block.rows, headerRow = false, mergedCells = block.mergedCells)
                 block.imageBytes != null -> DocumentBlock.Image(
                     altText = "Word 文档图片",
                     mediaType = imageMimeType(block.imageBytes),
@@ -783,7 +783,7 @@ object ConversionEngine {
         val blocks = xlsxSheets(bytes).map { block ->
             if (block.isTable) DocumentBlock.Table(
                 block.rows,
-                headerRow = true,
+                headerRow = false,
                 mergedCells = block.mergedCells
             )
             else DocumentBlock.Heading(block.text, 2)
@@ -2049,18 +2049,8 @@ object ConversionEngine {
                     val header = block.rows.firstOrNull()?.let { row ->
                         (startColumn until startColumn + columns).map { wrapCell(row.getOrNull(it).orEmpty(), columnWidth - 10f) }
                     }
-                    fun repeatHeader() {
-                        val h = header ?: return
-                        val count = h.maxOfOrNull { it.size } ?: 1
-                        if (count > 3 || block.rows.first().none { it.isNotBlank() } || merges.any { it.row == 0 && it.rowSpan > 1 }) return
-                        val height = count * 15f + 10f
-                        h.forEachIndexed { col, lines ->
-                            val x = left + col * columnWidth
-                            page.canvas.drawRect(x, y, x + columnWidth, y + height, grid)
-                            lines.forEachIndexed { i, line -> page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint) }
-                        }
-                        y += height
-                    }
+                    // Repeating print titles require explicit workbook metadata.
+                    fun repeatHeader() = Unit
                     block.rows.forEachIndexed { rowIndex, row ->
                         val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
                         val wrapped = values.map { wrapCell(it, columnWidth - 10f) }
