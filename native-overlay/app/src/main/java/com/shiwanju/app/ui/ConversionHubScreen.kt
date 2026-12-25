@@ -291,7 +291,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
                 appLineIconVector(tool.icon),
                 contentDescription = tool.title,
                 tint = iconColor,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(28.dp)
             )
         }
         Spacer(Modifier.height(6.dp))
