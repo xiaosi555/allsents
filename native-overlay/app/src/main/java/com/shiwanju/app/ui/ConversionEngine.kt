@@ -2254,7 +2254,9 @@ object ConversionEngine {
         val sourceWidth = sizeNode?.getAttribute("cx")?.toFloatOrNull() ?: 9144000f
         val sourceHeight = sizeNode?.getAttribute("cy")?.toFloatOrNull() ?: 5143500f
         val pageWidth = 960
-        val pageHeight = (pageWidth * sourceHeight / sourceWidth).toInt().coerceIn(300, 1800)
+        require(sourceWidth.isFinite() && sourceHeight.isFinite() && sourceWidth > 0f && sourceHeight > 0f) { "PPTX 幻灯片尺寸无效" }
+        val pageHeight = (pageWidth * sourceHeight / sourceWidth).toInt()
+        require(pageHeight in 1..1800) { "PPTX 幻灯片宽高比例超出支持范围" }
         val scale = pageWidth / sourceWidth
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
         val pdf = PdfDocument()
@@ -2306,7 +2308,7 @@ object ConversionEngine {
                 val rels = parseXml(relBytes).getElementsByTagNameNS("*", "Relationship")
                 for (r in 0 until rels.length) {
                     val rel = rels.item(r) as org.w3c.dom.Element
-                    relationships[rel.getAttribute("Id")] = rel.getAttribute("Target")
+                    if (!rel.getAttribute("TargetMode").equals("External", ignoreCase = true)) relationships[rel.getAttribute("Id")] = rel.getAttribute("Target")
                 }
             }
             val pictures = slide.getElementsByTagNameNS("*", "pic")
@@ -2316,8 +2318,18 @@ object ConversionEngine {
                 val relationId = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed")
                     .ifBlank { blip.getAttribute("r:embed") }
                 val target = relationships[relationId] ?: continue
-                val mediaPath = if (target.startsWith("../")) "ppt/" + target.removePrefix("../") else "ppt/slides/" + target
-                val imageBytes = files[mediaPath] ?: files[target.removePrefix("../").let { if (it.startsWith("ppt/")) it else "ppt/$it" }] ?: continue
+                val segments = mutableListOf<String>()
+                val rawPath = if (target.startsWith("/")) target.removePrefix("/") else slidePath.substringBeforeLast("/") + "/" + target
+                var validPath = true
+                rawPath.split("/").forEach { part ->
+                    when (part) {
+                        "", "." -> Unit
+                        ".." -> if (segments.isEmpty()) validPath = false else segments.removeAt(segments.lastIndex)
+                        else -> segments.add(part)
+                    }
+                }
+                if (!validPath) continue
+                val imageBytes = files[segments.joinToString("/")] ?: continue
                 val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size) ?: continue
                 val transform = picture.getElementsByTagNameNS("*", "xfrm").item(0) as? org.w3c.dom.Element
                 val offset = transform?.getElementsByTagNameNS("*", "off")?.item(0) as? org.w3c.dom.Element
