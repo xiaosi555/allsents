@@ -361,9 +361,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val scrollOffsetDp = with(density) { homeScrollState.value.toDp() }
     // The sticky header appears exactly when the content has reached its final
     // anchored position. This keeps the direct switch from introducing a layout jump.
-    val stickyThresholdPx = with(density) {
-        (homeHeaderHeight - topInset - 64.dp).coerceAtLeast(0.dp).roundToPx()
-    }
+    // Restore the original homepage sticky trigger: 120dp of vertical scrolling.
+    val stickyThresholdPx = with(density) { 120.dp.roundToPx() }
     val collapseProgress = if (homeScrollState.value >= stickyThresholdPx) 1f else 0f
     SideEffect {
         context.findHomeActivity()?.window?.let { window ->
@@ -372,9 +371,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
         }
     }
-    val collapsedContentOffset = if (collapseProgress > 0f) {
-        (homeHeaderHeight - scrollOffsetDp - topInset - 64.dp).coerceAtLeast(0.dp)
-    } else 0.dp
+    // The sticky bar overlays the scrolling content; do not apply a second
+    // compensating translation when the 120dp threshold is crossed.
+    val collapsedContentOffset = 0.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
     // Keep fractional interpolation precise even though the virtual page index is large.
