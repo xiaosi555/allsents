@@ -2345,12 +2345,19 @@ object ConversionEngine {
                     lastRow.toLong() * maxColumn.toLong() <= 1_000_000L) {
                     "工作表范围过大，暂不支持转换；请缩小有效单元格或合并区域"
                 }
+                // Precompute visibility and merge anchors. Testing every cell against
+                // every merged range/hidden-column interval is prohibitively expensive
+                // on large but otherwise valid worksheets.
+                val hiddenColumnSet = (1..maxColumn).filter { column -> hiddenColumns.any { column in it } }.toHashSet()
+                val mergeAnchorColumnsByRow = merges.groupBy { it.row }
+                    .mapValues { (_, rowMerges) -> rowMerges.map { it.column }.toHashSet() }
                 // Preserve sparse coordinates and materialize blank cells covered
                 // by a merge without copying the top-left value into them.
                 val values = (1..lastRow).map { rowNumber ->
                     val cells = indexedRows[rowNumber].orEmpty()
+                    val mergeAnchors = mergeAnchorColumnsByRow[rowNumber - 1].orEmpty()
                     (1..maxColumn).map { column ->
-                        if ((rowNumber in hiddenRows || hiddenColumns.any { column in it }) && merges.none { it.row == rowNumber - 1 && it.column == column - 1 }) "" else cells[column].orEmpty()
+                        if ((rowNumber in hiddenRows || column in hiddenColumnSet) && column - 1 !in mergeAnchors) "" else cells[column].orEmpty()
                     }
                 }
                 result.add(DocBlock(false, name, pageBreakBefore = true))
