@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 
 import coil.request.ImageRequest
+import coil.request.CachePolicy
 
 import coil.imageLoader
 
@@ -89,6 +90,29 @@ import java.util.Calendar
 
 private const val HOME_ENTRY_HEIGHT = 72
 
+/**
+ * Cloudinary serves device-sized WebP/AVIF variants instead of the original full-size JPEG.
+ * Non-Cloudinary user-provided URLs remain untouched.
+ */
+private fun homeSizedImageUrl(rawUrl: String, width: Int): String {
+    if (!rawUrl.contains("res.cloudinary.com/") || !rawUrl.contains("/image/upload/")) return rawUrl
+    val marker = "/image/upload/"
+    val start = rawUrl.indexOf(marker) + marker.length
+    if (rawUrl.substring(start).startsWith("f_auto,")) return rawUrl
+    return rawUrl.substring(0, start) + "f_auto,q_auto,w_${width},c_limit/" + rawUrl.substring(start)
+}
+
+private fun homeImageRequest(context: Context, rawUrl: String, width: Int, height: Int): ImageRequest =
+    ImageRequest.Builder(context.applicationContext)
+        .data(homeSizedImageUrl(rawUrl, width))
+        .size(width, height)
+        .memoryCachePolicy(CachePolicy.ENABLED)
+        .diskCachePolicy(CachePolicy.ENABLED)
+        .networkCachePolicy(CachePolicy.ENABLED)
+        .crossfade(false)
+        .build()
+
+
 private tailrec fun Context.findHomeActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findHomeActivity()
@@ -113,9 +137,12 @@ private suspend fun extractHomeImageColor(
     imageUrl: String
 ): Color = withContext(Dispatchers.IO) {
     runCatching {
-        val request = ImageRequest.Builder(context)
-            .data(imageUrl)
+        val request = ImageRequest.Builder(context.applicationContext)
+            .data(homeSizedImageUrl(imageUrl, 480))
             .size(96)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .networkCachePolicy(CachePolicy.ENABLED)
             .allowHardware(false)
             .build()
         val drawable = imageLoader.execute(request).drawable
@@ -301,11 +328,12 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
     val imageLoader = remember(context) { context.imageLoader }
     val bannerAccents = remember(banners) { mutableStateOf(List(banners.size) { Color(0xFF40549A) }) }
-    LaunchedEffect(banners, imageLoader) {
-        banners.forEachIndexed { index, imageUrl ->
-            launch {
-                val extracted = extractHomeImageColor(context.applicationContext, imageLoader, imageUrl)
-                bannerAccents.value = bannerAccents.value.toMutableList().also { it[index] = extracted }
+    // Preload only the visible banner and the next two pages; do not download all originals at launch.
+    LaunchedEffect(pager, banners, imageLoader) {
+        snapshotFlow { pager.currentPage }.collect { page ->
+            listOf(page, page + 1, page + 2).distinct().forEach { virtualPage ->
+                val url = banners[Math.floorMod(virtualPage, banners.size)]
+                imageLoader.enqueue(homeImageRequest(context, url, 1440, 900))
             }
         }
     }
@@ -366,6 +394,12 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val fraction = (pagePosition - basePage.toDouble()).toFloat().coerceIn(0f, 1f)
     val fromIndex = Math.floorMod(basePage, banners.size.toLong()).toInt()
     val toIndex = (fromIndex + 1) % banners.size
+    LaunchedEffect(fromIndex, toIndex, imageLoader) {
+        listOf(fromIndex, toIndex).distinct().forEach { index ->
+            val extracted = extractHomeImageColor(context.applicationContext, imageLoader, banners[index])
+            bannerAccents.value = bannerAccents.value.toMutableList().also { it[index] = extracted }
+        }
+    }
     val activeTheme = lerp(bannerAccents.value[fromIndex], bannerAccents.value[toIndex], fraction)
     // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
     // Reduce only the card-fill darkening so both entry rows retain the sampled theme color.
@@ -390,7 +424,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
                     coil.compose.AsyncImage(
-                        model = banners[page % banners.size],
+                        model = homeImageRequest(context, banners[page % banners.size], 1440, 900),
                         contentDescription = "首页轮播图",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -603,7 +637,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                     }
                                 ) {
                                     coil.compose.AsyncImage(
-                                        model = homeLayoutPreviewImage(layout.name),
+                                        model = homeImageRequest(context, homeLayoutPreviewImage(layout.name), 520, 780),
                                         contentDescription = layout.name,
                                         modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                                             .clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
