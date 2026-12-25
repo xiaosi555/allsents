@@ -47,6 +47,30 @@ if legacy_xls_dependency not in gradle_text:
         raise SystemExit("Could not locate dependencies block for binary XLS reader")
     gradle.write_text(gradle_text, encoding="utf-8")
 
+# POI's desktop-oriented optional references (AWT/ImageIO, Log4j annotations and OSGi)
+# are not available on Android. These classes are not used by the conversion adapters;
+# suppress only their optional linkage warnings instead of bundling large desktop APIs.
+proguard = ROOT / "source/ShiWanJu-Android/app/proguard-rules.pro"
+proguard_text = proguard.read_text(encoding="utf-8") if proguard.exists() else ""
+poi_rules = """\n# Apache POI desktop-only optional APIs are not present on Android.\n-dontwarn java.awt.**\n-dontwarn javax.imageio.**\n-dontwarn org.apache.logging.log4j.**\n-dontwarn org.osgi.**\n-dontwarn aQute.bnd.annotation.**\n-dontwarn edu.umd.cs.findbugs.annotations.**\n"""
+if "-dontwarn java.awt.**" not in proguard_text:
+    proguard.parent.mkdir(parents=True, exist_ok=True)
+    proguard.write_text(proguard_text.rstrip() + "\\n" + poi_rules.lstrip(), encoding="utf-8")
+    print("Added Android-only optional POI linkage suppressions to proguard-rules.pro.")
+
+gradle_text = gradle.read_text(encoding="utf-8")
+if "proguard-rules.pro" not in gradle_text:
+    import re
+    gradle_text, count = re.subn(
+        r'proguardFiles\\(([^)]*)\\)',
+        lambda match: 'proguardFiles(' + match.group(1).rstrip() + ', "proguard-rules.pro")',
+        gradle_text,
+        count=1
+    )
+    if count != 1:
+        raise SystemExit("Could not attach proguard-rules.pro to Android build type")
+    gradle.write_text(gradle_text, encoding="utf-8")
+
 TARGET.mkdir(parents=True, exist_ok=True)
 for name in FILES:
     src = SOURCE / name
