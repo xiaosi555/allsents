@@ -829,7 +829,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("copy-page"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
+                            Icon(homeFilledIcon("copy-page"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(24.dp))
                             Text("文案页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -842,7 +842,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("article-page"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
+                            Icon(homeFilledIcon("article-page"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(24.dp))
                             Text("文章页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -920,7 +920,7 @@ private fun HomePrimaryEntry(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp).then(if (title == "文案页" || title == "文章页") Modifier.graphicsLayer { scaleX = 0.88f; scaleY = 0.88f } else Modifier))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
             Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
@@ -957,7 +957,7 @@ private fun HomeSecondaryEntry(
                 )
             }
         } else {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp).then(if (title == "转换") Modifier.graphicsLayer { scaleX = 0.88f; scaleY = 0.88f } else Modifier))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(3.dp))
         Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
