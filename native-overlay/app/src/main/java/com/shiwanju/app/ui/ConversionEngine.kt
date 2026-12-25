@@ -147,13 +147,27 @@ object ConversionEngine {
         return Triple(text.toByteArray(Charsets.UTF_8), "md", "text/markdown")
     }
 
-    private fun legacyWordBlocks(bytes: ByteArray): List<DocBlock> =
+    private fun legacyWordBlocks(bytes: ByteArray): List<DocBlock> {
+        try {
+            val blocks = readLegacyWordBlocks(bytes)
+            require(blocks.isNotEmpty()) { "旧版 Word 中没有可提取的正文、表格或图片" }
+            return blocks
+        } catch (error: LinkageError) {
+            throw IllegalArgumentException(
+                "当前 Android 环境无法加载旧版 Word 解析组件。请先在 Office 中另存为 DOCX，再进行转换。",
+                error
+            )
+        }
+    }
+
+    private fun readLegacyWordBlocks(bytes: ByteArray): List<DocBlock> =
         HWPFDocument(ByteArrayInputStream(bytes)).use { doc ->
             val range = doc.range
             require(range.numParagraphs() <= 100000) { "旧版 Word 段落数量超过支持上限" }
             val blocks = mutableListOf<DocBlock>()
             var index = 0
             var totalImageBytes = 0L
+            var totalPictures = 0
             var totalCells = 0L
             fun clean(text: String) = org.apache.poi.hwpf.usermodel.Range.stripFields(text)
                 .replace("\u0001", "").replace("\u0007", "\n").trimEnd('\r', '\n')
@@ -162,6 +176,7 @@ object ConversionEngine {
                 for (c in 0 until paragraph.numCharacterRuns()) {
                     val run = paragraph.getCharacterRun(c)
                     if (!run.text().contains('\u0001') || !doc.picturesTable.hasPicture(run)) continue
+                    require(++totalPictures <= 10000) { "旧版 Word 图片数量超过支持上限" }
                     val data = doc.picturesTable.extractPicture(run, true)?.content ?: continue
                     totalImageBytes += data.size
                     require(data.size <= 16 * 1024 * 1024 && totalImageBytes <= 64L * 1024 * 1024) { "旧版 Word 图片数据超过支持上限" }
@@ -215,12 +230,15 @@ object ConversionEngine {
             blocks
         }
 
-    private fun legacyWordLines(bytes: ByteArray): List<String> =
-        legacyWordBlocks(bytes).flatMap { block ->
+    private fun legacyWordLines(bytes: ByteArray): List<String> {
+        val lines = legacyWordBlocks(bytes).flatMap { block ->
             if (block.isTable) block.rows.map { it.joinToString("\t") }
             else if (block.imageBytes != null) emptyList()
             else listOf(block.text)
         }
+        require(lines.any { it.isNotBlank() }) { "旧版 Word 中没有可导出的文字或表格内容" }
+        return lines
+    }
 
     private fun legacyWordDocument(title: String, bytes: ByteArray): StructuredDocument =
         StructuredDocument(title, "doc", legacyWordBlocks(bytes).map { block ->
