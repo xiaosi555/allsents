@@ -1004,10 +1004,18 @@ object ConversionEngine {
                         }
                     }
                     val notesBytes = files[segments.joinToString("/")] ?: continue
-                    val notes = parseXml(notesBytes).getElementsByTagNameNS("*", "t")
-                    val noteText = (0 until notes.length).map { notes.item(it).textContent.orEmpty().trim() }
-                        .filter { it.isNotBlank() && !it.matches(Regex("\\\\d+")) }
-                        .joinToString(" ")
+                    val noteShapes = parseXml(notesBytes).getElementsByTagNameNS("*", "sp")
+                    val noteText = (0 until noteShapes.length).flatMap { shapeIndex ->
+                        val shape = noteShapes.item(shapeIndex) as? org.w3c.dom.Element ?: return@flatMap emptyList<String>()
+                        val placeholder = shape.getElementsByTagNameNS("*", "ph").item(0) as? org.w3c.dom.Element
+                        if (placeholder?.getAttribute("type") in setOf("sldNum", "dt", "hdr", "ftr")) return@flatMap emptyList<String>()
+                        val paragraphs = shape.getElementsByTagNameNS("*", "p")
+                        (0 until paragraphs.length).map { paragraphIndex ->
+                            val paragraph = paragraphs.item(paragraphIndex) as org.w3c.dom.Element
+                            val textNodes = paragraph.getElementsByTagNameNS("*", "t")
+                            (0 until textNodes.length).joinToString("") { textNodes.item(it).textContent.orEmpty() }.trim()
+                        }
+                    }.filter { it.isNotBlank() }.joinToString("\n")
                     if (noteText.isNotBlank()) {
                         blocks.add(DocumentBlock.Heading("演讲者备注", 3))
                         blocks.add(DocumentBlock.Paragraph(noteText))
@@ -1017,7 +1025,7 @@ object ConversionEngine {
             }
             if (index < slidePaths.lastIndex) blocks.add(DocumentBlock.PageBreak(index + 1))
         }
-        require(blocks.any { it is DocumentBlock.Paragraph || it is DocumentBlock.Table || it is DocumentBlock.Image || (it is DocumentBlock.Heading && it.level == 3) }) {
+        require(blocks.any { it is DocumentBlock.Paragraph || it is DocumentBlock.Table || it is DocumentBlock.Image }) {
             "PPTX 中没有提取到可用内容"
         }
         return StructuredDocument(title, "pptx", blocks)
