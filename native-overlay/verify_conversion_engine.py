@@ -201,6 +201,22 @@ for marker in [
     if marker not in engine:
         raise SystemExit("PPTX visual reading-order verification failed: " + marker)
 
+# Legacy binary Office APIs expose java.awt geometry types. Access geometry reflectively so Android does not need java.awt on its classpath.
+for marker in [
+    'private fun legacyShapeCoordinate(shape: Any, coordinate: String): Double',
+    'private fun legacyGeometryValue(target: Any, getter: String): Float',
+    'legacyShapeCoordinate(it, "y")',
+    'legacyShapeCoordinate(it, "x")',
+    'getPageSize',
+    'getAnchor',
+    'rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints }))',
+]:
+    if marker not in engine:
+        raise SystemExit("Legacy Office Android compatibility verification failed: " + marker)
+for marker in ['it.anchor?.y', 'it.anchor?.x', 'deck.pageSize', 'shape.anchor']:
+    if marker in engine:
+        raise SystemExit("Android-incompatible java.awt geometry access remains: " + marker)
+
 # PPTX embedded charts export cached categories and series values as Markdown tables.
 for marker in [
     'val chartRelationId = chart?.getAttributeNS(',
