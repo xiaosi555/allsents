@@ -2083,6 +2083,15 @@ object ConversionEngine {
                     fun mergeAt(row: Int, col: Int) = mergeRows[row]?.firstOrNull {
                         col >= it.column && col.toLong() < it.column.toLong() + it.columnSpan
                     }
+                    // Resolve each merged region's first printable row once. Hidden
+                    // anchor rows/columns must not make the cell's content disappear.
+                    fun firstVisibleRow(merge: DocumentBlock.TableMerge): Int? {
+                        val last = minOf(block.rows.lastIndex.toLong(), merge.row.toLong() + merge.rowSpan - 1).toInt()
+                        if (last < merge.row) return null
+                        return (merge.row..last).firstOrNull { index ->
+                            block.rowHeights.getOrNull(index)?.let { it.isFinite() && it <= 0f } != true
+                        }
+                    }
                     // Repeating print titles require explicit workbook metadata.
                     fun repeatHeader() = Unit
                     block.rows.forEachIndexed { rowIndex, row ->
@@ -2094,12 +2103,12 @@ object ConversionEngine {
                             if (visibleWeights[col] <= 0f) return@mapIndexed emptyList<String>()
                             val merge = mergeAt(rowIndex, actualCol)
                             val visibleAnchor = merge?.let { m -> (maxOf(startColumn, m.column) until minOf(startColumn + columns, m.column + m.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f } }
-                            val anchorRow = merge?.let { m -> (m.row until minOf(block.rows.size, m.row + m.rowSpan)).firstOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } }
+                            val anchorRow = merge?.let { firstVisibleRow(it) }
                             if (merge != null && (anchorRow != rowIndex || visibleAnchor != actualCol)) emptyList()
                             else {
                                 val span = if (merge == null) 1 else
                                     minOf(startColumn + columns, merge.column + merge.columnSpan) - actualCol
-                                val text = if (merge == null) value else row.getOrNull(merge.column).orEmpty()
+                                val text = if (merge == null) value else block.rows.getOrNull(merge.row)?.getOrNull(merge.column).orEmpty()
                                 wrapCell(text, offsets[col + span] - offsets[col] - 10f)
                             }
                         }
@@ -2125,13 +2134,13 @@ object ConversionEngine {
                                     val last = minOf(startColumn + columns - 1, merge.column + merge.columnSpan - 1)
                                     if (actualCol == first) page.canvas.drawLine(x, y, x, y + rowHeight, grid)
                                     if (actualCol == last) page.canvas.drawLine(x2, y, x2, y + rowHeight, grid)
-                                    if (rowIndex == (merge.row until minOf(block.rows.size, merge.row + merge.rowSpan)).firstOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } && lineStart == 0) page.canvas.drawLine(x, y, x2, y, grid)
-                                    if (rowIndex == (merge.row until minOf(block.rows.size, merge.row + merge.rowSpan)).lastOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } && lineStart + count == lineCount) page.canvas.drawLine(x, y + rowHeight, x2, y + rowHeight, grid)
+                                    if (rowIndex == firstVisibleRow(merge) && lineStart == 0) page.canvas.drawLine(x, y, x2, y, grid)
+                                    if (rowIndex == minOf(block.rows.lastIndex.toLong(), merge.row.toLong() + merge.rowSpan - 1).toInt() && lineStart + count == lineCount) page.canvas.drawLine(x, y + rowHeight, x2, y + rowHeight, grid)
                                 }
                                 if (merge == null) wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                     page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                 }
-                                else if (rowIndex == (merge.row until minOf(block.rows.size, merge.row + merge.rowSpan)).firstOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } && actualCol == (maxOf(startColumn, merge.column) until minOf(startColumn + columns, merge.column + merge.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f }) {
+                                else if (rowIndex == firstVisibleRow(merge) && actualCol == (maxOf(startColumn, merge.column) until minOf(startColumn + columns, merge.column + merge.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f }) {
                                     wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                         page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                     }
