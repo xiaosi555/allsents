@@ -2055,8 +2055,19 @@ object ConversionEngine {
                     val offsets = FloatArray(columns + 1)
                     for (i in 0 until columns) offsets[i + 1] = offsets[i] + usable * visibleWeights[i] / totalWeight
                     val merges = block.mergedCells.filter { it.row >= 0 && it.column >= 0 && it.rowSpan > 0 && it.columnSpan > 0 }
-                    fun mergeAt(row: Int, col: Int) = merges.firstOrNull {
-                        row >= it.row && row.toLong() < it.row.toLong() + it.rowSpan &&
+                    // Index only rows actually covered by a merge; cap references to
+                    // avoid adversarial overlapping regions multiplying lookup memory.
+                    val mergeRows = mutableMapOf<Int, MutableList<DocumentBlock.TableMerge>>()
+                    var mergeReferences = 0L
+                    merges.forEach { merge ->
+                        val last = minOf(block.rows.lastIndex.toLong(), merge.row.toLong() + merge.rowSpan - 1).toInt()
+                        if (last >= merge.row) {
+                            mergeReferences += last.toLong() - merge.row + 1
+                            require(mergeReferences <= 1_000_000L) { "合并单元格范围过于复杂" }
+                            for (row in merge.row..last) mergeRows.getOrPut(row) { mutableListOf() }.add(merge)
+                        }
+                    }
+                    fun mergeAt(row: Int, col: Int) = mergeRows[row]?.firstOrNull {
                         col >= it.column && col.toLong() < it.column.toLong() + it.columnSpan
                     }
                     // Repeating print titles require explicit workbook metadata.
