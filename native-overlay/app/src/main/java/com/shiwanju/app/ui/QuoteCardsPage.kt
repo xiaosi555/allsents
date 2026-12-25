@@ -257,6 +257,22 @@ internal fun quoteEntries(raw: String): List<String> {
     }.filter(String::isNotBlank)
 }
 
+// Presentation-only samples; never written to imported/user quote storage.
+internal fun defaultDailyQuotes(): List<QuoteCardItem> = listOf(
+    "慢一点，也是在向前。",
+    "把普通的日子过得有光。",
+    "今天适合重新开始。",
+    "不必急着成为谁，先成为自己。",
+    "生活的答案，藏在每一次认真里。",
+    "允许一切慢慢发生。",
+    "愿你走过四季，仍有期待。",
+    "把心放轻，把路走稳。",
+    "每一个微小的改变，都值得珍惜。",
+    "明天尚远，今天很好。"
+).mapIndexed { index, text ->
+    parseQuoteCard("default_daily_quote_$index", "默认文案", text, index.toLong())
+}
+
 internal fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): QuoteCardItem {
     val lines = raw.lines().map(String::trim).filter(String::isNotBlank)
     var author = ""
