@@ -1046,26 +1046,30 @@ patch("ui/MyScreens.kt",[
         }
         ListRow(l.name, "$kind · HTML ${l.content.length} 字符") { edit = l; isNew = false }
     }''',
-'''    vm.data.layout.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+'''    vm.data.layout.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             row.forEach { l ->
-                val kind = when (layoutKindOf(l.name)) {
-                    "moments" -> "朋友圈"
-                    "sentence" -> "文字断句"
-                    "card" -> "卡片"
-                    "duan" -> "断章序引"
-                    "douyin" -> "抖音"
-                    else -> "自定义版式"
-                }
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { edit = l; isNew = false }) {
-                    RenderedLayoutPreview(vm, l, Modifier.fillMaxWidth().aspectRatio(3f / 4f))
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 10.dp)) {
-                        Text(l.name, color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(kind + " · HTML " + l.content.length + " 字符", color = AppColors.MyDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val kind = layoutKindOf(l.name)
+                val hasStaticCover = kind in setOf("moments", "sentence", "card", "duan", "douyin")
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { edit = l; isNew = false }) {
+                    val imageModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
+                    if (hasStaticCover) {
+                        coil.compose.AsyncImage(
+                            model = homeLayoutPreviewImage(l.name),
+                            contentDescription = l.name,
+                            modifier = imageModifier,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        RenderedLayoutPreview(vm, l, imageModifier)
                     }
+                    Text(l.name, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                        color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (row.size == 1) Spacer(Modifier.weight(1f))
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }''')
 ])
