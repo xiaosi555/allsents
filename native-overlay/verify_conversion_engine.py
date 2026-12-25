@@ -201,6 +201,18 @@ for marker in [
     if marker not in engine:
         raise SystemExit("PPTX visual reading-order verification failed: " + marker)
 
+# Legacy DOC must report Android linkage errors and reject empty text exports.
+for marker in [
+    'private fun readLegacyWordBlocks(bytes: ByteArray): List<DocBlock>',
+    'val blocks = readLegacyWordBlocks(bytes)',
+    '旧版 Word 中没有可提取的正文、表格或图片',
+    '旧版 Word 图片数量超过支持上限',
+    '旧版 Word 中没有可导出的文字或表格内容',
+    '当前 Android 环境无法加载旧版 Word 解析组件',
+]:
+    if marker not in engine:
+        raise SystemExit("Legacy DOC Android compatibility verification failed: " + marker)
+
 # Legacy PPT must not invoke AWT-backed geometry APIs on Android. The current
 # binary PPT adapter deliberately extracts text only and degrades with a clear
 # message if an AWT-linked POI class cannot be loaded.
