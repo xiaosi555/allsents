@@ -69,6 +69,7 @@
 
 - 旧版 XLS 使用 POI HSSF（核心 `poi` 模块）；`DataFormatter`、`HSSFWorkbook`、`HSSFSheet`、`HSSFCell` 的入口源码未发现直接 AWT/ImageIO 引用。仍须在 Android 真机上用真实 XLS 样本验证公式、日期、合并单元格和隐藏行列。
 - 旧版 DOC 使用 POI HWPF（`poi-scratchpad`）；已检查 `HWPFDocument`、`Range`、`Paragraph`、`Table` 入口源码，未发现直接 AWT/ImageIO 引用。仍须在 Android 真机上验证正文、表格、图片和页眉页脚；这不是已通过的运行测试。
+- 旧版 DOC 已增加 Android 链接错误提示、空文档及空文字导出检查、图片数量上限（10000）。这些是代码保护，尚未证明 HWPF 在所有 Android 设备可运行。
 - 旧版 PPT 的 POI HSLF 形状几何接口返回 `java.awt` 类型，Android 不提供完整 AWT。当前适配已停止调用 `getAnchor()` / `getPageSize()` 等几何接口，改为按形状存储顺序提取文字；PPT 转 PDF 复用 Android 原生 PDF 绘制文字。
 - 旧版 PPT 当前不承诺表格、图片、形状位置、颜色和版式保留。若设备仍因 POI 内部 AWT 链接无法加载 HSLF 类，会显示明确错误并建议先另存为 PPTX，不应把该错误伪装成转换成功。
 - R8 的 `-dontwarn java.awt.**` 等规则只用于处理可选类的构建期警告，不代表运行时具备这些桌面类；不得把构建成功视为 DOC/PPT 真机兼容验证。
