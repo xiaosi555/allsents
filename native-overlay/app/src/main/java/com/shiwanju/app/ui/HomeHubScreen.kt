@@ -593,16 +593,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 默认内置文案版式没有独立分类标记，按稳定 ID 纳入首页；文章版式仍明确排除。
-                val defaultCopyLayoutIds = setOf(
-                    "layout_moments",
-                    "layout_duan",
-                    "layout_card",
-                    "layout_sentence"
-                )
-                val copyLayouts = vm.data.layout.filter {
-                    it.category != "文章" && (it.category == "文案" || it.id in defaultCopyLayoutIds)
-                }
+                // 首页与文案版式页使用同一份真实数据：只排除文章分类。
+                // 不限制内置 ID，也不要求旧版或导入版式必须已有“文案”分类。
+                // 因此有多少个非文章版式，就显示多少个对应卡片。
+                val copyLayouts = vm.data.layout.filter { it.category != "文章" }
                 fun openCopyLayouts() {
                     val selected = copyLayouts.firstOrNull { it.id == vm.ui.layoutId } ?: copyLayouts.firstOrNull()
                     if (selected == null) vm.message = "暂无版式，添加版式后即可使用"
