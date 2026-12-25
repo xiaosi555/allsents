@@ -121,7 +121,7 @@ object ConversionEngine {
     private fun legacyWordBlocks(bytes: ByteArray): List<DocBlock> =
         HWPFDocument(ByteArrayInputStream(bytes)).use { doc ->
             val range = doc.range
-            require(range.numParagraphs <= 100000) { "旧版 Word 段落数量超过支持上限" }
+            require(range.numParagraphs() <= 100000) { "旧版 Word 段落数量超过支持上限" }
             val blocks = mutableListOf<DocBlock>()
             var index = 0
             var totalImageBytes = 0L
@@ -139,18 +139,18 @@ object ConversionEngine {
                 }
                 return result
             }
-            while (index < range.numParagraphs) {
+            while (index < range.numParagraphs()) {
                 val paragraph = range.getParagraph(index)
                 if (paragraph.isInTable) {
                     val table = range.getTable(paragraph)
-                    require(table.numRows <= 10000) { "旧版 Word 表格行数超过支持上限" }
+                    require(table.numRows() <= 10000) { "旧版 Word 表格行数超过支持上限" }
                     val tableImages = mutableListOf<DocBlock>()
-                    val rows = (0 until table.numRows).map { rowIndex ->
+                    val rows = (0 until table.numRows()).map { rowIndex ->
                         val row = table.getRow(rowIndex)
-                        require(row.numCells <= 1024) { "旧版 Word 表格列数超过支持上限" }
-                        totalCells += row.numCells
+                        require(row.numCells() <= 1024) { "旧版 Word 表格列数超过支持上限" }
+                        totalCells += row.numCells()
                         require(totalCells <= 1000000L) { "旧版 Word 表格单元格数量超过支持上限" }
-                        (0 until row.numCells).map { col ->
+                        (0 until row.numCells()).map { col ->
                             val cell = row.getCell(col)
                             for (p in 0 until cell.numParagraphs()) tableImages.addAll(images(cell.getParagraph(p)))
                             clean(cell.text())
@@ -159,13 +159,28 @@ object ConversionEngine {
                     if (rows.isNotEmpty()) blocks.add(DocBlock(true, rows = rows))
                     blocks.addAll(tableImages)
                     val end = table.endOffset
-                    do { index++ } while (index < range.numParagraphs && range.getParagraph(index).startOffset < end)
+                    do { index++ } while (index < range.numParagraphs() && range.getParagraph(index).startOffset < end)
                 } else {
                     val text = clean(paragraph.text())
                     if (text.isNotBlank()) blocks.add(DocBlock(false, text))
                     blocks.addAll(images(paragraph))
                     index++
                 }
+            }
+            // Header stories are separate from the main document range.
+            // Preserve their stored order without claiming physical page placement.
+            val headerRange = doc.headerStoryRange
+            require(headerRange.numParagraphs() <= 10000) { "旧版 Word 页眉页脚数量超过支持上限" }
+            val headerBlocks = mutableListOf<DocBlock>()
+            for (p in 0 until headerRange.numParagraphs()) {
+                val paragraph = headerRange.getParagraph(p)
+                val value = clean(org.apache.poi.hwpf.usermodel.Range.stripFields(paragraph.text()))
+                if (value.isNotBlank()) headerBlocks.add(DocBlock(false, value))
+                headerBlocks.addAll(images(paragraph))
+            }
+            if (headerBlocks.isNotEmpty()) {
+                blocks.add(DocBlock(false, "页眉 / 页脚"))
+                blocks.addAll(headerBlocks)
             }
             blocks
         }
