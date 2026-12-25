@@ -201,6 +201,19 @@ for marker in [
     if marker not in engine:
         raise SystemExit("PPTX visual reading-order verification failed: " + marker)
 
+# Legacy XLS must fail explicitly on Android linkage and avoid materializing
+# every covered coordinate for merged Markdown output.
+for marker in [
+    '当前 Android 环境无法加载旧版 Excel 解析组件',
+    'val intervals = mutableMapOf<Int, MutableList<IntRange>>()',
+    'anchors.containsKey(rowIndex to col)',
+    'intervals[rowIndex].orEmpty().none { col in it }',
+]:
+    if marker not in engine:
+        raise SystemExit("Legacy XLS Android/merge verification failed: " + marker)
+if 'val covered = block.mergedCells.flatMap' in engine:
+    raise SystemExit("Legacy XLS must not expand every merged cell into a Pair")
+
 # Legacy DOC must report Android linkage errors and reject empty text exports.
 for marker in [
     'private fun readLegacyWordBlocks(bytes: ByteArray): List<DocBlock>',
