@@ -104,7 +104,7 @@ object ConversionEngine {
                 result.add(DocBlock(false, sheet.sheetName, pageBreakBefore = true))
                 result.add(DocBlock(true, rows = rows, mergedCells = merges,
                     columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it) / 256f },
-                    rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints })
+                    rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints }))
             }
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
             result
@@ -236,7 +236,7 @@ object ConversionEngine {
             var totalPictureBytes = 0L
             deck.slides.forEachIndexed { index, slide ->
                 blocks.add(DocumentBlock.Heading("幻灯片 " + (index + 1), 2))
-                slide.shapes.sortedWith(compareBy({ it.anchor?.y ?: 0.0 }, { it.anchor?.x ?: 0.0 })).forEach { shape ->
+                slide.shapes.sortedWith(compareBy<org.apache.poi.hslf.usermodel.HSLFShape>({ legacyShapeCoordinate(it, "y") }, { legacyShapeCoordinate(it, "x") })).forEach { shape ->
                     when (shape) {
                         is HSLFTable -> {
                             require(shape.numberOfRows <= 10000 && shape.numberOfColumns <= 1024) { "旧版 PPT 表格范围过大" }
@@ -262,15 +262,34 @@ object ConversionEngine {
             StructuredDocument(title, "ppt", blocks)
         }
 
+    /** Read POI geometry through reflection so Android does not link java.awt types. */
+    private fun legacyShapeCoordinate(shape: Any, coordinate: String): Double {
+        return runCatching {
+            val anchor = shape.javaClass.methods.first { it.name == "getAnchor" && it.parameterCount == 0 }.invoke(shape)
+                ?: return@runCatching 0.0
+            val getter = "get" + coordinate.replaceFirstChar { it.uppercase() }
+            (anchor.javaClass.methods.first { it.name == getter && it.parameterCount == 0 }.invoke(anchor) as? Number)?.toDouble() ?: 0.0
+        }.getOrDefault(0.0)
+    }
+
+    private fun legacyGeometryValue(target: Any, getter: String): Float {
+        return runCatching {
+            (target.javaClass.methods.first { it.name == getter && it.parameterCount == 0 }.invoke(target) as? Number)?.toFloat() ?: 0f
+        }.getOrDefault(0f)
+    }
+
     /** One PDF page per binary slide; retain slide geometry rather than flattening content. */
     private fun legacyPptToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
         val pdf = PdfDocument()
         try {
             HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
-                val size = deck.pageSize
-                require(size.width > 0 && size.height > 0 && deck.slides.isNotEmpty() && deck.slides.size <= 10000) { "旧版 PPT 页面尺寸或数量无效" }
-                val scale = 960f / size.width.toFloat()
-                val height = (size.height.toFloat() * scale).toInt().coerceIn(1, 1800)
+                val size = deck.javaClass.methods.first { it.name == "getPageSize" && it.parameterCount == 0 }.invoke(deck)
+                    ?: error("旧版 PPT 页面尺寸缺失")
+                val pageWidth = legacyGeometryValue(size, "getWidth")
+                val pageHeight = legacyGeometryValue(size, "getHeight")
+                require(pageWidth > 0f && pageHeight > 0f && deck.slides.isNotEmpty() && deck.slides.size <= 10000) { "旧版 PPT 页面尺寸或数量无效" }
+                val scale = 960f / pageWidth
+                val height = (pageHeight * scale).toInt().coerceIn(1, 1800)
                 var totalPictureBytes = 0L
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
                 val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; style = Paint.Style.STROKE; strokeWidth = 1f }
@@ -278,9 +297,9 @@ object ConversionEngine {
                     val page = pdf.startPage(PdfDocument.PageInfo.Builder(960, height, index + 1).create())
                     try {
                         slide.shapes.forEach { shape ->
-                            val a = shape.anchor ?: return@forEach
-                            val x = a.x.toFloat() * scale; val y = a.y.toFloat() * scale
-                            val w = a.width.toFloat() * scale; val h = a.height.toFloat() * scale
+                            val a = runCatching { shape.javaClass.methods.first { it.name == "getAnchor" && it.parameterCount == 0 }.invoke(shape) }.getOrNull() ?: return@forEach
+                            val x = legacyGeometryValue(a, "getX") * scale; val y = legacyGeometryValue(a, "getY") * scale
+                            val w = legacyGeometryValue(a, "getWidth") * scale; val h = legacyGeometryValue(a, "getHeight") * scale
                             if (w <= 0f || h <= 0f) return@forEach
                             val canvas = page.canvas
                             val save = canvas.save()
