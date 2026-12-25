@@ -940,7 +940,7 @@ object ConversionEngine {
                                 val cells = (rows.item(rowIndex) as org.w3c.dom.Element).getElementsByTagNameNS("*", "tc")
                                 (0 until cells.length).map { cellIndex -> nodeText(cells.item(cellIndex)).trim() }
                             }.filter { row -> row.any { it.isNotBlank() } }
-                            if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = true))
+                            if (values.isNotEmpty()) blocks.add(DocumentBlock.Table(values, headerRow = false))
                         } else {
                             val chart = element.getElementsByTagNameNS("*", "chart").item(0) as? org.w3c.dom.Element
                             val chartRelationId = chart?.getAttributeNS(
