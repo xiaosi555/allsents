@@ -313,18 +313,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
     val hostView = LocalView.current
     val density = LocalDensity.current
-    // Switch the homepage header as one unit. Avoid a partially faded sticky
-    // surface lingering over content while the hero and content are still moving.
-    val stickyThresholdPx = with(density) { 200.dp.roundToPx() }
-    val collapseProgress = if (homeScrollState.value >= stickyThresholdPx) 1f else 0f
-    SideEffect {
-        context.findHomeActivity()?.window?.let { window ->
-            // The expanded hero uses white icons; the sticky surface switches to
-            // theme-aware status-bar contrast as it fades in below the safe area.
-            val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
-            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
-        }
-    }
     val imageLoader = remember(context) { context.imageLoader }
     val bannerAccents = remember(banners) { mutableStateOf(List(banners.size) { Color(0xFF40549A) }) }
     // Preload only the visible banner and the next two pages; do not download all originals at launch.
@@ -380,6 +368,19 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val overlap = 16.dp
     val homeHeaderHeight = bannerHeight + 84.dp + 12.dp + 76.dp - overlap
     val scrollOffsetDp = with(density) { homeScrollState.value.toDp() }
+    // The sticky header appears exactly when the content has reached its final
+    // anchored position. This keeps the direct switch from introducing a layout jump.
+    val stickyThresholdPx = with(density) {
+        (homeHeaderHeight + 176.dp - topInset - 64.dp).roundToPx()
+    }
+    val collapseProgress = if (homeScrollState.value >= stickyThresholdPx) 1f else 0f
+    SideEffect {
+        context.findHomeActivity()?.window?.let { window ->
+            // The expanded hero uses white icons; the sticky surface uses theme-aware contrast.
+            val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
+            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
+        }
+    }
     val collapsedContentOffset = if (collapseProgress > 0f) {
         (homeHeaderHeight + 176.dp - scrollOffsetDp - topInset - 64.dp).coerceAtLeast(0.dp)
     } else 0.dp
