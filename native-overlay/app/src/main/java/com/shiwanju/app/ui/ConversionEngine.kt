@@ -2218,12 +2218,16 @@ object ConversionEngine {
                 require(rowNumber in 1..100000 && !indexedRows.containsKey(rowNumber)) { "Excel 行号超出支持范围或重复：$rowNumber" }
                 val cellNodes = row.getElementsByTagNameNS("*", "c")
                 val cells = sortedMapOf<Int, String>()
+                var nextColumn = 1
                 for (c in 0 until cellNodes.length) {
                     val cell = cellNodes.item(c) as org.w3c.dom.Element
-                    val letters = cell.getAttribute("r").takeWhile { it.isLetter() }.uppercase()
+                    val reference = cell.getAttribute("r").replace("$", "")
+                    val letters = reference.takeWhile { it.isLetter() }.uppercase()
+                    if (reference.isNotBlank()) require(Regex("[A-Z]+[0-9]+").matches(reference) &&
+                        reference.drop(letters.length).toIntOrNull() == rowNumber) { "Excel 单元格坐标无效：$reference" }
                     var column = 0
                     letters.forEach { ch -> column = column * 26 + (ch.code - 64) }
-                    if (column <= 0) column = c + 1
+                    if (column <= 0) column = nextColumn
                     require(column in 1..1024 && !cells.containsKey(column)) { "Excel 列号超出支持范围或重复：$column" }
                     val rawValue = cell.getElementsByTagNameNS("*", "v").item(0)?.textContent.orEmpty()
                     val styleIndex = cell.getAttribute("s").toIntOrNull() ?: 0
@@ -2231,18 +2235,22 @@ object ConversionEngine {
                     val numberFormatCode = customNumberFormats[numberFormatId]
                     val formula = cell.getElementsByTagNameNS("*", "f").item(0)?.textContent.orEmpty()
                     val value = when (cell.getAttribute("t")) {
-                        "s" -> rawValue.toIntOrNull()?.let { shared.getOrNull(it) }.orEmpty()
+                        "s" -> rawValue.toIntOrNull()?.let { index ->
+                            require(index in shared.indices) { "Excel 共享字符串索引无效：$rawValue" }
+                            shared[index]
+                        } ?: error("Excel 共享字符串索引无效：$rawValue")
                         "inlineStr" -> {
                             val nodes = cell.getElementsByTagNameNS("*", "t")
                             (0 until nodes.length).joinToString("") { nodes.item(it).textContent.orEmpty() }
                         }
                         "b" -> if (rawValue == "1") "TRUE" else "FALSE"
-                        "e" -> if (rawValue.isBlank()) "" else "#ERROR: $rawValue"
+                        "e" -> if (rawValue.isBlank()) "" else rawValue
                         "d", "str" -> rawValue
                         else -> formatExcelDate(rawValue, numberFormatId, numberFormatCode, uses1904DateSystem)
                             ?: rawValue.ifBlank { formula.takeIf { it.isNotBlank() }?.let { "=$it" }.orEmpty() }
                     }
                     cells[column] = value
+                    nextColumn = column + 1
                     maxColumn = maxOf(maxColumn, column)
                 }
                 indexedRows[rowNumber] = cells
