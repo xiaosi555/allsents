@@ -1989,10 +1989,14 @@ object ConversionEngine {
                 }
                 y += 8f
             } else {
-                val columns = (block.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
-                val columnWidth = usable / columns
-                block.rows.forEach { row ->
-                    val values = (0 until columns).map { row.getOrNull(it).orEmpty() }
+                val totalColumns = (block.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+                val columnsPerPage = 8
+                for (startColumn in 0 until totalColumns step columnsPerPage) {
+                    if (startColumn > 0 && y > 48f) nextPage()
+                    val columns = minOf(columnsPerPage, totalColumns - startColumn)
+                    val columnWidth = usable / columns
+                    block.rows.forEach { row ->
+                    val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
                     val wrapped = values.map { wrap(it, columnWidth - 10f) }
                     val rowHeight = (wrapped.maxOfOrNull { it.size } ?: 1) * 15f + 10f
                     if (y + rowHeight > 800f) nextPage()
@@ -2004,8 +2008,9 @@ object ConversionEngine {
                         }
                     }
                     y += rowHeight
+                    }
+                    y += 14f
                 }
-                y += 14f
             }
         }
         pdf.finishPage(page)
