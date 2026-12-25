@@ -3917,19 +3917,19 @@ for _page, _model, _action, _old in [
     if _my_fab_source.count(_head) != 1:
         raise SystemExit("My floating add page anchor missing: " + _page)
     _start = _my_fab_source.index(_head)
-    _end = _my_fab_source.index("\\n}", _start)
+    _end = _my_fab_source.index("\n}", _start)
     _part = _my_fab_source[_start:_end + 2]
     if _part.count(_old) != 1:
         raise SystemExit("My floating add action anchor missing: " + _page)
     _part = _part.replace(_head, "private fun " + _page + "(vm: AppViewModel) {", 1)
     _state = "    var isNew by remember { mutableStateOf(false) }"
-    _part = _part.replace(_state, _state + "\\n    Box(Modifier.fillMaxSize()) {\\n    Page {", 1)
+    _part = _part.replace(_state, _state + "\n    Box(Modifier.fillMaxSize()) {\n    Page {", 1)
     _part = _part.replace(_old, "", 1)
-    _part = _part[:-2] + "\\n    }\\n    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { " + _action + " } }\\n    }\\n}"
+    _part = _part[:-2] + "\n    }\n    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { " + _action + " } }\n    }\n}"
     _part = _part.replace("点击右上角新增", "点击右下角新增")
     _my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
 if "private fun MyFloatingAdd" not in _my_fab_source:
-    _my_fab_source += "\\n" + _my_fab_helper
+    _my_fab_source += "\n" + _my_fab_helper
 if _my_fab_source.count("MyFloatingAdd {") != 2:
     raise SystemExit("My floating add action verification failed")
 _my_fab_path.write_text(_my_fab_source, encoding="utf-8")
