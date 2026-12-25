@@ -2157,39 +2157,16 @@ object ConversionEngine {
                 }
             }
         }
-        val builtInDateFormats = setOf(14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58)
-        fun formatExcelDate(serialText: String, formatId: Int, formatCode: String?, date1904: Boolean): String? {
-            val serial = serialText.toDoubleOrNull() ?: return null
-            if (!serial.isFinite() || serial < 0.0 || serial > 3000000.0) return null
-            // Ignore literals, escaped characters, padding and colors before
-            // inspecting date/time tokens. A bare m is ambiguous (month/minute).
-            val cleanedFormat = formatCode.orEmpty()
-                .replace(Regex("\"[^\"]*\""), "")
-                .replace(Regex("\\[[^]]*]"), "")
-                .replace(Regex("\\\\.|_.|\\*."), "")
-            val hasYearOrDay = Regex("(?i)[yd]").containsMatchIn(cleanedFormat)
-            val hasClock = Regex("(?i)[hs]").containsMatchIn(cleanedFormat)
-            val hasMonth = Regex("(?i)m").containsMatchIn(cleanedFormat)
-            val isDate = formatId in builtInDateFormats || hasYearOrDay || hasClock ||
-                (hasMonth && (cleanedFormat.contains('/') || cleanedFormat.contains('-') || cleanedFormat.contains(':')))
-            if (!isDate) return null
-            val millis = (serial * 86_400_000.0).toLong()
-            val calendar = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US)
-            calendar.clear()
-            if (date1904) {
-                calendar.set(1904, java.util.Calendar.JANUARY, 1, 0, 0, 0)
-            } else {
-                calendar.set(1899, java.util.Calendar.DECEMBER, 30, 0, 0, 0)
-            }
-            calendar.set(java.util.Calendar.MILLISECOND, 0)
-            calendar.timeInMillis += millis
-            val hasTime = formatId in 18..22 || formatId in 45..47 ||
-                Regex("(?i)(h{1,2}|s{1,2})").containsMatchIn(cleanedFormat)
-            val formatter = java.text.SimpleDateFormat(
-                if (hasTime) "yyyy-MM-dd HH:mm:ss" else "yyyy-MM-dd",
-                java.util.Locale.US
-            ).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-            return formatter.format(calendar.time)
+        // POI handles Excel number formats, elapsed time and both date epochs.
+        val excelFormatter = org.apache.poi.ss.usermodel.DataFormatter(java.util.Locale.US)
+        fun formatExcelNumber(raw: String, formatId: Int, formatCode: String?): String? {
+            val value = raw.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+            val code = formatCode?.takeIf { it.isNotBlank() }
+                ?: org.apache.poi.ss.usermodel.BuiltinFormats.getBuiltinFormat(formatId)
+                ?: return null
+            return runCatching {
+                excelFormatter.formatRawCellContents(value, formatId, code, uses1904DateSystem)
+            }.getOrNull()
         }
         val sharedNodes = files["xl/sharedStrings.xml"]?.let {
             parseXml(it).getElementsByTagNameNS("*", "si")
@@ -2243,10 +2220,10 @@ object ConversionEngine {
                             val nodes = cell.getElementsByTagNameNS("*", "t")
                             (0 until nodes.length).joinToString("") { nodes.item(it).textContent.orEmpty() }
                         }
-                        "b" -> if (rawValue == "1") "TRUE" else "FALSE"
+                        "b" -> if (rawValue.isBlank()) formula.takeIf { it.isNotBlank() }?.let { "=$it" }.orEmpty() else if (rawValue == "1") "TRUE" else "FALSE"
                         "e" -> if (rawValue.isBlank()) "" else rawValue
                         "d", "str" -> rawValue
-                        else -> formatExcelDate(rawValue, numberFormatId, numberFormatCode, uses1904DateSystem)
+                        else -> formatExcelNumber(rawValue, numberFormatId, numberFormatCode)
                             ?: rawValue.ifBlank { formula.takeIf { it.isNotBlank() }?.let { "=$it" }.orEmpty() }
                     }
                     cells[column] = value
