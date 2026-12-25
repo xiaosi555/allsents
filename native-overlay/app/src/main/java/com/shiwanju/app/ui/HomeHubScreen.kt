@@ -393,9 +393,13 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
             WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
         }
     }
-    // The sticky bar overlays the scrolling content; do not apply a second
-    // compensating translation when the 120dp threshold is crossed.
-    val collapsedContentOffset = 0.dp
+    // At the threshold the hero is hidden, so move the following content to
+    // the bottom of the sticky bar in the same frame. As scrolling continues,
+    // reduce the compensation until normal scrolling naturally takes over.
+    val collapsedContentOffset = if (collapseProgress > 0f) {
+        (homeHeaderHeight - 2.dp - scrollOffsetDp - (topInset + 64.dp))
+            .coerceAtLeast(0.dp)
+    } else 0.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
     // Keep fractional interpolation precise even though the virtual page index is large.
