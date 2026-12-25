@@ -68,7 +68,7 @@ object ConversionEngine {
                         if (cell == null) "" else formatter.formatCellValue(cell)
                     }
                 }
-                result.add(DocBlock(false, sheet.sheetName))
+                result.add(DocBlock(false, sheet.sheetName, pageBreakBefore = true))
                 val merges = (0 until sheet.numMergedRegions).map { index ->
                     val region = sheet.getMergedRegion(index)
                     DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
@@ -1621,7 +1621,8 @@ object ConversionEngine {
         val listLevel: Int? = null,
         val listOrdered: Boolean = false,
         val markdownText: String? = null,
-        val mergedCells: List<DocumentBlock.TableMerge> = emptyList()
+        val mergedCells: List<DocumentBlock.TableMerge> = emptyList(),
+        val pageBreakBefore: Boolean = false
     )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
@@ -1966,6 +1967,7 @@ object ConversionEngine {
         }
 
         blocks.forEach { block ->
+            if (block.pageBreakBefore && y > 48f) nextPage()
             if (block.imageBytes != null) {
                 val bitmap = BitmapFactory.decodeByteArray(block.imageBytes, 0, block.imageBytes.size)
                     ?: return@forEach
@@ -1980,13 +1982,14 @@ object ConversionEngine {
                 y += drawHeight + 12f
                 bitmap.recycle()
             } else if (!block.isTable) {
-                val lines = wrap(block.text, usable)
-                val height = lines.size * 17f + 8f
-                if (y + height > 800f) nextPage()
-                lines.forEach { line -> page.canvas.drawText(line, left, y, paint); y += 17f }
+                val lines = block.text.split('\n').flatMap { wrap(it, usable) }
+                lines.forEach { line ->
+                    if (y + 17f > 800f) nextPage()
+                    page.canvas.drawText(line, left, y, paint); y += 17f
+                }
                 y += 8f
             } else {
-                val columns = (block.rows.maxOfOrNull { it.size } ?: 1).coerceIn(1, 8)
+                val columns = (block.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
                 val columnWidth = usable / columns
                 block.rows.forEach { row ->
                     val values = (0 until columns).map { row.getOrNull(it).orEmpty() }
@@ -2193,7 +2196,7 @@ object ConversionEngine {
                     val cells = indexedRows[rowNumber].orEmpty()
                     (1..maxColumn).map { column -> cells[column].orEmpty() }
                 }
-                result.add(DocBlock(false, name))
+                result.add(DocBlock(false, name, pageBreakBefore = true))
                 result.add(DocBlock(true, rows = values, mergedCells = merges))
             }
         }
