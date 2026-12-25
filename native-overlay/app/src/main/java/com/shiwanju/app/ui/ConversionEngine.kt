@@ -76,7 +76,8 @@ object ConversionEngine {
                     DocumentBlock.TableMerge(region.firstRow, region.firstColumn, region.lastRow - region.firstRow + 1, region.lastColumn - region.firstColumn + 1)
                 }
                 result.add(DocBlock(true, rows = rows, mergedCells = merges,
-                    columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it).toFloat() }))
+                    columnWidths = (0 until width).map { if (sheet.isColumnHidden(it)) 0f else sheet.getColumnWidth(it).toFloat() },
+                    rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints })
             }
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
             result
@@ -1667,7 +1668,8 @@ object ConversionEngine {
         val markdownText: String? = null,
         val mergedCells: List<DocumentBlock.TableMerge> = emptyList(),
         val pageBreakBefore: Boolean = false,
-        val columnWidths: List<Float> = emptyList()
+        val columnWidths: List<Float> = emptyList(),
+        val rowHeights: List<Float> = emptyList()
     )
 
     private fun nodeText(node: org.w3c.dom.Node): String {
@@ -2060,6 +2062,8 @@ object ConversionEngine {
                     // Repeating print titles require explicit workbook metadata.
                     fun repeatHeader() = Unit
                     block.rows.forEachIndexed { rowIndex, row ->
+                        val requestedHeight = block.rowHeights.getOrNull(rowIndex)
+                        if (requestedHeight != null && requestedHeight <= 0f) return@forEachIndexed
                         val values = (startColumn until startColumn + columns).map { row.getOrNull(it).orEmpty() }
                         val wrapped = values.mapIndexed { col, value ->
                             val actualCol = startColumn + col
@@ -2073,7 +2077,9 @@ object ConversionEngine {
                                 wrapCell(text, offsets[col + span] - offsets[col] - 10f)
                             }
                         }
-                        val lineCount = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+                        val textLines = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+                        val minimumLines = (((requestedHeight ?: 0f) - 10f) / 15f).let { kotlin.math.ceil(it.toDouble()).toInt() }.coerceAtLeast(1)
+                        val lineCount = maxOf(textLines, minimumLines)
                         var lineStart = 0
                         while (lineStart < lineCount) {
                             val available = ((800f - y - 10f) / 15f).toInt()
@@ -2216,6 +2222,8 @@ object ConversionEngine {
                 if (hidden || width != null) for (col in first..minOf(last, 1024)) columnWidths[col] = if (hidden) 0f else width!!
             }
             val hiddenRows = mutableSetOf<Int>()
+            val rowHeights = mutableMapOf<Int, Float>()
+            val defaultHeight = (sheetDocument.getElementsByTagNameNS("*", "sheetFormatPr").item(0) as? org.w3c.dom.Element)?.getAttribute("defaultRowHeight")?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: 15f
             val rowNodes = sheetDocument.getElementsByTagNameNS("*", "row")
             val indexedRows = sortedMapOf<Int, Map<Int, String>>()
             var maxColumn = 0
@@ -2223,6 +2231,7 @@ object ConversionEngine {
                 val row = rowNodes.item(r) as org.w3c.dom.Element
                 val rowNumber = row.getAttribute("r").toIntOrNull() ?: (r + 1)
                 if (row.getAttribute("hidden") in setOf("1", "true", "TRUE")) hiddenRows.add(rowNumber)
+                row.getAttribute("ht").toFloatOrNull()?.takeIf { it.isFinite() && it in 0f..409f }?.let { rowHeights[rowNumber] = it }
                 require(rowNumber in 1..100000 && !indexedRows.containsKey(rowNumber)) { "Excel 行号超出支持范围或重复：$rowNumber" }
                 val cellNodes = row.getElementsByTagNameNS("*", "c")
                 val cells = sortedMapOf<Int, String>()
@@ -2311,7 +2320,8 @@ object ConversionEngine {
                 }
                 result.add(DocBlock(false, name, pageBreakBefore = true))
                 result.add(DocBlock(true, rows = values, mergedCells = merges,
-                    columnWidths = (1..maxColumn).map { columnWidths[it] ?: 8.43f }))
+                    columnWidths = (1..maxColumn).map { columnWidths[it] ?: 8.43f },
+                    rowHeights = (1..lastRow).map { if (it in hiddenRows) 0f else rowHeights[it] ?: defaultHeight }))
             }
         }
         return result
