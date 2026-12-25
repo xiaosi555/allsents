@@ -230,8 +230,8 @@ object ConversionEngine {
     /**
      * Android-safe legacy PPT text extraction.
      *
-     * HSLF shape geometry APIs expose java.awt types. Do not call getAnchor(),
-     * getPageSize(), or table layout APIs on Android. Extract text in stored
+     * HSLF shape geometry APIs expose java.awt types. Do not invoke desktop
+     * geometry or table-layout APIs on Android. Extract text in stored
      * shape order and report linkage failures instead of crashing the conversion.
      */
     private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument {
