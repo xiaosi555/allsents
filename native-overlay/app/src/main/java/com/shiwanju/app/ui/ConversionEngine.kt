@@ -126,7 +126,8 @@ object ConversionEngine {
             var index = 0
             var totalImageBytes = 0L
             var totalCells = 0L
-            fun clean(text: String) = text.replace("\u0001", "").replace("\u0007", "\n").trimEnd('\r', '\n')
+            fun clean(text: String) = org.apache.poi.hwpf.usermodel.Range.stripFields(text)
+                .replace("\u0001", "").replace("\u0007", "\n").trimEnd('\r', '\n')
             fun images(paragraph: org.apache.poi.hwpf.usermodel.Paragraph): List<DocBlock> {
                 val result = mutableListOf<DocBlock>()
                 for (c in 0 until paragraph.numCharacterRuns()) {
@@ -174,7 +175,7 @@ object ConversionEngine {
             val headerBlocks = mutableListOf<DocBlock>()
             for (p in 0 until headerRange.numParagraphs()) {
                 val paragraph = headerRange.getParagraph(p)
-                val value = clean(org.apache.poi.hwpf.usermodel.Range.stripFields(paragraph.text()))
+                val value = clean(paragraph.text())
                 if (value.isNotBlank()) headerBlocks.add(DocBlock(false, value))
                 headerBlocks.addAll(images(paragraph))
             }
@@ -187,7 +188,9 @@ object ConversionEngine {
 
     private fun legacyWordLines(bytes: ByteArray): List<String> =
         legacyWordBlocks(bytes).flatMap { block ->
-            if (block.isTable) block.rows.map { it.joinToString("\t") } else listOf(block.text)
+            if (block.isTable) block.rows.map { it.joinToString("\t") }
+            else if (block.imageBytes != null) emptyList()
+            else listOf(block.text)
         }
 
     private fun legacyWordDocument(title: String, bytes: ByteArray): StructuredDocument =
