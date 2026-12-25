@@ -3003,10 +3003,10 @@ patch("ui/LayoutScreen.kt",[
 patch("ui/MyScreens.kt",[
     ('''    val visibleLayouts = vm.data.layout.filter { it.name.contains("文字断句") || it.name.contains("断句") }
     if (visibleLayouts.isEmpty()) Empty("数据中暂无文字断句版式")
-    visibleLayouts.chunked(2).forEach { row ->''',
+    visibleLayouts.chunked(3).forEach { row ->''',
      '''    val visibleLayouts = vm.data.layout
     if (visibleLayouts.isEmpty()) Empty("暂无版式数据，请导入数据")
-    visibleLayouts.chunked(2).forEach { row ->''')
+    visibleLayouts.chunked(3).forEach { row ->''')
 ])
 
 # A native Android ActionMode is shown only after the live article WebView confirms
