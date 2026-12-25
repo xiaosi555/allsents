@@ -2094,7 +2094,8 @@ object ConversionEngine {
                             if (visibleWeights[col] <= 0f) return@mapIndexed emptyList<String>()
                             val merge = mergeAt(rowIndex, actualCol)
                             val visibleAnchor = merge?.let { m -> (maxOf(startColumn, m.column) until minOf(startColumn + columns, m.column + m.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f } }
-                            if (merge != null && (merge.row != rowIndex || visibleAnchor != actualCol)) emptyList()
+                            val anchorRow = merge?.let { m -> (m.row until minOf(block.rows.size, m.row + m.rowSpan)).firstOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } }
+                            if (merge != null && (anchorRow != rowIndex || visibleAnchor != actualCol)) emptyList()
                             else {
                                 val span = if (merge == null) 1 else
                                     minOf(startColumn + columns, merge.column + merge.columnSpan) - actualCol
@@ -2124,13 +2125,13 @@ object ConversionEngine {
                                     val last = minOf(startColumn + columns - 1, merge.column + merge.columnSpan - 1)
                                     if (actualCol == first) page.canvas.drawLine(x, y, x, y + rowHeight, grid)
                                     if (actualCol == last) page.canvas.drawLine(x2, y, x2, y + rowHeight, grid)
-                                    if (rowIndex == merge.row && lineStart == 0) page.canvas.drawLine(x, y, x2, y, grid)
-                                    if (rowIndex == merge.row + merge.rowSpan - 1 && lineStart + count == lineCount) page.canvas.drawLine(x, y + rowHeight, x2, y + rowHeight, grid)
+                                    if (rowIndex == (merge.row until minOf(block.rows.size, merge.row + merge.rowSpan)).firstOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } && lineStart == 0) page.canvas.drawLine(x, y, x2, y, grid)
+                                    if (rowIndex == (merge.row until minOf(block.rows.size, merge.row + merge.rowSpan)).lastOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } && lineStart + count == lineCount) page.canvas.drawLine(x, y + rowHeight, x2, y + rowHeight, grid)
                                 }
                                 if (merge == null) wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                     page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                 }
-                                else if (rowIndex == merge.row && actualCol == (maxOf(startColumn, merge.column) until minOf(startColumn + columns, merge.column + merge.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f }) {
+                                else if (rowIndex == (merge.row until minOf(block.rows.size, merge.row + merge.rowSpan)).firstOrNull { block.rowHeights.getOrNull(it)?.let { h -> h.isFinite() && h > 0f } != false } && actualCol == (maxOf(startColumn, merge.column) until minOf(startColumn + columns, merge.column + merge.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f }) {
                                     wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                         page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                     }
