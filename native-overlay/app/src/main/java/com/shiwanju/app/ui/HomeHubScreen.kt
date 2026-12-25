@@ -237,7 +237,7 @@ private fun homeFilledIcon(name: String): ImageVector {
     }.build()
 }
 
-private fun homeLayoutPreviewImage(name: String): String {
+internal fun homeLayoutPreviewImage(name: String): String {
     val n = name.trim().lowercase()
     return when {
         "朋友圈" in n || "moments" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
@@ -539,7 +539,16 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
+                val copyLayouts = vm.data.layout.filter { it.category != "文章" }
+                fun openCopyLayouts() {
+                    val selected = copyLayouts.firstOrNull { it.id == vm.ui.layoutId } ?: copyLayouts.firstOrNull()
+                    if (selected == null) vm.message = "暂无版式，添加版式后即可使用"
+                    else {
+                        vm.selectLayout(selected.id)
+                        vm.switchTab("layout")
+                        onNavigate("layout")
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
@@ -557,7 +566,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 rowIndex == 0 && itemIndex == 1 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:texts") }
                                 rowIndex == 0 && itemIndex == 2 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:layouts") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { openCopyLayouts() }
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
                                 rowIndex == 1 && itemIndex == 0 ->
@@ -610,6 +619,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 }
                             }
                         }
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("暂无版式", color = AppColors.MyText, fontSize = 14.sp)
+                        Text("添加版式后即可使用", color = AppColors.MyDim, fontSize = 12.sp)
                     }
                 }
 
