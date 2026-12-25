@@ -2051,9 +2051,6 @@ object ConversionEngine {
                         row >= it.row && row.toLong() < it.row.toLong() + it.rowSpan &&
                         col >= it.column && col.toLong() < it.column.toLong() + it.columnSpan
                     }
-                    val header = block.rows.firstOrNull()?.let { row ->
-                        (startColumn until startColumn + columns).map { wrapCell(row.getOrNull(it).orEmpty(), columnWidth - 10f) }
-                    }
                     // Repeating print titles require explicit workbook metadata.
                     fun repeatHeader() = Unit
                     block.rows.forEachIndexed { rowIndex, row ->
@@ -2061,11 +2058,13 @@ object ConversionEngine {
                         val wrapped = values.mapIndexed { col, value ->
                             val actualCol = startColumn + col
                             val merge = mergeAt(rowIndex, actualCol)
-                            if (merge != null && (merge.row != rowIndex || merge.column != actualCol)) emptyList()
+                            val visibleAnchor = merge?.let { maxOf(startColumn, it.column) }
+                            if (merge != null && (merge.row != rowIndex || visibleAnchor != actualCol)) emptyList()
                             else {
                                 val span = if (merge == null) 1 else
-                                    minOf(startColumn + columns, merge.column + merge.columnSpan) - merge.column
-                                wrapCell(value, span * columnWidth - 10f)
+                                    minOf(startColumn + columns, merge.column + merge.columnSpan) - actualCol
+                                val text = if (merge == null) value else row.getOrNull(merge.column).orEmpty()
+                                wrapCell(text, span * columnWidth - 10f)
                             }
                         }
                         val lineCount = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
@@ -2092,7 +2091,7 @@ object ConversionEngine {
                                 if (merge == null) wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                     page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                 }
-                                else if (rowIndex == merge.row && actualCol == merge.column && lineStart == 0) {
+                                else if (rowIndex == merge.row && actualCol == maxOf(startColumn, merge.column)) {
                                     wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                         page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                     }
