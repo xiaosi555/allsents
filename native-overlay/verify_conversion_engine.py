@@ -201,21 +201,24 @@ for marker in [
     if marker not in engine:
         raise SystemExit("PPTX visual reading-order verification failed: " + marker)
 
-# Legacy binary Office APIs expose java.awt geometry types. Access geometry reflectively so Android does not need java.awt on its classpath.
+# Legacy PPT must not invoke AWT-backed geometry APIs on Android. The current
+# binary PPT adapter deliberately extracts text only and degrades with a clear
+# message if an AWT-linked POI class cannot be loaded.
 for marker in [
-    'private fun legacyShapeCoordinate(shape: Any, coordinate: String): Double',
-    'private fun legacyGeometryValue(target: Any, getter: String): Float',
-    'legacyShapeCoordinate(it, "y")',
-    'legacyShapeCoordinate(it, "x")',
-    'getPageSize',
-    'getAnchor',
+    'private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument',
+    'slide.shapes.forEach { shape ->',
+    '(shape as? HSLFTextShape)?.text',
+    'catch (error: LinkageError)',
+    '当前 Android 环境无法加载旧版 PPT 所需的图形类',
+    'private fun legacyPptToPdf(bytes: ByteArray)',
+    'return blocksToPdf(blocks)',
     'rowHeights = (0..lastRow).map { rowIndex -> sheet.getRow(rowIndex)?.let { if (it.zeroHeight) 0f else it.heightInPoints } ?: sheet.defaultRowHeightInPoints }))',
 ]:
     if marker not in engine:
         raise SystemExit("Legacy Office Android compatibility verification failed: " + marker)
-for marker in ['it.anchor?.y', 'it.anchor?.x', 'deck.pageSize', 'shape.anchor']:
+for marker in ['legacyShapeCoordinate(', 'legacyGeometryValue(', 'getPageSize', 'getAnchor']:
     if marker in engine:
-        raise SystemExit("Android-incompatible java.awt geometry access remains: " + marker)
+        raise SystemExit("Android-incompatible legacy PPT geometry API remains: " + marker)
 
 # PPTX embedded charts export cached categories and series values as Markdown tables.
 for marker in [
@@ -252,7 +255,7 @@ if "isXIncludeAware" in engine or "setXIncludeAware" in engine:
 if "play-services-mlkit-text-recognition-chinese:16.0.1" not in Path("native-overlay/install_conversion_sources.py").read_text(encoding="utf-8"):
     raise SystemExit("On-demand Chinese OCR dependency is not installed")
 
-# POI Android compatibility rules must be installed into the actual R8 input.
+# POI R8 suppressions only silence optional desktop-linkage warnings; they are not runtime compatibility proof. Legacy PPT code must avoid AWT-backed geometry calls.
 for marker in [
     'proguard-rules.pro',
     '-dontwarn java.awt.**',
