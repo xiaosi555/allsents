@@ -340,10 +340,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
-    // App launch is routed to HomeHubScreen; start image preloading immediately in background.
-    LaunchedEffect(Unit) {
-        preloadOfficialAccountImages(context.applicationContext)
-    }
+    // Do not fetch all official-account covers during homepage startup.
+    // Homepage banner and layout previews get priority; article covers load when their page is opened.
 
     LaunchedEffect(pager) {
         while (true) {
