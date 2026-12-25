@@ -571,7 +571,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val copyLayouts = vm.data.layout.filter { it.category != "文章" }
+                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
                 // Preload a small window around the visible cards; distant previews stay on demand.
                 LaunchedEffect(copyLayouts, layoutListState.firstVisibleItemIndex, imageLoader) {
                     val start = layoutListState.firstVisibleItemIndex.coerceAtLeast(0)
