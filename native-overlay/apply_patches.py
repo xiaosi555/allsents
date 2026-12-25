@@ -3881,3 +3881,56 @@ if "root.classList.add('editing')" not in _action or "range.selectNodeContents(r
 if "padding: 12px 15px 0" not in _preview_text:
     raise SystemExit("Preview top spacing not applied")
 print("Layout floating icons, article selection toolbar, duplicate-copy removal, and preview top spacing checks passed.")
+
+
+# My child pages: keep existing add actions, move only verified add entries into
+# a fixed overlay outside the scrolling Page. Do not touch save/filter actions.
+_my_fab_path = java / "ui/MyScreens.kt"
+_my_fab_source = _my_fab_path.read_text(encoding="utf-8")
+_my_fab_svg = "M512 0c282.766222 0 512 229.233778 512 512s-229.233778 512-512 512S0 794.766222 0 512 229.233778 0 512 0z m38.4 473.6v-128a38.4 38.4 0 1 0-76.8 0v128h-128a38.4 38.4 0 0 0 0 76.8h128v128a38.4 38.4 0 0 0 76.8 0v-128h128a38.4 38.4 0 0 0 0-76.8h-128z"
+_my_fab_helper = """
+@Composable
+private fun MyFloatingAdd(onClick: () -> Unit) {
+    val cutout = remember {
+        androidx.compose.ui.graphics.vector.PathParser().parsePathString("%s").toPath().apply {
+            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+        }
+    }
+    Box(
+        modifier = Modifier.padding(end = 16.dp, bottom = 16.dp).size(48.dp)
+            .clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val factor = size.width / 1024f
+            drawContext.transform.scale(factor, factor, androidx.compose.ui.geometry.Offset.Zero)
+            drawPath(cutout, color = AppColors.Theme)
+        }
+    }
+}
+""" % _my_fab_svg
+for _page, _model, _action, _old in [
+    ("LayoutsPage", "LayoutItem", "edit = LayoutItem(id = vm.newId()); isNew = true", 'ThemeChip("+ 新增", true, dark = false) { edit = LayoutItem(id = vm.newId()); isNew = true }'),
+    ("AccountsPage", "Account", "edit = Account(id = vm.newId()); isNew = true", 'ThemeChip("+ 新增账号", true, dark = false) { edit = Account(id = vm.newId()); isNew = true }'),
+]:
+    _head = "private fun " + _page + "(vm: AppViewModel) = Page {"
+    if _my_fab_source.count(_head) != 1:
+        raise SystemExit("My floating add page anchor missing: " + _page)
+    _start = _my_fab_source.index(_head)
+    _end = _my_fab_source.index("\\n}", _start)
+    _part = _my_fab_source[_start:_end + 2]
+    if _part.count(_old) != 1:
+        raise SystemExit("My floating add action anchor missing: " + _page)
+    _part = _part.replace(_head, "private fun " + _page + "(vm: AppViewModel) {", 1)
+    _state = "    var isNew by remember { mutableStateOf(false) }"
+    _part = _part.replace(_state, _state + "\\n    Box(Modifier.fillMaxSize()) {\\n    Page {", 1)
+    _part = _part.replace(_old, "", 1)
+    _part = _part[:-2] + "\\n    }\\n    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { " + _action + " } }\\n    }\\n}"
+    _part = _part.replace("点击右上角新增", "点击右下角新增")
+    _my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
+if "private fun MyFloatingAdd" not in _my_fab_source:
+    _my_fab_source += "\\n" + _my_fab_helper
+if _my_fab_source.count("MyFloatingAdd {") != 2:
+    raise SystemExit("My floating add action verification failed")
+_my_fab_path.write_text(_my_fab_source, encoding="utf-8")
+print("My Layout and Account add actions moved to fixed SVG cutout buttons.")
