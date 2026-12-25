@@ -257,6 +257,22 @@ internal fun quoteEntries(raw: String): List<String> {
     }.filter(String::isNotBlank)
 }
 
+// Presentation-only samples; never written to imported/user quote storage.
+internal fun defaultDailyQuotes(): List<QuoteCardItem> = listOf(
+    Triple("希望是本无所谓有，无所谓无的。这正如地上的路；其实地上本没有路，走的人多了，也便成了路。", "鲁迅", "《故乡》"),
+    Triple("一个老城，有山有水，全在天底下晒着阳光，暖和安适地睡着，只等春风来把它们唤醒，这是不是个理想的境界？", "老舍", "《济南的冬天》"),
+    Triple("燕子去了，有再来的时候；杨柳枯了，有再青的时候；桃花谢了，有再开的时候。但是，聪明的，你告诉我，我们的日子为什么一去不复返呢？", "朱自清", "《匆匆》"),
+    Triple("我在朦胧中，眼前展开一片海边碧绿的沙地来，上面深蓝的天空中挂着一轮金黄的圆月。", "鲁迅", "《故乡》"),
+    Triple("寻梦？撑一支长篙，向青草更青处漫溯，满载一船星辉，在星辉斑斓里放歌。", "徐志摩", "《再别康桥》"),
+    Triple("像针尖上一滴水滴在大海里，我的日子滴在时间的流里，没有声音，也没有影子。", "朱自清", "《匆匆》"),
+    Triple("我要挽那“过去”的年光，但时间的经纬里已织上了“现在”的丝了！", "冰心", "《春水》"),
+    Triple("老年人如秋后之柳，少年人如春前之草；老年人如死海之潴为泽，少年人如长江之初发源。", "梁启超", "《少年中国说》"),
+    Triple("悄悄的我走了，正如我悄悄的来；我挥一挥衣袖，不带走一片云彩。", "徐志摩", "《再别康桥》"),
+    Triple("行到水穷处，坐看云起时。", "王维", "《终南别业》")
+).mapIndexed { index, (text, author, source) ->
+    QuoteCardItem("default_daily_quote_$index", "经典名句", text, author, source, index.toLong())
+}
+
 internal fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): QuoteCardItem {
     val lines = raw.lines().map(String::trim).filter(String::isNotBlank)
     var author = ""
@@ -568,6 +584,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
+    val displayEntries = entries.ifEmpty { defaultDailyQuotes() }
     // Shuffle across all categories and source names instead of following file/import order.
     val randomizedEntries = remember(entries) { entries.shuffled() }
     val todayKey = remember {
