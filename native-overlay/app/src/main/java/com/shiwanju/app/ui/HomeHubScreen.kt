@@ -236,10 +236,10 @@ private fun HomeShortcutGlyph(title: String, fallback: ImageVector, tint: Color,
         val w = b[2] - b[0]
         val h = b[3] - b[1]
         // Optical normalization: 75% of the common 24dp canvas, without stretching.
-        val scale = size.minDimension * 0.75f / maxOf(w, h)
-        val x = (size.width - w * scale) / 2f - b[0] * scale
-        val y = (size.height - h * scale) / 2f - b[1] * scale
-        withTransform({ translate(x, y); scale(scale, scale, androidx.compose.ui.geometry.Offset.Zero) }) {
+        val factor = size.minDimension * 0.75f / maxOf(w, h)
+        val x = (size.width - w * factor) / 2f - b[0] * factor
+        val y = (size.height - h * factor) / 2f - b[1] * factor
+        withTransform({ translate(x, y); scale(factor, factor, androidx.compose.ui.geometry.Offset.Zero) }) {
             glyph.paths.forEach { (cutout, path) ->
                 drawPath(path, tint, blendMode = if (cutout) androidx.compose.ui.graphics.BlendMode.Clear else androidx.compose.ui.graphics.BlendMode.SrcOver)
             }
