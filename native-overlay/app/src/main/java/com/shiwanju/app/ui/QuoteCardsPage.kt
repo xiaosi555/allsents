@@ -259,18 +259,18 @@ internal fun quoteEntries(raw: String): List<String> {
 
 // Presentation-only samples; never written to imported/user quote storage.
 internal fun defaultDailyQuotes(): List<QuoteCardItem> = listOf(
-    "慢一点，也是在向前。",
-    "把普通的日子过得有光。",
-    "今天适合重新开始。",
-    "不必急着成为谁，先成为自己。",
-    "生活的答案，藏在每一次认真里。",
-    "允许一切慢慢发生。",
-    "愿你走过四季，仍有期待。",
-    "把心放轻，把路走稳。",
-    "每一个微小的改变，都值得珍惜。",
-    "明天尚远，今天很好。"
-).mapIndexed { index, text ->
-    parseQuoteCard("default_daily_quote_$index", "默认文案", text, index.toLong())
+    Triple("天行健，君子以自强不息。", "", "《周易·乾卦》"),
+    Triple("路漫漫其修远兮，吾将上下而求索。", "屈原", "《离骚》"),
+    Triple("不积跬步，无以至千里。", "荀子", "《荀子·劝学》"),
+    Triple("海内存知己，天涯若比邻。", "王勃", "《送杜少府之任蜀州》"),
+    Triple("会当凌绝顶，一览众山小。", "杜甫", "《望岳》"),
+    Triple("长风破浪会有时，直挂云帆济沧海。", "李白", "《行路难·其一》"),
+    Triple("行到水穷处，坐看云起时。", "王维", "《终南别业》"),
+    Triple("山重水复疑无路，柳暗花明又一村。", "陆游", "《游山西村》"),
+    Triple("沉舟侧畔千帆过，病树前头万木春。", "刘禹锡", "《酬乐天扬州初逢席上见赠》"),
+    Triple("纸上得来终觉浅，绝知此事要躬行。", "陆游", "《冬夜读书示子聿》")
+).mapIndexed { index, (text, author, source) ->
+    QuoteCardItem("default_daily_quote_$index", "经典名句", text, author, source, index.toLong())
 }
 
 internal fun parseQuoteCard(id: String, tag: String, raw: String, order: Long): QuoteCardItem {
