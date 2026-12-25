@@ -65,7 +65,7 @@ object ConversionEngine {
                 val rows = (0..lastRow).map { rowIndex ->
                     val row = sheet.getRow(rowIndex)
                     (0 until width).map { col ->
-                        if (row?.zeroHeight == true || sheet.isColumnHidden(col)) return@map ""
+                        if ((row?.zeroHeight == true || sheet.isColumnHidden(col)) && !(0 until sheet.numMergedRegions).any { index -> sheet.getMergedRegion(index).let { it.firstRow == rowIndex && it.firstColumn == col } }) return@map ""
                         val cell = row?.getCell(col)
                         if (cell == null) "" else formatter.formatCellValue(cell)
                     }
@@ -2093,7 +2093,7 @@ object ConversionEngine {
                             val actualCol = startColumn + col
                             if (visibleWeights[col] <= 0f) return@mapIndexed emptyList<String>()
                             val merge = mergeAt(rowIndex, actualCol)
-                            val visibleAnchor = merge?.let { maxOf(startColumn, it.column) }
+                            val visibleAnchor = merge?.let { m -> (maxOf(startColumn, m.column) until minOf(startColumn + columns, m.column + m.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f } }
                             if (merge != null && (merge.row != rowIndex || visibleAnchor != actualCol)) emptyList()
                             else {
                                 val span = if (merge == null) 1 else
@@ -2130,7 +2130,7 @@ object ConversionEngine {
                                 if (merge == null) wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                     page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                 }
-                                else if (rowIndex == merge.row && actualCol == maxOf(startColumn, merge.column)) {
+                                else if (rowIndex == merge.row && actualCol == (maxOf(startColumn, merge.column) until minOf(startColumn + columns, merge.column + merge.columnSpan)).firstOrNull { visibleWeights[it - startColumn] > 0f }) {
                                     wrapped[col].drop(lineStart).take(count).forEachIndexed { i, line ->
                                         page.canvas.drawText(line, x + 5f, y + 14f + i * 15f, paint)
                                     }
@@ -2342,7 +2342,7 @@ object ConversionEngine {
                 val values = (1..lastRow).map { rowNumber ->
                     val cells = indexedRows[rowNumber].orEmpty()
                     (1..maxColumn).map { column ->
-                        if (rowNumber in hiddenRows || hiddenColumns.any { column in it }) "" else cells[column].orEmpty()
+                        if ((rowNumber in hiddenRows || hiddenColumns.any { column in it }) && merges.none { it.row == rowNumber - 1 && it.column == column - 1 }) "" else cells[column].orEmpty()
                     }
                 }
                 result.add(DocBlock(false, name, pageBreakBefore = true))
