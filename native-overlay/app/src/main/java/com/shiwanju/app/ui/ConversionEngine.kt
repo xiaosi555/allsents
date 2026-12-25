@@ -108,6 +108,8 @@ object ConversionEngine {
             require(result.isNotEmpty()) { "旧版 Excel 没有可转换的工作表内容" }
             result
         }
+        } catch (error: org.apache.poi.EncryptedDocumentException) {
+            throw IllegalArgumentException("旧版 Excel 文件已加密，请先解除密码保护再转换。", error)
         } catch (error: LinkageError) {
             throw IllegalArgumentException(
                 "当前 Android 环境无法加载旧版 Excel 解析组件。请先在 Office 中另存为 XLSX，再进行转换。",
@@ -163,6 +165,8 @@ object ConversionEngine {
             val blocks = readLegacyWordBlocks(bytes)
             require(blocks.isNotEmpty()) { "旧版 Word 中没有可提取的正文、表格或图片" }
             return blocks
+        } catch (error: org.apache.poi.EncryptedDocumentException) {
+            throw IllegalArgumentException("旧版 Word 文件已加密，请先解除密码保护再转换。", error)
         } catch (error: LinkageError) {
             throw IllegalArgumentException(
                 "当前 Android 环境无法加载旧版 Word 解析组件。请先在 Office 中另存为 DOCX，再进行转换。",
@@ -199,6 +203,10 @@ object ConversionEngine {
                 val paragraph = range.getParagraph(index)
                 if (paragraph.isInTable) {
                     val table = range.getTable(paragraph)
+                    require(table.startOffset <= paragraph.startOffset &&
+                        table.endOffset > paragraph.startOffset && table.endOffset <= range.endOffset) {
+                        "旧版 Word 表格范围无效或无法继续读取"
+                    }
                     require(table.numRows() <= 10000) { "旧版 Word 表格行数超过支持上限" }
                     val tableImages = mutableListOf<DocBlock>()
                     val rows = (0 until table.numRows()).map { rowIndex ->
@@ -215,7 +223,9 @@ object ConversionEngine {
                     if (rows.isNotEmpty()) blocks.add(DocBlock(true, rows = rows))
                     blocks.addAll(tableImages)
                     val end = table.endOffset
+                    val previousIndex = index
                     do { index++ } while (index < range.numParagraphs() && range.getParagraph(index).startOffset < end)
+                    check(index > previousIndex) { "旧版 Word 表格读取未推进" }
                 } else {
                     val text = clean(paragraph.text())
                     if (text.isNotBlank()) blocks.add(DocBlock(false, text))
@@ -280,6 +290,8 @@ object ConversionEngine {
                 require(blocks.any { it is DocumentBlock.Paragraph }) { "旧版 PPT 中没有可提取的文字内容" }
                 StructuredDocument(title, "ppt", blocks)
             }
+        } catch (error: org.apache.poi.EncryptedDocumentException) {
+            throw IllegalArgumentException("旧版 PPT 文件已加密，请先解除密码保护再转换。", error)
         } catch (error: LinkageError) {
             throw IllegalArgumentException(
                 "当前 Android 环境无法加载旧版 PPT 所需的图形类。请先在 Office 中另存为 PPTX，再进行转换。",
@@ -303,7 +315,7 @@ object ConversionEngine {
                 else -> null
             }
         }
-        require(blocks.any { it.text.isNotBlank() }) { "旧版 PPT 中没有可导出的文字内容" }
+        require(blocks.any { !it.pageBreakBefore && it.text.isNotBlank() }) { "旧版 PPT 中没有可导出的文字内容" }
         return blocksToPdf(blocks)
     }
 
