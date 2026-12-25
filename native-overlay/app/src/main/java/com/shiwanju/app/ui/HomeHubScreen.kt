@@ -574,6 +574,16 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 val copyLayouts = vm.data.layout.filter { it.category != "文章" }
+                // Preload a small window around the visible cards; distant previews stay on demand.
+                LaunchedEffect(copyLayouts, layoutListState.firstVisibleItemIndex, imageLoader) {
+                    val start = layoutListState.firstVisibleItemIndex.coerceAtLeast(0)
+                    copyLayouts.drop(start).take(5)
+                        .map { homeLayoutPreviewImage(it.name) }
+                        .distinct()
+                        .forEach { url ->
+                            imageLoader.enqueue(homeImageRequest(context, url, 520, 780))
+                        }
+                }
                 fun openCopyLayouts() {
                     val selected = copyLayouts.firstOrNull { it.id == vm.ui.layoutId } ?: copyLayouts.firstOrNull()
                     if (selected == null) vm.message = "暂无版式，添加版式后即可使用"
