@@ -2158,11 +2158,17 @@ object ConversionEngine {
         fun formatExcelDate(serialText: String, formatId: Int, formatCode: String?, date1904: Boolean): String? {
             val serial = serialText.toDoubleOrNull() ?: return null
             if (!serial.isFinite() || serial < 0.0 || serial > 3000000.0) return null
+            // Ignore literals, escaped characters, padding and colors before
+            // inspecting date/time tokens. A bare m is ambiguous (month/minute).
             val cleanedFormat = formatCode.orEmpty()
                 .replace(Regex("\"[^\"]*\""), "")
                 .replace(Regex("\\[[^]]*]"), "")
-            val isDate = formatId in builtInDateFormats ||
-                Regex("(?i)(y{1,4}|d{1,4}|h{1,2}|s{1,2}|m{1,4})").containsMatchIn(cleanedFormat)
+                .replace(Regex("\\\\.|_.|\\*."), "")
+            val hasYearOrDay = Regex("(?i)[yd]").containsMatchIn(cleanedFormat)
+            val hasClock = Regex("(?i)[hs]").containsMatchIn(cleanedFormat)
+            val hasMonth = Regex("(?i)m").containsMatchIn(cleanedFormat)
+            val isDate = formatId in builtInDateFormats || hasYearOrDay || hasClock ||
+                (hasMonth && (cleanedFormat.contains('/') || cleanedFormat.contains('-') || cleanedFormat.contains(':')))
             if (!isDate) return null
             val millis = (serial * 86_400_000.0).toLong()
             val calendar = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US)
