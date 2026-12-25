@@ -52,10 +52,21 @@ if legacy_xls_dependency not in gradle_text:
 # suppress only their optional linkage warnings instead of bundling large desktop APIs.
 proguard = ROOT / "source/ShiWanJu-Android/app/proguard-rules.pro"
 proguard_text = proguard.read_text(encoding="utf-8") if proguard.exists() else ""
-poi_rules = """\n# Apache POI desktop-only optional APIs are not present on Android.\n-dontwarn java.awt.**\n-dontwarn javax.imageio.**\n-dontwarn org.apache.logging.log4j.**\n-dontwarn org.osgi.**\n-dontwarn aQute.bnd.annotation.**\n-dontwarn edu.umd.cs.findbugs.annotations.**\n"""
+poi_rules = """
+# Apache POI desktop-only optional APIs are not present on Android.
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn org.apache.logging.log4j.**
+-dontwarn org.osgi.**
+-dontwarn aQute.bnd.annotation.**
+-dontwarn edu.umd.cs.findbugs.annotations.**
+"""
 if "-dontwarn java.awt.**" not in proguard_text:
     proguard.parent.mkdir(parents=True, exist_ok=True)
     proguard.write_text(proguard_text.rstrip() + "\n" + poi_rules.lstrip(), encoding="utf-8")
+    installed_rules = proguard.read_text(encoding="utf-8")
+    if "\\n-dontwarn" in installed_rules or "-dontwarn java.awt.**" not in installed_rules:
+        raise SystemExit("POI R8 rules were not written as valid newline-separated directives")
     print("Added Android-only optional POI linkage suppressions to proguard-rules.pro.")
 
 gradle_text = gradle.read_text(encoding="utf-8")
