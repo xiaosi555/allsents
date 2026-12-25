@@ -571,7 +571,16 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
+                // 默认内置文案版式没有独立分类标记，按稳定 ID 纳入首页；文章版式仍明确排除。
+                val defaultCopyLayoutIds = setOf(
+                    "layout_moments",
+                    "layout_duan",
+                    "layout_card",
+                    "layout_sentence"
+                )
+                val copyLayouts = vm.data.layout.filter {
+                    it.category != "文章" && (it.category == "文案" || it.id in defaultCopyLayoutIds)
+                }
                 // Preload a small window around the visible cards; distant previews stay on demand.
                 LaunchedEffect(copyLayouts, layoutListState.firstVisibleItemIndex, imageLoader) {
                     val start = layoutListState.firstVisibleItemIndex.coerceAtLeast(0)
