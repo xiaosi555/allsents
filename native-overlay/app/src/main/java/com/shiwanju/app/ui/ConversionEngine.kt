@@ -1971,8 +1971,14 @@ object ConversionEngine {
         blocks.forEach { block ->
             if (block.pageBreakBefore && y > 48f) nextPage()
             if (block.imageBytes != null) {
-                val bitmap = BitmapFactory.decodeByteArray(block.imageBytes, 0, block.imageBytes.size)
-                    ?: return@forEach
+                val data = block.imageBytes
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@forEach
+                var sample = 1
+                while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 2048 && sample < 16384) sample *= 2
+                val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size,
+                    BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@forEach
                 val maxWidth = usable
                 val maxHeight = 620f
                 val factor = minOf(maxWidth / bitmap.width.toFloat(), maxHeight / bitmap.height.toFloat(), 1f)
