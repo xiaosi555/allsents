@@ -51,6 +51,7 @@ object ConversionEngine {
             val result = mutableListOf<DocBlock>()
             var total = 0L
             for (i in 0 until book.numberOfSheets) {
+                if (book.isSheetHidden(i) || book.isSheetVeryHidden(i)) continue
                 val sheet = book.getSheetAt(i)
                 val last = sheet.lastRowNum
                 var width = 0
@@ -64,6 +65,7 @@ object ConversionEngine {
                 val rows = (0..lastRow).map { rowIndex ->
                     val row = sheet.getRow(rowIndex)
                     (0 until width).map { col ->
+                        if (row?.zeroHeight == true || sheet.isColumnHidden(col)) return@map ""
                         val cell = row?.getCell(col)
                         if (cell == null) "" else formatter.formatCellValue(cell)
                     }
@@ -2179,6 +2181,7 @@ object ConversionEngine {
         val result = mutableListOf<DocBlock>()
         for (sheetIndex in 0 until sheetNodes.length) {
             val sheet = sheetNodes.item(sheetIndex) as org.w3c.dom.Element
+            if (sheet.getAttribute("state") in setOf("hidden", "veryHidden")) continue
             val name = sheet.getAttribute("name").ifBlank { "工作表 " + (sheetIndex + 1) }
             val relationId = sheet.getAttributeNS(
                 "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"
@@ -2186,12 +2189,24 @@ object ConversionEngine {
             val sheetPath = relations[relationId] ?: error("Excel 工作表关系缺失：$name")
             val sheetBytes = files[sheetPath] ?: error("Excel 工作表文件缺失：$name")
             val sheetDocument = parseXml(sheetBytes)
+            val hiddenColumns = mutableListOf<IntRange>()
+            val columnNodes = sheetDocument.getElementsByTagNameNS("*", "col")
+            for (i in 0 until columnNodes.length) {
+                val column = columnNodes.item(i) as org.w3c.dom.Element
+                if (column.getAttribute("hidden") !in setOf("1", "true", "TRUE")) continue
+                val first = column.getAttribute("min").toIntOrNull() ?: continue
+                val last = column.getAttribute("max").toIntOrNull() ?: continue
+                require(first in 1..16384 && last in first..16384) { "Excel 隐藏列范围无效" }
+                hiddenColumns.add(first..last)
+            }
+            val hiddenRows = mutableSetOf<Int>()
             val rowNodes = sheetDocument.getElementsByTagNameNS("*", "row")
             val indexedRows = sortedMapOf<Int, Map<Int, String>>()
             var maxColumn = 0
             for (r in 0 until rowNodes.length) {
                 val row = rowNodes.item(r) as org.w3c.dom.Element
                 val rowNumber = row.getAttribute("r").toIntOrNull() ?: (r + 1)
+                if (row.getAttribute("hidden") in setOf("1", "true", "TRUE")) hiddenRows.add(rowNumber)
                 require(rowNumber in 1..100000 && !indexedRows.containsKey(rowNumber)) { "Excel 行号超出支持范围或重复：$rowNumber" }
                 val cellNodes = row.getElementsByTagNameNS("*", "c")
                 val cells = sortedMapOf<Int, String>()
@@ -2274,7 +2289,9 @@ object ConversionEngine {
                 // by a merge without copying the top-left value into them.
                 val values = (1..lastRow).map { rowNumber ->
                     val cells = indexedRows[rowNumber].orEmpty()
-                    (1..maxColumn).map { column -> cells[column].orEmpty() }
+                    (1..maxColumn).map { column ->
+                        if (rowNumber in hiddenRows || hiddenColumns.any { column in it }) "" else cells[column].orEmpty()
+                    }
                 }
                 result.add(DocBlock(false, name, pageBreakBefore = true))
                 result.add(DocBlock(true, rows = values, mergedCells = merges))
