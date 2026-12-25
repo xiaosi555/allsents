@@ -44,6 +44,9 @@ object ConversionEngine {
 
     /** Binary Excel is parsed separately from OOXML; formulas use cached values. */
     private fun legacyXlsSheets(bytes: ByteArray): List<DocBlock> {
+        // BIFF8 supports 65,536 rows and 256 columns, not XLSX dimensions.
+        val maxRows = 65_536
+        val maxColumns = 256
         try {
         return HSSFWorkbook(ByteArrayInputStream(bytes)).use { book ->
             val formatter = DataFormatter(java.util.Locale.getDefault()).apply { setUseCachedValuesForFormulaCells(true) }
@@ -57,7 +60,7 @@ object ConversionEngine {
                 regions.forEach { region ->
                     require(region.firstRow >= 0 && region.firstColumn >= 0 &&
                         region.lastRow >= region.firstRow && region.lastColumn >= region.firstColumn &&
-                        region.lastRow < 100000 && region.lastColumn < 1024) {
+                        region.lastRow < maxRows && region.lastColumn < maxColumns) {
                         "旧版 Excel 合并区域坐标或范围无效"
                     }
                 }
@@ -82,7 +85,7 @@ object ConversionEngine {
                 for (region in regions) width = maxOf(width, region.lastColumn + 1)
                 if (sheet.physicalNumberOfRows == 0 || width <= 0) continue
                 val lastRow = maxOf(last, regions.maxOfOrNull { it.lastRow } ?: last)
-                require(lastRow < 100000 && width <= 1024) { "旧版 Excel 工作表范围过大" }
+                require(lastRow in 0 until maxRows && width in 1..maxColumns) { "旧版 Excel 工作表范围过大" }
                 total += (lastRow.toLong() + 1) * width
                 require(total <= 1000000L) { "旧版 Excel 单元格范围超过支持上限" }
                 val merges = regions.map { region ->
