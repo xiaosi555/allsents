@@ -2103,7 +2103,9 @@ object ConversionEngine {
                             }
                         }
                         val textLines = (wrapped.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
-                        val minimumLines = (((requestedHeight ?: 0f) - 10f) / 15f).let { kotlin.math.ceil(it.toDouble()).toInt() }.coerceAtLeast(1)
+                        // A malformed or extreme row height must not create millions of PDF pages.
+                        val safeHeight = requestedHeight?.takeIf { it.isFinite() }?.coerceIn(0f, 3000f) ?: 0f
+                        val minimumLines = kotlin.math.ceil(((safeHeight - 10f) / 15f).toDouble()).toInt().coerceAtLeast(1)
                         val lineCount = maxOf(textLines, minimumLines)
                         var lineStart = 0
                         while (lineStart < lineCount) {
