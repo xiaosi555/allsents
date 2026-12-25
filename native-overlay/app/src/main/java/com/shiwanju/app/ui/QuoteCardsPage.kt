@@ -584,7 +584,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
-    val displayEntries = displayEntries.ifEmpty { defaultDailyQuotes() }
+    val displayEntries = entries.ifEmpty { defaultDailyQuotes() }
     // Shuffle across all categories and source names instead of following file/import order.
     val randomizedEntries = remember(displayEntries) { displayEntries.shuffled() }
     val todayKey = remember {
