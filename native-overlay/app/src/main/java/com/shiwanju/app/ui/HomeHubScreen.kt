@@ -593,10 +593,18 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 首页与文案版式页使用同一份真实数据：只排除文章分类。
-                // 不限制内置 ID，也不要求旧版或导入版式必须已有“文案”分类。
-                // 因此有多少个非文章版式，就显示多少个对应卡片。
+                // 首页封面是独立展示数据；只有明确绑定的 ID 才允许进入真实版式。
                 val copyLayouts = vm.data.layout.filter { it.category != "文章" }
+                val homeLayoutCovers = remember {
+                    listOf(
+                        Triple("moments", "朋友圈", "layout_moments"),
+                        Triple("sentence", "文字断句", "layout_sentence"),
+                        Triple("card", "卡片", "layout_card"),
+                        Triple("duan", "断章", "layout_duan"),
+                        Triple("douyin", "抖音", "layout_douyin"),
+                        Triple("other", "版式", "")
+                    )
+                }
                 fun openCopyLayouts() {
                     val selected = copyLayouts.firstOrNull { it.id == vm.ui.layoutId } ?: copyLayouts.firstOrNull()
                     if (selected == null) vm.message = "暂无版式，添加版式后即可使用"
@@ -640,7 +648,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
 
                 Spacer(Modifier.height(8.dp))
                 Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                if (copyLayouts.isNotEmpty()) {
+                if (homeLayoutCovers.isNotEmpty()) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val cardWidth = (maxWidth - 32.dp) / 3.5f
                         LazyRow(
@@ -649,28 +657,30 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(9.dp),
                             contentPadding = PaddingValues(end = 1.dp)
                         ) {
-                            items(copyLayouts.size, key = { copyLayouts[it].id }) { index ->
-                                val layout = copyLayouts[index]
+                            items(homeLayoutCovers, key = { it.first }) { cover ->
+                                val layout = copyLayouts.firstOrNull { it.id == cover.third && cover.third.isNotBlank() }
                                 Column(
                                     Modifier.width(cardWidth).clip(RoundedCornerShape(6.dp)).clickable {
                                         vm.homeLayoutScrollIndex = layoutListState.firstVisibleItemIndex
                                         vm.homeLayoutScrollOffset = layoutListState.firstVisibleItemScrollOffset
-                                        vm.selectLayout(layout.id)
-                                        onNavigate("layout")
+                                        if (layout == null) {
+                                            vm.message = "版式暂未导入"
+                                        } else {
+                                            vm.selectLayout(layout.id)
+                                            onNavigate("layout")
+                                        }
                                     }
                                 ) {
-                                    val previewUrl = homeLayoutPreviewImage(layout.name, layout.id)
-                                    val previewFailed = remember(layout.id, previewUrl) { mutableStateOf(false) }
+                                    val previewUrl = homeLayoutPreviewImage(cover.second, cover.third)
+                                    val previewFailed = remember(cover.first, previewUrl) { mutableStateOf(false) }
                                     val previewModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                                         .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
-                                    if (previewFailed.value) {
-                                        // Use the same real template renderer as the layout page,
-                                        // rather than leaving an empty thumbnail after a network failure.
+                                    if (previewFailed.value && layout != null) {
                                         RenderedLayoutPreview(vm, layout, previewModifier)
                                     } else {
                                         coil.compose.AsyncImage(
                                             model = previewUrl,
-                                            contentDescription = layout.name,
+                                            contentDescription = cover.second,
                                             onError = {
                                                 android.util.Log.e("HomeImage", "Layout load failed: $previewUrl", it.result.throwable)
                                                 previewFailed.value = true
@@ -680,7 +690,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                         )
                                     }
                                     Text(
-                                        layout.name,
+                                        cover.second,
                                         Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
                                         color = AppColors.MyText, fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium, maxLines = 1,
