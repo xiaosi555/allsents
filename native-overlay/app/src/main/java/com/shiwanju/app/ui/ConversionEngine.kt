@@ -2325,20 +2325,41 @@ object ConversionEngine {
                 return row to column
             }
             val mergeNodes = sheetDocument.getElementsByTagNameNS("*", "mergeCell")
-            val merges = (0 until mergeNodes.length).mapNotNull { mergeIndex ->
+            require(mergeNodes.length <= 10000) { "Excel 合并单元格数量超过支持上限" }
+            val merges = (0 until mergeNodes.length).map { mergeIndex ->
                 val ref = (mergeNodes.item(mergeIndex) as? org.w3c.dom.Element)
                     ?.getAttribute("ref").orEmpty()
                 val parts = ref.split(":")
-                if (parts.size != 2) return@mapNotNull null
-                val start = cellCoordinate(parts[0]) ?: return@mapNotNull null
-                val finish = cellCoordinate(parts[1]) ?: return@mapNotNull null
-                if (finish.first < start.first || finish.second < start.second) return@mapNotNull null
+                require(parts.size == 2) { "Excel 合并单元格范围无效：$ref" }
+                val start = cellCoordinate(parts[0]) ?: error("Excel 合并单元格起点无效：$ref")
+                val finish = cellCoordinate(parts[1]) ?: error("Excel 合并单元格终点无效：$ref")
+                require(finish.first >= start.first && finish.second >= start.second &&
+                    start.first in 1..100000 && finish.first <= 100000 &&
+                    start.second in 1..1024 && finish.second <= 1024) {
+                    "Excel 合并单元格范围超出支持边界：$ref"
+                }
                 DocumentBlock.TableMerge(
                     row = start.first - 1,
                     column = start.second - 1,
                     rowSpan = finish.first - start.first + 1,
                     columnSpan = finish.second - start.second + 1
                 )
+            }
+            // Overlapping merged ranges make anchor ownership ambiguous and can
+            // cause duplicate or missing text during PDF/Markdown export.
+            val sortedMerges = merges.sortedWith(compareBy<DocumentBlock.TableMerge> { it.row }.thenBy { it.column })
+            for (i in sortedMerges.indices) {
+                val current = sortedMerges[i]
+                val currentLastRow = current.row.toLong() + current.rowSpan
+                val currentLastColumn = current.column.toLong() + current.columnSpan
+                for (j in i + 1 until sortedMerges.size) {
+                    val other = sortedMerges[j]
+                    if (other.row.toLong() >= currentLastRow) break
+                    val otherLastColumn = other.column.toLong() + other.columnSpan
+                    require(other.column.toLong() >= currentLastColumn || otherLastColumn <= current.column.toLong()) {
+                        "Excel 合并单元格范围相互重叠，无法可靠转换"
+                    }
+                }
             }
             val lastRow = maxOf(indexedRows.keys.maxOrNull() ?: 0,
                 merges.maxOfOrNull { it.row + it.rowSpan } ?: 0)
