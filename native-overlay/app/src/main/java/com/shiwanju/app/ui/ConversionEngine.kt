@@ -185,6 +185,91 @@ object ConversionEngine {
             StructuredDocument(title, "ppt", blocks)
         }
 
+    /** One PDF page per binary slide; retain slide geometry rather than flattening content. */
+    private fun legacyPptToPdf(bytes: ByteArray): Triple<ByteArray,String,String> {
+        val pdf = PdfDocument()
+        try {
+            HSLFSlideShow(ByteArrayInputStream(bytes)).use { deck ->
+                val size = deck.pageSize
+                require(size.width > 0 && size.height > 0 && deck.slides.isNotEmpty() && deck.slides.size <= 10000) { "旧版 PPT 页面尺寸或数量无效" }
+                val scale = 960f / size.width.toFloat()
+                val height = (size.height.toFloat() * scale).toInt().coerceIn(1, 1800)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 18f }
+                val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.DKGRAY; style = Paint.Style.STROKE; strokeWidth = 1f }
+                deck.slides.forEachIndexed { index, slide ->
+                    val page = pdf.startPage(PdfDocument.PageInfo.Builder(960, height, index + 1).create())
+                    try {
+                        slide.shapes.forEach { shape ->
+                            val a = shape.anchor ?: return@forEach
+                            val x = a.x.toFloat() * scale; val y = a.y.toFloat() * scale
+                            val w = a.width.toFloat() * scale; val h = a.height.toFloat() * scale
+                            if (w <= 0f || h <= 0f) return@forEach
+                            val canvas = page.canvas
+                            val save = canvas.save()
+                            canvas.clipRect(x, y, x + w, y + h)
+                            when (shape) {
+                                is HSLFTable -> {
+                                    val rows = shape.numberOfRows; val cols = shape.numberOfColumns
+                                    require(rows in 1..10000 && cols in 1..1024) { "旧版 PPT 表格范围过大" }
+                                    val cw = w / cols; val ch = h / rows
+                                    for (row in 0 until rows) for (col in 0 until cols) {
+                                        val cx = x + col * cw; val cy = y + row * ch
+                                        canvas.drawRect(cx, cy, cx + cw, cy + ch, grid)
+                                        val cellSave = canvas.save()
+                                        canvas.clipRect(cx, cy, cx + cw, cy + ch)
+                                        val value = shape.getCell(row, col)?.text.orEmpty().replace('\n', ' ').replace('\r', ' ')
+                                        var line = ""; var ty = cy + 16f
+                                        for (c in value) {
+                                            if (line.isNotEmpty() && paint.measureText(line + c) > (cw - 8f).coerceAtLeast(1f)) {
+                                                canvas.drawText(line, cx + 4f, ty, paint); line = ""; ty += 20f
+                                            }
+                                            line += c
+                                        }
+                                        if (line.isNotEmpty()) canvas.drawText(line, cx + 4f, ty, paint)
+                                        canvas.restoreToCount(cellSave)
+                                    }
+                                }
+                                is HSLFTextShape -> {
+                                    var ty = y + 20f
+                                    shape.text.orEmpty().split(Regex("[\\r\\n]+")).forEach { paragraph ->
+                                        var line = ""
+                                        for (c in paragraph) {
+                                            if (line.isNotEmpty() && paint.measureText(line + c) > (w - 8f).coerceAtLeast(1f)) {
+                                                canvas.drawText(line, x + 4f, ty, paint); line = ""; ty += 22f
+                                            }
+                                            line += c
+                                        }
+                                        if (line.isNotEmpty()) canvas.drawText(line, x + 4f, ty, paint)
+                                        ty += 22f
+                                    }
+                                }
+                                is HSLFPictureShape -> {
+                                    val data = shape.pictureData?.data
+                                    if (data != null && data.size <= 16 * 1024 * 1024) {
+                                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                                        BitmapFactory.decodeByteArray(data, 0, data.size, options)
+                                        if (options.outWidth > 0 && options.outHeight > 0) {
+                                            var sample = 1
+                                            while (maxOf(options.outWidth, options.outHeight) / sample > 2048) sample *= 2
+                                            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                                            if (bitmap != null) {
+                                                canvas.drawBitmap(bitmap, null, android.graphics.RectF(x, y, x + w, y + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                                                bitmap.recycle()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            canvas.restoreToCount(save)
+                        }
+                    } finally { pdf.finishPage(page) }
+                }
+            }
+            val out = ByteArrayOutputStream(); pdf.writeTo(out)
+            return Triple(out.toByteArray(), "pdf", "application/pdf")
+        } finally { pdf.close() }
+    }
+
     private fun readBoundedInput(context: Context, uri: Uri): ByteArray {
         val output = ByteArrayOutputStream()
         context.contentResolver.openInputStream(uri)?.use { input ->
@@ -243,7 +328,7 @@ object ConversionEngine {
             "word_pdf" -> if (ole) linesToPdf(legacyWordLines(input)) else docxToPdf(input)
             "word_txt" -> Triple((if (ole) legacyWordLines(input) else docxLines(input)).joinToString("\n").toByteArray(Charsets.UTF_8), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(if (ole) legacyXlsSheets(input) else xlsxSheets(input))
-            "ppt_pdf" -> if (ole) linesToPdf(legacyPptDocument(base, input).blocks.map { when (it) { is DocumentBlock.Heading -> it.text; is DocumentBlock.Paragraph -> it.text; else -> "" } }) else pptToPdf(input)
+            "ppt_pdf" -> if (ole) legacyPptToPdf(input) else pptToPdf(input)
             else -> error("该转换类型尚未接入转换引擎")
         }
         val displayName = base.replace(Regex("[\\\\/:*?\\\"<>|]"), "_") + "." + result.second
