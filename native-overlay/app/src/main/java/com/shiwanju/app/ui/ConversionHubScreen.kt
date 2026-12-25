@@ -289,7 +289,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
                 ),
             contentAlignment = Alignment.Center
         ) {
-            ConversionFormatPair(tool.input, tool.output, iconColor, iconBackground, Modifier.size(28.dp))
+            ConversionFormatPair(tool.input, tool.output, iconColor, Modifier.size(28.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -308,7 +308,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
 
 // Filled file-type glyphs: visual references to native format identities, not official logo assets.
 @Composable
-private fun ConversionFormatPair(input: String, output: String, foreground: Color, backing: Color, modifier: Modifier = Modifier) {
+private fun ConversionFormatPair(input: String, output: String, foreground: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val unit = size.minDimension / 28f
         val native = drawContext.canvas.nativeCanvas
@@ -320,7 +320,7 @@ private fun ConversionFormatPair(input: String, output: String, foreground: Colo
                 format.contains("DOC") -> "M1 2 H5 L7 15 H9 L12 5 L15 15 H17 L20 2 H16 L14 10 L12 2 H10 L8 10 L6 2 Z"
                 format.contains("XLS") -> "M2 2 H7 L11 8 L15 2 H20 L14 11 L20 18 H15 L11 13 L7 18 H2 L8 11 Z"
                 format.contains("PPT") -> "M3 2 H12 C23 2 23 13 12 13 H8 V18 H3 Z M8 6 V9 H12 C15 9 15 6 12 6 Z"
-                format.contains("PDF") || format.contains("排序") -> "M10 1 C6 1 7 7 9 12 C4 13 0 15 1 18 C2 21 6 18 10 13 C15 12 19 12 19 15 C19 18 15 17 11 13 C15 12 18 12 19 14 C20 17 17 17 14 15 C8 15 3 20 1 18 C-1 16 5 13 10 12 C8 7 8 3 10 1 Z"
+                format.contains("PDF") || format.contains("排序") -> "M10 1 C6 1 6 7 8 11 C4 12 0 14 1 17 C2 20 6 17 10 13 C14 12 18 12 19 14 C20 17 16 18 12 14 C10 12 9 11 10 9 C12 5 13 1 10 1 Z"
                 format.contains("PNG") || format.contains("JPG") -> "M1 16 L7 8 L11 12 L15 5 L21 16 Z M5 2 A2 2 0 1 1 4.99 2 Z"
                 format.contains("MD") -> "M1 17 V3 H4 L8 9 L12 3 H15 V12 H12 V8 L8 14 L4 8 V17 Z M16 13 H18 V4 H21 V13 H23 L19.5 18 Z"
                 format.contains("JSON") -> "M8 1 C3 1 5 6 2 7 V10 C5 11 3 16 8 16 V13 C6 13 7 10 5 9 C7 8 6 4 8 4 Z M12 1 C17 1 15 6 18 7 V10 C15 11 17 16 12 16 V13 C14 13 13 10 15 9 C13 8 14 4 12 4 Z"
@@ -346,8 +346,8 @@ private fun ConversionFormatPair(input: String, output: String, foreground: Colo
         }
         // Separate horizontal bounds preserve both complete glyphs; only their vertical
         // silhouettes overlap. No background patch erases either format.
-        glyph(input, 0.5f, 1.5f, 16f, 21f)
-        glyph(output, 17.5f, 14.5f, 10f, 12f)
+        glyph(input, 0.5f, 2f, 16f, 19f)
+        glyph(output, 18f, 15f, 9.5f, 11f)
         native.restore()
     }
 }
