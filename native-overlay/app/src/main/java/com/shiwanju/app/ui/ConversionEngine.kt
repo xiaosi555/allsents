@@ -144,7 +144,45 @@ object ConversionEngine {
                     index++
                 }
             }
-            blocks
+            // HWPF exposes embedded Office pictures separately from paragraph text.
+            // Associate each picture with the paragraph containing its character run.
+            val positioned = mutableListOf<Pair<Int, ByteArray>>()
+            var totalImageBytes = 0L
+            for (p in 0 until range.numParagraphs) {
+                val paragraph = range.getParagraph(p)
+                for (c in 0 until paragraph.numCharacterRuns()) {
+                    val run = paragraph.getCharacterRun(c)
+                    val picture = run.text().contains('\u0001') && doc.picturesTable.hasPicture(run)
+                    if (!picture) continue
+                    val data = doc.picturesTable.extractPicture(run, true)?.content ?: continue
+                    totalImageBytes += data.size
+                    require(data.size <= 16 * 1024 * 1024 && totalImageBytes <= 64L * 1024 * 1024) { "旧版 Word 图片数据超过支持上限" }
+                    if (imageMimeType(data) != null) positioned.add(p to data)
+                }
+            }
+            if (positioned.isEmpty()) blocks else {
+                // Preserve text/table order; insert images at the nearest preceding body block.
+                // A table remains one block, so pictures inside a table follow that table.
+                val ordered = mutableListOf<DocBlock>()
+                var paragraphIndex = 0
+                var blockIndex = 0
+                var pictureIndex = 0
+                while (paragraphIndex < range.numParagraphs) {
+                    val paragraph = range.getParagraph(paragraphIndex)
+                    val end = if (paragraph.isInTable) range.getTable(paragraph).endOffset else paragraph.endOffset
+                    val text = clean(paragraph.text())
+                    if (paragraph.isInTable || text.isNotBlank()) {
+                        if (blockIndex < blocks.size) ordered.add(blocks[blockIndex++])
+                    }
+                    while (paragraphIndex < range.numParagraphs && range.getParagraph(paragraphIndex).startOffset < end) {
+                        while (pictureIndex < positioned.size && positioned[pictureIndex].first == paragraphIndex) {
+                            ordered.add(DocBlock(false, imageBytes = positioned[pictureIndex++].second))
+                        }
+                        paragraphIndex++
+                    }
+                }
+                ordered
+            }
         }
 
     private fun legacyWordLines(bytes: ByteArray): List<String> =
@@ -154,7 +192,7 @@ object ConversionEngine {
 
     private fun legacyWordDocument(title: String, bytes: ByteArray): StructuredDocument =
         StructuredDocument(title, "doc", legacyWordBlocks(bytes).map { block ->
-            if (block.isTable) DocumentBlock.Table(block.rows, headerRow = false) else DocumentBlock.Paragraph(block.text)
+            when { block.isTable -> DocumentBlock.Table(block.rows, headerRow = false); block.imageBytes != null -> DocumentBlock.Image(altText = "Word 文档图片", mediaType = imageMimeType(block.imageBytes), bytes = block.imageBytes); else -> DocumentBlock.Paragraph(block.text) }
         })
 
     private fun legacyPptDocument(title: String, bytes: ByteArray): StructuredDocument =
@@ -325,7 +363,7 @@ object ConversionEngine {
             "html_md" -> markdownOutput(htmlStructuredDocument(base, input))
             "json_md" -> markdownOutput(codeStructuredDocument(base, "json", input))
             "xml_md" -> markdownOutput(codeStructuredDocument(base, "xml", input))
-            "word_pdf" -> if (ole) linesToPdf(legacyWordLines(input)) else docxToPdf(input)
+            "word_pdf" -> if (ole) blocksToPdf(legacyWordBlocks(input)) else docxToPdf(input)
             "word_txt" -> Triple((if (ole) legacyWordLines(input) else docxLines(input)).joinToString("\n").toByteArray(Charsets.UTF_8), "txt", "text/plain")
             "excel_pdf" -> rowsToPdf(if (ole) legacyXlsSheets(input) else xlsxSheets(input))
             "ppt_pdf" -> if (ole) legacyPptToPdf(input) else pptToPdf(input)
