@@ -383,6 +383,10 @@ jobs:
           assert 'window.statusBarColor = android.graphics.Color.TRANSPARENT' in library
           PY
 
+      - name: Apply personal information header and editor
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_personal_info.py
+
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
         shell: bash
