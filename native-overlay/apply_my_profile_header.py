@@ -109,39 +109,39 @@ shutil.copy2(root / "native-overlay/app/src/main/res/drawable/personal_settings.
 print("My page updated: no profile favorite/chevrons, settings moved to 24dp theme-tinted SVG icon.")
 
 
-# Final My-section dark surface pass. Never rewrite the shared palette globally.
+# Scoped dark palette for the My root and shared My screens.
 theme_path = project / "src/main/java/com/shiwanju/app/ui/Theme.kt"
 theme = theme_path.read_text(encoding="utf-8")
-anchor = "private var darkAppearance by mutableStateOf(true)"
-if anchor not in theme:
-    raise SystemExit("Cannot locate app appearance state")
-if "val MySectionDark: Boolean" not in theme:
-    theme = theme.replace(anchor, anchor + "\n    val MySectionDark: Boolean get() = darkAppearance", 1)
+anchor = "    val MyCard: Color get() = if (darkAppearance) Color(0xFF1C2023) else Color(0xFFFFFFFF)"
+if theme.count(anchor) != 1:
+    raise SystemExit("Expected exactly one baseline MyCard definition")
+theme = theme.replace(anchor, anchor + """
+    val MySectionBg: Color get() = if (darkAppearance) Color(0xFF191919) else MyBg
+    val MySectionCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F) else MyCard""", 1)
 theme_path.write_text(theme, encoding="utf-8")
 
-def surface(path, official=False):
-    text = path.read_text(encoding="utf-8")
-    # Explicit legacy neutral backgrounds only; light values stay byte-for-byte equivalent.
-    pages = ("0xFFF0F0F0", "0xFFF6F6F6", "0xFF111315")
-    cards = ("0xFFFFFFFF", "0xFFF7F8F9", "0xFF1C2023", "0xFF252A2E")
-    for value in pages + cards:
-        token = "Color(" + value + ")"
-        replacement = "(if (AppColors.MySectionDark) Color(0xFF191919) else " + token + ")" if value in pages else "(if (AppColors.MySectionDark) Color(0xFF1F1F1F) else " + token + ")"
-        # Restrict replacements to surface arguments, not text, icons or artwork.
-        text = re.sub(r'(\.background\(\s*)' + re.escape(token), lambda m: m.group(1) + replacement, text)
-        text = re.sub(r'(\bcontainerColor\s*=\s*)' + re.escape(token), lambda m: m.group(1) + replacement, text)
-    # Paint the page before inset padding, not only the content inside it.
-    text = text.replace(".systemBarsPadding().background(", ".background(" + "if (AppColors.MySectionDark) Color(0xFF191919) else AppColors.MyBg).systemBarsPadding().background(")
-    # Explicit Material dialog container in dark mode; light uses original Material surface.
-    text = re.sub(r'\bAlertDialog\(\s*(?!containerColor\s*=)', 'AlertDialog(\n            containerColor = if (AppColors.MySectionDark) Color(0xFF1F1F1F) else MaterialTheme.colorScheme.surface,\n            ', text)
-    # Explicit white background only on official-page card surfaces.
-    if official:
-        text = text.replace(".background(Color.White)", ".background(if (AppColors.MySectionDark) Color(0xFF1F1F1F) else Color.White)")
-        text = text.replace("Box(Modifier.fillMaxSize().background(Color.White))", "Box(Modifier.fillMaxSize().background(if (AppColors.MySectionDark) Color(0xFF191919) else Color.White))")
-    path.write_text(text, encoding="utf-8")
+s = s.replace("AppColors.MyBg", "AppColors.MySectionBg")
+s = s.replace("AppColors.MyCard", "AppColors.MySectionCard")
+old = 'PageSystemBarAppearance(if (route == "official") Color(0xFFF0F0F0) else AppColors.MySectionBg)'
+new = 'PageSystemBarAppearance(if (route == "official" && !AppColors.IsDark) Color(0xFFF0F0F0) else AppColors.MySectionBg)'
+if s.count(old) != 1:
+    raise SystemExit("Expected baseline My system-bar call")
+s = s.replace(old, new, 1)
+source.write_text(s, encoding="utf-8")
 
-surface(source)
-official_path = project / "src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt"
-if official_path.exists():
-    surface(official_path, official=True)
-print("My dark neutral surfaces patched with appearance-aware page/card/dialog colors; light values preserved.")
+home_path = project / "src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt"
+home = home_path.read_text(encoding="utf-8")
+def exact(old, new):
+    global home
+    if home.count(old) != 1:
+        raise SystemExit("Expected exactly one HomeHub anchor: " + old)
+    home = home.replace(old, new, 1)
+
+exact("val topStatusSurface = if (isMySection || collapseProgress >= 0.5f) AppColors.MyBg else activeTheme",
+      "val topStatusSurface = if (isMySection) AppColors.MySectionBg else if (collapseProgress >= 0.5f) AppColors.MyBg else activeTheme")
+exact("Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {",
+      "Column(Modifier.fillMaxSize().background(if (isMySection) AppColors.MySectionBg else AppColors.MyBg)) {")
+exact("Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPadding().height(52.dp)",
+      "Modifier.fillMaxWidth().background(if (isMySection) AppColors.MySectionBg else AppColors.MyCard).navigationBarsPadding().height(52.dp)")
+home_path.write_text(home, encoding="utf-8")
+print("My scoped dark palette: root, shared My screens and bottom inset.")
