@@ -1,0 +1,149 @@
+from pathlib import Path
+p=Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt")
+s=p.read_text(encoding="utf-8")
+imports="""import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.shiwanju.app.R
+"""
+if "import android.net.Uri" not in s:
+    s=s.replace("import android.content.Context", "import android.content.Context\n"+imports)
+s=s.replace('"backup" -> "备份"; else -> "我的"', '"backup" -> "备份"; "profile" -> "个人信息"; else -> "我的"')
+s=s.replace('"backup" -> BackupPage(vm)', '"backup" -> BackupPage(vm)\n                "profile" -> PersonalInfoPage()')
+s=s.replace('val d = vm.data\n    ListRow("账号"', 'val d = vm.data\n    PersonalInfoHeader { go("profile") }\n    ListRow("账号"')
+if 'private fun PersonalInfoHeader' not in s:
+    s += """
+@Composable
+private fun PersonalInfoHeader(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(64.dp).clip(CircleShape).background(colors.primary),
+            contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.app_logo), contentDescription = null,
+                modifier = Modifier.size(40.dp))
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("拾万句", color = colors.onBackground, fontSize = 24.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.height(4.dp))
+            Text("一句两句拾万句", color = colors.onSurfaceVariant, fontSize = 14.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "个人信息",
+            tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
+    }
+}
+
+@Composable
+private fun PersonalInfoPage() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("personal_profile", Context.MODE_PRIVATE) }
+    var avatar by remember { mutableStateOf(prefs.getString("avatar", "") ?: "") }
+    var nickname by remember { mutableStateOf(prefs.getString("nickname", "") ?: "") }
+    var gender by remember { mutableStateOf(prefs.getString("gender", "") ?: "") }
+    var intro by remember { mutableStateOf(prefs.getString("intro", "") ?: "") }
+    var signature by remember { mutableStateOf(prefs.getString("signature", "") ?: "") }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                prefs.edit().putString("avatar", uri.toString()).apply()
+                avatar = uri.toString()
+            } catch (_: SecurityException) {
+                android.widget.Toast.makeText(context, "无法保存图片访问权限，请重试", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    fun edit(label: String, value: String) { draft = value; editing = label }
+    fun save() {
+        val value = draft.trim()
+        when (editing) {
+            "昵称" -> { nickname = value; prefs.edit().putString("nickname", value).apply() }
+            "介绍自己" -> { intro = value; prefs.edit().putString("intro", value).apply() }
+            "我的签名" -> { signature = value; prefs.edit().putString("signature", value).apply() }
+        }
+        editing = null
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(colors.surface).padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().height(108.dp).clickable { picker.launch(arrayOf("image/*")) },
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("头像", Modifier.weight(1f), color = colors.onSurfaceVariant, fontSize = 16.sp)
+                if (avatar.isNotEmpty()) {
+                    AsyncImage(model = Uri.parse(avatar), contentDescription = "头像",
+                        contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp).clip(CircleShape))
+                } else {
+                    Box(Modifier.size(72.dp).clip(CircleShape).background(colors.primary),
+                        contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.app_logo), null, Modifier.size(44.dp))
+                    }
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
+            ProfileInfoRow("昵称", nickname) { edit("昵称", nickname) }
+            ProfileInfoRow("性别", gender, arrow = true) { editing = "性别" }
+            ProfileInfoRow("介绍自己", intro) { edit("介绍自己", intro) }
+            ProfileInfoRow("我的签名", signature, divider = false) { edit("我的签名", signature) }
+        }
+    }
+    if (editing == "性别") {
+        AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },
+            text = {
+                Column {
+                    listOf("未设置", "男", "女").forEach { option ->
+                        Text(option, Modifier.fillMaxWidth().clickable {
+                            gender = if (option == "未设置") "" else option
+                            prefs.edit().putString("gender", gender).apply()
+                            editing = null
+                        }.padding(vertical = 14.dp), color = colors.onSurface)
+                    }
+                }
+            }, confirmButton = { TextButton(onClick = { editing = null }) { Text("取消") } })
+    } else if (editing != null) {
+        AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },
+            text = { OutlinedTextField(value = draft, onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = editing != "介绍自己",
+                maxLines = if (editing == "介绍自己") 5 else 1) },
+            confirmButton = { TextButton(onClick = { save() }) { Text("保存") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("取消") } })
+    }
+}
+
+@Composable
+private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
+    divider: Boolean = true, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().height(64.dp).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = colors.onSurfaceVariant, fontSize = 16.sp)
+        Spacer(Modifier.width(20.dp))
+        Text(value.ifBlank { "未设置" }, Modifier.weight(1f), color = colors.onSurface,
+            fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (arrow) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+            tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    }
+    if (divider) HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
+}
+"""
+# Confirm every intended route and header insertion before writing.
+for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader { go("profile") }',
+              'private fun PersonalInfoPage()', 'takePersistableUriPermission', '一句两句拾万句']:
+    if token not in s: raise SystemExit("Missing personal-info anchor: "+token)
+p.write_text(s,encoding="utf-8")
