@@ -536,7 +536,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         mutableStateOf(prefs.getStringSet("favorite_ids", emptySet())?.toSet().orEmpty())
     }
     var selectedVisualStyle by remember {
-        mutableIntStateOf(prefs.getInt("visual_style", 0).coerceIn(0, quoteVisualStyles.lastIndex))
+        mutableIntStateOf(prefs.getInt("visual_style", 1).coerceIn(0, quoteVisualStyles.lastIndex))
     }
     var styleMenuExpanded by remember { mutableStateOf(false) }
     var showFavoritesPage by remember { mutableStateOf(false) }
