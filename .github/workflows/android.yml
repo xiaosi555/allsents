@@ -365,6 +365,24 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/verify_page_safe_areas.py
 
+      - name: Verify Readest library theme and homepage icon wiring
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui")
+          library = (root / "ReadestLibraryScreen.kt").read_text()
+          home = (root / "HomeHubScreen.kt").read_text()
+          assert 'imageVector = homeFilledIcon("open-book")' in library
+          assert '"阅读", homeFilledIcon("open-book")' in home
+          assert 'readestThemePalette("weread-grass", systemDark)' in library
+          assert 'if (systemDark) 0.48f else 0.38f' in library
+          assert 'window.statusBarColor = android.graphics.Color.TRANSPARENT' in library
+          PY
+
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
         shell: bash
