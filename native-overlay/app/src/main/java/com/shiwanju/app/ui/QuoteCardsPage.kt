@@ -241,7 +241,7 @@ internal data class QuoteCardItem(
 internal val QuotesAppFont = FontFamily(
     Font(R.font.glaciaiindifference_bold, FontWeight.Bold),
     Font(R.font.glaciaiindifference_regular, FontWeight.Medium),
-    Font(R.font.glaciaiindifference_itallic, FontWeight.Thin)
+    Font(R.font.glaciaiindifference_regular, FontWeight.Light)
 )
 
 internal fun quoteEntries(raw: String): List<String> {
@@ -340,29 +340,6 @@ private fun BoxScope.QuoteCardStyleDetails(
         letterSpacing = 1.15.sp,
         fontWeight = FontWeight.Medium
     )
-}
-
-@Composable
-private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Boolean) {
-    val label = when (styleIndex) {
-        0 -> "PUBLICATION"
-        1 -> "SWISS TYPOGRAPHY"
-        2 -> "ARCHIVE"
-        else -> "PLUSH"
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 1.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            color = secondaryText.copy(alpha = 0.88f),
-            fontFamily = QuotesAppFont,
-            fontSize = 9.sp,
-            letterSpacing = 1.5.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
 }
 
 @Composable
@@ -638,7 +615,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().statusBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
             // Each visual direction has its own editorial identity while preserving the page layout.
-            QuoteStyleHeader(selectedVisualStyle, secondaryText, isDarkAppearance)
             // Reference home header: title and daily quote only, no search/category/tool rows.
             Column(Modifier.fillMaxWidth()) {
                 androidx.compose.material3.Text(
@@ -652,7 +628,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 androidx.compose.material3.Text(
                     text = dailyQuote?.text.orEmpty(),
                     fontFamily = QuotesAppFont,
-                    fontWeight = FontWeight.Thin,
+                    fontWeight = FontWeight.Light,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Normal,
                     fontSize = 16.sp,
                     color = primaryText,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
