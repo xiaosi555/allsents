@@ -35,10 +35,8 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(76.dp).clip(CircleShape).background(colors.primary),
-                contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.app_logo), null, Modifier.size(46.dp))
-            }
+            AsyncImage(model = OFFICIAL_AVATAR, contentDescription = "拾万句头像",
+                contentScale = ContentScale.Crop, modifier = Modifier.size(76.dp).clip(CircleShape))
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("拾万句", color = colors.onBackground, fontSize = 22.sp,
