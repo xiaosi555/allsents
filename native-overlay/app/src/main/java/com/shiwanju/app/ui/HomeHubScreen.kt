@@ -647,6 +647,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
+                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
                 Spacer(Modifier.height(8.dp))
                 Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 if (homeLayoutCovers.isNotEmpty()) {
