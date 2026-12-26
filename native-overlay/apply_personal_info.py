@@ -27,13 +27,14 @@ start = home.end()
 account = re.search(r'(?m)^(\s*)ListRow\(\s*"账号"', s[start:])
 if not account: raise SystemExit("HomePage account row not found")
 at = start + account.start()
-s = s[:at] + account.group(1) + 'PersonalInfoHeader { ' + callback + '("profile") }\n' + s[at:]
+s = s[:at] + account.group(1) + 'PersonalInfoHeader(onProfile = { ' + callback + '("profile") }, onSettings = { ' + callback + '("settings") }) }\n' + s[at:]
 if 'private fun PersonalInfoHeader' not in s:
     s += """
 @Composable
-private fun PersonalInfoHeader(onClick: () -> Unit) {
+private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(end = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onProfile)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(model = OFFICIAL_AVATAR, contentDescription = "拾万句头像",
@@ -42,16 +43,25 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("拾万句", color = colors.onBackground, fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Icon(Icons.Rounded.Star, contentDescription = "公众号标识",
-                        tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(19.dp))
-                    Text(" ›", color = colors.onSurfaceVariant, fontSize = 25.sp)
                 }
                 Text("一句两句拾万句", color = colors.onSurfaceVariant, fontSize = 15.sp)
             }
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "个人信息",
-                tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
         }
     }
+    IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
+        Icon(personalSettingsIcon(), "设置", Modifier.size(24.dp), tint = colors.onBackground)
+    }
+}
+private fun personalSettingsIcon(): androidx.compose.ui.graphics.vector.ImageVector {
+    val b = androidx.compose.ui.graphics.vector.ImageVector.Builder("PersonalSettings", 24.dp, 24.dp, 1024f, 1024f)
+    val p = androidx.compose.ui.graphics.vector.PathParser()
+    val q = androidx.compose.ui.graphics.vector.PathParser()
+    val fill = androidx.compose.ui.graphics.SolidColor(Color.Black)
+    p.parsePathString("M926.9 290.5L733.5 97.1C711 74.6 680.5 62 648.7 62H375.3c-31.8 0-62.3 12.6-84.9 35.1L97.1 290.5C74.6 313 62 343.5 62 375.3v273.4c0 31.8 12.6 62.3 35.1 84.9l193.3 193.3c22.5 22.5 53 35.1 84.9 35.1h273.4c31.8 0 62.3-12.6 84.9-35.1l193.3-193.3c22.5-22.5 35.1-53 35.1-84.9V375.3c0-31.8-12.6-62.3-35.1-84.8zM872 636.3c0 15.9-6.3 31.2-17.6 42.4L678.7 854.4c-11.3 11.3-26.5 17.6-42.4 17.6H387.7c-15.9 0-31.2-6.3-42.4-17.6L169.6 678.7c-11.3-11.3-17.6-26.5-17.6-42.4V387.7c0-15.9 6.3-31.2 17.6-42.4l175.7-175.7c11.3-11.3 26.5-17.6 42.4-17.6h248.5c15.9 0 31.2 6.3 42.4 17.6l175.7 175.7c11.3 11.3 17.6 26.5 17.6 42.4v248.6z")
+    q.parsePathString("M512 512m-120 0a120 120 0 1 0 240 0 120 120 0 1 0-240 0Z")
+    b.addPath(p.toNodes(), fill = fill, pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd)
+    b.addPath(q.toNodes(), fill = fill)
+    return b.build()
 }
 
 @Composable
@@ -105,7 +115,7 @@ private fun PersonalInfoPage() {
                 }
             }
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
-            ProfileInfoRow("昵称", nickname) { edit("昵称", nickname) }
+            ProfileInfoRow("昵称", nickname, arrow = false) { edit("昵称", nickname) }
             ProfileInfoRow("性别", gender, arrow = true) { editing = "性别" }
             ProfileInfoRow("介绍自己", intro) { edit("介绍自己", intro) }
             ProfileInfoRow("我的签名", signature, divider = false) { edit("我的签名", signature) }
@@ -151,8 +161,10 @@ private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
     if (divider) HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
 }
 """
+s, n = re.subn(r'(?m)^[ \t]*ListRow\(\s*"设置"[^\n]*\n', '', s)
+if n != 1: raise SystemExit("Expected one settings row, found " + str(n))
 # Confirm every intended route and header insertion before writing.
-for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader { ' + callback + '("profile") }',
+for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader(onProfile = { ' + callback + '("profile") }, onSettings = { ' + callback + '("settings") }) }',
               'private fun PersonalInfoPage()', 'takePersistableUriPermission', '一句两句拾万句']:
     if token not in s: raise SystemExit("Missing personal-info anchor: "+token)
 # Kotlin rejects duplicate imports even when they refer to the same symbol.
