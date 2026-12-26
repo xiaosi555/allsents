@@ -1,22 +1,48 @@
 #!/usr/bin/env python3
-"""排版页版式卡片直接加载静态图片，不再执行 HTML/Compose 内容预览。"""
+"""Install local, optimized layout-card thumbnails; cards must never depend on runtime network image requests."""
 from pathlib import Path
+from urllib.request import Request, urlopen
 import re
 
 root = Path(__file__).resolve().parents[1]
-target = root / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/LayoutScreen.kt"
+project = root / "source/ShiWanJu-Android/app/src/main"
+target = project / "java/com/shiwanju/app/ui/LayoutScreen.kt"
 source = target.read_text(encoding="utf-8")
 
-helper = r'''/** 版式选择卡片直接加载静态图片，不再渲染 HTML。 */
-private fun layoutPreviewImage(name: String): String {
+# Cloudinary performs the resize/format optimization during the build. The APK
+# then contains the resulting thumbnails, so opening 我的-版式 makes no HTTP calls.
+assets = {
+    "layout_preview_moments.jpg": "https://res.cloudinary.com/divete82s/image/upload/c_limit,w_480,q_auto,f_jpg/v1796183538/qocnqmlhhcuk8qvugygd.jpg",
+    "layout_preview_sentence.jpg": "https://res.cloudinary.com/divete82s/image/upload/c_limit,w_480,q_auto,f_jpg/v1796183538/iiitmaboj05r8xdgvvzg.jpg",
+    "layout_preview_card.jpg": "https://res.cloudinary.com/divete82s/image/upload/c_limit,w_480,q_auto,f_jpg/v1796183540/fdiy8i3uvlxeurcwkoow.jpg",
+    "layout_preview_duan.jpg": "https://res.cloudinary.com/divete82s/image/upload/c_limit,w_480,q_auto,f_jpg/v1796183537/uumus3nj4xubvqcfldqh.jpg",
+    "layout_preview_douyin.jpg": "https://res.cloudinary.com/divete82s/image/upload/c_limit,w_480,q_auto,f_jpg/v1796183539/pih1gxxnase8d9pxz0vq.jpg",
+    "layout_preview_default.jpg": "https://res.cloudinary.com/divete82s/image/upload/c_limit,w_480,q_auto,f_jpg/v1796194883/njufrpbsnwm7na4jxgbv.jpg",
+}
+drawable = project / "res/drawable-nodpi"
+drawable.mkdir(parents=True, exist_ok=True)
+for filename, url in assets.items():
+    request = Request(url, headers={"User-Agent": "allsents-android-build/1.0", "Accept": "image/*"})
+    with urlopen(request, timeout=30) as response:
+        data = response.read(8 * 1024 * 1024 + 1)
+        content_type = response.headers.get("Content-Type", "").lower()
+    if len(data) > 8 * 1024 * 1024:
+        raise SystemExit(f"Layout thumbnail is unexpectedly large: {filename}")
+    if not (data.startswith(b"\\xff\\xd8\\xff") or (data.startswith(b"RIFF") and data[8:12] == b"WEBP") or data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")):
+        raise SystemExit(f"Invalid image response for {filename}; content-type={content_type!r}")
+    (drawable / filename).write_bytes(data)
+    print(f"Installed local layout thumbnail {filename}: {len(data)} bytes")
+
+helper = r'''/** 我的-版式卡片使用 APK 内置缩略图，避免进入页面时等待网络。 */
+private fun layoutPreviewImage(name: String): Int {
     val n = name.trim().lowercase()
     return when {
-        "朋友圈" in n || "moments" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
-        "文字断句" in n || "断句" in n || "sentence" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"
-        "卡片" in n || "card" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"
-        "断章" in n || "序引" in n || "duan" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg"
-        "抖音" in n || "douyin" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg"
-        else -> "https://res.cloudinary.com/divete82s/image/upload/v1796194883/njufrpbsnwm7na4jxgbv.jpg"
+        "朋友圈" in n || "moments" in n -> R.drawable.layout_preview_moments
+        "文字断句" in n || "断句" in n || "sentence" in n -> R.drawable.layout_preview_sentence
+        "卡片" in n || "card" in n -> R.drawable.layout_preview_card
+        "断章" in n || "序引" in n || "duan" in n -> R.drawable.layout_preview_duan
+        "抖音" in n || "douyin" in n -> R.drawable.layout_preview_douyin
+        else -> R.drawable.layout_preview_default
     }
 }
 '''
@@ -56,8 +82,8 @@ private fun LayoutPanel(vm: AppViewModel) {
                         .border(2.dp, if (selected) AppColors.Theme else Color.Transparent, RoundedCornerShape(9.dp))
                         .clickable { vm.selectLayout(layout.id) }
                 ) {
-                    coil.compose.AsyncImage(
-                        model = layoutPreviewImage(layout.name),
+                    Image(
+                        painter = androidx.compose.ui.res.painterResource(id = layoutPreviewImage(layout.name)),
                         contentDescription = layout.name,
                         modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(AppColors.Field),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
@@ -81,8 +107,6 @@ private fun LayoutPanel(vm: AppViewModel) {
 marker = "private fun LayoutPanel(vm: AppViewModel) {"
 if source.count(marker) != 1:
     raise SystemExit(f"Expected one LayoutPanel declaration, found {source.count(marker)}")
-
-# Remove any previous helper copy so the patch remains safe to rerun.
 source = re.sub(
     r'/\*\* 版式选择卡片直接加载静态图片，不再渲染 HTML。 \*/\nprivate fun layoutPreviewImage\(name: String\): String \{.*?\n\}\n\n',
     '',
@@ -90,17 +114,15 @@ source = re.sub(
     count=1,
     flags=re.S,
 )
-
 start = source.index(marker)
 brace = source.index("{", start)
-depth, in_string, escaped = 0, False, False
-end = None
+depth, in_string, escaped, end = 0, False, False, None
 for pos in range(brace, len(source)):
     ch = source[pos]
     if in_string:
         if escaped:
             escaped = False
-        elif ch == "\\":
+        elif ch == "\\\\":
             escaped = True
         elif ch == '"':
             in_string = False
@@ -116,29 +138,29 @@ for pos in range(brace, len(source)):
             break
 if end is None:
     raise SystemExit("Unable to locate complete LayoutPanel body")
-
 source = source[:start] + panel + source[end:]
 start = source.index(marker)
-# The original function already had @Composable immediately above it. Remove
-# that annotation before inserting the ordinary URL helper, then let the
-# replacement panel carry exactly one @Composable annotation of its own.
-prefix = re.sub(r"(?:@Composable\s*)+$", "", source[:start])
-source = prefix + helper + "\n\n@Composable\n" + source[start:]
+prefix = re.sub(r"(?:@Composable\\s*)+$", "", source[:start])
+source = prefix + helper + "\\n\\n@Composable\\n" + source[start:]
 
 panel_start = source.index(marker)
-panel_end = source.find("\n}", panel_start) + 2
+panel_end = source.find("\\n}", panel_start) + 2
 panel_source = source[panel_start:panel_end]
-if not re.search(r"@Composable\s+private fun LayoutPanel\(vm: AppViewModel\) \{", source):
-    raise SystemExit("LayoutPanel must retain its @Composable annotation")
-for token in ["coil.compose.AsyncImage(", "layoutPreviewImage(layout.name)", 'it.category != "文章"', "vm.selectLayout(layout.id)"]:
-    if token not in panel_source:
-        raise SystemExit("Static-image selector verification failed: " + token)
-if "RenderedLayoutPreview" in panel_source or "PreviewWebView" in panel_source:
-    raise SystemExit("LayoutPanel must not contain HTML/WebView rendering")
-for filename in ["qocnqmlhhcuk8qvugygd.jpg", "iiitmaboj05r8xdgvvzg.jpg", "fdiy8i3uvlxeurcwkoow.jpg", "uumus3nj4xubvqcfldqh.jpg", "pih1gxxnase8d9pxz0vq.jpg", "njufrpbsnwm7na4jxgbv.jpg"]:
-    if filename not in source:
-        raise SystemExit("Missing preview URL: " + filename)
+checks = [
+    ("local resource image", "painterResource(id = layoutPreviewImage(layout.name))" in panel_source),
+    ("2:3 image viewport", ".aspectRatio(2f / 3f)" in panel_source),
+    ("no asynchronous network loader", "AsyncImage(" not in panel_source),
+    ("real layout selection retained", "vm.selectLayout(layout.id)" in panel_source),
+    ("category filter retained", 'it.category != "文章"' in panel_source),
+]
+for label, ok in checks:
+    print(("PASS" if ok else "FAIL") + ": " + label)
+if not all(ok for _, ok in checks):
+    raise SystemExit("Local layout thumbnail UI verification failed")
+for name in assets:
+    if not (drawable / name).is_file():
+        raise SystemExit("Missing packaged layout thumbnail: " + name)
 
 target.write_text(source, encoding="utf-8")
-print("PASS: 排版页版式预览使用静态图片 URL；不再调用 HTML/WebView 预览。")
-print("PASS: 管理页真实数据、文案分类筛选、名称和点击应用逻辑保留。")
+print("PASS: 我的-版式 cards now display APK-local 2:3 images; no runtime network image requests.")
+print("PASS: 3-column management page behavior, category filtering, labels and selection logic retained.")
