@@ -672,23 +672,17 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                     }
                                 ) {
                                     val previewUrl = homeLayoutPreviewImage(cover.second, cover.third)
-                                    val previewFailed = remember(cover.first, previewUrl) { mutableStateOf(false) }
                                     val previewModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
                                         .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
-                                    if (previewFailed.value && layout != null) {
-                                        RenderedLayoutPreview(vm, layout, previewModifier)
-                                    } else {
-                                        coil.compose.AsyncImage(
-                                            model = previewUrl,
-                                            contentDescription = cover.second,
-                                            onError = {
-                                                android.util.Log.e("HomeImage", "Layout load failed: $previewUrl", it.result.throwable)
-                                                previewFailed.value = true
-                                            },
-                                            modifier = previewModifier,
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    }
+                                    coil.compose.AsyncImage(
+                                        model = previewUrl,
+                                        contentDescription = cover.second,
+                                        onError = {
+                                            android.util.Log.e("HomeImage", "Layout cover image load failed: $previewUrl", it.result.throwable)
+                                        },
+                                        modifier = previewModifier,
+                                        contentScale = ContentScale.Crop
+                                    )
                                     Text(
                                         cover.second,
                                         Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
