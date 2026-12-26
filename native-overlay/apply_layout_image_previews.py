@@ -28,7 +28,7 @@ for filename, url in assets.items():
         content_type = response.headers.get("Content-Type", "").lower()
     if len(data) > 8 * 1024 * 1024:
         raise SystemExit(f"Layout thumbnail is unexpectedly large: {filename}")
-    if not (data.startswith(b"\\xff\\xd8\\xff") or (data.startswith(b"RIFF") and data[8:12] == b"WEBP") or data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")):
+    if not (data.startswith(b"\xff\xd8\xff") or (data.startswith(b"RIFF") and data[8:12] == b"WEBP") or data.startswith(b"\x89PNG\r\n\x1a\n")):
         raise SystemExit(f"Invalid image response for {filename}; content-type={content_type!r}")
     (drawable / filename).write_bytes(data)
     print(f"Installed local layout thumbnail {filename}: {len(data)} bytes")
@@ -140,8 +140,8 @@ if end is None:
     raise SystemExit("Unable to locate complete LayoutPanel body")
 source = source[:start] + panel + source[end:]
 start = source.index(marker)
-prefix = re.sub(r"(?:@Composable\\s*)+$", "", source[:start])
-source = prefix + helper + "\\n\\n@Composable\\n" + source[start:]
+prefix = re.sub(r"(?:@Composable\s*)+$", "", source[:start])
+source = prefix + helper + "\n\n@Composable\n" + source[start:]
 
 panel_start = source.index(marker)
 panel_end = source.find("\\n}", panel_start) + 2
