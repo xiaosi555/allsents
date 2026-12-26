@@ -281,6 +281,16 @@ for target in (my_screens, official):
     src = src.replace('if (route == "official") AppColors.MyBg else AppColors.MyBg', 'AppColors.MyBg')
     target.write_text(src, encoding='utf-8')
 
+# Explicitly theme the profile rows and its native editing dialogs.
+my_source = my_screens.read_text(encoding="utf-8")
+profile_start = my_source.find("private fun PersonalInfoPage(")
+if profile_start >= 0:
+    profile = my_source[profile_start:]
+    profile = profile.replace(".background(colors.surface)", ".background(AppColors.MyCard)")
+    profile = profile.replace('AlertDialog(onDismissRequest = { editing = null }, title', 'AlertDialog(onDismissRequest = { editing = null }, containerColor = AppColors.MyCard, title')
+    my_source = my_source[:profile_start] + profile
+my_screens.write_text(my_source, encoding="utf-8")
+
 final_main = main.read_text(encoding="utf-8")
 if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
     raise SystemExit("MainActivity status bar is not transparent")
