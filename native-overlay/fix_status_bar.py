@@ -164,7 +164,7 @@ route_marker = "    val route = routeStack.last()"
 if "PageSystemBarAppearance(if (route == \"official\")" not in s:
     if s.count(route_marker) != 1:
         raise SystemExit("MyScreen route-state anchor missing")
-    s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)", 1)
+    s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(AppColors.MyBg)", 1)
 # The parent owns the only system-bar inset. Match its background to the active
 # route so the status-bar area is the same continuous surface as the page.
 my_root_old = ".background(AppColors.MyBg).systemBarsPadding()"
@@ -178,7 +178,7 @@ my_screens.write_text(s, encoding="utf-8")
 official = UI / "OfficialAccountPage.kt"
 s = official.read_text(encoding="utf-8")
 official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
-official_no_inset = ".background(Color(0xFFF0F0F0))) {"
+official_no_inset = ".background(AppColors.MyBg)) {"
 official_wrong = ".systemBarsPadding().background(Color(0xFFF0F0F0))) {"
 official_old = ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {"
 if official_no_inset not in s:
@@ -269,6 +269,17 @@ if new_topbar not in s:
         raise SystemExit("Readest PDF/CBZ top app bar anchor missing")
     s = s.replace(old_topbar, new_topbar, 1)
 fixed.write_text(s, encoding="utf-8")
+
+
+# Normalize My and Official final generated surfaces.
+for target in (my_screens, official):
+    src = target.read_text(encoding='utf-8')
+    src = src.replace('Color(0xFFF0F0F0)', 'AppColors.MyBg')
+    src = src.replace('.background(Color.White)', '.background(AppColors.MyCard)')
+    src = src.replace('.background(Color(0xFFFFFFFF))', '.background(AppColors.MyCard)')
+    src = src.replace('.background(Color(0xFF1F1F1F))', '.background(AppColors.MyCard)')
+    src = src.replace('if (route == "official") AppColors.MyBg else AppColors.MyBg', 'AppColors.MyBg')
+    target.write_text(src, encoding='utf-8')
 
 final_main = main.read_text(encoding="utf-8")
 if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
