@@ -817,7 +817,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                             }
                                         }
                                 ) {
-                                    // Crop to a square first, then reveal its rightmost 2:3 slice.
+                                    // Crop to a square first, then reveal its leftmost 2:3 slice.
                                     BoxWithConstraints(
                                         Modifier.fillMaxWidth()
                                             .aspectRatio(2f / 3f)
@@ -829,7 +829,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                             modifier = Modifier
                                                 .width(maxWidth * 1.5f)
                                                 .fillMaxHeight()
-                                                .align(Alignment.CenterEnd),
+                                                .align(Alignment.CenterStart),
                                             contentScale = ContentScale.Crop,
                                             alignment = Alignment.Center
                                         )
