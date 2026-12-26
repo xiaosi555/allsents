@@ -291,6 +291,69 @@ if profile_start >= 0:
     profile = profile.replace(".background(colors.surface)", ".background(AppColors.MyCard)")
     profile = profile.replace('AlertDialog(onDismissRequest = { editing = null }, title', 'AlertDialog(onDismissRequest = { editing = null }, containerColor = AppColors.MyCard, title')
     my_source = my_source[:profile_start] + profile
+# Normalize actual composable calls, including legacy route-dependent variants.
+my_source = re.sub(r'(?m)^[ \t]*(?:com\.shiwanju\.app\.ui\.)?PageSystemBarAppearance\([^\n]*\)[ \t]*
+
+final_main = main.read_text(encoding="utf-8")
+if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity status bar is not transparent")
+if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity navigation bar is not transparent")
+if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
+    raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
+for path, marker in (
+    (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
+    (official, ".background(AppColors.MyBg)) {"),
+    (home, "topStatusSurface.luminance() > 0.5f"),
+    (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
+    (layout, "PageSystemBarAppearance(AppColors.Bg)"),
+    (xingtu, "PageSystemBarAppearance(XingtuV4FixedDark.bg)"),
+    (quotes, "PageSystemBarAppearance(pageBackground)"),
+):
+    if marker not in path.read_text(encoding="utf-8"):
+        raise SystemExit(f"Missing page-owned system-bar contrast: {path.name}")
+for path in (library, reader, fixed):
+    source = path.read_text(encoding="utf-8")
+    if "statusBarColor = " in source and "Color.TRANSPARENT" not in source:
+        raise SystemExit(f"Non-transparent status-bar fill remains in {path.name}")
+if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding="utf-8"):
+    raise SystemExit("Readest library still paints an independent status-bar background")
+
+print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
+, '', my_source)
+route_matches = list(re.finditer(r'(?m)^(?P<indent>[ \t]*)val route = routeStack\.last\(\)[ \t]*
+
+final_main = main.read_text(encoding="utf-8")
+if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity status bar is not transparent")
+if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity navigation bar is not transparent")
+if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
+    raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
+for path, marker in (
+    (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
+    (official, ".background(AppColors.MyBg)) {"),
+    (home, "topStatusSurface.luminance() > 0.5f"),
+    (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
+    (layout, "PageSystemBarAppearance(AppColors.Bg)"),
+    (xingtu, "PageSystemBarAppearance(XingtuV4FixedDark.bg)"),
+    (quotes, "PageSystemBarAppearance(pageBackground)"),
+):
+    if marker not in path.read_text(encoding="utf-8"):
+        raise SystemExit(f"Missing page-owned system-bar contrast: {path.name}")
+for path in (library, reader, fixed):
+    source = path.read_text(encoding="utf-8")
+    if "statusBarColor = " in source and "Color.TRANSPARENT" not in source:
+        raise SystemExit(f"Non-transparent status-bar fill remains in {path.name}")
+if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding="utf-8"):
+    raise SystemExit("Readest library still paints an independent status-bar background")
+
+print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
+, my_source))
+if len(route_matches) != 1:
+    raise SystemExit(f"MyScreen final route-state anchor expected once, found {len(route_matches)}")
+route_match = route_matches[0]
+my_source = my_source[:route_match.end()] + "\n" + route_match.group("indent") + "PageSystemBarAppearance(AppColors.MyBg)" + my_source[route_match.end():]
 my_screens.write_text(my_source, encoding="utf-8")
 
 final_main = main.read_text(encoding="utf-8")
