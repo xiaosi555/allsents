@@ -253,7 +253,7 @@ private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
  * Filled homepage shortcut icons. Kept separate from the global line icon set so
  * this visual refresh affects only the six primary homepage destinations.
  */
-private fun homeFilledIcon(name: String): ImageVector {
+internal fun homeFilledIcon(name: String): ImageVector {
     val shapes = when (name) {
         "copy-page" -> listOf(
             // Material Symbols filled: text_snippet.
