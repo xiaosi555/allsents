@@ -15,8 +15,18 @@ import com.shiwanju.app.R
 if "import android.net.Uri" not in s:
     s=s.replace("import android.content.Context", "import android.content.Context\n"+imports)
 s=s.replace('"backup" -> "备份"; else -> "我的"', '"backup" -> "备份"; "profile" -> "个人信息"; else -> "我的"')
-s=s.replace('"backup" -> BackupPage(vm)', '"backup" -> BackupPage(vm)\n                "profile" -> PersonalInfoPage()')
-s=s.replace('val d = vm.data\n    ListRow("账号"', 'val d = vm.data\n    PersonalInfoHeader { go("profile") }\n    ListRow("账号"')
+import re
+# Support both the archived source and its normalized route-stack version.
+s, route_count = re.subn(r'(?m)^(\s*)"backup"\s*->\s*([^\n]+)$', lambda m: m.group(0) + "\n" + m.group(1) + '"profile" -> PersonalInfoPage()', s, count=1)
+if route_count != 1: raise SystemExit("Profile route anchor not found")
+home = re.search(r'fun HomePage\s*\([^)]*?([A-Za-z_][A-Za-z0-9_]*)\s*:\s*\(String\)\s*->\s*Unit', s)
+if not home: raise SystemExit("HomePage navigation callback not found")
+callback = home.group(1)
+start = home.end()
+account = re.search(r'(?m)^(\s*)ListRow\(\s*"账号"', s[start:])
+if not account: raise SystemExit("HomePage account row not found")
+at = start + account.start()
+s = s[:at] + account.group(1) + 'PersonalInfoHeader { ' + callback + '("profile") }\n' + s[at:]
 if 'private fun PersonalInfoHeader' not in s:
     s += """
 @Composable
@@ -143,7 +153,7 @@ private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
 }
 """
 # Confirm every intended route and header insertion before writing.
-for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader { go("profile") }',
+for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader { ' + callback + '("profile") }',
               'private fun PersonalInfoPage()', 'takePersistableUriPermission', '一句两句拾万句']:
     if token not in s: raise SystemExit("Missing personal-info anchor: "+token)
 p.write_text(s,encoding="utf-8")
