@@ -46,14 +46,10 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
                         tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(19.dp))
                     Text(" ›", color = colors.onSurfaceVariant, fontSize = 25.sp)
                 }
-                Text("上海", color = colors.onSurfaceVariant, fontSize = 15.sp)
+                Text("一句两句拾万句", color = colors.onSurfaceVariant, fontSize = 15.sp)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "个人信息",
                 tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-            Text("一句两句拾万句", color = colors.onBackground, fontSize = 16.sp)
-            Spacer(Modifier.height(12.dp))
         }
     }
 }
