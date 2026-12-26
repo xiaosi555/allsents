@@ -5,6 +5,7 @@ imports="""import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.ui.res.painterResource
@@ -41,9 +42,11 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("拾万句", color = colors.onBackground, fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("上海", color = colors.onSurfaceVariant, fontSize = 15.sp,
-                        modifier = Modifier.padding(start = 8.dp))
+                    Icon(Icons.Rounded.Star, contentDescription = "公众号标识",
+                        tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(19.dp))
+                    Text(" ›", color = colors.onSurfaceVariant, fontSize = 25.sp)
                 }
+                Text("上海", color = colors.onSurfaceVariant, fontSize = 15.sp)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "个人信息",
                 tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
@@ -156,4 +159,17 @@ private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
 for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader { ' + callback + '("profile") }',
               'private fun PersonalInfoPage()', 'takePersistableUriPermission', '一句两句拾万句']:
     if token not in s: raise SystemExit("Missing personal-info anchor: "+token)
+# Kotlin rejects duplicate imports even when they refer to the same symbol.
+seen = set()
+lines = []
+for line in s.splitlines(keepends=True):
+    if line.startswith("import "):
+        key = line.strip()
+        if key in seen:
+            continue
+        seen.add(key)
+    lines.append(line)
+s = "".join(lines)
+assert s.count("import androidx.compose.material.icons.Icons") == 1
+assert s.count("import androidx.compose.ui.layout.ContentScale") == 1
 p.write_text(s,encoding="utf-8")
