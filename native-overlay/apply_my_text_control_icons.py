@@ -9,10 +9,14 @@ old_view = 'ThemeChip(if (grid) "列表" else "宫格", false, dark = false) { v
 new_view = 'MyTextControlIcon(if (grid) "list" else "grid", if (grid) "列表" else "宫格") { vm.setTextViewMode(if (grid) "list" else "grid") }'
 old_sort = 'ThemeChip(if (sorting) "完成" else "排序", sorting, dark = false) { sorting = !sorting }'
 new_sort = 'MyTextControlIcon(if (sorting) "done" else "sort", if (sorting) "完成" else "排序", selected = sorting) { sorting = !sorting }'
+start = s.index("private fun TextsPage(")
+end = s.index("\n@Composable", start)
+section = s[start:end]
 for old, new in [(old_view, new_view), (old_sort, new_sort)]:
-    if s.count(old) != 1:
+    if section.count(old) != 1:
         raise SystemExit("My TextsPage control anchor missing or ambiguous: " + old)
-    s = s.replace(old, new, 1)
+    section = section.replace(old, new, 1)
+s = s[:start] + section + s[end:]
 
 helper = """
 @Composable
@@ -69,7 +73,7 @@ for name, paths in icons.items():
     xml += '</vector>\n'
     (out / ("my_text_" + name + ".xml")).write_text(xml, encoding="utf-8")
 
-assert old_view not in s and old_sort not in s
+assert old_view not in section and old_sort not in section
 assert s.count("MyTextControlIcon(") == 3
 assert "vm.setTextViewMode(if (grid) \"list\" else \"grid\")" in s
 assert "sorting = !sorting" in s
