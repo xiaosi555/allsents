@@ -3899,7 +3899,8 @@ _text_part = _my_fab_source[_text_start:_text_end]
 _text_add = 'ThemeChip("+ 新建模块", true, dark = false) { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true }'
 if _text_part.count(_text_add) != 1:
     raise SystemExit("My floating add TextsPage action anchor missing")
-_text_part = _text_part.replace(_text_head, "private fun TextsPage(vm: AppViewModel) {\n    Box(Modifier.fillMaxSize()) {\n        Page {", 1)
+_text_part = _text_part.replace(_text_head, "private fun TextsPage(vm: AppViewModel) {\n    Box(Modifier.fillMaxSize()) {\n        var edit by remember { mutableStateOf<TextModule?>(null) }\n        var isNew by remember { mutableStateOf(false) }\n        Page {", 1)
+_text_part = _text_part.replace("    var edit by remember { mutableStateOf<TextModule?>(null) }\n    var isNew by remember { mutableStateOf(false) }\n", "", 1)
 _text_part = _text_part.replace(_text_add, "", 1)
 _text_part = _text_part.replace("点击右上角新建", "点击右下角新增")
 _text_part += '\n        Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true } }\n    }\n}'
