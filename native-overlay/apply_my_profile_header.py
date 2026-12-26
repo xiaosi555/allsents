@@ -107,3 +107,56 @@ resource = project / "src/main/res/drawable/personal_settings.xml"
 resource.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(root / "native-overlay/app/src/main/res/drawable/personal_settings.xml", resource)
 print("My page updated: no profile favorite/chevrons, settings moved to 24dp theme-tinted SVG icon.")
+
+
+# My section dark palette: page/system insets and cards/dialogs are distinct.
+# Apply after all My/profile/settings patches so later legacy surfaces cannot override it.
+def my_dark_surfaces(path, official=False):
+    text = path.read_text(encoding="utf-8")
+    page = "AppColors.MyBg"
+    card = "AppColors.MyCard"
+    text_main = "AppColors.MyText"
+    text_dim = "AppColors.MyDim"
+    if official:
+        text = text.replace("Box(Modifier.fillMaxSize().background(Color.White))", "Box(Modifier.fillMaxSize().background(" + page + "))")
+        text = text.replace(".systemBarsPadding().background(Color(0xFFF0F0F0))", ".systemBarsPadding().background(" + page + ")")
+    # Only neutral legacy colors; preserve explicit semantic/accent/image colors.
+    for color in ("0xFFF0F0F0", "0xFFF6F6F6", "0xFF111315"):
+        text = text.replace("Color(" + color + ")", page)
+    for color in ("0xFFFFFFFF", "0xFFF7F8F9", "0xFF1C2023", "0xFF252A2E"):
+        text = text.replace("Color(" + color + ")", card)
+    # White surfaces in the official page are headers, profile and article cards.
+    if official:
+        text = text.replace(".background(Color.White)", ".background(" + card + ")")
+        text = text.replace("color = Color(0xFF191919)", "color = " + text_main)
+        text = text.replace("color = Color(0xFF171717)", "color = " + text_main)
+        text = text.replace("color = Color(0xFF292929)", "color = " + text_dim)
+        text = text.replace("color = Color(0xFF202020)", "color = " + text_main)
+        text = text.replace("color = Color(0xFFEFEFEF)", "color = AppColors.MyLine")
+    # Explicit dialog surfaces prevent Material defaults or light-only colors.
+    text = re.sub(r'AlertDialog\\(\\s*', lambda m: m.group(0) + "containerColor = AppColors.MyCard,\\n            ", text)
+    path.write_text(text, encoding="utf-8")
+    if "0xFFF0F0F0" in text or "0xFFF6F6F6" in text:
+        raise SystemExit("Legacy light page surface remains: " + str(path))
+    return text
+
+my = my_dark_surfaces(source)
+official_path = project / "src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt"
+official = my_dark_surfaces(official_path, official=True)
+theme_path = project / "src/main/java/com/shiwanju/app/ui/Theme.kt"
+theme = theme_path.read_text(encoding="utf-8")
+# Keep the shared palette exact in dark mode and preserve existing light values.
+for old, new in (
+    ("0xFF111315", "0xFF191919"),
+    ("0xFF1C2023", "0xFF1F1F1F"),
+    ("0xFF252A2E", "0xFF1F1F1F"),
+):
+    theme = theme.replace(old, new)
+if "0xFF191919" not in theme or "0xFF1F1F1F" not in theme:
+    raise SystemExit("Required dark palette missing")
+theme_path.write_text(theme, encoding="utf-8")
+if ".background(AppColors.MyBg).systemBarsPadding()" not in my:
+    raise SystemExit("My root must paint the system inset with the page color")
+if "containerColor = AppColors.MyCard" not in my:
+    raise SystemExit("My dialogs must use the card surface")
+print("My dark surfaces: #191919 page/system bars, #1F1F1F cards/dialogs; light mode retained.")
