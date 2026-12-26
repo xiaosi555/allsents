@@ -383,13 +383,13 @@ internal fun ReadestLibraryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(Icons.Outlined.MenuBook, null, modifier = Modifier.size(58.dp), tint = colors.onSurfaceVariant.copy(alpha = .45f))
+                Icon(homeFilledIcon("open-book"), null, modifier = Modifier.size(58.dp), tint = colors.onSurfaceVariant.copy(alpha = .30f))
                 Spacer(Modifier.height(16.dp))
                 Text(if (books.isEmpty()) "开启阅读" else "没有找到相关书籍",
                     fontSize = if (books.isEmpty()) 24.sp else 18.sp,
                     fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 Text(
-                    if (books.isEmpty()) "从设备选择导入文件吧"
+                    if (books.isEmpty()) "从设备选择文件导入"
                     else "试试其他书名或文件格式。",
                     Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, fontSize = 13.sp
                 )
