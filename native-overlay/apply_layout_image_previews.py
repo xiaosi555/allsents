@@ -54,15 +54,15 @@ private fun myLayoutPreviewResource(name: String): Int {
 # Match the actual image-card structure, tolerating indentation and optional kind declarations.
 # Restrict the match to the management grid card, not the separate LayoutScreen selector.
 pattern = re.compile(
-    r'(?m)^(?P<indent>[ \\t]*)val imageModifier\\s*=\\s*Modifier\\.fillMaxWidth\\(\\)\\.aspectRatio\\(2f\\s*/\\s*3f\\)'
-    r'[ \\t]*\\n[ \\t]*\\.clip\\(RoundedCornerShape\\(6\\.dp\\)\\)\\.background\\(AppColors\\.Field\\)'
-    r'\\s*if\\s*\\(hasStaticCover\\)\\s*\\{'
-    r'\\s*(?:coil\\.compose\\.)?AsyncImage\\s*\\('
-    r'\\s*model\\s*=\\s*homeLayoutPreviewImage\\(l\\.name\\),'
-    r'\\s*contentDescription\\s*=\\s*l\\.name,'
-    r'\\s*modifier\\s*=\\s*imageModifier,'
-    r'\\s*contentScale\\s*=\\s*(?:androidx\\.compose\\.ui\\.layout\\.)?ContentScale\\.Crop\\s*,?\\s*\\)'
-    r'\\s*\\}\\s*else\\s*\\{\\s*RenderedLayoutPreview\\(vm,\\s*l,\\s*imageModifier\\)\\s*\\}',
+    r'(?m)^(?P<indent>[ \t]*)val imageModifier\s*=\s*Modifier\.fillMaxWidth\(\)\.aspectRatio\(2f\s*/\s*3f\)'
+    r'[ \t]*\n[ \t]*\.clip\(RoundedCornerShape\(6\.dp\)\)\.background\(AppColors\.Field\)'
+    r'\s*if\s*\(hasStaticCover\)\s*\{'
+    r'\s*(?:coil\.compose\.)?AsyncImage\s*\('
+    r'\s*model\s*=\s*homeLayoutPreviewImage\(l\.name\),'
+    r'\s*contentDescription\s*=\s*l\.name,'
+    r'\s*modifier\s*=\s*imageModifier,'
+    r'\s*contentScale\s*=\s*(?:androidx\.compose\.ui\.layout\.)?ContentScale\.Crop\s*,?\s*\)'
+    r'\s*\}\s*else\s*\{\s*RenderedLayoutPreview\(vm,\s*l,\s*imageModifier\)\s*\}',
     re.S,
 )
 def replace_card(match):
