@@ -41,14 +41,14 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = onProfile)
-                .padding(start = 20.dp, end = 56.dp, top = 18.dp, bottom = 20.dp),
+                .padding(start = 20.dp, end = 56.dp, top = 34.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
                 model = OFFICIAL_AVATAR,
                 contentDescription = "拾万句头像",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(76.dp).clip(CircleShape)
+                modifier = Modifier.size(88.dp).clip(CircleShape)
             )
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(
@@ -74,7 +74,7 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.personal_settings),
                 contentDescription = "设置",
-                tint = colors.onBackground,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.72f),
                 modifier = Modifier.size(24.dp)
             )
         }
