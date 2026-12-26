@@ -817,15 +817,23 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                             }
                                         }
                                 ) {
-                                    AsyncImage(
-                                        model = article.cover,
-                                        contentDescription = article.title,
-                                        modifier = Modifier.fillMaxWidth()
+                                    // Crop to a square first, then reveal its rightmost 2:3 slice.
+                                    BoxWithConstraints(
+                                        Modifier.fillMaxWidth()
                                             .aspectRatio(2f / 3f)
-                                            .clip(RoundedCornerShape(6.dp)),
-                                        contentScale = ContentScale.Crop,
-                                        alignment = Alignment.CenterStart
-                                    )
+                                            .clip(RoundedCornerShape(6.dp))
+                                    ) {
+                                        AsyncImage(
+                                            model = article.cover,
+                                            contentDescription = article.title,
+                                            modifier = Modifier
+                                                .width(maxWidth * 1.5f)
+                                                .fillMaxHeight()
+                                                .align(Alignment.CenterEnd),
+                                            contentScale = ContentScale.Crop,
+                                            alignment = Alignment.Center
+                                        )
+                                    }
                                     Text(
                                         text = article.title,
                                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
