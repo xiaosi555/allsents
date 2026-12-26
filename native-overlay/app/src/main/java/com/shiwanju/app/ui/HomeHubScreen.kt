@@ -208,7 +208,7 @@ private val homeSvgGlyphs: Map<String, HomeSvgGlyph> by lazy {
     val json = java.util.zip.InflaterInputStream(
         java.io.ByteArrayInputStream(android.util.Base64.decode(HOME_SVG_DATA, android.util.Base64.DEFAULT))
     ).bufferedReader().use { org.json.JSONObject(it.readText()) }
-    json.keys().asSequence().associateWith { key ->
+    val originalGlyphs = json.keys().asSequence().associateWith { key ->
         val item = json.getJSONArray(key)
         val bounds = item.getJSONArray(2)
         val paths = item.getJSONArray(3)
@@ -218,7 +218,10 @@ private val homeSvgGlyphs: Map<String, HomeSvgGlyph> by lazy {
                 (entry.getInt(0) == 1) to androidx.compose.ui.graphics.vector.PathParser().parsePathString(entry.getString(1)).toPath()
             })
     }
-} + suppliedHomeGlyphs
+    val mergedGlyphs = originalGlyphs.toMutableMap()
+    mergedGlyphs.putAll(suppliedHomeGlyphs)
+    mergedGlyphs.toMap()
+}
 
 @Composable
 private fun HomeShortcutGlyph(title: String, fallback: ImageVector, tint: Color, modifier: Modifier = Modifier) {
