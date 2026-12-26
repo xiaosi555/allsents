@@ -51,40 +51,36 @@ private fun myLayoutPreviewResource(name: String): Int {
 }
 '''
 
-old_block = r'''                    val hasStaticCover = kind in setOf("moments", "sentence", "card", "duan", "douyin")
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { edit = l; isNew = false }) {
-                        val imageModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
-                        if (hasStaticCover) {
-                            coil.compose.AsyncImage(
-                                model = homeLayoutPreviewImage(l.name),
-                                contentDescription = l.name,
-                                modifier = imageModifier,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                            )
-                        } else {
-                            RenderedLayoutPreview(vm, l, imageModifier)
-                        }
-                        Text(l.name, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
-                            color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }'''
-new_block = r'''                    Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { edit = l; isNew = false }) {
-                        val imageModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(id = myLayoutPreviewResource(l.name)),
-                            contentDescription = l.name,
-                            modifier = imageModifier,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                        )
-                        Text(l.name, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
-                            color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }'''
-if source.count(old_block) != 1:
-    raise SystemExit(f"Expected one 我的-版式 image/render block, found {source.count(old_block)}")
-source = source.replace(old_block, new_block, 1)
+# Match the actual image-card structure, tolerating indentation and optional kind declarations.
+# Restrict the match to the management grid card, not the separate LayoutScreen selector.
+pattern = re.compile(
+    r'(?m)^(?P<indent>[ \\t]*)val imageModifier\\s*=\\s*Modifier\\.fillMaxWidth\\(\\)\\.aspectRatio\\(2f\\s*/\\s*3f\\)'
+    r'[ \\t]*\\n[ \\t]*\\.clip\\(RoundedCornerShape\\(6\\.dp\\)\\)\\.background\\(AppColors\\.Field\\)'
+    r'\\s*if\\s*\\(hasStaticCover\\)\\s*\\{'
+    r'\\s*(?:coil\\.compose\\.)?AsyncImage\\s*\\('
+    r'\\s*model\\s*=\\s*homeLayoutPreviewImage\\(l\\.name\\),'
+    r'\\s*contentDescription\\s*=\\s*l\\.name,'
+    r'\\s*modifier\\s*=\\s*imageModifier,'
+    r'\\s*contentScale\\s*=\\s*(?:androidx\\.compose\\.ui\\.layout\\.)?ContentScale\\.Crop\\s*,?\\s*\\)'
+    r'\\s*\\}\\s*else\\s*\\{\\s*RenderedLayoutPreview\\(vm,\\s*l,\\s*imageModifier\\)\\s*\\}',
+    re.S,
+)
+def replace_card(match):
+    i = match.group("indent")
+    return "\\n".join([
+        i + "val imageModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)",
+        i + "    .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)",
+        i + "androidx.compose.foundation.Image(",
+        i + "    painter = androidx.compose.ui.res.painterResource(id = myLayoutPreviewResource(l.name)),",
+        i + "    contentDescription = l.name,",
+        i + "    modifier = imageModifier,",
+        i + "    contentScale = androidx.compose.ui.layout.ContentScale.Crop",
+        i + ")",
+    ])
+matches = list(pattern.finditer(source))
+if len(matches) != 1:
+    raise SystemExit(f"Expected one 我的-版式 image/render block, found {len(matches)}; inspect generated MyScreens.kt")
+source = pattern.sub(replace_card, source, count=1)
 
 # Replace any stale helper copy to keep the installer idempotent.
 source = re.sub(
@@ -103,7 +99,7 @@ source = source[:insert_at] + "\n\n" + helper + source[insert_at:]
 # Verify the exact 3-column image-card behavior and eliminate runtime image/network/render paths.
 checks = {
     "3-column grid retained": "vm.data.layout.chunked(3)" in source,
-    "2:3 portrait ratio retained": ".aspectRatio(2f / 3f)" in new_block,
+    "2:3 portrait ratio retained": ".aspectRatio(2f / 3f)" in source,
     "local APK resource painter": "painterResource(id = myLayoutPreviewResource(l.name))" in source,
     "all card types use images": "RenderedLayoutPreview(vm, l, imageModifier)" not in source,
     "no remote AsyncImage in My layout card": "homeLayoutPreviewImage(l.name)" not in source,
