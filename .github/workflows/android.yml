@@ -386,6 +386,10 @@ jobs:
       - name: Apply personal information header and editor
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_personal_info.py
+      
+      - name: Replace profile header controls and move settings to top-right
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_my_profile_header.py
 
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
