@@ -161,18 +161,20 @@ home.write_text(s, encoding="utf-8")
 my_screens = UI / "MyScreens.kt"
 s = my_screens.read_text(encoding="utf-8")
 route_marker = "    val route = routeStack.last()"
-if "PageSystemBarAppearance(if (route == \"official\")" not in s:
+if "PageSystemBarAppearance(AppColors.MyBg)" not in s:
     if s.count(route_marker) != 1:
         raise SystemExit("MyScreen route-state anchor missing")
     s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(AppColors.MyBg)", 1)
 # The parent owns the only system-bar inset. Match its background to the active
 # route so the status-bar area is the same continuous surface as the page.
 my_root_old = ".background(AppColors.MyBg).systemBarsPadding()"
-my_root_new = ".background(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()"
+my_root_new = ".background(AppColors.MyBg).systemBarsPadding()"
 if my_root_new not in s:
-    if s.count(my_root_old) != 1:
+    legacy_root = '.background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()'
+    if s.count(legacy_root) == 1:
+        s = s.replace(legacy_root, my_root_new, 1)
+    elif s.count(my_root_old) != 1:
         raise SystemExit("MyScreen root background anchor is missing or ambiguous")
-    s = s.replace(my_root_old, my_root_new, 1)
 my_screens.write_text(s, encoding="utf-8")
 
 official = UI / "OfficialAccountPage.kt"
@@ -299,8 +301,8 @@ if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final
 if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
     raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
 for path, marker in (
-    (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
-    (official, ".background(Color(0xFFF0F0F0))) {"),
+    (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
+    (official, ".background(AppColors.MyBg)) {"),
     (home, "topStatusSurface.luminance() > 0.5f"),
     (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),
