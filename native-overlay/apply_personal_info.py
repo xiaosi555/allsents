@@ -32,26 +32,28 @@ if 'private fun PersonalInfoHeader' not in s:
 @Composable
 private fun PersonalInfoHeader(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(colors.primary),
-            contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.app_logo), contentDescription = null,
-                modifier = Modifier.size(40.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(76.dp).clip(CircleShape).background(colors.primary),
+                contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.app_logo), null, Modifier.size(46.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("拾万句", color = colors.onBackground, fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("上海", color = colors.onSurfaceVariant, fontSize = 15.sp,
+                        modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "个人信息",
+                tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
         }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text("拾万句", color = colors.onBackground, fontSize = 24.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1)
-            Spacer(Modifier.height(4.dp))
-            Text("一句两句拾万句", color = colors.onSurfaceVariant, fontSize = 14.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+            Text("一句两句拾万句", color = colors.onBackground, fontSize = 16.sp)
+            Spacer(Modifier.height(12.dp))
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "个人信息",
-            tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
     }
 }
 
