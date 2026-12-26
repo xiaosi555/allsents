@@ -604,8 +604,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 首页封面是独立展示数据；只有明确绑定的 ID 才允许进入真实版式。
-                val copyLayouts = vm.data.layout.filter { it.category != "文章" }
+                // 首页第三排「版式」恢复原来的入口：我的 → 版式管理。
                 val homeLayoutCovers = remember {
                     listOf(
                         Triple("moments", "朋友圈", "layout_moments"),
@@ -615,15 +614,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         Triple("douyin", "抖音", "layout_douyin"),
                         Triple("other", "版式", "")
                     )
-                }
-                fun openCopyLayouts() {
-                    val selected = copyLayouts.firstOrNull { it.id == vm.ui.layoutId } ?: copyLayouts.firstOrNull()
-                    if (selected == null) vm.message = "暂无版式，添加版式后即可使用"
-                    else {
-                        vm.selectLayout(selected.id)
-                        vm.switchTab("layout")
-                        onNavigate("layout")
-                    }
                 }
                 Spacer(Modifier.height(8.dp))
 
@@ -642,7 +632,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 rowIndex == 0 && itemIndex == 1 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:texts") }
                                 rowIndex == 0 && itemIndex == 2 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { openCopyLayouts() }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:layouts") }
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
                                 rowIndex == 1 && itemIndex == 0 ->
