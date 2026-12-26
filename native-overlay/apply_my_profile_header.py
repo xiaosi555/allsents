@@ -145,3 +145,22 @@ exact("Modifier.fillMaxWidth().background(AppColors.MyCard).navigationBarsPaddin
       "Modifier.fillMaxWidth().background(if (isMySection) AppColors.MySectionBg else AppColors.MyCard).navigationBarsPadding().height(52.dp)")
 home_path.write_text(home, encoding="utf-8")
 print("My scoped dark palette: root, shared My screens and bottom inset.")
+
+# Personal information: profile card and its two edit dialogs only.
+start = s.index("private fun PersonalInfoPage()")
+end = s.index("private fun ProfileInfoRow(", start)
+profile = s[start:end]
+def profile_once(old, new, expected=1):
+    global profile
+    if profile.count(old) != expected:
+        raise SystemExit("PersonalInfoPage anchor mismatch: " + old)
+    profile = profile.replace(old, new)
+profile_once(".background(colors.surface).padding(horizontal = 16.dp)",
+             ".background(AppColors.MySectionCard).padding(horizontal = 16.dp)")
+profile_once('AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },',
+             'AlertDialog(onDismissRequest = { editing = null }, containerColor = AppColors.MySectionCard, title = { Text("性别") },')
+profile_once('AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },',
+             'AlertDialog(onDismissRequest = { editing = null }, containerColor = AppColors.MySectionCard, title = { Text(editing ?: "") },')
+s = s[:start] + profile + s[end:]
+source.write_text(s, encoding="utf-8")
+print("Personal information profile card and edit dialogs use scoped dark card color.")
