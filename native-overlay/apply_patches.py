@@ -3899,10 +3899,10 @@ _text_part = _my_fab_source[_text_start:_text_end]
 _text_add = 'ThemeChip("+ 新建模块", true, dark = false) { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true }'
 if _text_part.count(_text_add) != 1:
     raise SystemExit("My floating add TextsPage action anchor missing")
-_text_part = _text_part.replace(_text_head, "private fun TextsPage(vm: AppViewModel) {\\n    Box(Modifier.fillMaxSize()) {\\n        Page {", 1)
+_text_part = _text_part.replace(_text_head, "private fun TextsPage(vm: AppViewModel) {\n    Box(Modifier.fillMaxSize()) {\n        Page {", 1)
 _text_part = _text_part.replace(_text_add, "", 1)
 _text_part = _text_part.replace("点击右上角新建", "点击右下角新增")
-_text_part += '\\n        Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true } }\\n    }\\n}'
+_text_part += '\n        Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true } }\n    }\n}'
 _my_fab_source = _my_fab_source[:_text_start] + _text_part + _my_fab_source[_text_end:]
 
 _my_fab_svg = "M512 0c282.766222 0 512 229.233778 512 512s-229.233778 512-512 512S0 794.766222 0 512 229.233778 0 512 0z m38.4 473.6v-128a38.4 38.4 0 1 0-76.8 0v128h-128a38.4 38.4 0 0 0 0 76.8h128v128a38.4 38.4 0 0 0 76.8 0v-128h128a38.4 38.4 0 0 0 0-76.8h-128z"
@@ -3961,7 +3961,7 @@ _part = _part.replace(_more_add, "", 1)
 _more_return = "    val key = editKey ?: return"
 if _part.count(_more_return) != 1:
     raise SystemExit("My More floating add return anchor missing")
-_part = _part.replace(_more_return, '    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { editKey = "new" } }\\n' + _more_return, 1)
+_part = _part.replace(_more_return, '    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { editKey = "new" } }\n' + _more_return, 1)
 _part = _part[:-2] + '\n    }\n}'
 _part = _part.replace("点击右上角新增", "点击右下角新增")
 _my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
