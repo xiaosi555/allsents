@@ -386,6 +386,8 @@ jobs:
       - name: Apply personal information header and editor
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_personal_info.py
+      - name: Apply profile arrow removal and exact settings icon
+        run: python3 native-overlay/apply_profile_settings_3950.py
 
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
