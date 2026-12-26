@@ -3897,7 +3897,7 @@ private fun MyFloatingAdd(onClick: () -> Unit) {
         }
     }
     Box(
-        modifier = Modifier.padding(end = 16.dp, bottom = 16.dp).size(48.dp)
+        modifier = Modifier.padding(end = 16.dp, bottom = 64.dp).size(48.dp)
             .clip(CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
