@@ -356,6 +356,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_global_line_icons.py
 
+      - name: Apply My text grid list and sorting icons
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_my_text_control_icons.py
+
       # Apply after all route installers so no later MainActivity rewrite can discard it.
       - name: Apply and verify adaptive system-bar icon contrast
         if: steps.source.outputs.present == 'true'
