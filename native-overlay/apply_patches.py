@@ -3930,7 +3930,22 @@ for _page, _model, _action, _old in [
     _my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
 if "private fun MyFloatingAdd" not in _my_fab_source:
     _my_fab_source += "\n" + _my_fab_helper
-if _my_fab_source.count("MyFloatingAdd {") != 2:
+# 更多：同一个新增入口随当前分类切换，保留原来的 editKey 行为。
+_more_head = "private fun MorePage(vm: AppViewModel) {"
+if _my_fab_source.count(_more_head) != 1:
+    raise SystemExit("My More floating add page anchor missing")
+_start = _my_fab_source.index(_more_head)
+_end = _my_fab_source.index("\\n}", _start)
+_part = _my_fab_source[_start:_end + 2]
+_more_add = 'ThemeChip(if (tab == "emoji") "+ 新增 Emoji" else if (tab == "history") "+ 新增往期" else "+ 新建模块", true, dark = false) { editKey = "new" }'
+if _part.count(_more_add) != 1:
+    raise SystemExit("My More floating add action anchor missing")
+_part = _part.replace(_more_head, _more_head + "\\n    Box(Modifier.fillMaxSize()) {", 1)
+_part = _part.replace(_more_add, "", 1)
+_part = _part[:-2] + '\\n    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { editKey = "new" } }\\n    }\\n}'
+_part = _part.replace("点击右上角新增", "点击右下角新增")
+_my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
+if _my_fab_source.count("MyFloatingAdd {") != 3:
     raise SystemExit("My floating add action verification failed")
 _my_fab_path.write_text(_my_fab_source, encoding="utf-8")
-print("My Layout and Account add actions moved to fixed SVG cutout buttons.")
+print("My Layout, Account and More add actions moved to fixed SVG cutout buttons.")
