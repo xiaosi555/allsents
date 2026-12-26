@@ -67,6 +67,9 @@ internal fun ReadestLibraryScreen(
     // Book-specific reading themes must not override the app's light/dark mode.
     val systemDark = MaterialTheme.colorScheme.background.luminance() < .5f
     val palette = readestThemePalette("weread-grass", systemDark)
+    // Keep the established grass background/foreground; use stronger dark-mode secondary contrast.
+    val librarySecondaryAlpha = if (systemDark) 0.80f else 0.72f
+    val emptyIconAlpha = if (systemDark) 0.48f else 0.38f
     val paperTexture = "fiber"
     val paperOpacity = 0.90f
     val colors = MaterialTheme.colorScheme.copy(
@@ -81,7 +84,7 @@ internal fun ReadestLibraryScreen(
         surface = palette.background,
         onSurface = palette.foreground,
         surfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.10f else 0.055f),
-        onSurfaceVariant = palette.foreground.copy(alpha = 0.72f),
+        onSurfaceVariant = palette.foreground.copy(alpha = librarySecondaryAlpha),
         outlineVariant = palette.foreground.copy(alpha = 0.16f),
         primaryContainer = palette.accent.copy(alpha = 0.18f),
         onPrimaryContainer = palette.foreground,
@@ -377,7 +380,12 @@ internal fun ReadestLibraryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(homeFilledIcon("open-book"), null, modifier = Modifier.size(58.dp), tint = colors.onSurfaceVariant.copy(alpha = .30f))
+                Icon(
+                    imageVector = homeFilledIcon("open-book"),
+                    contentDescription = null,
+                    modifier = Modifier.size(58.dp),
+                    tint = palette.foreground.copy(alpha = emptyIconAlpha)
+                )
                 Spacer(Modifier.height(16.dp))
                 Text(if (books.isEmpty()) "开启阅读" else "没有找到相关书籍",
                     fontSize = if (books.isEmpty()) 24.sp else 18.sp,
