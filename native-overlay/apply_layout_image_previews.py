@@ -122,7 +122,7 @@ for pos in range(brace, len(source)):
     if in_string:
         if escaped:
             escaped = False
-        elif ch == "\\\\":
+        elif ch == "\\":
             escaped = True
         elif ch == '"':
             in_string = False
