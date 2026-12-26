@@ -320,3 +320,5 @@ if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding
     raise SystemExit("Readest library still paints an independent status-bar background")
 
 print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
+
+# Re-run build after the prior workflow's syntax-check failure; source logic unchanged.
