@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.border
@@ -64,20 +63,12 @@ internal fun ReadestLibraryScreen(
     onOpenOfficial: () -> Unit
 ) {
     val context = LocalContext.current
-    val systemDark = isSystemInDarkTheme()
-    // Reuse the most recently opened book's reader appearance so the library,
-    // dialogs and controls stay visually continuous with the reading page.
-    val appearanceBook = remember(books) {
-        books.maxByOrNull { maxOf(it.lastOpenedAt, it.addedAt) }
-    }
-    val appearanceUri = appearanceBook?.uri.orEmpty()
-    val libraryTheme = if (appearanceUri.isBlank()) "weread-grass"
-        else normalizeReadestTheme(ReadestLocalStore.theme(context, appearanceUri))
-    val palette = readestThemePalette(libraryTheme, systemDark)
-    val paperTexture = if (appearanceUri.isBlank()) "fiber"
-        else ReadestLocalStore.paperTexture(context, appearanceUri)
-    val paperOpacity = if (appearanceUri.isBlank()) 0.90f
-        else ReadestLocalStore.paperTextureOpacity(context, appearanceUri)
+    // Read the enclosing app theme before installing the library's own colors.
+    // Book-specific reading themes must not override the app's light/dark mode.
+    val systemDark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val palette = readestThemePalette("weread-grass", systemDark)
+    val paperTexture = "fiber"
+    val paperOpacity = 0.90f
     val colors = MaterialTheme.colorScheme.copy(
         primary = palette.accent,
         onPrimary = palette.foreground,
@@ -108,8 +99,11 @@ internal fun ReadestLibraryScreen(
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
             }
-            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
-                colors.background.luminance() > .5f
+            val lightBars = colors.background.luminance() > .5f
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = lightBars
+                isAppearanceLightNavigationBars = lightBars
+            }
         }
     }
     // Soft theme-relative surfaces: no unrelated charcoal block on pale reading themes.
