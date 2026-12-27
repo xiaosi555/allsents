@@ -99,6 +99,9 @@ private fun PersonalInfoPage() {
     var editing by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
+    val dialogDark = colors.background.red < 0.5f
+    val dialogText = if (dialogDark) Color.White else Color.Black
+    val dialogMuted = dialogText.copy(alpha = 0.60f)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
@@ -145,8 +148,8 @@ private fun PersonalInfoPage() {
         }
     }
     if (editing == "性别") {
-        AlertDialog(containerColor = AppColors.MyCard, titleContentColor = colors.onBackground,
-            textContentColor = colors.onBackground, onDismissRequest = { editing = null }, title = { Text("性别") },
+        AlertDialog(containerColor = AppColors.MyCard, titleContentColor = dialogText,
+            textContentColor = dialogText, onDismissRequest = { editing = null }, title = { Text("性别", color = dialogText) },
             text = {
                 Column {
                     listOf("未设置", "男", "女").forEach { option ->
@@ -154,15 +157,15 @@ private fun PersonalInfoPage() {
                             gender = if (option == "未设置") "" else option
                             prefs.edit().putString("gender", gender).apply()
                             editing = null
-                        }.padding(vertical = 14.dp), color = colors.onSurface)
+                        }.padding(vertical = 14.dp), color = dialogText)
                     }
                 }
-            }, confirmButton = { TextButton(onClick = { editing = null }) { Text("取消", color = colors.onSurfaceVariant) } })
+            }, confirmButton = { TextButton(onClick = { editing = null }) { Text("取消", color = dialogMuted) } })
     } else if (editing != null) {
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },
+        AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "", color = dialogText) },
             text = { OutlinedTextField(value = draft, onValueChange = { draft = it },
                 modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = colors.onBackground, unfocusedTextColor = colors.onBackground,
+                    focusedTextColor = dialogText, unfocusedTextColor = dialogText,
                     focusedBorderColor = colors.primary, unfocusedBorderColor = colors.outlineVariant,
                     cursorColor = colors.primary), singleLine = editing != "介绍自己",
                 maxLines = if (editing == "介绍自己") 5 else 1) },
@@ -190,6 +193,8 @@ private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
 }
 """
 # Confirm every intended route and header insertion before writing.
+assert s.count("containerColor = AppColors.MyCard, titleContentColor = dialogText") == 2
+assert "focusedTextColor = dialogText" in s and "color = dialogMuted" in s
 for token in ['"profile" -> PersonalInfoPage()', 'PersonalInfoHeader { ' + callback + '("profile") }',
               'private fun PersonalInfoPage()', 'takePersistableUriPermission', '一句两句拾万句']:
     if token not in s: raise SystemExit("Missing personal-info anchor: "+token)
