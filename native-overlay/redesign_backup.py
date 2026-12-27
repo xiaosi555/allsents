@@ -381,3 +381,49 @@ print("Separated layout read-only detail view from editing form")
 
 
 # The else branch is a single EditDialog expression; no extra closing brace is needed.
+
+# Round 4: split text detail and editor, preserving list and sorting.
+s = p.read_text(encoding="utf-8")
+def text_once(old, new):
+    global s
+    if s.count(old) != 1:
+        raise RuntimeError(f"Text detail anchor mismatch: {old[:120]} ({s.count(old)})")
+    s = s.replace(old, new, 1)
+
+text_once('var edit by remember { mutableStateOf<TextModule?>(null) }\n        var isNew by remember { mutableStateOf(false) }',
+          'var edit by remember { mutableStateOf<TextModule?>(null) }\n        var isNew by remember { mutableStateOf(false) }\n        var editing by remember { mutableStateOf(false) }')
+text_once('.clickable { edit = m; isNew = false }', '.clickable { edit = m; isNew = false; editing = false }')
+text_once('ListRow(m.name, summary(m)) { edit = m; isNew = false }', 'ListRow(m.name, summary(m)) { edit = m; isNew = false; editing = false }')
+text_once('EditDialog("文案详情与编辑", { edit = null },\n            { vm.saveText(m.copy(name = name.ifEmpty { "未命名模块" }, title = title, content = content, category = cat)); edit = null },',
+          'if (!editing && !isNew) {\n            TextModuleDetailDialog(m, { edit = null }, { editing = true })\n        } else EditDialog("文案编辑", { if (isNew) edit = null else editing = false },\n            { val updated = m.copy(name = name.ifEmpty { "未命名模块" }, title = title, content = content, category = cat); vm.saveText(updated); if (isNew) edit = null else { edit = updated; editing = false } },')
+text_once('MyFloatingAdd { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true }',
+          'MyFloatingAdd { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true; editing = true }')
+text_detail = """
+@Composable
+private fun TextModuleDetailDialog(item: TextModule, onDismiss: () -> Unit, onEdit: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = AppColors.MyBg) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                Box(Modifier.fillMaxWidth().height(52.dp)) {
+                    Text("文案详情", Modifier.align(Alignment.Center), color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp)) { UnifiedBackButton(onClick = onDismiss) }
+                    Text("编辑", Modifier.align(Alignment.CenterEnd).clickable(onClick = onEdit).padding(horizontal = 18.dp, vertical = 14.dp), color = AppColors.MyText, fontSize = 15.sp)
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Text(item.name, color = AppColors.MyText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(item.category, color = AppColors.MyDim, fontSize = 13.sp)
+                    Text("标题", color = AppColors.MyDim, fontSize = 12.sp)
+                    Text(item.title.ifBlank { "暂无标题" }, color = if (item.title.isBlank()) AppColors.MyDim else AppColors.MyText, fontSize = 15.sp, lineHeight = 24.sp)
+                    HorizontalDivider(color = AppColors.MyLine, thickness = 0.5.dp)
+                    Text("内容", color = AppColors.MyDim, fontSize = 12.sp)
+                    Text(item.content.ifBlank { "暂无内容" }, color = if (item.content.isBlank()) AppColors.MyDim else AppColors.MyText, fontSize = 15.sp, lineHeight = 24.sp)
+                }
+            }
+        }
+    }
+}
+
+"""
+text_once('@Composable\nprivate fun TextsPage(vm: AppViewModel) {', text_detail + '@Composable\nprivate fun TextsPage(vm: AppViewModel) {')
+p.write_text(s, encoding="utf-8")
+print("Separated text module detail and editor; preserved return and save navigation")
