@@ -65,6 +65,7 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
     val profileAvatar = rememberProfileValue("avatar")
     val profileName = rememberProfileValue("nickname").ifBlank { "拾万句" }
     val profileSignature = rememberProfileValue("signature").ifBlank { "一句两句拾万句" }
+    val profileHint = (if (colors.background.red < 0.5f) Color.White else Color.Black).copy(alpha = 0.60f)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +79,7 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
                         tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(19.dp))
                     Text(" ›", color = colors.onSurfaceVariant, fontSize = 25.sp)
                 }
-                Text(profileSignature, color = colors.onSurfaceVariant, fontSize = 15.sp)
+                Text(profileSignature, color = profileHint, fontSize = 15.sp)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "个人信息",
                 tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
@@ -138,7 +139,7 @@ private fun PersonalInfoPage() {
             }
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
             ProfileInfoRow("昵称", nickname) { edit("昵称", nickname) }
-            ProfileInfoRow("性别", gender, arrow = true) { editing = "性别" }
+            ProfileInfoRow("性别", gender) { editing = "性别" }
             ProfileInfoRow("介绍自己", intro) { edit("介绍自己", intro) }
             ProfileInfoRow("我的签名", signature, divider = false) { edit("我的签名", signature) }
         }
@@ -175,15 +176,15 @@ private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
     divider: Boolean = true, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val profilePrimary = if (colors.background.red < 0.5f) Color.White else colors.onBackground
+    val profileHint = (if (colors.background.red < 0.5f) Color.White else Color.Black).copy(alpha = 0.60f)
     Row(Modifier.fillMaxWidth().height(64.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = profilePrimary, fontSize = 16.sp)
         Spacer(Modifier.width(20.dp))
-        Text(value.ifBlank { "未设置" }, Modifier.weight(1f), color = colors.onSurfaceVariant.copy(alpha = 0.72f),
+        Text(value.ifBlank { "未设置" }, Modifier.weight(1f), color = profileHint,
             fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (arrow) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
-            tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+
     }
     if (divider) HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))
 }
