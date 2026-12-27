@@ -5,7 +5,7 @@ UI = ROOT / "ui"
 
 checks = {
     "文案页": (UI / "LayoutScreen.kt", [".background(AppColors.Bg).systemBarsPadding().imePadding()", "PageSystemBarAppearance(AppColors.Bg)"]),
-    "我的/设置页容器": (UI / "MyScreens.kt", [".background(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()", "PageSystemBarAppearance(if (route ==", "Color(0xFFF0F0F0) else AppColors.MyBg)"]),
+    "我的/设置页容器": (UI / "MyScreens.kt", [".background(when (route) { \"official\" -> Color(0xFFF0F0F0); \"profile\" -> ProfilePageBg; else -> AppColors.MyBg }).systemBarsPadding()", "PageSystemBarAppearance(when (route)", "\"profile\" -> ProfilePageBg"]),
     "公众号页": (UI / "OfficialAccountPage.kt", [".background(Color(0xFFF0F0F0))"]),
     "首页状态栏": (UI / "HomeHubScreen.kt", ["val topStatusSurface = if (isMySection || collapseProgress >= 0.5f) AppColors.MyBg else activeTheme", "topStatusSurface.luminance() > 0.5f"]),
     "文章页/醒图4": (UI / "XingtuEditorScreenV4.kt", ["PageSystemBarAppearance(XingtuV4FixedDark.bg)", ".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))"]),
