@@ -391,6 +391,16 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_personal_info.py
       
+      - name: Verify personal information card theme color
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
+          grep -Fq '.background(AppColors.MyCard).padding(horizontal = 16.dp)' "$PROJECT/MyScreens.kt"
+          grep -Fq 'val MyCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F)' "$PROJECT/Theme.kt"
+          grep -Fq 'val MyBg: Color get() = if (darkAppearance) Color(0xFF191919)' "$PROJECT/Theme.kt"
+          echo "Personal information card uses #1F1F1F in dark mode; shared page surface remains #191919."
       - name: Replace profile header controls and move settings to top-right
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_my_profile_header.py
