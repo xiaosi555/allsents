@@ -25,12 +25,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -288,7 +289,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("拾万句", color = Color(0xFF171717), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                                     IconButton(onClick = toggleAccountFavorite, modifier = Modifier.padding(start = 3.dp).size(19.dp)) {
-                                        Icon(Icons.Rounded.Star, contentDescription = if (accountFavorite) "取消收藏" else "收藏", tint = if (accountFavorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(19.dp))
+                                        RoundedFavoriteStar(color = if (accountFavorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(19.dp).semantics { contentDescription = if (accountFavorite) "取消收藏" else "收藏" })
                                     }
                                     Text(" ›", color = Color.LightGray, fontSize = 25.sp)
                                 }
@@ -436,6 +437,33 @@ fun OfficialAccountPage(onBack: () -> Unit) {
 
 
 @Composable
+private fun RoundedFavoriteStar(color: Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val points = listOf(
+            12f to 1.5f, 15.15f to 8.35f, 22.5f to 9.25f,
+            17.05f to 14.35f, 18.45f to 21.75f, 12f to 18.05f,
+            5.55f to 21.75f, 6.95f to 14.35f, 1.5f to 9.25f, 8.85f to 8.35f
+        )
+        val sx = size.width / 24f
+        val sy = size.height / 24f
+        val path = androidx.compose.ui.graphics.Path()
+        points.indices.forEach { i ->
+            val prev = points[(i + points.size - 1) % points.size]
+            val p = points[i]
+            val next = points[(i + 1) % points.size]
+            val beforeX = (p.first + (prev.first - p.first) * .13f) * sx
+            val beforeY = (p.second + (prev.second - p.second) * .13f) * sy
+            val afterX = (p.first + (next.first - p.first) * .13f) * sx
+            val afterY = (p.second + (next.second - p.second) * .13f) * sy
+            if (i == 0) path.moveTo(beforeX, beforeY) else path.lineTo(beforeX, beforeY)
+            path.quadraticTo(p.first * sx, p.second * sy, afterX, afterY)
+        }
+        path.close()
+        drawPath(path, color)
+    }
+}
+
+@Composable
 private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavorite: () -> Unit, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = visible,
@@ -469,7 +497,7 @@ private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavo
                 fontWeight = FontWeight.SemiBold
             )
             IconButton(onClick = onFavorite, modifier = Modifier.padding(start = 3.dp).size(16.dp)) {
-                Icon(Icons.Rounded.Star, contentDescription = if (favorite) "取消收藏" else "收藏", tint = if (favorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(16.dp))
+                RoundedFavoriteStar(color = if (favorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(16.dp).semantics { contentDescription = if (favorite) "取消收藏" else "收藏" })
             }
         }
     }
