@@ -395,6 +395,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_my_profile_header.py
 
+      - name: Apply dark palette only to My personal information and dialogs
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_profile_dark_palette.py
+
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
         shell: bash
