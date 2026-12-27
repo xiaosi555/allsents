@@ -3988,7 +3988,7 @@ for _i in range(_open, len(_my_title_source)):
     _ch = _my_title_source[_i]
     if _quote:
         if _escape: _escape = False
-        elif _ch == "\\\\": _escape = True
+        elif _ch == chr(92): _escape = True
         elif _ch == '"': _quote = False
         continue
     if _ch == '"': _quote = True
@@ -4004,7 +4004,7 @@ _header = _my_title_source[_start:_end + 1]
 _header = _header.replace(_my_header_row, '''        Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp)) {
             Text(title, Modifier.align(Alignment.Center), color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {''', 1)
-_header = _header.replace(_my_header_title, '            Spacer(Modifier.weight(1f))', 1) + "\\n        }"
+_header = _header.replace(_my_header_title, '            Spacer(Modifier.weight(1f))', 1) + chr(10) + "        }"
 _my_title_source = _my_title_source[:_start] + _header + _my_title_source[_end + 1:]
 if 'Text(title, Modifier.align(Alignment.Center)' not in _my_title_source:
     raise SystemExit("My shared navigation title centering verification failed")
