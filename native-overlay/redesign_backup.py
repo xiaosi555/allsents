@@ -165,16 +165,16 @@ new_backup_api = """    fun exportJson(): String = store.exportJson(data)
             val profilePrefs = getApplication<Application>().getSharedPreferences("personal_profile", 0)
             val profile = JSONObject()
             listOf("avatar", "nickname", "gender", "intro", "signature").forEach { key ->
-                if (profilePrefs.contains(key)) profile.put(key, profilePrefs.getString(key, ""))
+                profile.put(key, profilePrefs.getString(key, "") ?: "")
             }
             payload.put("_personalProfile", profile)
         }
         if (includeSettings) {
-            val appPrefs = getApplication<Application>().getSharedPreferences("shiwanju", 0)
             val settings = JSONObject()
-            listOf("theme_color", "appearance_mode", "icon_style", "text_view_mode").forEach { key ->
-                if (appPrefs.contains(key)) settings.put(key, appPrefs.getString(key, ""))
-            }
+                .put("theme_color", store.themeColor)
+                .put("appearance_mode", store.appearanceMode)
+                .put("icon_style", store.iconStyle)
+                .put("text_view_mode", store.textViewMode)
             payload.put("_appSettings", settings)
         }
         return payload.toString(2)
