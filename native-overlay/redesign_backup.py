@@ -24,11 +24,13 @@ def declaration(name):
     raise RuntimeError("Unclosed launcher: " + name)
 
 export = declaration("export")
+export = export.replace("vm.exportJson()", "vm.exportJson(selectedCategories.toSet())")
+export = export.replace("ctx.contentResolver.openOutputStream(uri)?.use", "(ctx.contentResolver.openOutputStream(uri) ?: error(\"无法打开备份文件\")).use")
 importer = declaration("import")
 arrow = importer.index("->")
 callback_body = importer[arrow+2:-1]
 importer = ("val restoreData: (android.net.Uri?) -> Unit = { uri ->" + callback_body + "}\n" + importer[:arrow+2] + " if (uri != null) pendingRestore = uri }")
-export = export.replace('vm.toast(if (ok)', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok)')
+export = export.replace('vm.toast(if (ok)', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok)')
 new = """
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val bg = if (dark) androidx.compose.ui.graphics.Color(0xFF191919) else androidx.compose.ui.graphics.Color.White
@@ -40,6 +42,7 @@ new = """
     val prefs = ctx.getSharedPreferences("backup_ui", 0)
     var lastBackup by remember { androidx.compose.runtime.mutableStateOf(prefs.getString("last", null)) }
     var pendingRestore by remember { androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null) }
+    val selectedCategories = remember { androidx.compose.runtime.mutableStateListOf("profile", "copy", "layout", "media") }
 """ + export + "\n" + importer + """
     @androidx.compose.runtime.Composable
     fun backupIcon(up: Boolean) {
@@ -79,7 +82,7 @@ new = """
         Text("数据备份与恢复",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(card)) {
-            action("创建备份","将当前数据保存到本地文件",true) { export.launch("拾万句_备份_${SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())}.json") }
+            action("创建备份","将当前数据保存到本地文件",true) { if (selectedCategories.isEmpty()) vm.toast("请至少选择一项备份内容") else export.launch("拾万句_备份_${SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())}.json") }
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(line))
             action("恢复备份","从设备选择备份文件",false) { import.launch(arrayOf("application/json","text/plain","*/*")) }
         }
@@ -87,11 +90,16 @@ new = """
         Text("备份内容",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(card)) {
-            listOf("个人信息","文案与收藏","版式与文章","应用设置").forEachIndexed { index, item ->
-                if(index>0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(line))
-                Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text(item,color=primary,fontSize=15.sp,modifier=Modifier.weight(1f))
-                    
+            listOf("profile" to "个人信息", "copy" to "文案与收藏", "layout" to "版式与文章", "media" to "图片与素材").forEachIndexed { index, item ->
+                if(index>0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(line))
+                val checked = item.first in selectedCategories
+                Row(Modifier.fillMaxWidth().height(48.dp).clickable { if (checked) selectedCategories.remove(item.first) else selectedCategories.add(item.first) }.padding(horizontal = 16.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text(item.second,color=primary,fontSize=15.sp,modifier=Modifier.weight(1f))
+                    androidx.compose.material3.Checkbox(
+                        checked=checked,
+                        onCheckedChange={ value -> if(value && item.first !in selectedCategories) selectedCategories.add(item.first) else if(!value) selectedCategories.remove(item.first) },
+                        colors=androidx.compose.material3.CheckboxDefaults.colors(checkedColor=primary, uncheckedColor=muted, checkmarkColor=bg)
+                    )
                 }
             }
         }
@@ -106,11 +114,81 @@ new = """
             onDismissRequest = { pendingRestore = null },
             title = { Text("恢复备份") },
             text = { Text("恢复备份可能替换当前已有数据，建议先创建一份新的备份。") },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) { Text("取消") } },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { val uri = pendingRestore; pendingRestore = null; restoreData(uri) }) { Text("继续恢复") } },
-            containerColor = card, titleContentColor = primary, textContentColor = muted
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingRestore = null }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = muted)) { Text("取消", fontSize = 14.sp) } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { val uri = pendingRestore; pendingRestore = null; restoreData(uri) }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = primary)) { Text("继续恢复", fontSize = 14.sp) } },
+            containerColor = card, titleContentColor = primary, textContentColor = muted, tonalElevation = 0.dp
         )
     }
 """
 s = s[:body_start+1] + "\n" + new + s[end:]
+vm_path = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/AppViewModel.kt")
+vm = vm_path.read_text()
+old_backup_api = """    fun exportJson(): String = store.exportJson(data)
+
+    fun importJson(json: String): Boolean {
+        val d = store.parseBackup(json) ?: return false
+        updateData { d }
+        return true
+    }"""
+new_backup_api = """    fun exportJson(): String = store.exportJson(data)
+
+    /** 按用户勾选的分类导出；分类元数据用于恢复时只覆盖对应部分。 */
+    fun exportJson(selectedCategories: Set<String>): String {
+        val includeProfile = "profile" in selectedCategories
+        val includeCopy = "copy" in selectedCategories
+        val includeLayout = "layout" in selectedCategories
+        val includeMedia = "media" in selectedCategories
+        val selected = data.copy(
+            accounts = if (includeProfile) data.accounts else emptyList(),
+            history = if (includeCopy) data.history else emptyList(),
+            emoji = if (includeCopy) data.emoji else emptyList(),
+            layout = if (includeLayout) data.layout else emptyList(),
+            styles = if (includeLayout) data.styles else emptyList(),
+            styleCategories = if (includeLayout) data.styleCategories else emptyList(),
+            articles = if (includeLayout) data.articles else emptyList(),
+            articleRevisions = if (includeLayout) data.articleRevisions else emptyList(),
+            mediaAssets = if (includeLayout) data.mediaAssets else emptyList(),
+            files = data.files.copy(
+                image = if (includeMedia) data.files.image else emptyList(),
+                text = if (includeCopy) data.files.text else emptyList(),
+                gif = if (includeMedia) data.files.gif else emptyList()
+            )
+        )
+        val payload = JSONObject(store.exportJson(selected))
+        payload.put("_backupCategories", org.json.JSONArray(selectedCategories.toList()))
+        return payload.toString(2)
+    }
+
+    fun importJson(json: String): Boolean {
+        val payload = runCatching { JSONObject(json) }.getOrNull() ?: return false
+        val d = store.parseBackup(json) ?: return false
+        val categories = payload.optJSONArray("_backupCategories")
+        if (categories == null) {
+            updateData { d }
+            return true
+        }
+        val selected = (0 until categories.length()).mapNotNull { categories.optString(it).takeIf(String::isNotBlank) }.toSet()
+        return updateData { current ->
+            current.copy(
+                accounts = if ("profile" in selected) d.accounts else current.accounts,
+                history = if ("copy" in selected) d.history else current.history,
+                emoji = if ("copy" in selected) d.emoji else current.emoji,
+                layout = if ("layout" in selected) d.layout else current.layout,
+                styles = if ("layout" in selected) d.styles else current.styles,
+                styleCategories = if ("layout" in selected) d.styleCategories else current.styleCategories,
+                articles = if ("layout" in selected) d.articles else current.articles,
+                articleRevisions = if ("layout" in selected) d.articleRevisions else current.articleRevisions,
+                mediaAssets = if ("layout" in selected) d.mediaAssets else current.mediaAssets,
+                files = current.files.copy(
+                    image = if ("media" in selected) d.files.image else current.files.image,
+                    text = if ("copy" in selected) d.files.text else current.files.text,
+                    gif = if ("media" in selected) d.files.gif else current.files.gif
+                )
+            )
+        }
+    }"""
+if old_backup_api not in vm:
+    raise RuntimeError("AppViewModel backup API anchor missing; refusing unsafe patch")
+vm = vm.replace(old_backup_api, new_backup_api)
+vm_path.write_text(vm)
 p.write_text(s)
