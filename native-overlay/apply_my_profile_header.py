@@ -71,22 +71,29 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(88.dp).clip(CircleShape)
             )
+            val profilePrimary = if (colors.background.red < 0.5f) Color.White else colors.onBackground
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(
                     "拾万句",
-                    color = colors.onBackground,
+                    color = profilePrimary,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
                 Text(
                     "一句两句拾万句",
-                    color = colors.onSurfaceVariant,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.72f),
                     fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.72f),
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
