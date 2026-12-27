@@ -376,3 +376,13 @@ if s.count(marker) != 1: raise RuntimeError("Layout detail insertion point misma
 s=s.replace(marker,detail+marker,1)
 p.write_text(s, encoding="utf-8")
 print("Separated layout read-only detail view from editing form")
+
+
+# Close the read-only/detail branch after the edit form.
+s = p.read_text(encoding="utf-8")
+old = '        if (confirm) ConfirmDelete("版式",'
+if s.count(old) != 1:
+    raise RuntimeError(f"Layout detail branch close mismatch: {s.count(old)}")
+s = s.replace(old, '        }\n        if (confirm) ConfirmDelete("版式",', 1)
+p.write_text(s, encoding="utf-8")
+print("Closed layout detail/edit conditional")
