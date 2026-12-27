@@ -3970,3 +3970,43 @@ if _my_fab_source.count("MyFloatingAdd {") != 4:
     raise SystemExit("My floating add action verification failed")
 _my_fab_path.write_text(_my_fab_source, encoding="utf-8")
 print("My Texts, Layout, Account and More add actions moved to visible fixed floating plus buttons.")
+
+# Center the shared My navigation title against the complete toolbar width.
+_my_title_path = java / "ui/MyScreens.kt"
+_my_title_source = _my_title_path.read_text(encoding="utf-8")
+_my_header_row = "        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {"
+_my_header_title = "            Text(title, Modifier.weight(1f), color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)"
+if _my_title_source.count(_my_header_row) != 1 or _my_title_source.count(_my_header_title) != 1:
+    raise SystemExit("My shared navigation header anchors missing or duplicated")
+_start = _my_title_source.index(_my_header_row)
+_open = _start + len(_my_header_row) - 1
+_depth = 0
+_quote = False
+_escape = False
+_end = None
+for _i in range(_open, len(_my_title_source)):
+    _ch = _my_title_source[_i]
+    if _quote:
+        if _escape: _escape = False
+        elif _ch == "\\\\": _escape = True
+        elif _ch == '"': _quote = False
+        continue
+    if _ch == '"': _quote = True
+    elif _ch == "{": _depth += 1
+    elif _ch == "}":
+        _depth -= 1
+        if _depth == 0:
+            _end = _i
+            break
+if _end is None or not (_start < _my_title_source.index(_my_header_title) < _end):
+    raise SystemExit("Unable to isolate My shared navigation header")
+_header = _my_title_source[_start:_end + 1]
+_header = _header.replace(_my_header_row, '''        Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp)) {
+            Text(title, Modifier.align(Alignment.Center), color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {''', 1)
+_header = _header.replace(_my_header_title, '            Spacer(Modifier.weight(1f))', 1) + "\\n        }"
+_my_title_source = _my_title_source[:_start] + _header + _my_title_source[_end + 1:]
+if 'Text(title, Modifier.align(Alignment.Center)' not in _my_title_source:
+    raise SystemExit("My shared navigation title centering verification failed")
+_my_title_path.write_text(_my_title_source, encoding="utf-8")
+print("My shared child-page navigation title centered against the full toolbar.")
