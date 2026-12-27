@@ -28,10 +28,25 @@ profile_root = re.search(
 )
 if not profile_root:
     raise SystemExit("个人信息页根容器/状态栏/导航栏安全区背景不是 ProfilePageBg (#191919)")
+profile_root_source = profile_root.group(0)
+if "else -> AppColors.MyBg" not in profile_root_source:
+    raise SystemExit("个人信息页配色扩散到其他我的子页面，必须保留 AppColors.MyBg 默认分支")
+system_bar_line = next(
+    (line for line in my_screen.splitlines() if "PageSystemBarAppearance(when (route)" in line),
+    ""
+)
+if '"profile" -> ProfilePageBg' not in system_bar_line or "else -> AppColors.MyBg" not in system_bar_line:
+    raise SystemExit("个人信息页状态栏配色未限定到 profile 路由")
 profile_page = (UI / "PersonalInfoPage.kt").read_text(encoding="utf-8")
-for marker in ("Color(0xFF191919)", "Color(0xFF1F1F1F)", ".background(ProfilePageBg)", ".background(ProfileCardBg)"):
+for marker in (
+    "Color(0xFF191919)", "Color(0xFF1F1F1F)",
+    ".background(ProfilePageBg)", ".background(ProfileCardBg)",
+    "containerColor = ProfileCardBg",
+    "focusedContainerColor = ProfileCardBg",
+    "unfocusedContainerColor = ProfileCardBg"
+):
     if marker not in profile_page:
-        raise SystemExit(f"个人信息页缺少专属亮暗主题配色: {marker}")
+        raise SystemExit(f"个人信息页缺少专属亮暗主题/弹窗配色: {marker}")
 
 helper = (UI / "PageSystemBarAppearance.kt").read_text(encoding="utf-8")
 if "surfaceColor.luminance()" not in helper or "isAppearanceLightStatusBars = useDarkIcons" not in helper:
