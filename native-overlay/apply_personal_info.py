@@ -31,8 +31,40 @@ s = s[:at] + account.group(1) + 'PersonalInfoHeader { ' + callback + '("profile"
 if 'private fun PersonalInfoHeader' not in s:
     s += """
 @Composable
+private fun rememberProfileValue(key: String, fallback: String = ""): String {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("personal_profile", Context.MODE_PRIVATE) }
+    var value by remember(key) { mutableStateOf(prefs.getString(key, fallback) ?: fallback) }
+    androidx.compose.runtime.DisposableEffect(prefs, key) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { store, changed ->
+            if (changed == key) value = store.getString(key, fallback) ?: fallback
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        value = prefs.getString(key, fallback) ?: fallback
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return value
+}
+
+@Composable
+private fun PersonalProfileAvatar(uri: String, size: androidx.compose.ui.unit.Dp) {
+    if (uri.isNotBlank()) {
+        AsyncImage(model = Uri.parse(uri), contentDescription = "头像",
+            contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+    } else {
+        Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.app_logo), null, Modifier.size(size * 0.61f))
+        }
+    }
+}
+
+@Composable
 private fun PersonalInfoHeader(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val profileAvatar = rememberProfileValue("avatar")
+    val profileName = rememberProfileValue("nickname").ifBlank { "拾万句" }
+    val profileSignature = rememberProfileValue("signature").ifBlank { "一句两句拾万句" }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -40,13 +72,13 @@ private fun PersonalInfoHeader(onClick: () -> Unit) {
                 contentScale = ContentScale.Crop, modifier = Modifier.size(76.dp).clip(CircleShape))
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("拾万句", color = colors.onBackground, fontSize = 22.sp,
+                    Text(profileName, color = colors.onBackground, fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Icon(Icons.Rounded.Star, contentDescription = "公众号标识",
                         tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(19.dp))
                     Text(" ›", color = colors.onSurfaceVariant, fontSize = 25.sp)
                 }
-                Text("一句两句拾万句", color = colors.onSurfaceVariant, fontSize = 15.sp)
+                Text(profileSignature, color = colors.onSurfaceVariant, fontSize = 15.sp)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "个人信息",
                 tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
@@ -112,7 +144,8 @@ private fun PersonalInfoPage() {
         }
     }
     if (editing == "性别") {
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },
+        AlertDialog(containerColor = AppColors.MyCard, titleContentColor = colors.onBackground,
+            textContentColor = colors.onBackground, onDismissRequest = { editing = null }, title = { Text("性别") },
             text = {
                 Column {
                     listOf("未设置", "男", "女").forEach { option ->
@@ -123,13 +156,16 @@ private fun PersonalInfoPage() {
                         }.padding(vertical = 14.dp), color = colors.onSurface)
                     }
                 }
-            }, confirmButton = { TextButton(onClick = { editing = null }) { Text("取消") } })
+            }, confirmButton = { TextButton(onClick = { editing = null }) { Text("取消", color = colors.onSurfaceVariant) } })
     } else if (editing != null) {
         AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },
             text = { OutlinedTextField(value = draft, onValueChange = { draft = it },
-                modifier = Modifier.fillMaxWidth(), singleLine = editing != "介绍自己",
+                modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = colors.onBackground, unfocusedTextColor = colors.onBackground,
+                    focusedBorderColor = colors.primary, unfocusedBorderColor = colors.outlineVariant,
+                    cursorColor = colors.primary), singleLine = editing != "介绍自己",
                 maxLines = if (editing == "介绍自己") 5 else 1) },
-            confirmButton = { TextButton(onClick = { save() }) { Text("保存") } },
+            confirmButton = { TextButton(onClick = { save() }) { Text("保存", color = colors.primary) } },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("取消") } })
     }
 }
