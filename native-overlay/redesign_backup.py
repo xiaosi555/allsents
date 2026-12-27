@@ -33,7 +33,12 @@ importer = ("val restoreData: (android.net.Uri?) -> Unit = { uri ->" + callback_
 export = export.replace('vm.toast(if (ok) "备份已导出" else "导出失败")', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok) "备份已保存" else "备份失败，请重试")')
 export = export.replace('    }', '    } else vm.toast("已取消备份")', 1)
 new = """
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = when (vm.appearanceMode.lowercase()) {
+        "dark", "night", "dark_mode" -> true
+        "light", "day", "light_mode" -> false
+        else -> systemDark
+    }
     val bg = if (dark) androidx.compose.ui.graphics.Color(0xFF191919) else androidx.compose.ui.graphics.Color.White
     val card = if (dark) androidx.compose.ui.graphics.Color(0xFF1F1F1F) else androidx.compose.ui.graphics.Color(0xFFF5F5F5)
     val primary = if (dark) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF191919)
@@ -60,7 +65,7 @@ new = """
     }
     @androidx.compose.runtime.Composable
     fun action(title:String, subtitle:String, up:Boolean, click:()->Unit) {
-        Row(Modifier.fillMaxWidth().height(64.dp).clickable(onClick=click).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(64.dp).clickable(onClick=click),verticalAlignment=Alignment.CenterVertically) {
             backupIcon(up)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -82,19 +87,19 @@ new = """
         Spacer(Modifier.height(20.dp))
         Text("数据备份与恢复",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(card)) {
+        Column(Modifier.fillMaxWidth()) {
             action("创建备份","将当前数据保存到本地文件",true) { if (selectedCategories.isEmpty()) vm.toast("请至少选择一项备份内容") else export.launch("拾万句_备份_${SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())}.json") }
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(line))
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(line))
             action("恢复备份","从设备选择备份文件",false) { import.launch(arrayOf("application/json","text/plain","*/*")) }
         }
         Spacer(Modifier.height(24.dp))
         Text("备份内容",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(card)) {
+        Column(Modifier.fillMaxWidth()) {
             listOf("profile" to "个人信息", "copy" to "文案与收藏", "layout" to "版式与文章", "settings" to "应用设置").forEachIndexed { index, item ->
-                if(index>0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(line))
+                if(index>0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(line))
                 val checked = item.first in selectedCategories
-                Row(Modifier.fillMaxWidth().height(48.dp).clickable { if (checked) selectedCategories.remove(item.first) else selectedCategories.add(item.first) }.padding(horizontal = 16.dp),verticalAlignment=Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().height(48.dp).clickable { if (checked) selectedCategories.remove(item.first) else selectedCategories.add(item.first) },verticalAlignment=Alignment.CenterVertically) {
                     Text(item.second,color=primary,fontSize=15.sp,modifier=Modifier.weight(1f))
                     androidx.compose.material3.Checkbox(
                         checked=checked,
