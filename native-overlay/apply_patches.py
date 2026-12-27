@@ -2318,9 +2318,20 @@ patch("ui/MyScreens.kt",[
     var isNew by remember { mutableStateOf(false) }
     var showSpacing by remember { mutableStateOf(false) }
     TopActions {
-        ThemeChip("增加间距", false, dark = false) { showSpacing = true }
-        Spacer(Modifier.weight(1f))
         ThemeChip("+ 新增", true, dark = false) { edit = LayoutItem(id = vm.newId()); isNew = true }
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.clickable { showSpacing = true }.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("增加间距", color = AppColors.MyText, fontSize = 14.sp)
+            Spacer(Modifier.width(6.dp))
+            androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                val icon = androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                    "M563.569572 0.056857L770.928151 219.184897H603.369684V398.399112H523.769461V219.184897H356.267851L563.569572 0.113715Z M603.369684 625.714603V804.815103L770.928151 804.87196L563.62643 1024L356.267851 804.87196H523.769461V625.714603H603.369684Z M108.71116 552.084398H1018.427984V472.484175H108.71116V552.084398Z"
+                ).toPath()
+                drawContext.transform.scale(size.width / 1080f, size.height / 1024f, androidx.compose.ui.geometry.Offset.Zero)
+                drawPath(icon, color = AppColors.MyText)
+            }
+        }
     }'''),
 ('''        if (confirm) ConfirmDelete("版式", { vm.deleteLayout(l.id); confirm = false; edit = null }, { confirm = false })
     }
