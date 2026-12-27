@@ -36,12 +36,33 @@ new_header = """
 @Composable
 private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth()) {
+        // Match the homepage search control: 32dp target, 16dp right inset,
+        // and a 28dp center offset below the content's status-bar inset.
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onSettings),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.personal_settings),
+                    contentDescription = "设置",
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        // Keep the profile content in its own row below the settings row.
+        // This prevents the avatar/name block from occupying the search/settings line.
         Row(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = onProfile)
-                .padding(start = 20.dp, end = 56.dp, top = 34.dp, bottom = 20.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
@@ -67,17 +88,6 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
                 )
             }
         }
-        IconButton(
-            onClick = onSettings,
-            modifier = Modifier.align(Alignment.TopEnd).size(48.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.personal_settings),
-                contentDescription = "设置",
-                tint = colors.onSurfaceVariant.copy(alpha = 0.72f),
-                modifier = Modifier.size(24.dp)
-            )
-        }
     }
 }
 """
@@ -99,6 +109,12 @@ if 'ListRow("设置"' in s:
     raise SystemExit("Old settings row still exists after patch")
 if 'PersonalInfoHeader(onProfile = {' not in s or 'onSettings = {' not in s:
     raise SystemExit("Header navigation was not wired to profile and settings")
+if 'Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)' not in s:
+    raise SystemExit("Settings row must match homepage search control geometry")
+if 'Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onSettings)' not in s:
+    raise SystemExit("Settings control must use the homepage search 32dp center target")
+if '.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp)' not in s:
+    raise SystemExit("Profile block must be positioned below the independent settings row")
 if 'Icons.Rounded.Star' in s or 'Text(" ›"' in s:
     raise SystemExit("Legacy favorite/title arrow still present")
 
