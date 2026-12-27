@@ -30,7 +30,8 @@ importer = declaration("import")
 arrow = importer.index("->")
 callback_body = importer[arrow+2:-1]
 importer = ("val restoreData: (android.net.Uri?) -> Unit = { uri ->" + callback_body + "}\n" + importer[:arrow+2] + " if (uri != null) pendingRestore = uri }")
-export = export.replace('vm.toast(if (ok)', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok)')
+export = export.replace('vm.toast(if (ok)', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok) "备份已保存" else "备份失败，请重试")')
+export = export.replace('    }', '    } else vm.toast("已取消备份")', 1)
 new = """
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val bg = if (dark) androidx.compose.ui.graphics.Color(0xFF191919) else androidx.compose.ui.graphics.Color.White
@@ -106,17 +107,21 @@ new = """
         Spacer(Modifier.height(24.dp))
         Text("最近备份",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(10.dp))
-        Text(lastBackup ?: "暂无备份记录",color=muted,fontSize=12.sp)
+        if (lastBackup == null) Text("暂无备份记录",color=muted,fontSize=12.sp)
+        else Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+            Text(lastBackup!!, color=muted, fontSize=12.sp, modifier=Modifier.weight(1f))
+            Text("本地备份", color=muted, fontSize=12.sp)
+        }
         Spacer(Modifier.height(24.dp))
     }
     if (pendingRestore != null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("恢复备份") },
-            text = { Text("恢复备份可能替换当前已有数据，建议先创建一份新的备份。") },
+            title = { Text("恢复备份", fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) },
+            text = { Text("恢复备份可能替换当前已有数据，建议先创建一份新的备份。", fontSize = 13.sp) },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingRestore = null }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = muted)) { Text("取消", fontSize = 14.sp) } },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { val uri = pendingRestore; pendingRestore = null; restoreData(uri) }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = primary)) { Text("继续恢复", fontSize = 14.sp) } },
-            containerColor = card, titleContentColor = primary, textContentColor = muted, tonalElevation = 0.dp
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), containerColor = card, titleContentColor = primary, textContentColor = muted, tonalElevation = 0.dp
         )
     }
 """
