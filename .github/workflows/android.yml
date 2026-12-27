@@ -515,6 +515,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Redesign backup page
+        run: python3 native-overlay/redesign_backup.py
       - name: Package patched native source
         if: steps.source.outputs.present == 'true'
         run: |
