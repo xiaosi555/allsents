@@ -265,6 +265,7 @@ if "private fun EditDialog(" not in old_section or "OutlinedTextField(" not in o
     raise RuntimeError("Unexpected Field/EditDialog source")
 new_section = """@Composable
 private fun Field(label: String, value: String, onChange: (String) -> Unit, lines: Int = 1, hint: String = "") {
+    var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, color = AppColors.MyDim, fontSize = 12.sp, lineHeight = 18.sp)
         androidx.compose.foundation.text.BasicTextField(
@@ -272,6 +273,8 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit, line
             onValueChange = onChange,
             modifier = Modifier.fillMaxWidth()
                 .background(AppColors.MyCard, RoundedCornerShape(6.dp))
+                .then(if (focused) Modifier.border(1.dp, AppColors.Theme, RoundedCornerShape(6.dp)) else Modifier)
+                .onFocusChanged { focused = it.isFocused }
                 .heightIn(min = if (lines == 1) 44.dp else maxOf(88, lines * 24 + 20).dp)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.MyText, fontSize = 15.sp, lineHeight = 24.sp),
