@@ -613,8 +613,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
-                // Daily ten quotes are sampled across every category/source file and kept
-                // stable for the local calendar day. Clearing app data/reinstalling reshuffles.
+                // Draw a fresh random sample when the home screen is opened again.
+                // The built-in pool is used only when the user has no imported quote content.
                 val dailyTenPrefs = remember(context) {
                     context.getSharedPreferences("quote_card_interactions", Context.MODE_PRIVATE)
                 }
@@ -628,32 +628,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
                 val dailyQuotePool = allDailyQuotes.ifEmpty { defaultDailyQuotes() }
-                val dailyTenDate = remember {
-                    val calendar = Calendar.getInstance()
-                    "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}"
-                }
-                val dailyTenQuotes = remember(dailyQuotePool, dailyTenDate) {
-                    val savedDate = dailyTenPrefs.getString("daily_ten_date", null)
-                    val savedIds = dailyTenPrefs.getString("daily_ten_ids", null)
-                        ?.lineSequence()?.filter(String::isNotBlank)?.toList().orEmpty()
-                    val savedQuotes = if (savedDate == dailyTenDate) {
-                        savedIds.mapNotNull { id -> dailyQuotePool.firstOrNull { it.id == id } }
-                    } else emptyList()
-                    val selected = if (
-                        savedQuotes.size == minOf(10, dailyQuotePool.size) &&
-                        savedQuotes.map { it.id }.distinct().size == savedQuotes.size
-                    ) {
-                        savedQuotes
-                    } else {
-                        dailyQuotePool.shuffled().take(10)
-                    }
-                    if (savedDate != dailyTenDate || savedIds != selected.map { it.id }) {
-                        dailyTenPrefs.edit()
-                            .putString("daily_ten_date", dailyTenDate)
-                            .putString("daily_ten_ids", selected.joinToString("\n") { it.id })
-                            .apply()
-                    }
-                    selected
+                val dailyTenQuotes = remember(dailyQuotePool) {
+                    dailyQuotePool.shuffled().take(10)
                 }
 
                 Spacer(Modifier.height(8.dp))
