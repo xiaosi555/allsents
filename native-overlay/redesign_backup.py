@@ -321,6 +321,11 @@ private fun EditDialog(title: String, onDismiss: () -> Unit, onSave: () -> Unit,
 }
 
 """
+# Ensure focus modifiers resolve even when the generated source lacks imports.
+for imp in ("import androidx.compose.foundation.border", "import androidx.compose.ui.focus.onFocusChanged"):
+    if imp not in s:
+        package_end = s.index("\\n", s.index("package "))
+        s = s[:package_end + 1] + imp + "\\n" + s[package_end + 1:]
 s = s[:start] + new_section + s[end:]
 replace_required('EditDialog("详情与编辑", { edit = null },\n            { vm.saveText(', 'EditDialog("文案详情与编辑", { edit = null },\n            { vm.saveText(')
 replace_required('EditDialog("详情与编辑", close, { vm.saveEmoji', 'EditDialog("Emoji 详情与编辑", close, { vm.saveEmoji')
