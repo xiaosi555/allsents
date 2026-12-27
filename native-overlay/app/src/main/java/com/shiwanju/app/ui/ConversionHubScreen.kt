@@ -329,7 +329,7 @@ private fun ConversionFormatPair(input: String, output: String, foreground: Colo
                 format.contains("CSV") -> "M1 2 H19 V6 H5 V8 H15 V12 H5 V14 H19 V18 H1 Z"
                 else -> "M1 2 H19 V6 H12 V18 H8 V6 H1 Z"
             }
-            val path = android.util.PathParser.createPathFromPathData(shape)
+            val path = androidx.core.graphics.PathParser.createPathFromPathData(shape)
             val bounds = android.graphics.RectF()
             path.computeBounds(bounds, true)
             if (bounds.width() <= 0f || bounds.height() <= 0f) return
