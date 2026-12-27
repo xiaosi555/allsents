@@ -289,7 +289,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
                 ),
             contentAlignment = Alignment.Center
         ) {
-            ConversionFormatPair(tool.input, tool.output, iconColor, Modifier.size(28.dp))
+            ConversionFormatPair(tool.input, tool.output, iconColor, Modifier.size(36.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -310,7 +310,7 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
 @Composable
 private fun ConversionFormatPair(input: String, output: String, foreground: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val unit = size.minDimension / 28f
+        val unit = size.minDimension / 36f
         val native = drawContext.canvas.nativeCanvas
         native.save()
         native.scale(unit, unit)
@@ -344,10 +344,10 @@ private fun ConversionFormatPair(input: String, output: String, foreground: Colo
             })
             native.restore()
         }
-        // Separate horizontal bounds preserve both complete glyphs; only their vertical
-        // silhouettes overlap. No background patch erases either format.
-        glyph(input, 0.5f, 2f, 16f, 19f)
-        glyph(output, 18f, 15f, 9.5f, 11f)
+        // Give both format marks enough independent width to remain recognizable.
+        // Their vertical silhouettes may overlap, but neither mark is clipped or erased.
+        glyph(input, 0.5f, 1f, 19f, 24f)
+        glyph(output, 20.5f, 15f, 15f, 19f)
         native.restore()
     }
 }
