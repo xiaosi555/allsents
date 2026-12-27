@@ -251,10 +251,13 @@ if "Text(title" in my and 'if (route != "home") {' not in my:
     line_start = my.rfind("\n", 0, container_start) + 1
     indent = my[line_start:container_start]
     block = my[container_start:container_end]
-    block = block.replace('Text(title,', 'Text(if (route == "home" || route == "profile") "个人信息" else title,')
-    guarded = block
+    # Preserve the real title binding for child routes; hide the entire root header.
+    block = block.replace('Text(if (route == "home" || route == "profile") "个人信息" else title,', 'Text(title,')
+    if 'Text(title,' not in block:
+        raise SystemExit("My child title binding not found")
+    guarded = indent + 'if (route != "home") {\n' + block + '\n' + indent + '}'
     my = my[:line_start] + guarded + my[container_end:]
-    if '"个人信息" else title' not in my:
+    if 'if (route != "home") {' not in my:
         raise SystemExit("My root title route guard verification failed")
     MY.write_text(my, encoding="utf-8")
 elif "Text(title" not in my:
