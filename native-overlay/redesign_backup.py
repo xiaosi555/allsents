@@ -327,3 +327,52 @@ replace_required('HorizontalDivider(color = Color(0xFFE5E7EB))', 'HorizontalDivi
 replace_required('Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp)))\n        }\n        if (confirm) ConfirmDelete("版式"', 'Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)))\n        }\n        if (confirm) ConfirmDelete("版式"')
 p.write_text(s, encoding="utf-8")
 print("My detail/edit shell, fields, page titles and layout theme applied")
+
+# Round 2: separate layout read-only detail from its editing form.
+s = p.read_text(encoding="utf-8")
+def replace_once(old, new):
+    global s
+    found = s.count(old)
+    if found != 1:
+        raise RuntimeError(f"Layout detail separation anchor mismatch: expected 1, found {found}: {old[:100]}")
+    s = s.replace(old, new, 1)
+
+replace_once('private fun LayoutsPage(vm: AppViewModel) {\n    var edit by remember { mutableStateOf<LayoutItem?>(null) }',
+             'private fun LayoutsPage(vm: AppViewModel) {\n    var edit by remember { mutableStateOf<LayoutItem?>(null) }\n    var editing by remember { mutableStateOf(false) }')
+replace_once('.clickable { edit = l; isNew = false }',
+             '.clickable { edit = l; isNew = false; editing = false }')
+replace_once('EditDialog("版式详情与编辑", { edit = null },',
+             'if (!editing && !isNew) {\n            LayoutDetailDialog(vm, l, { edit = null }, { editing = true })\n        } else EditDialog("版式编辑", { edit = null },')
+replace_once('Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = LayoutItem(id = vm.newId()); isNew = true } }',
+             'Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = LayoutItem(id = vm.newId()); isNew = true; editing = true } }')
+detail = '''
+@Composable
+private fun LayoutDetailDialog(vm: AppViewModel, item: LayoutItem, onDismiss: () -> Unit, onEdit: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = AppColors.MyBg) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                Box(Modifier.fillMaxWidth().height(52.dp)) {
+                    Text("版式详情", Modifier.align(Alignment.Center), color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp)) { UnifiedBackButton(onClick = onDismiss) }
+                    Text("编辑", Modifier.align(Alignment.CenterEnd).clickable(onClick = onEdit).padding(horizontal = 18.dp, vertical = 14.dp),
+                        color = AppColors.MyText, fontSize = 15.sp)
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(item.name, color = AppColors.MyText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (item.category == "文章") "文章版式" else "文案版式", color = AppColors.MyDim, fontSize = 13.sp)
+                    RenderedLayoutPreview(vm, item, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)))
+                    Text("模板预览", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("点击右上角「编辑」可修改模板内容、分类及高级位置配置。", color = AppColors.MyDim, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+'''
+marker='@Composable\nprivate fun LayoutsPage(vm: AppViewModel) {'
+if s.count(marker) != 1: raise RuntimeError("Layout detail insertion point mismatch")
+s=s.replace(marker,detail+marker,1)
+p.write_text(s, encoding="utf-8")
+print("Separated layout read-only detail view from editing form")
