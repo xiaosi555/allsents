@@ -80,7 +80,9 @@ for token in ['"profile" -> PersonalInfoPage()', '"profile" -> "个人信息"', 
 root_check = re.search(root_pattern, check)
 if not root_check or '"profile" -> ProfilePageBg' not in root_check.group(0):
     raise SystemExit("Profile root container is not using ProfilePageBg for system-bar safe areas")
-for token in ['Color(0xFF191919)', 'Color(0xFF1F1F1F)', 'containerColor = ProfileCardBg', 'focusedContainerColor = ProfileCardBg']:
+if 'else -> AppColors.MyBg' not in root_check.group(0):
+    raise SystemExit("Profile root palette must remain isolated from other My routes")
+for token in ['Color(0xFF191919)', 'Color(0xFF1F1F1F)', 'containerColor = ProfileCardBg', 'focusedContainerColor = ProfileCardBg', 'unfocusedContainerColor = ProfileCardBg']:
     if token not in page:
         raise SystemExit(f"Profile palette verification failed: {token}")
 print("Restored My profile entry + route + standalone PersonalInfoPage. Profile dark palette: page/safe areas #191919, card/dialogs #1F1F1F; other My routes unchanged.")
