@@ -34,22 +34,26 @@ if old in s:
 elif new not in s:
     raise SystemExit("Root background route anchor not found")
 
-# Resolve the personal-info composable directly. Helper names and whitespace vary
-# between deploy archives, so do not depend on ProfileInfoRow being present.
-page_marker = "private fun PersonalInfoPage("
-page_start = s.find(page_marker)
+# Locate the personal-info page by its stable field declarations rather than a
+# composable name, which differs between deploy archives.
+field_markers = ("var nickname by remember", "var gender by remember",
+                 "var intro by remember", "var signature by remember")
+field_pos = s.find(field_markers[0])
+if field_pos < 0:
+    raise SystemExit("Personal-info nickname field not found")
+page_start = s.rfind("@Composable", 0, field_pos)
+next_composable = s.find("@Composable", field_pos)
 if page_start < 0:
-    raise SystemExit("PersonalInfoPage composable not found")
-page_start = s.rfind("@Composable", 0, page_start)
-next_composable = s.find("@Composable", page_start + len("@Composable"))
-if page_start < 0 or next_composable < 0:
-    raise SystemExit("Could not determine PersonalInfoPage source boundaries")
+    raise SystemExit("Could not locate composable containing personal-info fields")
+if next_composable < 0:
+    next_composable = len(s)
 profile_page = s[page_start:next_composable]
-if ".background(colors.surface)" not in profile_page:
-    if ".background(ProfileCardBg)" not in profile_page:
-        raise SystemExit("Personal-info card surface not found inside PersonalInfoPage")
-else:
+if sum(1 for marker in field_markers if marker in profile_page) < 3:
+    raise SystemExit("Personal-info field scope is ambiguous; refusing to patch unrelated UI")
+if ".background(colors.surface)" in profile_page:
     profile_page = profile_page.replace(".background(colors.surface)", ".background(ProfileCardBg)", 1)
+elif ".background(ProfileCardBg)" not in profile_page:
+    raise SystemExit("Personal-info card surface not found in field-scoped composable")
 profile_page = profile_page.replace(
     "HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))",
     "HorizontalDivider(color = ProfileLine)"
