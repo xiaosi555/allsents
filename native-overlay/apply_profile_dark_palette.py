@@ -35,10 +35,12 @@ if old in my_text:
 elif new not in my_text:
     raise SystemExit("Root background route anchor not found")
 
-# Locate the profile content by its visible labels across the Android source tree.
+# Locate the profile content by visible labels anywhere in the deployed Android project.
 labels = ("昵称", "性别", "介绍自己", "我的签名")
+android_root = root / "source/ShiWanJu-Android"
 candidates = []
-for path in project.rglob("*.kt"):
+diagnostics = []
+for path in android_root.rglob("*.kt"):
     try:
         body = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
@@ -46,7 +48,13 @@ for path in project.rglob("*.kt"):
     count = sum(1 for label in labels if label in body)
     if count >= 3:
         candidates.append((count, path, body))
+    if any(word in body for word in ("Profile", "profile", "Personal", "personal", "nickname", "gender")):
+        hits = [line.strip() for line in body.splitlines() if any(word in line for word in ("Profile", "profile", "Personal", "personal", "nickname", "gender"))]
+        diagnostics.append((path, hits[:5]))
 if not candidates:
+    print("Profile source diagnostic candidates:")
+    for path, hits in diagnostics[:40]:
+        print(f"{path.relative_to(android_root)}: {' | '.join(hits)}")
     raise SystemExit("Could not find a Kotlin source containing the personal-info field labels")
 candidates.sort(key=lambda item: (item[0], item[1] == my_file), reverse=True)
 _, profile_file, profile_text = candidates[0]
