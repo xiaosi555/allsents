@@ -361,6 +361,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/fix_status_bar.py
 
+      - name: Apply dark palette only to My personal information and dialogs
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_profile_dark_palette.py
+
       - name: Verify safe areas across all primary pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/verify_page_safe_areas.py
