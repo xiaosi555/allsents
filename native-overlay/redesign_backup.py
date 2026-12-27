@@ -91,6 +91,17 @@ new = """
         Text("最近备份",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(10.dp))
         Text(lastBackup ?: "暂无备份记录",color=muted,fontSize=12.sp)
+        Spacer(Modifier.height(24.dp))
+    }
+    if (pendingRestore != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("恢复备份") },
+            text = { Text("恢复备份可能替换当前已有数据，建议先创建一份新的备份。") },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) { Text("取消") } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { val uri = pendingRestore; pendingRestore = null; restoreData(uri) }) { Text("继续恢复") } },
+            containerColor = card, titleContentColor = primary, textContentColor = muted
+        )
     }
 """
 s = s[:body_start+1] + "\n" + new + s[end:]
