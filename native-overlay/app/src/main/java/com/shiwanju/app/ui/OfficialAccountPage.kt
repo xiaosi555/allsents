@@ -181,6 +181,12 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     var notice by remember { mutableStateOf("") }
     var syncedAt by remember { mutableStateOf("") }
     var showArticleInfo by remember { mutableStateOf(false) }
+    val favoritePrefs = remember(context) { context.getSharedPreferences("official_account", Context.MODE_PRIVATE) }
+    var accountFavorite by remember { mutableStateOf(favoritePrefs.getBoolean("favorite", false)) }
+    val toggleAccountFavorite = {
+        accountFavorite = !accountFavorite
+        favoritePrefs.edit().putBoolean("favorite", accountFavorite).apply()
+    }
 
     fun save(items: List<OfficialArticle>) {
         val unique = items.distinctBy { it.url }
@@ -243,9 +249,11 @@ fun OfficialAccountPage(onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Color.White)) {
         Column(Modifier.fillMaxSize().systemBarsPadding().background(Color(0xFFF0F0F0))) {
-        Row(Modifier.fillMaxWidth().height(54.dp).background(Color.White).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.fillMaxWidth().height(54.dp).background(Color.White)) {
+        Text("公众号", Modifier.align(Alignment.Center), fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
-            Text("公众号", Modifier.weight(1f), fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.weight(1f))
             IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
             Box {
                 var menu by remember { mutableStateOf(false) }
@@ -256,6 +264,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                     DropdownMenuItem(text = { Text("查看文章资料（临时）") }, onClick = { menu = false; showArticleInfo = true })
                 }
             }
+        }
         }
         if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().background(Color.White).padding(12.dp), singleLine = true, placeholder = { Text("搜索文章标题") })
         val shown = articles.filter { !searching || query.isBlank() || it.title.contains(query, true) }
@@ -278,7 +287,9 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("拾万句", color = Color(0xFF171717), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                                    Icon(Icons.Rounded.Star, contentDescription = "公众号标识", tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(19.dp))
+                                    IconButton(onClick = toggleAccountFavorite, modifier = Modifier.padding(start = 3.dp).size(19.dp)) {
+                                        Icon(Icons.Rounded.Star, contentDescription = if (accountFavorite) "取消收藏" else "收藏", tint = if (accountFavorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(19.dp))
+                                    }
                                     Text(" ›", color = Color.LightGray, fontSize = 25.sp)
                                 }
                                 Text("上海", color = Color.Gray, fontSize = 15.sp)
@@ -336,7 +347,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                 }
             }
             }
-            CompactProfileVisibility(showCompactProfile, Modifier.align(Alignment.TopCenter))
+            CompactProfileVisibility(showCompactProfile, accountFavorite, toggleAccountFavorite, Modifier.align(Alignment.TopCenter))
         }
         }
     }
@@ -425,7 +436,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
 
 
 @Composable
-private fun CompactProfileVisibility(visible: Boolean, modifier: Modifier = Modifier) {
+private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavorite: () -> Unit, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -457,7 +468,9 @@ private fun CompactProfileVisibility(visible: Boolean, modifier: Modifier = Modi
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Icon(Icons.Rounded.Star, contentDescription = "公众号标识", tint = Color(0xFFFFB800), modifier = Modifier.padding(start = 3.dp).size(16.dp))
+            IconButton(onClick = onFavorite, modifier = Modifier.padding(start = 3.dp).size(16.dp)) {
+                Icon(Icons.Rounded.Star, contentDescription = if (favorite) "取消收藏" else "收藏", tint = if (favorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
