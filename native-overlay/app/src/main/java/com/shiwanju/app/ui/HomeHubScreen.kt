@@ -85,7 +85,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlin.math.floor
-import java.util.Calendar
 
 private const val HOME_ENTRY_HEIGHT = 72
 
