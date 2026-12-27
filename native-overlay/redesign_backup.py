@@ -1,9 +1,9 @@
 from pathlib import Path
 import re
 
-p = Path("app/src/main/java/com/shiwanju/app/ui/MyScreens.kt")
-if not p.exists():
-    p = next(Path(".").rglob("MyScreens.kt"))
+p = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt")
+if not p.is_file():
+    raise FileNotFoundError(f"Expected build source missing: {p}")
 s = p.read_text()
 start = s.index("private fun BackupPage(vm: AppViewModel) = Page {")
 body_start = s.index("{", start)
@@ -63,7 +63,14 @@ new = """
                 Spacer(Modifier.height(3.dp))
                 Text(subtitle,color=muted,fontSize=12.sp)
             }
-            Text("›",color=muted,fontSize=22.sp)
+            androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width*.35f,size.height*.22f)
+                    lineTo(size.width*.65f,size.height*.5f)
+                    lineTo(size.width*.35f,size.height*.78f)
+                }
+                drawPath(path,muted,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round,join=androidx.compose.ui.graphics.PathJoin.Round))
+            }
         }
     }
     Column(Modifier.fillMaxWidth().background(bg).padding(horizontal=16.dp)) {
