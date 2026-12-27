@@ -39,10 +39,10 @@ new = """
         "light", "day", "light_mode" -> false
         else -> systemDark
     }
-    val bg = if (dark) androidx.compose.ui.graphics.Color(0xFF191919) else androidx.compose.ui.graphics.Color.White
+    val bg = AppColors.MyBg
     val card = if (dark) androidx.compose.ui.graphics.Color(0xFF1F1F1F) else androidx.compose.ui.graphics.Color(0xFFF5F5F5)
-    val primary = if (dark) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF191919)
-    val muted = primary.copy(alpha = .50f)
+    val primary = AppColors.MyText
+    val muted = AppColors.MyDim
     val line = primary.copy(alpha = .07f)
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = ctx.getSharedPreferences("backup_ui", 0)
@@ -67,7 +67,7 @@ new = """
     fun action(title:String, subtitle:String, up:Boolean, click:()->Unit) {
         Row(Modifier.fillMaxWidth().height(64.dp).clickable(onClick=click),verticalAlignment=Alignment.CenterVertically) {
             backupIcon(up)
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title,color=primary,fontSize=15.sp)
                 Spacer(Modifier.height(3.dp))
@@ -83,7 +83,7 @@ new = """
             }
         }
     }
-    Column(Modifier.fillMaxWidth().background(bg).padding(horizontal=16.dp)) {
+    Column(Modifier.fillMaxWidth().background(bg).verticalScroll(rememberScrollState()).padding(horizontal=18.dp)) {
         Spacer(Modifier.height(20.dp))
         Text("数据备份与恢复",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
