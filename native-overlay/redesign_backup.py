@@ -83,7 +83,7 @@ new = """
             }
         }
     }
-    Column(Modifier.fillMaxWidth().background(bg).verticalScroll(rememberScrollState()).padding(horizontal=18.dp)) {
+    // Page already owns the vertical scroll container. Nested vertical scrolling here crashes with unbounded height.\n    Column(Modifier.fillMaxWidth().background(bg).padding(horizontal=4.dp)) {
         Spacer(Modifier.height(20.dp))
         Text("数据备份与恢复",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
