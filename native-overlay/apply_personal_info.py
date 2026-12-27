@@ -90,7 +90,7 @@ private fun PersonalInfoPage() {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-            .background(colors.surface).padding(horizontal = 16.dp)) {
+            .background(AppColors.MyCard).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(108.dp).clickable { picker.launch(arrayOf("image/*")) },
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("头像", Modifier.weight(1f), color = colors.onSurfaceVariant, fontSize = 16.sp)
@@ -168,4 +168,6 @@ for line in s.splitlines(keepends=True):
 s = "".join(lines)
 assert s.count("import androidx.compose.material.icons.Icons") == 1
 assert s.count("import androidx.compose.ui.layout.ContentScale") == 1
+if ".background(AppColors.MyCard).padding(horizontal = 16.dp)" not in s:
+    raise SystemExit("Personal information card must use AppColors.MyCard")
 p.write_text(s,encoding="utf-8")
