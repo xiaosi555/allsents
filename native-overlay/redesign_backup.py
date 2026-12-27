@@ -319,8 +319,8 @@ private fun EditDialog(title: String, onDismiss: () -> Unit, onSave: () -> Unit,
 s = s[:start] + new_section + s[end:]
 replace_required('EditDialog("详情与编辑", { edit = null },\n            { vm.saveText(', 'EditDialog("文案详情与编辑", { edit = null },\n            { vm.saveText(')
 replace_required('EditDialog("详情与编辑", close, { vm.saveEmoji', 'EditDialog("Emoji 详情与编辑", close, { vm.saveEmoji')
-replace_required('EditDialog("详情与编辑", close, {', 'EditDialog("往期详情与编辑", close, {')
 replace_required('EditDialog("详情与编辑", close, { vm.saveFile', 'EditDialog(if (isGif) "动图详情与编辑" else "配图详情与编辑", close, { vm.saveFile')
+replace_required('EditDialog("详情与编辑", close, {', 'EditDialog("往期详情与编辑", close, {')
 replace_required('EditDialog("详情与编辑", { edit = null },\n            { vm.saveLayout(updatedLayout); edit = null },', 'EditDialog("版式详情与编辑", { edit = null },\n            { vm.saveLayout(updatedLayout); edit = null },')
 replace_required('.background(Color(0xFFF5F6F7)).clickable { showAdvanced = !showAdvanced }', '.background(AppColors.MyCard).clickable { showAdvanced = !showAdvanced }')
 replace_required('HorizontalDivider(color = Color(0xFFE5E7EB))', 'HorizontalDivider(color = AppColors.MyLine, thickness = 0.5.dp)')
