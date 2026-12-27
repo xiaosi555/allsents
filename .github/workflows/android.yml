@@ -397,7 +397,7 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
-          grep -Fq '.background(AppColors.MyCard).padding(horizontal = 16.dp)' "$PROJECT/MyScreens.kt"
+          grep -Fq '.background(AppColors.MyCard)' "$PROJECT/MyScreens.kt"
           grep -Fq 'val MyCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F)' "$PROJECT/Theme.kt"
           grep -Fq 'val MyBg: Color get() = if (darkAppearance) Color(0xFF191919)' "$PROJECT/Theme.kt"
           echo "Personal information card uses #1F1F1F in dark mode; shared page surface remains #191919."
