@@ -34,12 +34,24 @@ if old in s:
 elif new not in s:
     raise SystemExit("Root background route anchor not found")
 
-old = '.background(colors.surface).padding(horizontal = 16.dp)) {\n            Row(Modifier.fillMaxWidth().height(108.dp)'
-new = '.background(ProfileCardBg).padding(horizontal = 16.dp)) {\n            Row(Modifier.fillMaxWidth().height(108.dp)'
+# The profile card layout has changed across source revisions. Scope the replacement
+# to the composable immediately preceding ProfileInfoRow instead of matching its
+# old row height / whitespace.
+old = '.background(colors.surface).padding(horizontal = 16.dp)) {\\n            Row(Modifier.fillMaxWidth().height(108.dp)'
+new = '.background(ProfileCardBg).padding(horizontal = 16.dp)) {\\n            Row(Modifier.fillMaxWidth().height(108.dp)'
 if old in s:
     s = s.replace(old, new, 1)
 elif new not in s:
-    raise SystemExit("Profile card anchor not found")
+    row_marker = s.index("private fun ProfileInfoRow(")
+    profile_annotation = s.rfind("@Composable", 0, row_marker)
+    page_annotation = s.rfind("@Composable", 0, profile_annotation)
+    if page_annotation < 0:
+        raise SystemExit("Could not locate personal-information composable boundary")
+    profile_page = s[page_annotation:profile_annotation]
+    if ".background(colors.surface)" not in profile_page:
+        raise SystemExit("Personal-information card surface not found inside scoped composable")
+    profile_page = profile_page.replace(".background(colors.surface)", ".background(ProfileCardBg)", 1)
+    s = s[:page_annotation] + profile_page + s[profile_annotation:]
 
 s = s.replace(
 '''        AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },
