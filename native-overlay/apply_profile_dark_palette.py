@@ -153,7 +153,24 @@ for token in required:
 if profile_text.count("containerColor = ProfileCardBg") != 2:
     raise SystemExit("Expected exactly two profile dialogs to use #1F1F1F")
 
-my_file.write_text(my_text, encoding="utf-8")
-if profile_file != my_file:
+if profile_file == my_file:
+    # Both route shell and profile content live in the same source file.
+    if "private val ProfilePageBg" not in profile_text:
+        if anchor not in profile_text:
+            raise SystemExit("MyScreen anchor missing while merging profile changes")
+        profile_text = profile_text.replace(anchor, palette + anchor, 1)
+    if old in profile_text:
+        profile_text = profile_text.replace(old, new, 1)
+    elif new not in profile_text:
+        raise SystemExit("System-bar route anchor missing while merging profile changes")
+    old_root = 'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding())'
+    new_root = 'Column(Modifier.fillMaxSize().background(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg }).systemBarsPadding())'
+    if old_root in profile_text:
+        profile_text = profile_text.replace(old_root, new_root, 1)
+    elif new_root not in profile_text:
+        raise SystemExit("Root background anchor missing while merging profile changes")
+    my_file.write_text(profile_text, encoding="utf-8")
+else:
+    my_file.write_text(my_text, encoding="utf-8")
     profile_file.write_text(profile_text, encoding="utf-8")
 print(f"Verified profile-only palette in {profile_file.name}: page/system areas #191919, card/dialogs #1F1F1F.")
