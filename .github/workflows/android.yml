@@ -4,6 +4,8 @@ name: Android APK Build
 on:
   push:
     branches: [main, allsents_1.0, allsents_1.1, daily-quotes-from-3873]
+  pull_request:
+    branches: [allsents_1.1]
   workflow_dispatch:
 
 permissions:
