@@ -42,7 +42,7 @@ new = """
     val prefs = ctx.getSharedPreferences("backup_ui", 0)
     var lastBackup by remember { androidx.compose.runtime.mutableStateOf(prefs.getString("last", null)) }
     var pendingRestore by remember { androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null) }
-    val selectedCategories = remember { androidx.compose.runtime.mutableStateListOf("profile", "copy", "layout", "media") }
+    val selectedCategories = remember { androidx.compose.runtime.mutableStateListOf("profile", "copy", "layout", "settings") }
 """ + export + "\n" + importer + """
     @androidx.compose.runtime.Composable
     fun backupIcon(up: Boolean) {
@@ -90,7 +90,7 @@ new = """
         Text("备份内容",color=muted,fontSize=12.sp)
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(card)) {
-            listOf("profile" to "个人信息", "copy" to "文案与收藏", "layout" to "版式与文章", "media" to "图片与素材").forEachIndexed { index, item ->
+            listOf("profile" to "个人信息", "copy" to "文案与收藏", "layout" to "版式与文章", "settings" to "应用设置").forEachIndexed { index, item ->
                 if(index>0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(line))
                 val checked = item.first in selectedCategories
                 Row(Modifier.fillMaxWidth().height(48.dp).clickable { if (checked) selectedCategories.remove(item.first) else selectedCategories.add(item.first) }.padding(horizontal = 16.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -137,7 +137,7 @@ new_backup_api = """    fun exportJson(): String = store.exportJson(data)
         val includeProfile = "profile" in selectedCategories
         val includeCopy = "copy" in selectedCategories
         val includeLayout = "layout" in selectedCategories
-        val includeMedia = "media" in selectedCategories
+        val includeSettings = "settings" in selectedCategories
         val selected = data.copy(
             accounts = if (includeProfile) data.accounts else emptyList(),
             history = if (includeCopy) data.history else emptyList(),
@@ -149,13 +149,29 @@ new_backup_api = """    fun exportJson(): String = store.exportJson(data)
             articleRevisions = if (includeLayout) data.articleRevisions else emptyList(),
             mediaAssets = if (includeLayout) data.mediaAssets else emptyList(),
             files = data.files.copy(
-                image = if (includeMedia) data.files.image else emptyList(),
+                image = if (includeLayout) data.files.image else emptyList(),
                 text = if (includeCopy) data.files.text else emptyList(),
-                gif = if (includeMedia) data.files.gif else emptyList()
+                gif = if (includeLayout) data.files.gif else emptyList()
             )
         )
         val payload = JSONObject(store.exportJson(selected))
         payload.put("_backupCategories", org.json.JSONArray(selectedCategories.toList()))
+        if (includeProfile) {
+            val profilePrefs = getApplication<Application>().getSharedPreferences("personal_profile", 0)
+            val profile = JSONObject()
+            listOf("avatar", "nickname", "gender", "intro", "signature").forEach { key ->
+                if (profilePrefs.contains(key)) profile.put(key, profilePrefs.getString(key, ""))
+            }
+            payload.put("_personalProfile", profile)
+        }
+        if (includeSettings) {
+            val appPrefs = getApplication<Application>().getSharedPreferences("shiwanju", 0)
+            val settings = JSONObject()
+            listOf("theme_color", "appearance_mode", "icon_style", "text_view_mode").forEach { key ->
+                if (appPrefs.contains(key)) settings.put(key, appPrefs.getString(key, ""))
+            }
+            payload.put("_appSettings", settings)
+        }
         return payload.toString(2)
     }
 
@@ -180,11 +196,40 @@ new_backup_api = """    fun exportJson(): String = store.exportJson(data)
                 articleRevisions = if ("layout" in selected) d.articleRevisions else current.articleRevisions,
                 mediaAssets = if ("layout" in selected) d.mediaAssets else current.mediaAssets,
                 files = current.files.copy(
-                    image = if ("media" in selected) d.files.image else current.files.image,
+                    image = if ("layout" in selected) d.files.image else current.files.image,
                     text = if ("copy" in selected) d.files.text else current.files.text,
-                    gif = if ("media" in selected) d.files.gif else current.files.gif
+                    gif = if ("layout" in selected) d.files.gif else current.files.gif
                 )
             )
+        }.also { saved ->
+            if (saved && "profile" in selected) {
+                payload.optJSONObject("_personalProfile")?.let { profile ->
+                    val prefs = getApplication<Application>().getSharedPreferences("personal_profile", 0)
+                    val editor = prefs.edit()
+                    listOf("avatar", "nickname", "gender", "intro", "signature").forEach { key ->
+                        if (profile.has(key)) editor.putString(key, profile.optString(key))
+                    }
+                    editor.apply()
+                }
+            }
+            if (saved && "settings" in selected) {
+                payload.optJSONObject("_appSettings")?.let { settings ->
+                    val prefs = getApplication<Application>().getSharedPreferences("shiwanju", 0)
+                    val editor = prefs.edit()
+                    listOf("theme_color", "appearance_mode", "icon_style", "text_view_mode").forEach { key ->
+                        if (settings.has(key)) editor.putString(key, settings.optString(key))
+                    }
+                    editor.apply()
+                    store.themeColor = settings.optString("theme_color", store.themeColor)
+                    store.appearanceMode = settings.optString("appearance_mode", store.appearanceMode)
+                    store.iconStyle = settings.optString("icon_style", store.iconStyle)
+                    store.textViewMode = settings.optString("text_view_mode", store.textViewMode)
+                    themeColor = store.themeColor
+                    appearanceMode = store.appearanceMode
+                    iconStyle = store.iconStyle
+                    textViewMode = store.textViewMode
+                }
+            }
         }
     }"""
 if old_backup_api not in vm:
