@@ -36,6 +36,9 @@ new_header = """
 @Composable
 private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val profileAvatar = rememberProfileValue("avatar")
+    val profileName = rememberProfileValue("nickname").ifBlank { "拾万句" }
+    val profileSignature = rememberProfileValue("signature").ifBlank { "一句两句拾万句" }
     Column(Modifier.fillMaxWidth()) {
         // Match the homepage search control: 32dp target, 16dp right inset,
         // and a 28dp center offset below the content's status-bar inset.
@@ -65,23 +68,18 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = OFFICIAL_AVATAR,
-                contentDescription = "拾万句头像",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(88.dp).clip(CircleShape)
-            )
+            PersonalProfileAvatar(profileAvatar, 88.dp)
             val profilePrimary = if (colors.background.red < 0.5f) Color.White else colors.onBackground
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(
-                    "拾万句",
+                    profileName,
                     color = profilePrimary,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
                 Text(
-                    "一句两句拾万句",
+                    profileSignature,
                     color = colors.onSurfaceVariant.copy(alpha = 0.72f),
                     fontSize = 15.sp,
                     maxLines = 1,
@@ -120,6 +118,8 @@ if 'Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)' not in s:
     raise SystemExit("Settings row must match homepage search control geometry")
 if 'Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onSettings)' not in s:
     raise SystemExit("Settings control must use the homepage search 32dp center target")
+if 'PersonalProfileAvatar(profileAvatar, 88.dp)' not in s or 'profileSignature' not in s:
+    raise SystemExit("Shared profile values missing")
 if '.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp)' not in s:
     raise SystemExit("Profile block must be positioned below the independent settings row")
 if 'Icons.Rounded.Star' in s or 'Text(" ›"' in s:
