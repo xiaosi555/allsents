@@ -247,3 +247,83 @@ if old_backup_api not in vm:
 vm = vm.replace(old_backup_api, new_backup_api)
 vm_path.write_text(vm)
 p.write_text(s)
+
+
+# Unified My detail/edit UI. Operates on the final generated source, after backup patch.
+s = p.read_text(encoding="utf-8")
+def replace_required(old, new, count=1):
+    global s
+    found = s.count(old)
+    if found != count:
+        raise RuntimeError(f"My detail UI anchor mismatch: expected {count}, found {found}: {old[:100]}")
+    s = s.replace(old, new)
+
+start = s.index("@Composable\nprivate fun Field(")
+end = s.index("@Composable\nprivate fun ConfirmDelete(", start)
+old_section = s[start:end]
+if "private fun EditDialog(" not in old_section or "OutlinedTextField(" not in old_section:
+    raise RuntimeError("Unexpected Field/EditDialog source")
+new_section = """@Composable
+private fun Field(label: String, value: String, onChange: (String) -> Unit, lines: Int = 1, hint: String = "") {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, color = AppColors.MyDim, fontSize = 12.sp, lineHeight = 18.sp)
+        androidx.compose.foundation.text.BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (lines == 1) 44.dp else (lines * 24 + 12).dp)
+                .padding(vertical = 6.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.MyText, fontSize = 15.sp, lineHeight = 24.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Theme),
+            singleLine = lines == 1,
+            minLines = lines,
+            maxLines = if (lines == 1) 1 else 12,
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxWidth()) {
+                    if (value.isEmpty() && hint.isNotEmpty()) Text(hint, color = AppColors.MyDim, fontSize = 15.sp, lineHeight = 24.sp)
+                    inner()
+                }
+            }
+        )
+        HorizontalDivider(color = AppColors.MyLine, thickness = 0.5.dp)
+    }
+}
+
+/** Shared My editor shell: same centered title and flat surfaces as My child pages. */
+@Composable
+private fun EditDialog(title: String, onDismiss: () -> Unit, onSave: () -> Unit, onDelete: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = AppColors.MyBg) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+                Box(Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(title, Modifier.align(Alignment.Center), color = AppColors.MyText, fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp)) { UnifiedBackButton(onClick = onDismiss) }
+                    Text("完成", Modifier.align(Alignment.CenterEnd).clickable(onClick = onSave)
+                        .padding(horizontal = 18.dp, vertical = 14.dp), color = AppColors.MyText, fontSize = 15.sp)
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+                if (onDelete != null) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).heightIn(min = 52.dp)
+                        .clickable(onClick = onDelete), verticalAlignment = Alignment.CenterVertically) {
+                        Text("删除", color = Color(0xFFDC2626), fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+"""
+s = s[:start] + new_section + s[end:]
+replace_required('EditDialog("详情与编辑", { edit = null },', 'EditDialog("文案详情与编辑", { edit = null },')
+replace_required('EditDialog("详情与编辑", close, { vm.saveEmoji', 'EditDialog("Emoji 详情与编辑", close, { vm.saveEmoji')
+replace_required('EditDialog("详情与编辑", close, {', 'EditDialog("往期详情与编辑", close, {')
+replace_required('EditDialog("详情与编辑", close, { vm.saveFile', 'EditDialog(if (isGif) "动图详情与编辑" else "配图详情与编辑", close, { vm.saveFile')
+replace_required('EditDialog("详情与编辑", { edit = null },\n            { vm.saveLayout(updatedLayout); edit = null },', 'EditDialog("版式详情与编辑", { edit = null },\n            { vm.saveLayout(updatedLayout); edit = null },')
+replace_required('.background(Color(0xFFF5F6F7)).clickable { showAdvanced = !showAdvanced }', '.background(AppColors.MyCard).clickable { showAdvanced = !showAdvanced }')
+replace_required('HorizontalDivider(color = Color(0xFFE5E7EB))', 'HorizontalDivider(color = AppColors.MyLine, thickness = 0.5.dp)')
+replace_required('Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp)))\n        }\n        if (confirm) ConfirmDelete("版式"', 'Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)))\n        }\n        if (confirm) ConfirmDelete("版式"')
+p.write_text(s, encoding="utf-8")
+print("My detail/edit shell, fields, page titles and layout theme applied")
