@@ -497,6 +497,15 @@ jobs:
           print("Verified redesigned backup UI in the exact source that will be compiled.")
           PY
 
+      - name: Capture backup Kotlin source around compiler error
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          FILE="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt"
+          echo "=== MyScreens.kt lines 888-902 ==="
+          nl -ba "$FILE" | sed -n '888,902p'
+          cp "$FILE" MyScreens-after-backup-patch.kt
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
