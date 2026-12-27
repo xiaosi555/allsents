@@ -93,7 +93,7 @@ private fun PersonalInfoPage() {
             .background(AppColors.MyCard).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(108.dp).clickable { picker.launch(arrayOf("image/*")) },
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("头像", Modifier.weight(1f), color = colors.onSurfaceVariant, fontSize = 16.sp)
+                Text("头像", Modifier.weight(1f), color = if (colors.background.red < 0.5f) Color.White else colors.onBackground, fontSize = 16.sp)
                 if (avatar.isNotEmpty()) {
                     AsyncImage(model = Uri.parse(avatar), contentDescription = "头像",
                         contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp).clip(CircleShape))
@@ -138,12 +138,13 @@ private fun PersonalInfoPage() {
 private fun ProfileInfoRow(label: String, value: String, arrow: Boolean = false,
     divider: Boolean = true, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val profilePrimary = if (colors.background.red < 0.5f) Color.White else colors.onBackground
     Row(Modifier.fillMaxWidth().height(64.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = colors.onSurfaceVariant, fontSize = 16.sp)
+        Text(label, color = profilePrimary, fontSize = 16.sp)
         Spacer(Modifier.width(20.dp))
-        Text(value.ifBlank { "未设置" }, Modifier.weight(1f), color = colors.onSurface,
-            fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+        Text(value.ifBlank { "未设置" }, Modifier.weight(1f), color = colors.onSurfaceVariant.copy(alpha = 0.72f),
+            fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (arrow) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
             tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
