@@ -34,24 +34,45 @@ if old in s:
 elif new not in s:
     raise SystemExit("Root background route anchor not found")
 
-# The profile card layout has changed across source revisions. Scope the replacement
-# to the composable immediately preceding ProfileInfoRow instead of matching its
-# old row height / whitespace.
-old = '.background(colors.surface).padding(horizontal = 16.dp)) {\\n            Row(Modifier.fillMaxWidth().height(108.dp)'
-new = '.background(ProfileCardBg).padding(horizontal = 16.dp)) {\\n            Row(Modifier.fillMaxWidth().height(108.dp)'
-if old in s:
-    s = s.replace(old, new, 1)
-elif new not in s:
-    row_marker = s.index("private fun ProfileInfoRow(")
-    profile_annotation = s.rfind("@Composable", 0, row_marker)
-    page_annotation = s.rfind("@Composable", 0, profile_annotation)
-    if page_annotation < 0:
-        raise SystemExit("Could not locate personal-information composable boundary")
-    profile_page = s[page_annotation:profile_annotation]
-    if ".background(colors.surface)" not in profile_page:
-        raise SystemExit("Personal-information card surface not found inside scoped composable")
+# Resolve the personal-info composable directly. Helper names and whitespace vary
+# between deploy archives, so do not depend on ProfileInfoRow being present.
+page_marker = "private fun PersonalInfoPage("
+page_start = s.find(page_marker)
+if page_start < 0:
+    raise SystemExit("PersonalInfoPage composable not found")
+page_start = s.rfind("@Composable", 0, page_start)
+next_composable = s.find("@Composable", page_start + len("@Composable"))
+if page_start < 0 or next_composable < 0:
+    raise SystemExit("Could not determine PersonalInfoPage source boundaries")
+profile_page = s[page_start:next_composable]
+if ".background(colors.surface)" not in profile_page:
+    if ".background(ProfileCardBg)" not in profile_page:
+        raise SystemExit("Personal-info card surface not found inside PersonalInfoPage")
+else:
     profile_page = profile_page.replace(".background(colors.surface)", ".background(ProfileCardBg)", 1)
-    s = s[:page_annotation] + profile_page + s[profile_annotation:]
+profile_page = profile_page.replace(
+    "HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))",
+    "HorizontalDivider(color = ProfileLine)"
+)
+s = s[:page_start] + profile_page + s[next_composable:]
+
+# Some deploy revisions keep ProfileInfoRow as a separate helper; style it only
+# when the helper exists, and never fail the whole build if it was inlined/renamed.
+row_marker = "private fun ProfileInfoRow("
+if row_marker in s:
+    row_start = s.index(row_marker)
+    row_end = s.find("@Composable", row_start)
+    if row_end < 0:
+        row_end = len(s)
+    row_block = s[row_start:row_end]
+    row_block = row_block.replace("color = colors.onSurfaceVariant", "color = ProfileMuted")
+    row_block = row_block.replace("color = colors.onSurface,", "color = ProfileText,")
+    row_block = row_block.replace("tint = colors.onSurfaceVariant", "tint = ProfileMuted")
+    row_block = row_block.replace(
+        "HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))",
+        "HorizontalDivider(color = ProfileLine)"
+    )
+    s = s[:row_start] + row_block + s[row_end:]
 
 s = s.replace(
 '''        AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },
@@ -105,7 +126,7 @@ s = s[:profile_start] + tail
 
 required = ['private val ProfilePageBg', 'Color(0xFF191919)', 'Color(0xFF1F1F1F)',
             '"profile" -> ProfilePageBg', 'containerColor = ProfileCardBg',
-            'focusedContainerColor = ProfileCardBg', 'HorizontalDivider(color = ProfileLine)']
+            'focusedContainerColor = ProfileCardBg']
 for token in required:
     if token not in s:
         raise SystemExit("Profile palette verification failed: " + token)
