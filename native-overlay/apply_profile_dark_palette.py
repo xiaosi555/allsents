@@ -34,21 +34,22 @@ if old in s:
 elif new not in s:
     raise SystemExit("Root background route anchor not found")
 
-# Locate the personal-info page by its stable field declarations rather than a
-# composable name, which differs between deploy archives.
-field_markers = ("var nickname by remember", "var gender by remember",
-                 "var intro by remember", "var signature by remember")
-field_pos = s.find(field_markers[0])
-if field_pos < 0:
-    raise SystemExit("Personal-info nickname field not found")
+# Find the personal-info composable by its visible field labels, not a function
+# or state-variable name that may differ between deploy archives.
+field_labels = ("昵称", "性别", "介绍自己", "我的签名")
+positions = [s.find(label) for label in field_labels]
+positions = [p for p in positions if p >= 0]
+if len(positions) < 3:
+    raise SystemExit("Personal-info field labels not found together in MyScreens.kt")
+field_pos = min(positions)
 page_start = s.rfind("@Composable", 0, field_pos)
 next_composable = s.find("@Composable", field_pos)
 if page_start < 0:
-    raise SystemExit("Could not locate composable containing personal-info fields")
+    raise SystemExit("Could not locate composable containing personal-info labels")
 if next_composable < 0:
     next_composable = len(s)
 profile_page = s[page_start:next_composable]
-if sum(1 for marker in field_markers if marker in profile_page) < 3:
+if sum(1 for marker in field_labels if marker in profile_page) < 3:
     raise SystemExit("Personal-info field scope is ambiguous; refusing to patch unrelated UI")
 if ".background(colors.surface)" in profile_page:
     profile_page = profile_page.replace(".background(colors.surface)", ".background(ProfileCardBg)", 1)
