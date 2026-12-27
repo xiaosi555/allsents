@@ -55,6 +55,10 @@ if not candidates:
     print("Profile source diagnostic candidates:")
     for path, hits in diagnostics[:40]:
         print(f"{path.relative_to(android_root)}: {' | '.join(hits)}")
+    print("MyScreens profile-related declarations:")
+    for number, line in enumerate(my_text.splitlines(), 1):
+        if any(word in line for word in ("profile", "Profile", "个人信息", "头像", "昵称", "性别", "route")):
+            print(f"MyScreens.kt:{number}: {line.strip()}")
     raise SystemExit("Could not find a Kotlin source containing the personal-info field labels")
 candidates.sort(key=lambda item: (item[0], item[1] == my_file), reverse=True)
 _, profile_file, profile_text = candidates[0]
