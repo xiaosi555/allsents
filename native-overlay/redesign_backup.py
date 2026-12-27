@@ -342,7 +342,9 @@ replace_once('private fun LayoutsPage(vm: AppViewModel) {\n    var edit by remem
 replace_once('.clickable { edit = l; isNew = false }',
              '.clickable { edit = l; isNew = false; editing = false }')
 replace_once('EditDialog("版式详情与编辑", { edit = null },',
-             'if (!editing && !isNew) {\n            LayoutDetailDialog(vm, l, { edit = null }, { editing = true })\n        } else EditDialog("版式编辑", { edit = null },')
+             'if (!editing && !isNew) {\n            LayoutDetailDialog(vm, l, { edit = null }, { editing = true })\n        } else EditDialog("版式编辑", { if (isNew) edit = null else editing = false },')
+replace_once('{ vm.saveLayout(updatedLayout); edit = null },',
+             '{ vm.saveLayout(updatedLayout); if (isNew) edit = null else { edit = updatedLayout; editing = false } },')
 replace_once('Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = LayoutItem(id = vm.newId()); isNew = true } }',
              'Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = LayoutItem(id = vm.newId()); isNew = true; editing = true } }')
 detail = '''
@@ -363,7 +365,7 @@ private fun LayoutDetailDialog(vm: AppViewModel, item: LayoutItem, onDismiss: ()
                     Text(if (item.category == "文章") "文章版式" else "文案版式", color = AppColors.MyDim, fontSize = 13.sp)
                     RenderedLayoutPreview(vm, item, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)))
                     Text("模板预览", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text("点击右上角「编辑」可修改模板内容、分类及高级位置配置。", color = AppColors.MyDim, fontSize = 12.sp)
+
                 }
             }
         }
