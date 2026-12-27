@@ -251,7 +251,13 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.White)) {
         Column(Modifier.fillMaxSize().systemBarsPadding().background(Color(0xFFF0F0F0))) {
         Box(Modifier.fillMaxWidth().height(54.dp).background(Color.White)) {
-        Text("公众号", Modifier.align(Alignment.Center), fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Box(Modifier.align(Alignment.Center)) {
+            if (showCompactProfile) {
+                CompactProfileVisibility(true, accountFavorite, toggleAccountFavorite)
+            } else {
+                Text("公众号", fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
             Spacer(Modifier.weight(1f))
@@ -348,7 +354,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                 }
             }
             }
-            CompactProfileVisibility(showCompactProfile, accountFavorite, toggleAccountFavorite, Modifier.align(Alignment.TopCenter))
+
         }
         }
     }
@@ -480,13 +486,13 @@ private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavo
             )
     ) {
         Row(
-            Modifier.fillMaxWidth().height(60.dp).background(Color.White).padding(horizontal = 20.dp),
+            Modifier.background(Color.White),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
                 model = OFFICIAL_AVATAR,
                 contentDescription = "拾万句公众号头像",
-                modifier = Modifier.size(40.dp).clip(CircleShape),
+                modifier = Modifier.size(32.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
             Text(
