@@ -37,22 +37,24 @@ if '"profile" -> "个人信息"' not in my:
         raise SystemExit("MyScreen title route anchor missing")
     my = my[:title.end()] + ' "profile" -> "个人信息";' + my[title.end():]
 
-# Page root background: profile only; other routes keep AppColors.MyBg.
-if '"profile" -> ProfilePageBg' not in my:
-    root_pattern = r'Column\(Modifier\.fillMaxSize\(\)\.background\(when \(route\) \{[^\n]+?\}\)\.systemBarsPadding\(\)\)'
-    root = re.search(root_pattern, my)
-    if root:
-        original = root.group(0)
-        replacement = original.replace('else -> AppColors.MyBg', '"profile" -> ProfilePageBg; else -> AppColors.MyBg')
-        my = my[:root.start()] + replacement + my[root.end():]
+# Page root background: inspect the root expression itself. Do not search the
+# entire file: ProfilePageBg may already occur in PageSystemBarAppearance above.
+root_pattern = r'Column\\(Modifier\\.fillMaxSize\\(\\)\\.background\\(when \\(route\\) \\{[^\\n]+?\\}\\)\\.systemBarsPadding\\(\\)\\)'
+root = re.search(root_pattern, my)
+if root:
+    original = root.group(0)
+    if '"profile" -> ProfilePageBg' not in original:
+        if 'else -> AppColors.MyBg' not in original:
+            raise SystemExit("MyScreen root background has no safe profile insertion point")
+        updated = original.replace('else -> AppColors.MyBg', '"profile" -> ProfilePageBg; else -> AppColors.MyBg', 1)
+        my = my[:root.start()] + updated + my[root.end():]
+else:
+    old_root = 'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding())'
+    new_root = 'Column(Modifier.fillMaxSize().background(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg }).systemBarsPadding())'
+    if old_root in my:
+        my = my.replace(old_root, new_root, 1)
     else:
-        old_root = 'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding())'
-        new_root = 'Column(Modifier.fillMaxSize().background(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg }).systemBarsPadding())'
-        if old_root in my:
-            my = my.replace(old_root, new_root, 1)
-        else:
-            raise SystemExit("MyScreen root Column/systemBarsPadding anchor missing")
-
+        raise SystemExit("MyScreen root Column/systemBarsPadding anchor missing")
 # Actual page route.
 if '"profile" -> PersonalInfoPage()' not in my:
     route_anchor = '"backup" -> BackupPage(vm)'
@@ -75,6 +77,9 @@ check = my_file.read_text(encoding="utf-8")
 for token in ['"profile" -> PersonalInfoPage()', '"profile" -> "个人信息"', 'PageSystemBarAppearance']:
     if token not in check:
         raise SystemExit(f"Profile route verification failed: {token}")
+root_check = re.search(root_pattern, check)
+if not root_check or '"profile" -> ProfilePageBg' not in root_check.group(0):
+    raise SystemExit("Profile root container is not using ProfilePageBg for system-bar safe areas")
 for token in ['Color(0xFF191919)', 'Color(0xFF1F1F1F)', 'containerColor = ProfileCardBg', 'focusedContainerColor = ProfileCardBg']:
     if token not in page:
         raise SystemExit(f"Profile palette verification failed: {token}")
