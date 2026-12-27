@@ -23,8 +23,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -289,7 +287,12 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
                 ),
             contentAlignment = Alignment.Center
         ) {
-            ConversionFormatPair(tool.input, tool.output, iconColor, Modifier.size(36.dp))
+            Icon(
+                appLineIconVector(tool.icon),
+                contentDescription = tool.title,
+                tint = iconColor,
+                modifier = Modifier.size(28.dp)
+            )
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -305,53 +308,6 @@ private fun ConversionToolCard(tool: ConversionTool, modifier: Modifier = Modifi
         )
     }
 }
-
-// Filled file-type glyphs: visual references to native format identities, not official logo assets.
-@Composable
-private fun ConversionFormatPair(input: String, output: String, foreground: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val unit = size.minDimension / 36f
-        val native = drawContext.canvas.nativeCanvas
-        native.save()
-        native.scale(unit, unit)
-        fun glyph(raw: String, x: Float, y: Float, w: Float, h: Float) {
-            val format = raw.uppercase()
-            val shape = when {
-                format.contains("DOC") -> "M1 2 H5 L7 15 H9 L12 5 L15 15 H17 L20 2 H16 L14 10 L12 2 H10 L8 10 L6 2 Z"
-                format.contains("XLS") -> "M2 2 H7 L11 8 L15 2 H20 L14 11 L20 18 H15 L11 13 L7 18 H2 L8 11 Z"
-                format.contains("PPT") -> "M3 2 H12 C23 2 23 13 12 13 H8 V18 H3 Z M8 6 V9 H12 C15 9 15 6 12 6 Z"
-                format.contains("PDF") || format.contains("排序") -> "M10 1 C6 1 6 7 8 11 C4 12 0 14 1 17 C2 20 6 17 10 13 C14 12 18 12 19 14 C20 17 16 18 12 14 C10 12 9 11 10 9 C12 5 13 1 10 1 Z"
-                format.contains("PNG") || format.contains("JPG") -> "M1 16 L7 8 L11 12 L15 5 L21 16 Z M5 2 A2 2 0 1 1 4.99 2 Z"
-                format.contains("MD") -> "M1 17 V3 H4 L8 9 L12 3 H15 V12 H12 V8 L8 14 L4 8 V17 Z M16 13 H18 V4 H21 V13 H23 L19.5 18 Z"
-                format.contains("JSON") -> "M8 1 C3 1 5 6 2 7 V10 C5 11 3 16 8 16 V13 C6 13 7 10 5 9 C7 8 6 4 8 4 Z M12 1 C17 1 15 6 18 7 V10 C15 11 17 16 12 16 V13 C14 13 13 10 15 9 C13 8 14 4 12 4 Z"
-                format.contains("XML") -> "M8 2 L1 9 L8 16 L10 14 L5 9 L10 4 Z M14 2 L21 9 L14 16 L12 14 L17 9 L12 4 Z"
-                format.contains("HTML") -> "M1 2 H5 V8 H11 V2 H15 V18 H11 V12 H5 V18 H1 Z"
-                format.contains("CSV") -> "M1 2 H19 V6 H5 V8 H15 V12 H5 V14 H19 V18 H1 Z"
-                else -> "M1 2 H19 V6 H12 V18 H8 V6 H1 Z"
-            }
-            val path = androidx.core.graphics.PathParser.createPathFromPathData(shape)
-            val bounds = android.graphics.RectF()
-            path.computeBounds(bounds, true)
-            if (bounds.width() <= 0f || bounds.height() <= 0f) return
-            val scale = minOf(w / bounds.width(), h / bounds.height())
-            native.save()
-            native.translate(x + (w - bounds.width() * scale) / 2f, y + (h - bounds.height() * scale) / 2f)
-            native.scale(scale, scale)
-            native.translate(-bounds.left, -bounds.top)
-            native.drawPath(path, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = foreground.toArgb()
-                style = android.graphics.Paint.Style.FILL
-            })
-            native.restore()
-        }
-        // Give both format marks enough independent width to remain recognizable.
-        // Their vertical silhouettes may overlap, but neither mark is clipped or erased.
-        glyph(input, 0.5f, 1f, 19f, 24f)
-        glyph(output, 20.5f, 15f, 15f, 19f)
-        native.restore()
-    }
-}
-
 private object ConversionPreviewCache {
     private val cache = object : LruCache<String, Bitmap>(8 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int =

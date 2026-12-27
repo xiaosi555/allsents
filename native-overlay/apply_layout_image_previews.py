@@ -25,17 +25,29 @@ panel = '''@Composable
 private fun LayoutPanel(vm: AppViewModel) {
     // 只读取版式管理中的真实数据；文章分类不在排版页展示。
     val list = vm.data.layout.filter { it.category != "文章" }
-    if (list.isEmpty()) return EmptyTip("暂无文案版式，请到【我的】-版式管理中添加")
+    if (list.isEmpty()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text("暂无版式", color = AppColors.TextMain, fontSize = 14.sp)
+            Text("添加版式后即可使用", color = AppColors.MyDim, fontSize = 12.sp)
+        }
+        return
+    }
     val selectedId = vm.ui.layoutId?.takeIf { id -> list.any { it.id == id } } ?: list.firstOrNull()?.id
+    val layoutState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(selectedId, list.size) {
+        val index = list.indexOfFirst { it.id == selectedId }
+        if (index >= 0) layoutState.scrollToItem(index)
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 可视区域显示 4 张完整卡片和第 5 张约半张；宽度随屏幕自适应。
         val cardWidth = (maxWidth - 64.dp) / 4.5f
         LazyRow(
             Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            state = layoutState,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items(list.size) { i ->
+            items(count = list.size, key = { list[it].id }) { i ->
                 val layout = list[i]
                 val selected = layout.id == selectedId
                 Column(

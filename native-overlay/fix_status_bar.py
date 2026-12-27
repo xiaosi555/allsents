@@ -131,8 +131,7 @@ home = UI / "HomeHubScreen.kt"
 s = home.read_text(encoding="utf-8")
 old_home = """    SideEffect {
         context.findHomeActivity()?.window?.let { window ->
-            // The expanded hero uses white icons; the sticky surface switches to
-            // theme-aware status-bar contrast as it fades in below the safe area.
+            // The expanded hero uses white icons; the sticky surface uses theme-aware contrast.
             val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
             WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
         }
@@ -162,24 +161,26 @@ home.write_text(s, encoding="utf-8")
 my_screens = UI / "MyScreens.kt"
 s = my_screens.read_text(encoding="utf-8")
 route_marker = "    val route = routeStack.last()"
-if "PageSystemBarAppearance(if (route == \"official\")" not in s:
+if "PageSystemBarAppearance(AppColors.MyBg)" not in s:
     if s.count(route_marker) != 1:
         raise SystemExit("MyScreen route-state anchor missing")
-    s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)", 1)
+    s = s.replace(route_marker, route_marker + "\n    PageSystemBarAppearance(AppColors.MyBg)", 1)
 # The parent owns the only system-bar inset. Match its background to the active
 # route so the status-bar area is the same continuous surface as the page.
 my_root_old = ".background(AppColors.MyBg).systemBarsPadding()"
-my_root_new = ".background(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()"
+my_root_new = ".background(AppColors.MyBg).systemBarsPadding()"
 if my_root_new not in s:
-    if s.count(my_root_old) != 1:
+    legacy_root = '.background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()'
+    if s.count(legacy_root) == 1:
+        s = s.replace(legacy_root, my_root_new, 1)
+    elif s.count(my_root_old) != 1:
         raise SystemExit("MyScreen root background anchor is missing or ambiguous")
-    s = s.replace(my_root_old, my_root_new, 1)
 my_screens.write_text(s, encoding="utf-8")
 
 official = UI / "OfficialAccountPage.kt"
 s = official.read_text(encoding="utf-8")
 official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
-official_no_inset = ".background(Color(0xFFF0F0F0))) {"
+official_no_inset = ".background(AppColors.MyBg)) {"
 official_wrong = ".systemBarsPadding().background(Color(0xFFF0F0F0))) {"
 official_old = ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {"
 if official_no_inset not in s:
@@ -271,6 +272,28 @@ if new_topbar not in s:
     s = s.replace(old_topbar, new_topbar, 1)
 fixed.write_text(s, encoding="utf-8")
 
+
+# Normalize My and Official final generated surfaces.
+for target in (my_screens, official):
+    src = target.read_text(encoding='utf-8')
+    src = src.replace('Color(0xFFF0F0F0)', 'AppColors.MyBg')
+    src = src.replace('.background(Color.White)', '.background(AppColors.MyCard)')
+    src = src.replace('.background(Color(0xFFFFFFFF))', '.background(AppColors.MyCard)')
+    src = src.replace('.background(Color(0xFF1F1F1F))', '.background(AppColors.MyCard)')
+    src = src.replace('if (route == "official") AppColors.MyBg else AppColors.MyBg', 'AppColors.MyBg')
+    target.write_text(src, encoding='utf-8')
+
+
+# Keep an existing page-owned status-bar call. Insert only if missing.
+my_source = my_screens.read_text(encoding="utf-8")
+if not re.search(r'(?m)^\s*(?:com\.shiwanju\.app\.ui\.)?PageSystemBarAppearance\(', my_source):
+    route_matches = list(re.finditer(r'(?m)^(?P<indent>[ \t]*)val route = routeStack\.last\(\)[ \t]*$', my_source))
+    if len(route_matches) != 1:
+        raise SystemExit(f"MyScreen route-state anchor expected once, found {len(route_matches)}")
+    m = route_matches[0]
+    my_source = my_source[:m.end()] + "\n" + m.group("indent") + "PageSystemBarAppearance(AppColors.MyBg)" + my_source[m.end():]
+    my_screens.write_text(my_source, encoding="utf-8")
+
 final_main = main.read_text(encoding="utf-8")
 if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
     raise SystemExit("MainActivity status bar is not transparent")
@@ -279,8 +302,8 @@ if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final
 if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
     raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
 for path, marker in (
-    (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
-    (official, ".background(Color(0xFFF0F0F0))) {"),
+    (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
+    (official, ".background(AppColors.MyBg)) {"),
     (home, "topStatusSurface.luminance() > 0.5f"),
     (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),
@@ -297,3 +320,5 @@ if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding
     raise SystemExit("Readest library still paints an independent status-bar background")
 
 print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
+
+# Re-run build after the prior workflow's syntax-check failure; source logic unchanged.

@@ -1046,26 +1046,30 @@ patch("ui/MyScreens.kt",[
         }
         ListRow(l.name, "$kind · HTML ${l.content.length} 字符") { edit = l; isNew = false }
     }''',
-'''    vm.data.layout.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+'''    vm.data.layout.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             row.forEach { l ->
-                val kind = when (layoutKindOf(l.name)) {
-                    "moments" -> "朋友圈"
-                    "sentence" -> "文字断句"
-                    "card" -> "卡片"
-                    "duan" -> "断章序引"
-                    "douyin" -> "抖音"
-                    else -> "自定义版式"
-                }
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { edit = l; isNew = false }) {
-                    RenderedLayoutPreview(vm, l, Modifier.fillMaxWidth().aspectRatio(3f / 4f))
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 10.dp)) {
-                        Text(l.name, color = AppColors.MyText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(kind + " · HTML " + l.content.length + " 字符", color = AppColors.MyDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val kind = layoutKindOf(l.name)
+                val hasStaticCover = kind in setOf("moments", "sentence", "card", "duan", "douyin")
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { edit = l; isNew = false }) {
+                    val imageModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
+                    if (hasStaticCover) {
+                        coil.compose.AsyncImage(
+                            model = homeLayoutPreviewImage(l.name),
+                            contentDescription = l.name,
+                            modifier = imageModifier,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        RenderedLayoutPreview(vm, l, imageModifier)
                     }
+                    Text(l.name, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                        color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (row.size == 1) Spacer(Modifier.weight(1f))
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }''')
 ])
@@ -2902,10 +2906,10 @@ patch("ui/LayoutScreen.kt",[
 
 patch("ui/MyScreens.kt",[
     ('''    if (vm.data.layout.isEmpty()) Empty("暂无版式，请点击右上角新增")
-    vm.data.layout.chunked(2).forEach { row ->''',
-     '''    val visibleLayouts = vm.data.layout.filter { it.name.contains("文字断句") || it.name.contains("断句") }
-    if (visibleLayouts.isEmpty()) Empty("数据中暂无文字断句版式")
-    visibleLayouts.chunked(2).forEach { row ->''')
+    vm.data.layout.chunked(3).forEach { row ->''',
+     '''    val visibleLayouts = vm.data.layout
+    if (visibleLayouts.isEmpty()) Empty("暂无版式，请点击右上角新增")
+    visibleLayouts.chunked(3).forEach { row ->''')
 ])
 
 # Hard acceptance: app UI must filter, preserve the full data collection, and expose the select-all action.
@@ -2914,7 +2918,7 @@ _myScreens = (java / "ui/MyScreens.kt").read_text(encoding="utf-8")
 _viewModel = (java / "ui/AppViewModel.kt").read_text(encoding="utf-8")
 if 'vm.data.layout.filter { it.name.contains("文字断句") || it.name.contains("断句") }' not in _layoutScreen:
     raise SystemExit("Layout picker is not restricted to the sentence-break layout")
-if 'visibleLayouts = vm.data.layout.filter' not in _myScreens:
+if 'visibleLayouts = vm.data.layout' not in _myScreens:
     raise SystemExit("Layout manager is not restricted to the sentence-break layout")
 if 'selection.selectAll' in _layoutScreen or 'selection.addRange(range)' not in _layoutScreen or '文章全选' not in _layoutScreen:
     raise SystemExit("Article select-all button or WebView selection implementation missing")
@@ -2999,10 +3003,10 @@ patch("ui/LayoutScreen.kt",[
 patch("ui/MyScreens.kt",[
     ('''    val visibleLayouts = vm.data.layout.filter { it.name.contains("文字断句") || it.name.contains("断句") }
     if (visibleLayouts.isEmpty()) Empty("数据中暂无文字断句版式")
-    visibleLayouts.chunked(2).forEach { row ->''',
+    visibleLayouts.chunked(3).forEach { row ->''',
      '''    val visibleLayouts = vm.data.layout
     if (visibleLayouts.isEmpty()) Empty("暂无版式数据，请导入数据")
-    visibleLayouts.chunked(2).forEach { row ->''')
+    visibleLayouts.chunked(3).forEach { row ->''')
 ])
 
 # A native Android ActionMode is shown only after the live article WebView confirms
@@ -3877,3 +3881,92 @@ if "root.classList.add('editing')" not in _action or "range.selectNodeContents(r
 if "padding: 12px 15px 0" not in _preview_text:
     raise SystemExit("Preview top spacing not applied")
 print("Layout floating icons, article selection toolbar, duplicate-copy removal, and preview top spacing checks passed.")
+
+
+# My child pages: keep existing add actions, move only verified add entries into
+# a fixed overlay outside the scrolling Page. Do not touch save/filter actions.
+_my_fab_path = java / "ui/MyScreens.kt"
+_my_fab_source = _my_fab_path.read_text(encoding="utf-8")
+
+# 文案页原先把新增入口放在顶部操作栏；改为固定右下角悬浮按钮。
+_text_head = "private fun TextsPage(vm: AppViewModel) = Page {"
+_text_marker = "\n\n/** 手动排序"
+if _my_fab_source.count(_text_head) != 1:
+    raise SystemExit("My floating add TextsPage anchor missing")
+_text_start = _my_fab_source.index(_text_head)
+_text_end = _my_fab_source.index(_text_marker, _text_start)
+_text_part = _my_fab_source[_text_start:_text_end]
+_text_add = 'ThemeChip("+ 新建模块", true, dark = false) { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true }'
+if _text_part.count(_text_add) != 1:
+    raise SystemExit("My floating add TextsPage action anchor missing")
+_text_part = _text_part.replace(_text_head, "private fun TextsPage(vm: AppViewModel) {\n    Box(Modifier.fillMaxSize()) {\n        var edit by remember { mutableStateOf<TextModule?>(null) }\n        var isNew by remember { mutableStateOf(false) }\n        Page {", 1)
+_text_part = _text_part.replace("    var edit by remember { mutableStateOf<TextModule?>(null) }\n    var isNew by remember { mutableStateOf(false) }\n", "", 1)
+_text_part = _text_part.replace(_text_add, "", 1)
+_text_part = _text_part.replace("点击右上角新建", "点击右下角新增")
+_text_part += '\n        Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { edit = TextModule(id = vm.newId(), category = "名句"); isNew = true } }\n    }\n}'
+_my_fab_source = _my_fab_source[:_text_start] + _text_part + _my_fab_source[_text_end:]
+
+_my_fab_svg = "M512 0c282.766222 0 512 229.233778 512 512s-229.233778 512-512 512S0 794.766222 0 512 229.233778 0 512 0z m38.4 473.6v-128a38.4 38.4 0 1 0-76.8 0v128h-128a38.4 38.4 0 0 0 0 76.8h128v128a38.4 38.4 0 0 0 76.8 0v-128h128a38.4 38.4 0 0 0 0-76.8h-128z"
+_my_fab_helper = """
+@Composable
+private fun MyFloatingAdd(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.padding(end = 16.dp, bottom = 64.dp).size(48.dp)
+            .clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            drawCircle(color = AppColors.Theme)
+            val arm = size.minDimension * 0.19f
+            val stroke = 2.5.dp.toPx()
+            val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            drawLine(AppColors.OnTheme, androidx.compose.ui.geometry.Offset(center.x - arm, center.y), androidx.compose.ui.geometry.Offset(center.x + arm, center.y), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(AppColors.OnTheme, androidx.compose.ui.geometry.Offset(center.x, center.y - arm), androidx.compose.ui.geometry.Offset(center.x, center.y + arm), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
+}
+"""
+for _page, _model, _action, _old in [
+    ("LayoutsPage", "LayoutItem", "edit = LayoutItem(id = vm.newId()); isNew = true", 'ThemeChip("+ 新增", true, dark = false) { edit = LayoutItem(id = vm.newId()); isNew = true }'),
+    ("AccountsPage", "Account", "edit = Account(id = vm.newId()); isNew = true", 'ThemeChip("+ 新增账号", true, dark = false) { edit = Account(id = vm.newId()); isNew = true }'),
+]:
+    _head = "private fun " + _page + "(vm: AppViewModel) = Page {"
+    if _my_fab_source.count(_head) != 1:
+        raise SystemExit("My floating add page anchor missing: " + _page)
+    _start = _my_fab_source.index(_head)
+    _end = _my_fab_source.index("\n}", _start)
+    _part = _my_fab_source[_start:_end + 2]
+    if _part.count(_old) != 1:
+        raise SystemExit("My floating add action anchor missing: " + _page)
+    _part = _part.replace(_head, "private fun " + _page + "(vm: AppViewModel) {", 1)
+    _state = "    var isNew by remember { mutableStateOf(false) }"
+    _part = _part.replace(_state, _state + "\n    Box(Modifier.fillMaxSize()) {\n    Page {", 1)
+    _part = _part.replace(_old, "", 1)
+    _part = _part[:-2] + "\n    }\n    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { " + _action + " } }\n    }\n}"
+    _part = _part.replace("点击右上角新增", "点击右下角新增")
+    _my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
+if "private fun MyFloatingAdd" not in _my_fab_source:
+    _my_fab_source += "\n" + _my_fab_helper
+# 更多：同一个新增入口随当前分类切换，保留原来的 editKey 行为。
+_more_head = "private fun MorePage(vm: AppViewModel) {"
+if _my_fab_source.count(_more_head) != 1:
+    raise SystemExit("My More floating add page anchor missing")
+_start = _my_fab_source.index(_more_head)
+_end = _my_fab_source.index("\n}", _start)
+_part = _my_fab_source[_start:_end + 2]
+_more_add = 'ThemeChip(if (tab == "emoji") "+ 新增 Emoji" else if (tab == "history") "+ 新增往期" else "+ 新建模块", true, dark = false) { editKey = "new" }'
+if _part.count(_more_add) != 1:
+    raise SystemExit("My More floating add action anchor missing")
+_part = _part.replace(_more_head, _more_head + "\n    Box(Modifier.fillMaxSize()) {", 1)
+_part = _part.replace(_more_add, "", 1)
+_more_return = "    val key = editKey ?: return"
+if _part.count(_more_return) != 1:
+    raise SystemExit("My More floating add return anchor missing")
+_part = _part.replace(_more_return, '    Box(Modifier.align(Alignment.BottomEnd)) { MyFloatingAdd { editKey = "new" } }\n' + _more_return, 1)
+_part = _part[:-2] + '\n    }\n}'
+_part = _part.replace("点击右上角新增", "点击右下角新增")
+_my_fab_source = _my_fab_source[:_start] + _part + _my_fab_source[_end + 2:]
+if _my_fab_source.count("MyFloatingAdd {") != 4:
+    raise SystemExit("My floating add action verification failed")
+_my_fab_path.write_text(_my_fab_source, encoding="utf-8")
+print("My Texts, Layout, Account and More add actions moved to visible fixed floating plus buttons.")

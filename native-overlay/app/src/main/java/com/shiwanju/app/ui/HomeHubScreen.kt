@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 
 import coil.request.ImageRequest
+import coil.request.CachePolicy
 
 import coil.imageLoader
 
@@ -31,6 +32,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,7 +44,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -85,8 +86,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlin.math.floor
+import java.util.Calendar
 
 private const val HOME_ENTRY_HEIGHT = 72
+
 
 private tailrec fun Context.findHomeActivity(): Activity? = when (this) {
     is Activity -> this
@@ -112,9 +115,12 @@ private suspend fun extractHomeImageColor(
     imageUrl: String
 ): Color = withContext(Dispatchers.IO) {
     runCatching {
-        val request = ImageRequest.Builder(context)
+        val request = ImageRequest.Builder(context.applicationContext)
             .data(imageUrl)
             .size(96)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .networkCachePolicy(CachePolicy.ENABLED)
             .allowHardware(false)
             .build()
         val drawable = imageLoader.execute(request).drawable
@@ -186,6 +192,60 @@ private fun Color.darkenForHomeEntryText(): Color {
 }
 
 
+
+// Original supplied SVG paths, compressed to avoid adding nine runtime XML parsers.
+private const val HOME_SVG_DATA = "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"
+private data class HomeSvgGlyph(val bounds: FloatArray, val paths: List<Pair<Boolean, androidx.compose.ui.graphics.Path>>)
+private val suppliedHomeGlyphs: Map<String, HomeSvgGlyph> by lazy {
+    mapOf(
+        "文案记录" to HomeSvgGlyph(floatArrayOf(0f, 0f, 1024f, 1024f), listOf(false to androidx.compose.ui.graphics.vector.PathParser().parsePathString("M903.736889 323.982222c49.038222 0 88.746667 39.822222 88.803555 88.860445v444.188444c0 49.095111-39.765333 88.860444-88.803555 88.860445H148.593778c-49.038222 0-88.803556-39.822222-88.803556-88.860445V412.842667c0-49.038222 39.822222-88.860444 88.803556-88.860445h755.143111z m-489.244445 127.544889a39.424 39.424 0 0 0 0 78.848H480.142222v131.584a39.424 39.424 0 0 0 78.848 0V530.375111h78.904889a39.480889 39.480889 0 0 0 0-78.848H414.492444z m467.057778-261.290667a44.487111 44.487111 0 0 1 0 88.803556H170.723556a44.373333 44.373333 0 0 1 0-88.803556h710.712888zM725.902222 56.888889a44.487111 44.487111 0 0 1 0 88.860444H326.200889a44.430222 44.430222 0 1 1 0-88.860444h399.758222z").toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd })),
+        "版式" to HomeSvgGlyph(floatArrayOf(0f, 0f, 1024f, 1024f), listOf(false to androidx.compose.ui.graphics.vector.PathParser().parsePathString("M323.02964741 553.98023506a147.04941136 147.04941136 0 0 1 146.99011753 147.04941235v167.98023506A147.04941136 147.04941136 0 0 1 322.97035259 1016H155.04941136A147.04941136 147.04941136 0 0 1 8 868.95058864v-167.92094123a147.04941136 147.04941136 0 0 1 147.04941136-147.04941235h167.98023605z m545.98023506 0A147.04941136 147.04941136 0 0 1 1016 701.02964741v167.98023506A147.04941136 147.04941136 0 0 1 868.95058864 1016h-167.92094123a147.04941136 147.04941136 0 0 1-147.04941235-147.04941136v-167.92094123a147.04941136 147.04941136 0 0 1 147.04941235-147.04941235h167.98023506zM322.97035259 8a147.04941136 147.04941136 0 0 1 147.04941235 147.04941136v167.98023605a147.04941136 147.04941136 0 0 1-147.04941235 146.99011753H155.04941136A147.04941136 147.04941136 0 0 1 8 322.97035259V155.04941136A147.04941136 147.04941136 0 0 1 155.04941136 8h167.98023605z m546.03952988 0A147.04941136 147.04941136 0 0 1 1016 155.04941136v167.98023605a147.04941136 147.04941136 0 0 1-147.04941136 146.99011753h-167.92094123a147.04941136 147.04941136 0 0 1-147.04941235-147.04941235V155.04941136A147.04941136 147.04941136 0 0 1 701.02964741 8h167.98023506z m0 63.02964741h-168.03952988c-44.70776494 0-81.648 35.0428237-83.84188246 79.75058765l-0.11858766 4.20988247v167.98023506c0 44.76705877 35.10211753 81.70729383 79.80988247 83.90117729l4.15058765 0.11858765h168.03952988c44.76705877 0 81.648-35.10211753 83.9011763-79.80988247l0.11858864-4.15058765V154.9308237c0-44.76705877-35.10211753-81.648-79.80988247-83.90117629l-4.20988247-0.11858864z").toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd })),
+        "更多" to HomeSvgGlyph(floatArrayOf(0f, 0f, 1024f, 1024f), listOf(false to androidx.compose.ui.graphics.vector.PathParser().parsePathString("M462.718554 543.9983H247.999225A247.999225 247.999225 0 0 0 0 790.717529 233.279271 233.279271 0 0 0 233.279271 1023.9968 245.439233 245.439233 0 0 0 479.9985 778.557567v-219.839313a15.99995 15.99995 0 0 0-17.279946-14.719954zM558.718254 479.9985h205.439358A259.839188 259.839188 0 0 0 1023.9968 218.879316 218.879316 218.879316 0 0 0 805.117484 0 262.39918 262.39918 0 0 0 543.9983 262.39918v199.999375a15.99995 15.99995 0 0 0 14.719954 17.599945zM797.437508 543.9983h-238.719254a15.99995 15.99995 0 0 0-15.99995 15.99995v238.719254A226.559292 226.559292 0 0 0 767.9976 1023.9968a255.9992 255.9992 0 0 0 255.9992-255.9992 226.559292 226.559292 0 0 0-226.559292-223.9993zM255.9992 0a255.9992 255.9992 0 0 0-255.9992 255.9992 223.9993 223.9993 0 0 0 223.9993 223.9993h239.039253a15.99995 15.99995 0 0 0 15.99995-15.99995V223.9993A223.9993 223.9993 0 0 0 255.9992 0z").toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd })),
+        "其他" to HomeSvgGlyph(floatArrayOf(0f, 0f, 1024f, 1024f), listOf(false to androidx.compose.ui.graphics.vector.PathParser().parsePathString("M372.622222 512c0-39.822222 14.222222-73.955556 39.822222-99.555556 25.6-25.6 59.733333-39.822222 99.555556-39.822222s73.955556 14.222222 99.555556 39.822222c25.6 28.444444 39.822222 62.577778 39.822222 99.555556 0 36.977778-14.222222 71.111111-39.822222 96.711111-25.6 28.444444-59.733333 39.822222-102.4 39.822222-39.822222 0-71.111111-14.222222-99.555556-39.822222-22.755556-25.6-36.977778-56.888889-36.977778-96.711111zM0 512c0-39.822222 14.222222-73.955556 39.822222-99.555556 25.6-25.6 59.733333-39.822222 99.555556-39.822222s73.955556 14.222222 99.555555 39.822222c25.6 28.444444 39.822222 62.577778 39.822223 99.555556 0 36.977778-14.222222 71.111111-39.822223 96.711111-25.6 28.444444-59.733333 39.822222-102.4 39.822222-39.822222 0-71.111111-14.222222-99.555555-39.822222-22.755556-25.6-36.977778-56.888889-36.977778-96.711111z m745.244444 0c0-39.822222 14.222222-73.955556 39.822223-99.555556 25.6-25.6 59.733333-39.822222 99.555555-39.822222s73.955556 14.222222 99.555556 39.822222c25.6 28.444444 39.822222 62.577778 39.822222 99.555556 0 36.977778-14.222222 71.111111-39.822222 96.711111-25.6 28.444444-59.733333 39.822222-102.4 39.822222-39.822222 0-71.111111-14.222222-99.555556-39.822222-25.6-25.6-36.977778-56.888889-36.977778-96.711111z").toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd }))
+    )
+}
+private val homeSvgGlyphs: Map<String, HomeSvgGlyph> by lazy {
+    val json = java.util.zip.InflaterInputStream(
+        java.io.ByteArrayInputStream(android.util.Base64.decode(HOME_SVG_DATA, android.util.Base64.DEFAULT))
+    ).bufferedReader().use { org.json.JSONObject(it.readText()) }
+    val originalGlyphs = json.keys().asSequence().associateWith { key ->
+        val item = json.getJSONArray(key)
+        val bounds = item.getJSONArray(2)
+        val paths = item.getJSONArray(3)
+        HomeSvgGlyph(FloatArray(4) { bounds.getDouble(it).toFloat() },
+            (0 until paths.length()).map { index ->
+                val entry = paths.getJSONArray(index)
+                (entry.getInt(0) == 1) to androidx.compose.ui.graphics.vector.PathParser().parsePathString(entry.getString(1)).toPath()
+            })
+    }
+    val mergedGlyphs = originalGlyphs.toMutableMap()
+    mergedGlyphs.putAll(suppliedHomeGlyphs)
+    mergedGlyphs.toMap()
+}
+
+@Composable
+private fun HomeShortcutGlyph(title: String, fallback: ImageVector, tint: Color, modifier: Modifier = Modifier) {
+    val glyph = homeSvgGlyphs[title]
+    if (glyph == null) {
+        Icon(fallback, contentDescription = title, tint = tint, modifier = modifier)
+        return
+    }
+    Canvas(modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
+        val b = glyph.bounds
+        val w = b[2] - b[0]
+        val h = b[3] - b[1]
+        // Optical normalization: 75% of the common 24dp canvas, without stretching.
+        val factor = size.minDimension * 0.75f / maxOf(w, h)
+        val x = (size.width - w * factor) / 2f - b[0] * factor
+        val y = (size.height - h * factor) / 2f - b[1] * factor
+        withTransform({ translate(x, y); scale(factor, factor, androidx.compose.ui.geometry.Offset.Zero) }) {
+            glyph.paths.forEach { (cutout, path) ->
+                drawPath(path, tint, blendMode = if (cutout) androidx.compose.ui.graphics.BlendMode.Clear else androidx.compose.ui.graphics.BlendMode.SrcOver)
+            }
+        }
+    }
+}
+
 /** 24x24 stroke-only homepage icon set; artwork stays within the 3..21 safe area. */
 private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
 
@@ -193,7 +253,7 @@ private fun homeLineIcon(name: String): ImageVector = appLineIconVector(name)
  * Filled homepage shortcut icons. Kept separate from the global line icon set so
  * this visual refresh affects only the six primary homepage destinations.
  */
-private fun homeFilledIcon(name: String): ImageVector {
+internal fun homeFilledIcon(name: String): ImageVector {
     val shapes = when (name) {
         "copy-page" -> listOf(
             // Material Symbols filled: text_snippet.
@@ -236,9 +296,14 @@ private fun homeFilledIcon(name: String): ImageVector {
     }.build()
 }
 
-private fun homeLayoutPreviewImage(name: String): String {
+internal fun homeLayoutPreviewImage(name: String, id: String = ""): String {
     val n = name.trim().lowercase()
     return when {
+        id == "layout_moments" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
+        id == "layout_sentence" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"
+        id == "layout_card" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"
+        id == "layout_duan" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183537/uumus3nj4xubvqcfldqh.jpg"
+        id == "layout_douyin" -> "https://res.cloudinary.com/divete82s/image/upload/v1796183539/pih1gxxnase8d9pxz0vq.jpg"
         "朋友圈" in n || "moments" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/qocnqmlhhcuk8qvugygd.jpg"
         "文字断句" in n || "断句" in n || "sentence" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183538/iiitmaboj05r8xdgvvzg.jpg"
         "卡片" in n || "card" in n -> "https://res.cloudinary.com/divete82s/image/upload/v1796183540/fdiy8i3uvlxeurcwkoow.jpg"
@@ -286,35 +351,13 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     }
     val hostView = LocalView.current
     val density = LocalDensity.current
-    val collapseProgress = (
-        (homeScrollState.value - with(density) { 120.dp.roundToPx() }).toFloat() /
-            with(density) { 80.dp.toPx() }
-        ).coerceIn(0f, 1f)
-    SideEffect {
-        context.findHomeActivity()?.window?.let { window ->
-            // The expanded hero uses white icons; the sticky surface switches to
-            // theme-aware status-bar contrast as it fades in below the safe area.
-            val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
-            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
-        }
-    }
     val imageLoader = remember(context) { context.imageLoader }
     val bannerAccents = remember(banners) { mutableStateOf(List(banners.size) { Color(0xFF40549A) }) }
-    LaunchedEffect(banners, imageLoader) {
-        banners.forEachIndexed { index, imageUrl ->
-            launch {
-                val extracted = extractHomeImageColor(context.applicationContext, imageLoader, imageUrl)
-                bannerAccents.value = bannerAccents.value.toMutableList().also { it[index] = extracted }
-            }
-        }
-    }
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
-    // App launch is routed to HomeHubScreen; start image preloading immediately in background.
-    LaunchedEffect(Unit) {
-        preloadOfficialAccountImages(context.applicationContext)
-    }
+    // Do not fetch all official-account covers during homepage startup.
+    // Homepage banner and layout previews get priority; article covers load when their page is opened.
 
     LaunchedEffect(pager) {
         while (true) {
@@ -354,9 +397,25 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val overlap = 16.dp
     val homeHeaderHeight = bannerHeight + 84.dp + 12.dp + 76.dp - overlap
     val scrollOffsetDp = with(density) { homeScrollState.value.toDp() }
-    val collapsedContentOffset = (
-        homeHeaderHeight + 176.dp - scrollOffsetDp - topInset - 64.dp
-    ).coerceAtLeast(0.dp) * collapseProgress
+    // The sticky header appears exactly when the content has reached its final
+    // anchored position. This keeps the direct switch from introducing a layout jump.
+    // Restore the original homepage sticky trigger: 120dp of vertical scrolling.
+    val stickyThresholdPx = with(density) { 120.dp.roundToPx() }
+    val collapseProgress = if (homeScrollState.value >= stickyThresholdPx) 1f else 0f
+    SideEffect {
+        context.findHomeActivity()?.window?.let { window ->
+            // The expanded hero uses white icons; the sticky surface uses theme-aware contrast.
+            val useDarkIcons = if (isMySection) AppColors.MyBg.luminance() > 0.5f else collapseProgress >= 0.5f && AppColors.MyBg.luminance() > 0.5f
+            WindowCompat.getInsetsController(window, hostView).isAppearanceLightStatusBars = useDarkIcons
+        }
+    }
+    // At the threshold the hero is hidden, so move the following content to
+    // the bottom of the sticky bar in the same frame. As scrolling continues,
+    // reduce the compensation until normal scrolling naturally takes over.
+    val collapsedContentOffset = if (collapseProgress > 0f) {
+        (homeHeaderHeight - 2.dp - scrollOffsetDp - (topInset + 64.dp))
+            .coerceAtLeast(0.dp)
+    } else 0.dp
     // Both entry rows follow the dominant color extracted from the current carousel image.
     // Keep the existing swipe interpolation so the color transition remains smooth.
     // Keep fractional interpolation precise even though the virtual page index is large.
@@ -365,6 +424,12 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     val fraction = (pagePosition - basePage.toDouble()).toFloat().coerceIn(0f, 1f)
     val fromIndex = Math.floorMod(basePage, banners.size.toLong()).toInt()
     val toIndex = (fromIndex + 1) % banners.size
+    LaunchedEffect(fromIndex, toIndex, imageLoader) {
+        listOf(fromIndex, toIndex).distinct().forEach { index ->
+            val extracted = extractHomeImageColor(context.applicationContext, imageLoader, banners[index])
+            bannerAccents.value = bannerAccents.value.toMutableList().also { it[index] = extracted }
+        }
+    }
     val activeTheme = lerp(bannerAccents.value[fromIndex], bannerAccents.value[toIndex], fraction)
     // Keep the lower card gradient tied to the active theme instead of a fixed blue tint.
     // Reduce only the card-fill darkening so both entry rows retain the sampled theme color.
@@ -389,8 +454,9 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                 // 底层轮播图片延伸到第一排卡片背后，避免图片与功能区被硬性切开。
                 HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight + overlap)) { page ->
                     coil.compose.AsyncImage(
-                        model = banners[page % banners.size],
+                        model = banners[Math.floorMod(page, banners.size)],
                         contentDescription = "首页轮播图",
+                        onError = { android.util.Log.e("HomeImage", "Banner load failed: ${banners[Math.floorMod(page, banners.size)]}", it.result.throwable) },
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -538,7 +604,17 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
+                // 首页第三排「版式」恢复原来的入口：我的 → 版式管理。
+                val homeLayoutCovers = remember {
+                    listOf(
+                        Triple("moments", "朋友圈", "layout_moments"),
+                        Triple("sentence", "文字断句", "layout_sentence"),
+                        Triple("card", "卡片", "layout_card"),
+                        Triple("duan", "断章", "layout_duan"),
+                        Triple("douyin", "抖音", "layout_douyin"),
+                        Triple("other", "版式", "")
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
 
                 val toolItems: List<Pair<String, ImageVector>> = listOf(
@@ -571,9 +647,10 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
+                val copyLayouts = vm.data.layout.filter { it.category == "文案" }
                 Spacer(Modifier.height(8.dp))
                 Text("文案版式", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                if (copyLayouts.isNotEmpty()) {
+                if (homeLayoutCovers.isNotEmpty()) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val cardWidth = (maxWidth - 32.dp) / 3.5f
                         LazyRow(
@@ -582,25 +659,34 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(9.dp),
                             contentPadding = PaddingValues(end = 1.dp)
                         ) {
-                            items(copyLayouts.size) { index ->
-                                val layout = copyLayouts[index]
+                            items(homeLayoutCovers, key = { it.first }) { cover ->
+                                val layout = copyLayouts.firstOrNull { it.id == cover.third && cover.third.isNotBlank() }
                                 Column(
                                     Modifier.width(cardWidth).clip(RoundedCornerShape(6.dp)).clickable {
                                         vm.homeLayoutScrollIndex = layoutListState.firstVisibleItemIndex
                                         vm.homeLayoutScrollOffset = layoutListState.firstVisibleItemScrollOffset
-                                        vm.selectLayout(layout.id)
-                                        onNavigate("layout")
+                                        if (layout == null) {
+                                            vm.message = "版式暂未导入"
+                                        } else {
+                                            vm.selectLayout(layout.id)
+                                            onNavigate("layout")
+                                        }
                                     }
                                 ) {
+                                    val previewUrl = homeLayoutPreviewImage(cover.second, cover.third)
+                                    val previewModifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                                        .clip(RoundedCornerShape(6.dp)).background(AppColors.Field)
                                     coil.compose.AsyncImage(
-                                        model = homeLayoutPreviewImage(layout.name),
-                                        contentDescription = layout.name,
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                                            .clip(RoundedCornerShape(6.dp)).background(AppColors.Field),
+                                        model = previewUrl,
+                                        contentDescription = cover.second,
+                                        onError = {
+                                            android.util.Log.e("HomeImage", "Layout cover image load failed: $previewUrl", it.result.throwable)
+                                        },
+                                        modifier = previewModifier,
                                         contentScale = ContentScale.Crop
                                     )
                                     Text(
-                                        layout.name,
+                                        cover.second,
                                         Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
                                         color = AppColors.MyText, fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium, maxLines = 1,
@@ -610,10 +696,15 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                             }
                         }
                     }
+                } else {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("暂无版式", color = AppColors.MyText, fontSize = 14.sp)
+                        Text("添加版式后即可使用", color = AppColors.MyDim, fontSize = 12.sp)
+                    }
                 }
 
-                // Draw a fresh random sample when the home screen is opened again.
-                // The built-in pool is used only when the user has no imported quote content.
+                // Daily ten quotes are sampled across every category/source file and kept
+                // stable for the local calendar day. Clearing app data/reinstalling reshuffles.
                 val dailyTenPrefs = remember(context) {
                     context.getSharedPreferences("quote_card_interactions", Context.MODE_PRIVATE)
                 }
@@ -626,9 +717,33 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         }
                     }
                 }
+                val dailyTenDate = remember {
+                    val calendar = Calendar.getInstance()
+                    "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}"
+                }
                 val dailyQuotePool = allDailyQuotes.ifEmpty { defaultDailyQuotes() }
-                val dailyTenQuotes = remember(dailyQuotePool) {
-                    dailyQuotePool.shuffled().take(10)
+                val dailyTenQuotes = remember(dailyQuotePool, dailyTenDate) {
+                    val savedDate = dailyTenPrefs.getString("daily_ten_date", null)
+                    val savedIds = dailyTenPrefs.getString("daily_ten_ids", null)
+                        ?.lineSequence()?.filter(String::isNotBlank)?.toList().orEmpty()
+                    val savedQuotes = if (savedDate == dailyTenDate) {
+                        savedIds.mapNotNull { id -> dailyQuotePool.firstOrNull { it.id == id } }
+                    } else emptyList()
+                    val selected = if (
+                        savedQuotes.size == minOf(10, dailyQuotePool.size) &&
+                        savedQuotes.map { it.id }.distinct().size == savedQuotes.size
+                    ) {
+                        savedQuotes
+                    } else {
+                        dailyQuotePool.shuffled().take(10)
+                    }
+                    if (savedDate != dailyTenDate || savedIds != selected.map { it.id }) {
+                        dailyTenPrefs.edit()
+                            .putString("daily_ten_date", dailyTenDate)
+                            .putString("daily_ten_ids", selected.joinToString("\n") { it.id })
+                            .apply()
+                    }
+                    selected
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -643,8 +758,8 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         ) {
                             items(dailyTenQuotes, key = { it.id }) { quote ->
                                 Box(
-                                    modifier = Modifier.width(cardWidth).height(136.dp)
-                                        .clip(CutCornerShape(18.dp))
+                                    modifier = Modifier.width(cardWidth).aspectRatio(2f / 3f)
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(AppColors.MyCard)
                                         .clickable {
                                             dailyTenPrefs.edit().putString("open_quote_id", quote.id).apply()
@@ -654,11 +769,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 ) {
                                     Text(
                                         text = quote.text,
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 16.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 12.dp),
                                         color = AppColors.MyText,
                                         fontSize = 12.sp,
-                                        lineHeight = 19.sp,
-                                        textAlign = TextAlign.Center,
+                                        lineHeight = 18.sp,
+                                        textAlign = TextAlign.Start,
                                         maxLines = 5,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -696,18 +811,27 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                             }
                                         }
                                 ) {
-                                    AsyncImage(
-                                        model = article.cover,
-                                        contentDescription = article.title,
-                                        modifier = Modifier.fillMaxWidth()
-                                            .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(8.dp)),
-                                        contentScale = ContentScale.Crop,
-                                        alignment = Alignment.CenterEnd
-                                    )
+                                    // First crop the original cover to a right-aligned 1:1 square,
+                                    // then reveal only the left 2:3 portion of that square.
+                                    BoxWithConstraints(
+                                        Modifier.fillMaxWidth()
+                                            .aspectRatio(2f / 3f)
+                                            .clip(RoundedCornerShape(6.dp))
+                                    ) {
+                                        AsyncImage(
+                                            model = article.cover,
+                                            contentDescription = article.title,
+                                            modifier = Modifier
+                                                .width(maxWidth * 1.5f)
+                                                .fillMaxHeight()
+                                                .align(Alignment.CenterStart),
+                                            contentScale = ContentScale.Crop,
+                                            alignment = Alignment.CenterEnd
+                                        )
+                                    }
                                     Text(
                                         text = article.title,
-                                        modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
                                         color = AppColors.MyText,
                                         fontSize = 12.sp,
                                         lineHeight = 17.sp,
@@ -749,7 +873,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("copy-page"), contentDescription = "文案页", tint = Color.White, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
+                            HomeShortcutGlyph("文案页", homeFilledIcon("copy-page"), Color.White, Modifier.size(24.dp))
                             Text("文案页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -762,7 +886,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(homeFilledIcon("article-page"), contentDescription = "文章页", tint = Color.White, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = 0.88f; scaleY = 0.88f })
+                            HomeShortcutGlyph("文章页", homeFilledIcon("article-page"), Color.White, Modifier.size(24.dp))
                             Text("文章页", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
@@ -840,7 +964,7 @@ private fun HomePrimaryEntry(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp).then(if (title == "文案页" || title == "文章页") Modifier.graphicsLayer { scaleX = 0.88f; scaleY = 0.88f } else Modifier))
+            HomeShortcutGlyph(title, icon, Color.White, Modifier.size(26.dp))
             Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
@@ -877,7 +1001,7 @@ private fun HomeSecondaryEntry(
                 )
             }
         } else {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(if (emphasize) 28.dp else 26.dp).then(if (title == "转换") Modifier.graphicsLayer { scaleX = 0.88f; scaleY = 0.88f } else Modifier))
+            HomeShortcutGlyph(title, icon, Color.White, Modifier.size(26.dp))
         }
         Spacer(Modifier.height(3.dp))
         Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
@@ -892,7 +1016,7 @@ private fun HomeToolEntry(
     Column(modifier.height(66.dp).clip(RoundedCornerShape(4.dp))
         .clickable { onClick?.invoke() },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = AppColors.MyText, modifier = Modifier.size(26.dp))
+        HomeShortcutGlyph(title, icon, AppColors.MyText, Modifier.size(26.dp))
         Spacer(Modifier.height(5.dp))
         Text(title, color = AppColors.MyText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

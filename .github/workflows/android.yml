@@ -3,7 +3,7 @@ name: Android APK Build
 
 on:
   push:
-    branches: [main, allsents_1.0]
+    branches: [main, allsents_1.0, daily-quotes-from-3873]
   workflow_dispatch:
 
 permissions:
@@ -356,18 +356,48 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_global_line_icons.py
 
+      - name: Apply My text grid list and sorting icons
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_my_text_control_icons.py
+
       # Apply after all route installers so no later MainActivity rewrite can discard it.
       - name: Apply and verify adaptive system-bar icon contrast
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/fix_status_bar.py
 
-      - name: Apply dark palette only to My personal information and dialogs
-        if: steps.source.outputs.present == 'true'
-        run: python3 native-overlay/apply_profile_dark_palette.py
-
       - name: Verify safe areas across all primary pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/verify_page_safe_areas.py
+
+      - name: Verify Readest library theme and homepage icon wiring
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui")
+          library = (root / "ReadestLibraryScreen.kt").read_text()
+          home = (root / "HomeHubScreen.kt").read_text()
+          assert 'imageVector = homeFilledIcon("open-book")' in library
+          assert '"阅读", homeFilledIcon("open-book")' in home
+          assert 'readestThemePalette("weread-grass", systemDark)' in library
+          assert 'if (systemDark) 0.48f else 0.38f' in library
+          assert 'window.statusBarColor = android.graphics.Color.TRANSPARENT' in library
+          PY
+
+      - name: Apply personal information header and editor
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_personal_info.py
+      
+      - name: Replace profile header controls and move settings to top-right
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_my_profile_header.py
+
+      - name: Apply dark palette only to My personal information and dialogs
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/apply_profile_dark_palette.py
 
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'

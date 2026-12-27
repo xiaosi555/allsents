@@ -55,8 +55,8 @@ theme = theme.replace(old_colors, new_colors, 1)
 
 # Convert the app's shared surface/text colors to live light/dark getters.
 _dark_values = {
-    "MyBg": "0xFF111315",
-    "MyCard": "0xFF1C2023",
+    "MyBg": "0xFF191919",
+    "MyCard": "0xFF1F1F1F",
     "MyText": "0xFFF1F3F4",
     "MySubText": "0xFFB7BEC4",
     "MyHint": "0xFF92999F",

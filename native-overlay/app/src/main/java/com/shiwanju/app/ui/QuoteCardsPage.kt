@@ -241,7 +241,7 @@ internal data class QuoteCardItem(
 internal val QuotesAppFont = FontFamily(
     Font(R.font.glaciaiindifference_bold, FontWeight.Bold),
     Font(R.font.glaciaiindifference_regular, FontWeight.Medium),
-    Font(R.font.glaciaiindifference_itallic, FontWeight.Thin)
+    Font(R.font.glaciaiindifference_regular, FontWeight.Light)
 )
 
 internal fun quoteEntries(raw: String): List<String> {
@@ -265,30 +265,10 @@ internal fun defaultDailyQuotes(): List<QuoteCardItem> = listOf(
     Triple("我在朦胧中，眼前展开一片海边碧绿的沙地来，上面深蓝的天空中挂着一轮金黄的圆月。", "鲁迅", "《故乡》"),
     Triple("寻梦？撑一支长篙，向青草更青处漫溯，满载一船星辉，在星辉斑斓里放歌。", "徐志摩", "《再别康桥》"),
     Triple("像针尖上一滴水滴在大海里，我的日子滴在时间的流里，没有声音，也没有影子。", "朱自清", "《匆匆》"),
-    Triple("海内存知己，天涯若比邻。", "王勃", "《送杜少府之任蜀州》"),
+    Triple("我要挽那“过去”的年光，但时间的经纬里已织上了“现在”的丝了！", "冰心", "《春水》"),
     Triple("老年人如秋后之柳，少年人如春前之草；老年人如死海之潴为泽，少年人如长江之初发源。", "梁启超", "《少年中国说》"),
     Triple("悄悄的我走了，正如我悄悄的来；我挥一挥衣袖，不带走一片云彩。", "徐志摩", "《再别康桥》"),
-    Triple("行到水穷处，坐看云起时。", "王维", "《终南别业》"),
-    Triple("落霞与孤鹜齐飞，秋水共长天一色。", "王勃", "《滕王阁序》"),
-    Triple("长风破浪会有时，直挂云帆济沧海。", "李白", "《行路难·其一》"),
-    Triple("天生我材必有用，千金散尽还复来。", "李白", "《将进酒》"),
-    Triple("举杯邀明月，对影成三人。", "李白", "《月下独酌四首·其一》"),
-    Triple("山随平野尽，江入大荒流。", "李白", "《渡荆门送别》"),
-    Triple("会当凌绝顶，一览众山小。", "杜甫", "《望岳》"),
-    Triple("随风潜入夜，润物细无声。", "杜甫", "《春夜喜雨》"),
-    Triple("两个黄鹂鸣翠柳，一行白鹭上青天。", "杜甫", "《绝句》"),
-    Triple("野火烧不尽，春风吹又生。", "白居易", "《赋得古原草送别》"),
-    Triple("日出江花红胜火，春来江水绿如蓝。", "白居易", "《忆江南》"),
-    Triple("春眠不觉晓，处处闻啼鸟。", "孟浩然", "《春晓》"),
-    Triple("绿树村边合，青山郭外斜。", "孟浩然", "《过故人庄》"),
-    Triple("采菊东篱下，悠然见南山。", "陶渊明", "《饮酒·其五》"),
-    Triple("不识庐山真面目，只缘身在此山中。", "苏轼", "《题西林壁》"),
-    Triple("竹外桃花三两枝，春江水暖鸭先知。", "苏轼", "《惠崇春江晚景》"),
-    Triple("山重水复疑无路，柳暗花明又一村。", "陆游", "《游山西村》"),
-    Triple("纸上得来终觉浅，绝知此事要躬行。", "陆游", "《冬夜读书示子聿》"),
-    Triple("等闲识得东风面，万紫千红总是春。", "朱熹", "《春日》"),
-    Triple("问渠那得清如许？为有源头活水来。", "朱熹", "《观书有感·其一》"),
-    Triple("千磨万击还坚劲，任尔东西南北风。", "郑燮", "《竹石》")
+    Triple("行到水穷处，坐看云起时。", "王维", "《终南别业》")
 ).mapIndexed { index, (text, author, source) ->
     QuoteCardItem("default_daily_quote_$index", "经典名句", text, author, source, index.toLong())
 }
@@ -360,29 +340,6 @@ private fun BoxScope.QuoteCardStyleDetails(
         letterSpacing = 1.15.sp,
         fontWeight = FontWeight.Medium
     )
-}
-
-@Composable
-private fun QuoteStyleHeader(styleIndex: Int, secondaryText: Color, isDark: Boolean) {
-    val label = when (styleIndex) {
-        0 -> "PUBLICATION"
-        1 -> "SWISS TYPOGRAPHY"
-        2 -> "ARCHIVE"
-        else -> "PLUSH"
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 1.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            color = secondaryText.copy(alpha = 0.88f),
-            fontFamily = QuotesAppFont,
-            fontSize = 9.sp,
-            letterSpacing = 1.5.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
 }
 
 @Composable
@@ -579,7 +536,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         mutableStateOf(prefs.getStringSet("favorite_ids", emptySet())?.toSet().orEmpty())
     }
     var selectedVisualStyle by remember {
-        mutableIntStateOf(prefs.getInt("visual_style", 0).coerceIn(0, quoteVisualStyles.lastIndex))
+        mutableIntStateOf(prefs.getInt("visual_style", 1).coerceIn(0, quoteVisualStyles.lastIndex))
     }
     var styleMenuExpanded by remember { mutableStateOf(false) }
     var showFavoritesPage by remember { mutableStateOf(false) }
@@ -658,7 +615,6 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().statusBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
             // Each visual direction has its own editorial identity while preserving the page layout.
-            QuoteStyleHeader(selectedVisualStyle, secondaryText, isDarkAppearance)
             // Reference home header: title and daily quote only, no search/category/tool rows.
             Column(Modifier.fillMaxWidth()) {
                 androidx.compose.material3.Text(
@@ -672,7 +628,8 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
                 androidx.compose.material3.Text(
                     text = dailyQuote?.text.orEmpty(),
                     fontFamily = QuotesAppFont,
-                    fontWeight = FontWeight.Thin,
+                    fontWeight = FontWeight.Light,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Normal,
                     fontSize = 16.sp,
                     color = primaryText,
                     modifier = Modifier.padding(start = 15.dp, top = 15.dp, end = 15.dp)
@@ -844,7 +801,7 @@ fun QuoteCardsPage(vm: AppViewModel, onBack: () -> Unit) {
 
     if (showFavoritesPage) {
         QuoteFavoritesPage(
-            items = entries.filter { it.id in favoriteIds },
+            items = displayEntries.filter { it.id in favoriteIds },
             styleIndex = selectedVisualStyle,
             isDarkAppearance = isDarkAppearance,
             pageBackground = pageBackground,
