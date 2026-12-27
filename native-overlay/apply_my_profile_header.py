@@ -39,6 +39,7 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
     val profileAvatar = rememberProfileValue("avatar")
     val profileName = rememberProfileValue("nickname").ifBlank { "拾万句" }
     val profileSignature = rememberProfileValue("signature").ifBlank { "一句两句拾万句" }
+    val profileHint = (if (colors.background.red < 0.5f) Color.White else Color.Black).copy(alpha = 0.60f)
     Column(Modifier.fillMaxWidth()) {
         // Match the homepage search control: 32dp target, 16dp right inset,
         // and a 28dp center offset below the content's status-bar inset.
@@ -80,7 +81,7 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
                 )
                 Text(
                     profileSignature,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.72f),
+                    color = profileHint,
                     fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
