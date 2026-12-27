@@ -39,7 +39,7 @@ if '"profile" -> "个人信息"' not in my:
 
 # Page root background: inspect the root expression itself. Do not search the
 # entire file: ProfilePageBg may already occur in PageSystemBarAppearance above.
-root_pattern = r'Column\\(Modifier\\.fillMaxSize\\(\\)\\.background\\(when \\(route\\) \\{[^\\n]+?\\}\\)\\.systemBarsPadding\\(\\)\\)'
+root_pattern = r'Column\(Modifier\.fillMaxSize\(\)\.background\(when \(route\) \{[^\n]+?\}\)\.systemBarsPadding\(\)\)'
 root = re.search(root_pattern, my)
 if root:
     original = root.group(0)
