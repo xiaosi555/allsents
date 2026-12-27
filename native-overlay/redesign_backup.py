@@ -25,6 +25,9 @@ def declaration(name):
 
 export = declaration("export")
 importer = declaration("import")
+arrow = importer.index("->")
+callback_body = importer[arrow+2:-1]
+importer = ("val restoreData: (android.net.Uri?) -> Unit = { uri ->" + callback_body + "}\n" + importer[:arrow+2] + " if (uri != null) pendingRestore = uri }")
 export = export.replace('vm.toast(if (ok)', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok)')
 new = """
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
@@ -35,6 +38,7 @@ new = """
     val line = primary.copy(alpha = .07f)
     val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("backup_ui", 0)
     var lastBackup by remember { androidx.compose.runtime.mutableStateOf(prefs.getString("last", null)) }
+    var pendingRestore by remember { androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null) }
 """ + export + "\n" + importer + """
     @androidx.compose.runtime.Composable
     fun backupIcon(up: Boolean) {
@@ -79,7 +83,7 @@ new = """
                 if(index>0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(line))
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
                     Text(item,color=primary,fontSize=15.sp,modifier=Modifier.weight(1f))
-                    Text("包含",color=muted,fontSize=12.sp)
+                    
                 }
             }
         }
