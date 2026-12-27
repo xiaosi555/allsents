@@ -251,9 +251,10 @@ if "Text(title" in my and 'if (route != "home") {' not in my:
     line_start = my.rfind("\n", 0, container_start) + 1
     indent = my[line_start:container_start]
     block = my[container_start:container_end]
-    guarded = indent + 'if (route != "home") {\n' + indent + "    " + block.replace("\n", "\n" + indent + "    ") + "\n" + indent + "}"
+    block = block.replace('Text(title,', 'Text(if (route == "home" || route == "profile") "个人信息" else title,')
+    guarded = indent + 'if (true) {\n' + indent + "    " + block.replace("\n", "\n" + indent + "    ") + "\n" + indent + "}"
     my = my[:line_start] + guarded + my[container_end:]
-    if 'if (route != "home") {' not in my[:my.find("Text(title")]:
+    if '"个人信息" else title' not in my:
         raise SystemExit("My root title route guard verification failed")
     MY.write_text(my, encoding="utf-8")
 elif "Text(title" not in my:
