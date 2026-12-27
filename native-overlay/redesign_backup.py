@@ -31,7 +31,6 @@ arrow = importer.index("->")
 callback_body = importer[arrow+2:-1]
 importer = ("val restoreData: (android.net.Uri?) -> Unit = { uri ->" + callback_body + "}\n" + importer[:arrow+2] + " if (uri != null) pendingRestore = uri }")
 export = export.replace('vm.toast(if (ok)', 'if (ok) { prefs.edit().putString("last", SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date())).apply(); lastBackup = prefs.getString("last", null) }; vm.toast(if (ok) "备份已保存" else "备份失败，请重试")')
-export = export.replace('    }', '    } else vm.toast("已取消备份")', 1)
 new = """
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val bg = if (dark) androidx.compose.ui.graphics.Color(0xFF191919) else androidx.compose.ui.graphics.Color.White
