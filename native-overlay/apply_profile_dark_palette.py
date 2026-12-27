@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Scope the requested dark palette to My > Personal information and its dialogs."""
+"""Apply the requested dark palette only to My > Personal information."""
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-source = root / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt"
-s = source.read_text(encoding="utf-8")
+project = root / "source/ShiWanJu-Android/app/src/main/java"
+my_file = project / "com/shiwanju/app/ui/MyScreens.kt"
+my_text = my_file.read_text(encoding="utf-8")
 
 anchor = "/** 「我的」：首页 / 账号 / 文案 / 版式 / 更多 / 备份。浅色，选中态一律用主题色填充。 */"
 palette = """/** 仅用于「我的 - 个人信息」及其弹窗；不污染其他「我的」子页面。 */
@@ -15,71 +16,74 @@ private val ProfileText: Color get() = AppColors.MyText
 private val ProfileMuted: Color get() = AppColors.MyDim
 
 """
-if "private val ProfilePageBg" not in s:
-    if anchor not in s:
+if "private val ProfilePageBg" not in my_text:
+    if anchor not in my_text:
         raise SystemExit("MyScreen anchor not found")
-    s = s.replace(anchor, palette + anchor, 1)
+    my_text = my_text.replace(anchor, palette + anchor, 1)
 
 old = 'PageSystemBarAppearance(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg)'
 new = 'PageSystemBarAppearance(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg })'
-if old in s:
-    s = s.replace(old, new, 1)
-elif new not in s:
+if old in my_text:
+    my_text = my_text.replace(old, new, 1)
+elif new not in my_text:
     raise SystemExit("System-bar route anchor not found")
 
 old = 'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding())'
 new = 'Column(Modifier.fillMaxSize().background(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg }).systemBarsPadding())'
-if old in s:
-    s = s.replace(old, new, 1)
-elif new not in s:
+if old in my_text:
+    my_text = my_text.replace(old, new, 1)
+elif new not in my_text:
     raise SystemExit("Root background route anchor not found")
 
-# Find the personal-info composable by its visible field labels, not a function
-# or state-variable name that may differ between deploy archives.
-field_labels = ("昵称", "性别", "介绍自己", "我的签名")
-positions = [s.find(label) for label in field_labels]
-positions = [p for p in positions if p >= 0]
-if len(positions) < 3:
-    raise SystemExit("Personal-info field labels not found together in MyScreens.kt")
-field_pos = min(positions)
-page_start = s.rfind("@Composable", 0, field_pos)
-next_composable = s.find("@Composable", field_pos)
-if page_start < 0:
-    raise SystemExit("Could not locate composable containing personal-info labels")
-if next_composable < 0:
-    next_composable = len(s)
-profile_page = s[page_start:next_composable]
-if sum(1 for marker in field_labels if marker in profile_page) < 3:
-    raise SystemExit("Personal-info field scope is ambiguous; refusing to patch unrelated UI")
+# Locate the profile content by its visible labels across the Android source tree.
+labels = ("昵称", "性别", "介绍自己", "我的签名")
+candidates = []
+for path in project.rglob("*.kt"):
+    try:
+        body = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+    count = sum(1 for label in labels if label in body)
+    if count >= 3:
+        candidates.append((count, path, body))
+if not candidates:
+    raise SystemExit("Could not find a Kotlin source containing the personal-info field labels")
+candidates.sort(key=lambda item: (item[0], item[1] == my_file), reverse=True)
+_, profile_file, profile_text = candidates[0]
+
+# Find the smallest @Composable scope containing at least three of the four labels.
+starts = []
+pos = 0
+while True:
+    pos = profile_text.find("@Composable", pos)
+    if pos < 0:
+        break
+    starts.append(pos)
+    pos += len("@Composable")
+scopes = []
+for index, begin in enumerate(starts):
+    finish = starts[index + 1] if index + 1 < len(starts) else len(profile_text)
+    section = profile_text[begin:finish]
+    score = sum(1 for label in labels if label in section)
+    if score >= 3:
+        scopes.append((score, begin, finish, section))
+if not scopes:
+    raise SystemExit("Personal-info labels were not found together in one composable")
+scopes.sort(key=lambda item: (item[0], -len(item[3])), reverse=True)
+_, begin, finish, profile_page = scopes[0]
+
 if ".background(colors.surface)" in profile_page:
     profile_page = profile_page.replace(".background(colors.surface)", ".background(ProfileCardBg)", 1)
 elif ".background(ProfileCardBg)" not in profile_page:
-    raise SystemExit("Personal-info card surface not found in field-scoped composable")
+    raise SystemExit("Personal-info card surface not found in the identified composable")
 profile_page = profile_page.replace(
     "HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))",
     "HorizontalDivider(color = ProfileLine)"
 )
-s = s[:page_start] + profile_page + s[next_composable:]
+profile_text = profile_text[:begin] + profile_page + profile_text[finish:]
 
-# Some deploy revisions keep ProfileInfoRow as a separate helper; style it only
-# when the helper exists, and never fail the whole build if it was inlined/renamed.
-row_marker = "private fun ProfileInfoRow("
-if row_marker in s:
-    row_start = s.index(row_marker)
-    row_end = s.find("@Composable", row_start)
-    if row_end < 0:
-        row_end = len(s)
-    row_block = s[row_start:row_end]
-    row_block = row_block.replace("color = colors.onSurfaceVariant", "color = ProfileMuted")
-    row_block = row_block.replace("color = colors.onSurface,", "color = ProfileText,")
-    row_block = row_block.replace("tint = colors.onSurfaceVariant", "tint = ProfileMuted")
-    row_block = row_block.replace(
-        "HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))",
-        "HorizontalDivider(color = ProfileLine)"
-    )
-    s = s[:row_start] + row_block + s[row_end:]
-
-s = s.replace(
+# Explicitly style the two profile dialogs, including their text-field surfaces.
+profile_text = profile_text.replace(
 '''        AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },
             text = {
                 Column {
@@ -93,11 +97,14 @@ s = s.replace(
                 Column {
                     listOf("未设置", "男", "女").forEach { option ->
                         Text(option, Modifier.fillMaxWidth().clickable {''', 1)
-s = s.replace('}.padding(vertical = 14.dp), color = colors.onSurface)', '}.padding(vertical = 14.dp), color = ProfileText)', 1)
-s = s.replace('confirmButton = { TextButton(onClick = { editing = null }) { Text("取消") } })',
-'''confirmButton = { TextButton(onClick = { editing = null }) { Text("取消", color = ProfileMuted) } })''', 1)
+profile_text = profile_text.replace(
+    '}.padding(vertical = 14.dp), color = colors.onSurface)',
+    '}.padding(vertical = 14.dp), color = ProfileText)', 1)
+profile_text = profile_text.replace(
+    'confirmButton = { TextButton(onClick = { editing = null }) { Text("取消") } })',
+    'confirmButton = { TextButton(onClick = { editing = null }) { Text("取消", color = ProfileMuted) } })', 1)
 
-s = s.replace(
+profile_text = profile_text.replace(
 '''        AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },
             text = { OutlinedTextField(value = draft, onValueChange = { draft = it },
                 modifier = Modifier.fillMaxWidth(), singleLine = editing != "介绍自己",
@@ -121,21 +128,32 @@ s = s.replace(
             confirmButton = { TextButton(onClick = { save() }) { Text("保存", color = AppColors.Theme) } },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("取消", color = ProfileMuted) } })''', 1)
 
-profile_start = s.index("private fun ProfileInfoRow(")
-tail = s[profile_start:]
-tail = tail.replace('color = colors.onSurfaceVariant', 'color = ProfileMuted', 1)
-tail = tail.replace('color = colors.onSurface,', 'color = ProfileText,', 1)
-tail = tail.replace('tint = colors.onSurfaceVariant', 'tint = ProfileMuted', 1)
-tail = tail.replace('HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))', 'HorizontalDivider(color = ProfileLine)', 1)
-s = s[:profile_start] + tail
+# If the row helper is external to the page composable, style only that helper.
+row_marker = "private fun ProfileInfoRow("
+if row_marker in profile_text:
+    row_start = profile_text.index(row_marker)
+    row_end = profile_text.find("@Composable", row_start)
+    if row_end < 0:
+        row_end = len(profile_text)
+    row_block = profile_text[row_start:row_end]
+    row_block = row_block.replace("color = colors.onSurfaceVariant", "color = ProfileMuted")
+    row_block = row_block.replace("color = colors.onSurface,", "color = ProfileText,")
+    row_block = row_block.replace("tint = colors.onSurfaceVariant", "tint = ProfileMuted")
+    row_block = row_block.replace(
+        "HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))",
+        "HorizontalDivider(color = ProfileLine)"
+    )
+    profile_text = profile_text[:row_start] + row_block + profile_text[row_end:]
 
-required = ['private val ProfilePageBg', 'Color(0xFF191919)', 'Color(0xFF1F1F1F)',
-            '"profile" -> ProfilePageBg', 'containerColor = ProfileCardBg',
-            'focusedContainerColor = ProfileCardBg']
+required = ("containerColor = ProfileCardBg", "focusedContainerColor = ProfileCardBg",
+            "Color(0xFF191919)", "Color(0xFF1F1F1F)")
 for token in required:
-    if token not in s:
+    if token not in my_text + profile_text:
         raise SystemExit("Profile palette verification failed: " + token)
-if s.count('containerColor = ProfileCardBg') != 2:
+if profile_text.count("containerColor = ProfileCardBg") != 2:
     raise SystemExit("Expected exactly two profile dialogs to use #1F1F1F")
-source.write_text(s, encoding="utf-8")
-print("Verified profile-only palette: system bars/root #191919, card/dialogs #1F1F1F; other My routes unchanged.")
+
+my_file.write_text(my_text, encoding="utf-8")
+if profile_file != my_file:
+    profile_file.write_text(profile_text, encoding="utf-8")
+print(f"Verified profile-only palette in {profile_file.name}: page/system areas #191919, card/dialogs #1F1F1F.")
