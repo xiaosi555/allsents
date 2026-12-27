@@ -270,8 +270,10 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit, line
         androidx.compose.foundation.text.BasicTextField(
             value = value,
             onValueChange = onChange,
-            modifier = Modifier.fillMaxWidth().heightIn(min = if (lines == 1) 44.dp else (lines * 24 + 12).dp)
-                .padding(vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth()
+                .background(AppColors.MyCard, RoundedCornerShape(6.dp))
+                .heightIn(min = if (lines == 1) 44.dp else maxOf(88, lines * 24 + 20).dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.MyText, fontSize = 15.sp, lineHeight = 24.sp),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Theme),
             singleLine = lines == 1,
@@ -284,7 +286,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit, line
                 }
             }
         )
-        HorizontalDivider(color = AppColors.MyLine, thickness = 0.5.dp)
+
     }
 }
 
