@@ -427,3 +427,59 @@ private fun TextModuleDetailDialog(item: TextModule, onDismiss: () -> Unit, onEd
 text_once('@Composable\nprivate fun TextsPage(vm: AppViewModel) {', text_detail + '@Composable\nprivate fun TextsPage(vm: AppViewModel) {')
 p.write_text(s, encoding="utf-8")
 print("Separated text module detail and editor; preserved return and save navigation")
+
+# Round 5: More subpages share a read-only detail shell and retain their original editors.
+s = p.read_text(encoding="utf-8")
+def more_once(old, new):
+    global s
+    if s.count(old) != 1:
+        raise RuntimeError(f"More detail anchor mismatch ({s.count(old)}): {old[:140]}")
+    s = s.replace(old, new, 1)
+
+more_once('var editKey by remember { mutableStateOf<String?>(null) }     // 正在编辑条目的 id；"new" 表示新增',
+          'var editKey by remember { mutableStateOf<String?>(null) }     // 正在编辑条目的 id；"new" 表示新增\n    var editing by remember { mutableStateOf(false) }')
+for kind, obj in [('e','e'),('h','h'),('f','f')]:
+    # File entries occur in two branches and are replaced together only after verifying both.
+    old = '{ editKey = '+obj+'.id }'
+    count = s.count(old)
+    expected = 2 if obj == 'f' else 1
+    if count != expected: raise RuntimeError(f"More list entry mismatch: {obj}: {count}")
+    s = s.replace(old, '{ editKey = '+obj+'.id; editing = false }')
+more_once('MyFloatingAdd { editKey = "new" }', 'MyFloatingAdd { editKey = "new"; editing = true }')
+more_once('val close = { editKey = null }\n    when (tab)', 'val close = { editKey = null }\n    val back = { if (isNew) close() else editing = false }\n    when (tab)')
+more_once('EditDialog("Emoji 详情与编辑", close, { vm.saveEmoji(cur.copy(name = name.ifEmpty { "未命名配置" }, content = content)); close() },',
+          'if (!editing && !isNew) {\n                MoreItemDetailDialog("Emoji 详情", cur.name.ifBlank { "未命名配置" }, listOf("内容" to cur.content), close) { editing = true }\n            } else EditDialog("Emoji 编辑", back, { vm.saveEmoji(cur.copy(name = name.ifEmpty { "未命名配置" }, content = content)); if (isNew) close() else editing = false },')
+more_once('EditDialog("往期详情与编辑", close, {',
+          'if (!editing && !isNew) {\n                MoreItemDetailDialog("往期详情", cur.name.ifBlank { "未命名配置" }, listOf("标题" to cur.titles.ifBlank { cur.title }, "链接" to cur.links.ifBlank { cur.link }, "图片" to cur.images.ifBlank { cur.image }, "HTML 模板" to cur.content), close) { editing = true }\n            } else EditDialog("往期编辑", back, {')
+more_once('vm.saveHistory(cur.copy(name = name.trim().ifEmpty { ft.ifEmpty { "未命名配置" } }, title = ft, link = fl, image = fi, titles = ts, links = ls, images = ims, content = html)); close()',
+          'vm.saveHistory(cur.copy(name = name.trim().ifEmpty { ft.ifEmpty { "未命名配置" } }, title = ft, link = fl, image = fi, titles = ts, links = ls, images = ims, content = html)); if (isNew) close() else editing = false')
+more_once('EditDialog(if (isGif) "动图详情与编辑" else "配图详情与编辑", close, { vm.saveFile(tab, cur.copy(name = name.ifEmpty { "未命名模块" }, content = content)); close() },',
+          'if (!editing && !isNew) {\n                MoreItemDetailDialog(if (isGif) "动图详情" else "配图详情", cur.name.ifBlank { "未命名模块" }, listOf((if (isGif) "动图内容" else "图片地址") to cur.content), close) { editing = true }\n            } else EditDialog(if (isGif) "动图编辑" else "配图编辑", back, { vm.saveFile(tab, cur.copy(name = name.ifEmpty { "未命名模块" }, content = content)); if (isNew) close() else editing = false },')
+more_detail = """
+@Composable
+private fun MoreItemDetailDialog(title: String, name: String, fields: List<Pair<String, String>>, onDismiss: () -> Unit, onEdit: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = AppColors.MyBg) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                Box(Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(title, Modifier.align(Alignment.Center), color = AppColors.MyText, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp)) { UnifiedBackButton(onClick = onDismiss) }
+                    Text("编辑", Modifier.align(Alignment.CenterEnd).clickable(onClick = onEdit).padding(horizontal = 18.dp, vertical = 14.dp), color = AppColors.MyText, fontSize = 15.sp)
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Text(name, color = AppColors.MyText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    fields.forEachIndexed { index, (label, value) ->
+                        Text(label, color = AppColors.MyDim, fontSize = 12.sp)
+                        Text(value.ifBlank { "暂无内容" }, color = if (value.isBlank()) AppColors.MyDim else AppColors.MyText, fontSize = 15.sp, lineHeight = 24.sp)
+                        if (index < fields.lastIndex) HorizontalDivider(color = AppColors.MyLine, thickness = 0.5.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+"""
+more_once('@Composable\nprivate fun MorePage(vm: AppViewModel) {', more_detail + '@Composable\nprivate fun MorePage(vm: AppViewModel) {')
+p.write_text(s, encoding="utf-8")
+print("Separated More emoji, history, GIF and image detail from editors")
