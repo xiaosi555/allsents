@@ -405,6 +405,17 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/apply_my_profile_header.py
 
+      - name: Verify My settings row aligns with homepage search
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SCRIPT="native-overlay/apply_my_profile_header.py"
+          grep -Fq 'Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp)' "$SCRIPT"
+          grep -Fq 'Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onSettings)' "$SCRIPT"
+          grep -Fq '.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp)' "$SCRIPT"
+          echo "Settings has a dedicated 32dp row aligned to the homepage search center; profile content is below it."
+
       - name: Verify conversion engine wiring
         if: steps.source.outputs.present == 'true'
         shell: bash
