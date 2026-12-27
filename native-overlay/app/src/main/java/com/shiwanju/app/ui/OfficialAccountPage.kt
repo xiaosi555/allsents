@@ -491,7 +491,7 @@ private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavo
             )
             Text(
                 "拾万句",
-                Modifier.padding(start = 30.dp),
+                Modifier.padding(start = 15.dp),
                 color = Color(0xFF171717),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
