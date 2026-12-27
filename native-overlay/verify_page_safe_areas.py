@@ -5,7 +5,10 @@ UI = ROOT / "ui"
 
 checks = {
     "文案页": (UI / "LayoutScreen.kt", [".background(AppColors.Bg).systemBarsPadding().imePadding()", "PageSystemBarAppearance(AppColors.Bg)"]),
-    "我的/设置页容器": (UI / "MyScreens.kt", [".background(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()", "PageSystemBarAppearance(if (route ==", "Color(0xFFF0F0F0) else AppColors.MyBg)"]),
+    # fix_status_bar.py intentionally normalizes the parent My page to one
+    # continuous AppColors.MyBg surface and moves the page contrast helper to
+    # that stable surface. Do not validate the retired route-specific root.
+    "我的/设置页容器": (UI / "MyScreens.kt", [".background(AppColors.MyBg).systemBarsPadding()", "PageSystemBarAppearance(AppColors.MyBg)"]),
     "公众号页": (UI / "OfficialAccountPage.kt", [".background(Color(0xFFF0F0F0))"]),
     "首页状态栏": (UI / "HomeHubScreen.kt", ["val topStatusSurface = if (isMySection || collapseProgress >= 0.5f) AppColors.MyBg else activeTheme", "topStatusSurface.luminance() > 0.5f"]),
     "文章页/醒图4": (UI / "XingtuEditorScreenV4.kt", ["PageSystemBarAppearance(XingtuV4FixedDark.bg)", ".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))"]),
