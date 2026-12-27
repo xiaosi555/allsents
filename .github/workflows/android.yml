@@ -476,6 +476,24 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/exclude_retired_editor_pages.py
 
+      - name: Redesign and verify backup page before compilation
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 native-overlay/redesign_backup.py
+          FILE="source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt"
+          test -f "$FILE"
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/MyScreens.kt").read_text()
+          start = s.index("private fun BackupPage")
+          section = s[start:]
+          for marker in ("数据备份与恢复", "创建备份", "恢复备份可能替换当前已有数据", "备份内容", "最近备份", "暂无备份记录"):
+              assert marker in section, "Missing backup UI marker: " + marker
+          print("Verified redesigned backup UI in the exact source that will be compiled.")
+          PY
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
@@ -515,8 +533,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Redesign backup page
-        run: python3 native-overlay/redesign_backup.py
       - name: Package patched native source
         if: steps.source.outputs.present == 'true'
         run: |
