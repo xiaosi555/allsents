@@ -252,7 +252,7 @@ if "Text(title" in my and 'if (route != "home") {' not in my:
     indent = my[line_start:container_start]
     block = my[container_start:container_end]
     block = block.replace('Text(title,', 'Text(if (route == "home" || route == "profile") "个人信息" else title,')
-    guarded = indent + 'if (true) {\n' + indent + "    " + block.replace("\n", "\n" + indent + "    ") + "\n" + indent + "}"
+    guarded = block
     my = my[:line_start] + guarded + my[container_end:]
     if '"个人信息" else title' not in my:
         raise SystemExit("My root title route guard verification failed")
