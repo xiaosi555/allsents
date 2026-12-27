@@ -36,7 +36,8 @@ new = """
     val primary = if (dark) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF191919)
     val muted = primary.copy(alpha = .50f)
     val line = primary.copy(alpha = .07f)
-    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("backup_ui", 0)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val prefs = ctx.getSharedPreferences("backup_ui", 0)
     var lastBackup by remember { androidx.compose.runtime.mutableStateOf(prefs.getString("last", null)) }
     var pendingRestore by remember { androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null) }
 """ + export + "\n" + importer + """
@@ -50,7 +51,7 @@ new = """
                 if(up){ moveTo(size.width*.32f,size.height*.36f); lineTo(size.width*.5f,size.height*.18f); lineTo(size.width*.68f,size.height*.36f) }
                 else { moveTo(size.width*.32f,size.height*.49f); lineTo(size.width*.5f,size.height*.67f); lineTo(size.width*.68f,size.height*.49f) }
             }
-            drawPath(path,primary,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round,join=androidx.compose.ui.graphics.PathJoin.Round))
+            drawPath(path,primary,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
         }
     }
     @androidx.compose.runtime.Composable
@@ -69,7 +70,7 @@ new = """
                     lineTo(size.width*.65f,size.height*.5f)
                     lineTo(size.width*.35f,size.height*.78f)
                 }
-                drawPath(path,muted,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round,join=androidx.compose.ui.graphics.PathJoin.Round))
+                drawPath(path,muted,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
             }
         }
     }
