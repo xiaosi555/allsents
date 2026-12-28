@@ -98,7 +98,7 @@ internal object GlobalSearchOcr {
                                     }
                                 }
                             }
-                            if (length.toByteArray(Charsets.UTF_8).size >= MAX_CACHE_BYTES) break
+                            if (length >= (MAX_CACHE_BYTES / 3).toInt()) break
                         }
                     }
                 }
@@ -144,7 +144,7 @@ internal object GlobalSearchOcr {
                                     }
                                 }
                                 pageCount++
-                                if (length.toByteArray(Charsets.UTF_8).size >= MAX_CACHE_BYTES) break
+                                if (length >= (MAX_CACHE_BYTES / 3).toInt()) break
                             }
                             zip.closeEntry()
                         }
