@@ -66,7 +66,7 @@ internal fun ReadestLibraryScreen(
     // Read the enclosing app theme before installing the library's own colors.
     // Book-specific reading themes must not override the app's light/dark mode.
     val systemDark = MaterialTheme.colorScheme.background.luminance() < .5f
-    val palette = readestThemePalette("weread-grass", systemDark)
+    val palette = if (systemDark) ReadestThemePalette(Color(0xFF191919), Color(0xFFCFCFCF), Color(0xFFA6A6A6)) else readestThemePalette("weread-grass", false)
     // Keep the established grass background/foreground; use stronger dark-mode secondary contrast.
     val librarySecondaryAlpha = if (systemDark) 0.80f else 0.72f
     val emptyIconAlpha = if (systemDark) 0.48f else 0.38f
@@ -81,11 +81,11 @@ internal fun ReadestLibraryScreen(
         onSecondary = palette.foreground,
         background = palette.background,
         onBackground = palette.foreground,
-        surface = palette.background,
-        onSurface = palette.foreground,
+        surface = if (systemDark) Color(0xFF242424) else palette.background,
+        onSurface = if (systemDark) Color(0xFFF2F2F2) else palette.foreground,
         surfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.10f else 0.055f),
         onSurfaceVariant = palette.foreground.copy(alpha = librarySecondaryAlpha),
-        outlineVariant = palette.foreground.copy(alpha = 0.16f),
+        outlineVariant = if (systemDark) Color(0xFF333333) else palette.foreground.copy(alpha = 0.16f),
         primaryContainer = palette.accent.copy(alpha = 0.18f),
         onPrimaryContainer = palette.foreground,
         secondaryContainer = palette.accent.copy(alpha = 0.18f),
@@ -110,10 +110,10 @@ internal fun ReadestLibraryScreen(
         }
     }
     // Soft theme-relative surfaces: no unrelated charcoal block on pale reading themes.
-    val searchSurface = palette.foreground.copy(
+    val searchSurface = if (systemDark) Color(0xFF242424) else palette.foreground.copy(
         alpha = if (palette.background.luminance() > .5f) .055f else .12f
     ).compositeOver(palette.background)
-    val importSurface = palette.accent.copy(alpha = .15f).compositeOver(palette.background)
+    val importSurface = if (systemDark) Color(0xFF242424) else palette.accent.copy(alpha = .15f).compositeOver(palette.background)
     var query by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("最近阅读") }
     var sortMenu by remember { mutableStateOf(false) }
@@ -227,7 +227,7 @@ internal fun ReadestLibraryScreen(
     Column(
         Modifier.fillMaxSize().background(colors.background)
             .drawBehind {
-                val alpha = paperOpacity.coerceIn(0f, 1f) * if (systemDark) 0.035f else 0.055f
+                val alpha = paperOpacity.coerceIn(0f, 1f) * if (systemDark) 0f else 0.055f
                 val textureColor = palette.foreground.copy(alpha = alpha)
                 when (paperTexture) {
                     "none" -> Unit
