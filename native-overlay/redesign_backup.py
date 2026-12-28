@@ -654,3 +654,13 @@ if imp not in s:
     at = s.index("\n", s.index("package "))
     s = s[:at] + "\n" + imp + s[at:]
 p.write_text(s)
+
+
+# Show the effective spacing value beside the "增加间距" entry.
+s = p.read_text()
+old_spacing_entry = 'Text("增加间距", color = AppColors.MyText, fontSize = 14.sp)'
+new_spacing_entry = 'Text("增加间距  ·  \${vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
+if old_spacing_entry not in s:
+    raise RuntimeError("Could not locate the 增加间距 entry for numeric-value display")
+s = s.replace(old_spacing_entry, new_spacing_entry, 1)
+p.write_text(s)
