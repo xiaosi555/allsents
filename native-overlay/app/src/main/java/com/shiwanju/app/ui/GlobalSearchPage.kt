@@ -16,6 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +41,24 @@ private val globalTools = listOf(
  GlobalHit("color","功能","调色","图片工具","xingtu_image_editor:color"),
  GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
 )
+private fun highlightMatches(value:String, terms:List<String>):AnnotatedString = buildAnnotatedString {
+ val ranges=terms.mapNotNull { term ->
+  val start=value.indexOf(term,ignoreCase=true)
+  if(start>=0) start until (start+term.length) else null
+ }.sortedBy { it.first }
+ var cursor=0
+ ranges.forEach { range ->
+  if(range.first>=cursor){
+   append(value.substring(cursor,range.first))
+   withStyle(SpanStyle(background=AppColors.Theme.copy(alpha=.16f),fontWeight=FontWeight.SemiBold)){
+    append(value.substring(range.first,range.last+1))
+   }
+   cursor=range.last+1
+  }
+ }
+ if(cursor<value.length) append(value.substring(cursor))
+}
+
 @Composable
 fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
@@ -108,8 +130,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       if(hit.type=="文章") selectedArticle=hit else onNavigate(hit.route)
      }.padding(14.dp)){
       Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
-      Text(hit.title,color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
-      if(snippet.isNotBlank())Text(snippet,Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+      Text(highlightMatches(hit.title,terms),color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
+      if(snippet.isNotBlank())Text(highlightMatches(snippet,terms),Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
      }
     }
    }
