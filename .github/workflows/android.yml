@@ -678,6 +678,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/install_global_search.py
 
+      - name: Install lightweight OCR for scanned reading documents
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_global_search_ocr.py
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
