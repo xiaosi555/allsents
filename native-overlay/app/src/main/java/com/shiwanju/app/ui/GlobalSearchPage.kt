@@ -82,7 +82,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
   val articles=vm.data.articles.map { a ->
    val body=android.text.Html.fromHtml(a.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-   GlobalHit(a.id,"文章",a.title,body.ifBlank { a.summary },"article_preview")
+   GlobalHit(a.id,"文章",a.title,body.ifBlank { a.summary },"xiumi_article_layout")
   }
   val readerBooks=ReadestLocalStore.loadBooks(context).map { book ->
    val fileName=runCatching { android.net.Uri.parse(book.uri).lastPathSegment.orEmpty() }.getOrDefault("")
@@ -140,7 +140,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
       if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
-      if(hit.type=="文章") selectedArticle=hit else onNavigate(hit.route)
+      if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) } else onNavigate(hit.route)
      }.padding(14.dp)){
       Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
       Text(highlightMatches(hit.title,terms),color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
