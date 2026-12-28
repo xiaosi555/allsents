@@ -75,11 +75,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
  val all=remember(vm.data.files.text,vm.data.articles){
+  val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
   val quotes=vm.data.files.text.flatMap { module ->
    val tag=module.category.ifBlank { module.name.ifBlank { "未分类" } }
    quoteEntries(module.content).mapIndexed { index,raw ->
     val q=parseQuoteCard(module.id+":"+index,tag,raw,index.toLong())
-    GlobalHit(q.id,"文案",q.text,listOf(q.author,q.source,tag).filter { it.isNotBlank() }.joinToString(" · "),"quote_cards")
+    GlobalHit(q.id,"文案",q.text,listOf(q.author,q.source,tag,if(q.id in favoriteQuoteIds) "已收藏 收藏" else "").filter { it.isNotBlank() }.joinToString(" · "),"quote_cards")
    }
   }
   val articles=vm.data.articles.map { a ->
