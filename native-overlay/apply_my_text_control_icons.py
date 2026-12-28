@@ -37,7 +37,7 @@ private fun MyTextControlIcon(
         Icon(
             painter = androidx.compose.ui.res.painterResource(icon),
             contentDescription = label,
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            tint = if (selected) MaterialTheme.colorScheme.primary else AppColors.MyDim.copy(alpha = 0.68f),
             modifier = Modifier.size(24.dp)
         )
     }
