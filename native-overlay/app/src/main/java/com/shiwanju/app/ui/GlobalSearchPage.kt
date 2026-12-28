@@ -1,0 +1,106 @@
+package com.shiwanju.app.ui
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String)
+private val globalTools = listOf(
+ GlobalHit("home","功能","首页","拾万句","home"),
+ GlobalHit("quote","功能","文案页","排版 文案","layout"),
+ GlobalHit("article","功能","文章页","文章编辑","xingtu_article_editor_v4"),
+ GlobalHit("daily","功能","文案","每日十句 拾万句","quote_cards"),
+ GlobalHit("reader","功能","阅读","导入书籍 阅读器","readest_library"),
+ GlobalHit("conversion","功能","文件转换","PDF Word Excel PPT 图片","conversion"),
+ GlobalHit("official","功能","拾万句","公众号","my:official"),
+ GlobalHit("account","功能","账号","个人账号","my:accounts"),
+ GlobalHit("texts","功能","文案记录","我的文案","my:texts"),
+ GlobalHit("layouts","功能","版式","版式管理","my:layouts"),
+ GlobalHit("more","功能","更多","设置","my:more"),
+ GlobalHit("crop","功能","裁剪","图片工具","xingtu_image_editor:crop"),
+ GlobalHit("color","功能","调色","图片工具","xingtu_image_editor:color"),
+ GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
+)
+@Composable
+fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
+ val context=LocalContext.current
+ val prefs=remember { context.getSharedPreferences("global_search_history",Context.MODE_PRIVATE) }
+ var query by rememberSaveable { mutableStateOf("") }
+ var category by rememberSaveable { mutableStateOf("全部") }
+ var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
+ val all=remember(vm.data.files.text,vm.data.articles){
+  val quotes=vm.data.files.text.flatMap { module ->
+   val tag=module.category.ifBlank { module.name.ifBlank { "未分类" } }
+   quoteEntries(module.content).mapIndexed { index,raw ->
+    val q=parseQuoteCard(module.id+":"+index,tag,raw,index.toLong())
+    GlobalHit(q.id,"文案",q.text,listOf(q.author,q.source,tag).filter { it.isNotBlank() }.joinToString(" · "),"quote_cards")
+   }
+  }
+  val articles=vm.data.articles.map { a ->
+   val body=android.text.Html.fromHtml(a.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+   GlobalHit(a.id,"文章",a.title,listOf(a.summary,body,a.tags.joinToString(" ")).joinToString("\n"),"xingtu_article_editor")
+  }
+  globalTools+quotes+articles
+ }
+ val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
+ val hits=remember(all,terms,category){ if(terms.isEmpty()) emptyList() else all.filter { hit ->
+  (category=="全部" || hit.type==category || (category=="其他" && hit.type=="功能")) &&
+   terms.all { term -> hit.title.contains(term,true)||hit.body.contains(term,true) }
+ }.sortedByDescending { hit -> terms.count { hit.title.contains(it,true) } } }
+ fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
+ Column(Modifier.fillMaxSize().background(AppColors.MyBg).statusBarsPadding().padding(horizontal=16.dp)){
+  Row(Modifier.fillMaxWidth().height(52.dp),verticalAlignment=Alignment.CenterVertically){
+   Text("‹",Modifier.clickable { onBack() }.padding(end=16.dp),color=AppColors.MyText,fontSize=28.sp)
+   Text("搜索",Modifier.weight(1f),color=AppColors.MyText,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+  }
+  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("搜索文案、文章和功能")},trailingIcon={if(query.isNotEmpty()) Text("清除",Modifier.clickable { query="" },color=AppColors.MyDim,fontSize=13.sp)},shape=RoundedCornerShape(12.dp),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=AppColors.MyText,unfocusedTextColor=AppColors.MyText))
+  Spacer(Modifier.height(12.dp))
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   listOf("全部","文案","文章","阅读","其他").forEach { tab ->
+    Text(tab,Modifier.background(if(category==tab) AppColors.MyText.copy(alpha=.12f) else AppColors.MyCard,RoundedCornerShape(8.dp)).clickable { category=tab }.padding(horizontal=10.dp,vertical=7.dp),color=if(category==tab) AppColors.MyText else AppColors.MyDim,fontSize=13.sp)
+   }
+  }
+  Spacer(Modifier.height(12.dp))
+  if(terms.isEmpty()){
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+    Text("搜索历史",Modifier.weight(1f),color=AppColors.MyText,fontSize=14.sp,fontWeight=FontWeight.Medium)
+    if(history.isNotEmpty()) Text("清空",Modifier.clickable { history=emptyList();prefs.edit().remove("history").apply() },color=AppColors.MyDim,fontSize=13.sp)
+   }
+   history.forEach { h -> Text(h,Modifier.fillMaxWidth().clickable { query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp) }
+  }else if(hits.isEmpty()){
+   Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
+  }else{
+   LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
+    items(hits,key={it.type+":"+it.id}){hit ->
+     val match=terms.map { hit.body.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull()?:0
+     val start=(match-35).coerceAtLeast(0)
+     val snippet=hit.body.substring(start,(start+120).coerceAtMost(hit.body.length)).replace(Regex("\\s+")," ").trim()
+     Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
+      save(query)
+      if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
+      if(hit.type=="文章") context.getSharedPreferences("global_search_navigation",Context.MODE_PRIVATE).edit().putString("article_id",hit.id).apply()
+      onNavigate(hit.route)
+     }.padding(14.dp)){
+      Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
+      Text(hit.title,color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
+      if(snippet.isNotBlank())Text(snippet,Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+     }
+    }
+   }
+  }
+ }
+}
