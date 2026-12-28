@@ -146,10 +146,11 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   val officialFavorite=context.getSharedPreferences("official_account",Context.MODE_PRIVATE).getBoolean("favorite",false)
   val officialArticles=loadOfficialArticlesForHome(context).map { article ->
    GlobalHit("official:"+article.url,"其他",article.title,
-    listOf(article.summary,article.publishedAt,article.url,"公众号",if(officialFavorite) "已收藏 收藏" else "").filter { it.isNotBlank() }.joinToString(" · "),
+    listOf(article.summary,article.publishedAt,article.url,"公众号").filter { it.isNotBlank() }.joinToString(" · "),
     "official")
   }
-  globalTools+quotes+articles+readerBooks+officialArticles
+  val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
+  globalTools+quotes+articles+readerBooks+officialArticles+officialAccountHit
  }
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
  var readerContentHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
