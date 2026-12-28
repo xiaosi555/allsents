@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String)
 private val globalTools = listOf(
@@ -103,7 +105,34 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   globalTools+quotes+articles+readerBooks+officialArticles
  }
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
- val hits=remember(all,terms,category){ if(terms.isEmpty()) emptyList() else all.filter { hit ->
+ var readerContentHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
+ var readerIndexing by remember { mutableStateOf(false) }
+ LaunchedEffect(terms) {
+  if (terms.isEmpty()) {
+   readerContentHits=emptyList()
+   readerIndexing=false
+  } else {
+   readerIndexing=true
+   val found=withContext(Dispatchers.IO) {
+    ReadestLocalStore.loadBooks(context).mapNotNull { book ->
+     if (book.format.equals("PDF",true) || book.format.equals("CBZ",true)) return@mapNotNull null
+     val content=runCatching {
+      ReadestDocumentLoader.open(context,Uri.parse(book.uri),book.format).readingContent
+     }.getOrNull() ?: return@mapNotNull null
+     if (terms.all { content.contains(it,true) }) {
+      val first=terms.map { content.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull() ?: 0
+      val start=(first-80).coerceAtLeast(0)
+      GlobalHit(book.uri,"阅读",book.title,content.substring(start,(start+240).coerceAtMost(content.length)).replace(Regex("\\s+")," "),"readest_library")
+     } else null
+    }
+   }
+   readerContentHits=found
+   readerIndexing=false
+  }
+ }
+ val hits=remember(all,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (all+readerContentHits).filter { hit ->
+  (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
+  (category=="全部" || hit.type==category ||
   (category=="全部" || hit.type==category ||
    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
    (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
@@ -139,7 +168,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }else if(hits.isEmpty()){
    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
   }else{
-   Text("共找到 ${hits.size} 条",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
+   Text("共找到 ${hits.size} 条" + if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
     items(hits,key={it.type+":"+it.id}){hit ->
      val match=terms.map { hit.body.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull()?:0
