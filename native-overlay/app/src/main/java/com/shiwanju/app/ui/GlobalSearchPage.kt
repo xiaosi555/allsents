@@ -36,7 +36,7 @@ private data class GlobalHit(val id:String,val type:String,val title:String,val 
 private val globalTools = listOf(
  GlobalHit("home","功能","首页","拾万句","home"),
  GlobalHit("quote","功能","文案页","排版 文案","layout"),
- GlobalHit("article","功能","文章页","文章编辑","xingtu_article_editor_v4"),
+ GlobalHit("article","功能","文章页","秀米式文章排版 文章编辑","xiumi_article_layout"),
  GlobalHit("daily","功能","文案","每日十句 拾万句","quote_cards"),
  GlobalHit("reader","功能","阅读","导入书籍 阅读器","readest_library"),
  GlobalHit("conversion","功能","文件转换","PDF Word Excel PPT 图片","conversion"),
