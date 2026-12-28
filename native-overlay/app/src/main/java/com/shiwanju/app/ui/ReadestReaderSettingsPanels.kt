@@ -211,13 +211,13 @@ internal val readestThemeOptions = listOf(
     ReadestThemeOption("default", "默认", ReadestThemePalette(Color(0xFFFFFFFF), Color(0xFF171717), Color(0xFF0066CC)), ReadestThemePalette(Color(0xFF222222), Color(0xFFE0E0E0), Color(0xFF77BBEE))),
     // 微信读书风格的柔和阅读底色：取自公开的 WeRead 主题扩展配色表，
     // 作为独立阅读主题提供；并非腾讯官方发布的 Android SDK 色彩规范。
-    ReadestThemeOption("weread-warm-white", "微信暖白", ReadestThemePalette(Color(0xFFFAF5EE), Color(0xFF333333), Color(0xFF8A7864)), ReadestThemePalette(Color(0xFF252228), Color(0xFFD4D4D4), Color(0xFFC0A98E))),
-    ReadestThemeOption("weread-almond", "微信米杏", ReadestThemePalette(Color(0xFFF0E6D3), Color(0xFF333333), Color(0xFF9A805F)), ReadestThemePalette(Color(0xFF1E2319), Color(0xFFD4D4D4), Color(0xFFA4AD83))),
-    ReadestThemeOption("weread-light-brown", "微信浅棕", ReadestThemePalette(Color(0xFFE8DCC8), Color(0xFF333333), Color(0xFF8F7659)), ReadestThemePalette(Color(0xFF1A2A2E), Color(0xFFD4D4D4), Color(0xFF83A6A4))),
-    ReadestThemeOption("weread-paper", "微信纸白", ReadestThemePalette(Color(0xFFF5F4ED), Color(0xFF333333), Color(0xFF87917B)), ReadestThemePalette(Color(0xFF16213E), Color(0xFFD4D4D4), Color(0xFF8CA7C5))),
-    ReadestThemeOption("weread-page-gray", "微信书页灰", ReadestThemePalette(Color(0xFFDFDDD6), Color(0xFF333333), Color(0xFF7E817C)), ReadestThemePalette(Color(0xFF2A363F), Color(0xFFD4D4D4), Color(0xFF91A8B4))),
-    ReadestThemeOption("weread-peach", "微信蜜桃", ReadestThemePalette(Color(0xFFF9E5DB), Color(0xFF333333), Color(0xFFB47D6C)), ReadestThemePalette(Color(0xFF1E2D3D), Color(0xFFD4D4D4), Color(0xFF9AB0C6))),
-    ReadestThemeOption("weread-grass", "微信草香", ReadestThemePalette(Color(0xFFF5F8F3), Color(0xFF333333), Color(0xFF718B70)), ReadestThemePalette(Color(0xFF1A1A2E), Color(0xFFD4D4D4), Color(0xFF9CB29A))),
+    ReadestThemeOption("weread-warm-white", "暖白", ReadestThemePalette(Color(0xFFFAF5EE), Color(0xFF333333), Color(0xFF8A7864)), ReadestThemePalette(Color(0xFF252228), Color(0xFFD4D4D4), Color(0xFFC0A98E))),
+    ReadestThemeOption("weread-almond", "米杏", ReadestThemePalette(Color(0xFFF0E6D3), Color(0xFF333333), Color(0xFF9A805F)), ReadestThemePalette(Color(0xFF1E2319), Color(0xFFD4D4D4), Color(0xFFA4AD83))),
+    ReadestThemeOption("weread-light-brown", "浅棕", ReadestThemePalette(Color(0xFFE8DCC8), Color(0xFF333333), Color(0xFF8F7659)), ReadestThemePalette(Color(0xFF1A2A2E), Color(0xFFD4D4D4), Color(0xFF83A6A4))),
+    ReadestThemeOption("weread-paper", "纸白", ReadestThemePalette(Color(0xFFF5F4ED), Color(0xFF333333), Color(0xFF87917B)), ReadestThemePalette(Color(0xFF16213E), Color(0xFFD4D4D4), Color(0xFF8CA7C5))),
+    ReadestThemeOption("weread-page-gray", "书页灰", ReadestThemePalette(Color(0xFFDFDDD6), Color(0xFF333333), Color(0xFF7E817C)), ReadestThemePalette(Color(0xFF2A363F), Color(0xFFD4D4D4), Color(0xFF91A8B4))),
+    ReadestThemeOption("weread-peach", "蜜桃", ReadestThemePalette(Color(0xFFF9E5DB), Color(0xFF333333), Color(0xFFB47D6C)), ReadestThemePalette(Color(0xFF1E2D3D), Color(0xFFD4D4D4), Color(0xFF9AB0C6))),
+    ReadestThemeOption("weread-grass", "草香", ReadestThemePalette(Color(0xFFF5F8F3), Color(0xFF333333), Color(0xFF718B70)), ReadestThemePalette(Color(0xFF1A1A2E), Color(0xFFD4D4D4), Color(0xFF9CB29A))),
     ReadestThemeOption("gray", "灰色", ReadestThemePalette(Color(0xFFE0E0E0), Color(0xFF222222), Color(0xFF4488CC)), ReadestThemePalette(Color(0xFF444444), Color(0xFFC6C6C6), Color(0xFF88CCEE))),
     ReadestThemeOption("sepia", "羊皮纸", ReadestThemePalette(Color(0xFFF1E8D0), Color(0xFF5B4636), Color(0xFF008B8B)), ReadestThemePalette(Color(0xFF342E25), Color(0xFFFFD595), Color(0xFF48D1CC))),
     ReadestThemeOption("grass", "草木", ReadestThemePalette(Color(0xFFD7DBBD), Color(0xFF232C16), Color(0xFF177B4D)), ReadestThemePalette(Color(0xFF333627), Color(0xFFD8DEBA), Color(0xFFA6D608))),
@@ -345,14 +345,14 @@ internal fun ReadestThemeSettingsPanel(
             "moon" to "月面纹",
             "night-sky" to "星空纹",
             // Readest 官方预置背景纹理（保留上方原有纹理，作为新增分组加入）
-            "readest-concrete" to "Readest 水泥",
-            "readest-paper" to "Readest 纸张",
-            "readest-sand" to "Readest 砂纹",
-            "readest-parchment" to "Readest 羊皮",
-            "readest-scrapbook" to "Readest 拼贴",
-            "readest-leaves" to "Readest 叶片",
-            "readest-moon" to "Readest 月夜",
-            "readest-night-sky" to "Readest 星空"
+            "readest-concrete" to "水泥",
+            "readest-paper" to "纸张",
+            "readest-sand" to "砂纹",
+            "readest-parchment" to "羊皮",
+            "readest-scrapbook" to "拼贴",
+            "readest-leaves" to "叶片",
+            "readest-moon" to "月夜",
+            "readest-night-sky" to "星空"
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
