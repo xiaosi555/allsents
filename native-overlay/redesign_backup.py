@@ -493,3 +493,89 @@ private fun MoreItemDetailDialog(title: String, name: String, fields: List<Pair<
 more_once('@Composable\nprivate fun MorePage(vm: AppViewModel) {', more_detail + '@Composable\nprivate fun MorePage(vm: AppViewModel) {')
 p.write_text(s, encoding="utf-8")
 print("Separated More emoji, history, GIF and image detail from editors")
+
+# Round 6: keep one stable window for detail/edit transitions.
+s = p.read_text(encoding="utf-8")
+def kotlin_block_end(src, opening):
+    depth = 0
+    i = opening
+    quote = None
+    while i < len(src):
+        if quote:
+            if src.startswith(quote, i):
+                i += len(quote); quote = None; continue
+            if quote != '"""' and src[i] == "\\":
+                i += 2; continue
+            i += 1; continue
+        if src.startswith("//", i):
+            j = src.find("\n", i); i = len(src) if j < 0 else j + 1; continue
+        if src.startswith("/*", i):
+            j = src.find("*/", i + 2); i = len(src) if j < 0 else j + 2; continue
+        if src.startswith('"""', i):
+            quote = '"""'; i += 3; continue
+        if src[i] in ('"', "'"):
+            quote = src[i]; i += 1; continue
+        if src[i] == "{": depth += 1
+        elif src[i] == "}":
+            depth -= 1
+            if depth == 0: return i + 1
+        i += 1
+    raise RuntimeError("Unbalanced Kotlin block")
+
+def host_once(prefix, dismiss):
+    global s
+    if s.count(prefix) != 1: raise RuntimeError("Transition anchor mismatch: " + prefix[:90])
+    pos = s.index(prefix)
+    call = s.index("EditDialog(", pos)
+    brace = s.index("{", call)
+    # First lambda may be a callback argument; find the closing call parenthesis instead.
+    depth = 0; i = call + len("EditDialog")
+    quote = None
+    while i < len(s):
+        c = s[i]
+        if quote:
+            if c == "\\": i += 2; continue
+            if c == quote: quote = None
+        elif c in ('"', "'"): quote = c
+        elif c == "(": depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0: break
+        i += 1
+    trailing = s.index("{", i + 1)
+    if s[i+1:trailing].strip(): raise RuntimeError("Missing trailing editor content")
+    end = kotlin_block_end(s, trailing)
+    block = s[pos:end].replace("EditDialog(", "EditDialogContent(", 1)
+    s = s[:pos] + "DetailEditorHost(" + dismiss + ") {\n" + block + "\n}" + s[end:]
+
+editor_start = s.index("@Composable\nprivate fun EditDialog(")
+editor_open = s.index("{", editor_start)
+editor_end = kotlin_block_end(s, editor_open)
+editor = s[editor_start:editor_end]
+dialog = "Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false))"
+if editor.count(dialog) != 1: raise RuntimeError("Editor window anchor mismatch")
+editor_content = editor.replace("private fun EditDialog(", "private fun EditDialogContent(", 1).replace(dialog, "Box(Modifier.fillMaxSize())", 1)
+host = """
+@Composable
+private fun DetailEditorHost(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        content()
+    }
+}
+
+"""
+s = s[:editor_end] + "\n\n" + editor_content + "\n" + host + s[editor_end:]
+for helper in ("LayoutDetailDialog", "TextModuleDetailDialog", "MoreItemDetailDialog"):
+    start = s.index("private fun " + helper + "(")
+    opening = s.index("{", start)
+    end = kotlin_block_end(s, opening)
+    body = s[start:end]
+    if body.count(dialog) != 1: raise RuntimeError("Detail window anchor mismatch: " + helper)
+    s = s[:start] + body.replace(dialog, "Box(Modifier.fillMaxSize())", 1) + s[end:]
+host_once("if (!editing && !isNew) {\n            LayoutDetailDialog", "{ if (isNew || !editing) edit = null else editing = false }")
+host_once("if (!editing && !isNew) {\n            TextModuleDetailDialog", "{ if (isNew || !editing) edit = null else editing = false }")
+for title in ("Emoji 详情", "往期详情", "动图详情"):
+    host_once('if (!editing && !isNew) {\n                MoreItemDetailDialog(' + ('if (isGif)' if title == "动图详情" else '"' + title + '"'), "back")
+if s.count("DetailEditorHost(") != 6: raise RuntimeError("Expected five stable transition hosts and one declaration")
+p.write_text(s, encoding="utf-8")
+print("Unified five detail/editor transition sites under stable dialog hosts")
