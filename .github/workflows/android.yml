@@ -384,7 +384,10 @@ jobs:
           home = (root / "HomeHubScreen.kt").read_text()
           assert 'imageVector = homeFilledIcon("open-book")' in library
           assert '"阅读", homeFilledIcon("open-book")' in home
-          assert 'readestThemePalette("weread-grass", systemDark)' in library
+          assert 'else readestThemePalette("weread-grass", false)' in library
+          assert 'Color(0xFF191919)' in library
+          assert 'Color(0xFF242424)' in library
+          assert 'Color(0xFF333333)' in library
           assert 'if (systemDark) 0.48f else 0.38f' in library
           assert 'window.statusBarColor = android.graphics.Color.TRANSPARENT' in library
           PY
