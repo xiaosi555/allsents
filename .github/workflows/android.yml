@@ -674,6 +674,10 @@ jobs:
           print("External share routing installed.")
           PY
 
+      - name: Install and verify global search
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_global_search.py
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
