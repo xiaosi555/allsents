@@ -612,7 +612,7 @@ new_spacing = '''
                                         targetId = id
                                         spacing = vm.layoutSpacingFor(id)
                                     }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(name, modifier = Modifier.weight(1f), color = if (selected) AppColors.MyText else AppColors.MyDim, fontSize = 13.sp)
+                                        Text(name, modifier = Modifier.weight(1f), color = if (selected) AppColors.Theme else AppColors.MyText, fontSize = 13.sp)
                                         if (selected) Text("✓", color = AppColors.Theme, fontSize = 15.sp)
                                     }
                                 }
@@ -659,17 +659,17 @@ p.write_text(s)
 # Show the effective spacing value beside the "增加间距" entry.
 s = p.read_text()
 old_spacing_entry = 'Text("增加间距", color = AppColors.MyText, fontSize = 14.sp)'
-new_spacing_entry = 'Text("增加间距  ·  
+new_spacing_entry = 'Text("增加间距  ·  \${vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
 if old_spacing_entry not in s:
     raise RuntimeError("Could not locate the 增加间距 entry for numeric-value display")
 s = s.replace(old_spacing_entry, new_spacing_entry, 1)
 p.write_text(s)
 
 
-# Refine the My > More category selector into a compact, theme-aware 2x2 grid.
+# My > More: refine category navigation only (text-only, no icons).
 s = p.read_text(encoding="utf-8")
-more_start = s.index("@Composable\nprivate fun MorePage(vm: AppViewModel) {")
-more_end = s.index("\n@Composable\nprivate fun BackupPage", more_start)
+more_start = s.index("@Composable\\nprivate fun MorePage(vm: AppViewModel) {")
+more_end = s.index("\\n@Composable\\nprivate fun BackupPage", more_start)
 more = s[more_start:more_end]
 old_selector = '        TabBar(tabs, tab) { tab = it; editKey = null }'
 new_selector = """        Column(
@@ -709,79 +709,5 @@ if more.count(old_selector) != 1:
     raise RuntimeError("More category selector anchor mismatch")
 more = more.replace(old_selector, new_selector, 1)
 s = s[:more_start] + more + s[more_end:]
-
-
-# Correct Kotlin string interpolation in the already-requested layout spacing UI.
-s = s.replace(
-    r'Text("增加间距  ·  \${vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)',
-    'Text("增加间距  ·  $' + '{vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
-)
-s = s.replace(
-    r'Text("\${spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)',
-    'Text("$' + '{spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)'
-)
 p.write_text(s, encoding="utf-8")
-print("Applied text-only More category selector and corrected spacing value interpolation")
- + '{vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
-if old_spacing_entry not in s:
-    raise RuntimeError("Could not locate the 增加间距 entry for numeric-value display")
-s = s.replace(old_spacing_entry, new_spacing_entry, 1)
-p.write_text(s)
-
-
-# Refine the My > More category selector into a compact, theme-aware 2x2 grid.
-s = p.read_text(encoding="utf-8")
-more_start = s.index("@Composable\nprivate fun MorePage(vm: AppViewModel) {")
-more_end = s.index("\n@Composable\nprivate fun BackupPage", more_start)
-more = s[more_start:more_end]
-old_selector = '        TabBar(tabs, tab) { tab = it; editKey = null }'
-new_selector = """        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            tabs.chunked(2).forEach { group ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    group.forEach { (key, label) ->
-                        val selected = tab == key
-                        Row(
-                            Modifier.weight(1f).height(52.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (selected) AppColors.Theme.copy(alpha = .06f) else Color.Transparent)
-                                .border(
-                                    0.5.dp,
-                                    if (selected) AppColors.Theme.copy(alpha = .18f) else AppColors.MyLine.copy(alpha = .45f),
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable { tab = key; editKey = null; editing = false }
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                label,
-                                color = if (selected) AppColors.MyText else AppColors.MyDim,
-                                fontSize = 14.sp,
-                                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
-                            )
-                        }
-                    }
-                    if (group.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }"""
-if more.count(old_selector) != 1:
-    raise RuntimeError("More category selector anchor mismatch")
-more = more.replace(old_selector, new_selector, 1)
-s = s[:more_start] + more + s[more_end:]
-
-
-# Correct Kotlin string interpolation in the already-requested layout spacing UI.
-s = s.replace(
-    r'Text("增加间距  ·  \${vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)',
-    'Text("增加间距  ·  $' + '{vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
-)
-s = s.replace(
-    r'Text("\${spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)',
-    'Text("$' + '{spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)'
-)
-p.write_text(s, encoding="utf-8")
-print("Applied text-only More category selector and corrected spacing value interpolation")
+print("Updated only the My > More category navigation; no icons or detail/edit changes")
