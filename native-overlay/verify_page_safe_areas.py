@@ -82,7 +82,7 @@ library_source = readest_library.read_text(encoding="utf-8")
 for marker in (
     "window.statusBarColor = android.graphics.Color.TRANSPARENT",
     "window.isStatusBarContrastEnforced = false",
-    "val searchSurface = palette.foreground.copy(",
+    "val searchSurface = if (systemDark) Color(0xFF242424) else palette.foreground.copy(",,
     "MaterialTheme(colorScheme = colors) {",
 ):
     if marker not in library_source:
