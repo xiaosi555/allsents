@@ -149,6 +149,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       save(query)
       if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
       if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
+      else if(hit.type=="阅读") { context.getSharedPreferences("readest_library",Context.MODE_PRIVATE).edit().putString("open_book_uri",hit.id).apply(); onNavigate(hit.route) }
       else if(hit.id.startsWith("official:")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
       else onNavigate(hit.route)
      }.padding(14.dp)){
