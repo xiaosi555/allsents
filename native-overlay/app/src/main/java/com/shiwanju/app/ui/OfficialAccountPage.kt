@@ -167,9 +167,9 @@ fun OfficialAccountPage(onBack: () -> Unit) {
     val feedBackground = if (feedDark) AppColors.MyBg else Color(0xFFF0F0F0)
     val feedSurface = if (feedDark) AppColors.MyCard else Color.White
     val feedPrimary = if (feedDark) AppColors.MyText else Color(0xFF191919)
-    val feedSecondary = if (feedDark) AppColors.MyDim else Color.Gray
-    val feedMuted = if (feedDark) AppColors.MyDim else Color(0xFFB8B8B8)
-    val feedDivider = if (feedDark) AppColors.MyLine else Color(0xFFEFEFEF)
+    val feedSecondary = if (feedDark) AppColors.MyHint else Color.Gray
+    val feedMuted = if (feedDark) AppColors.MyHint else Color(0xFFB8B8B8)
+    val feedDivider = if (feedDark) AppColors.MyHint.copy(alpha = 0.25f) else Color(0xFFEFEFEF)
     val feedPlaceholder = if (feedDark) AppColors.MyCard else Color(0xFFE8F3E8)
     val feedLink = if (feedDark) Color(0xFF7AB8E8) else Color(0xFF1685D1)
     val context = LocalContext.current
@@ -258,8 +258,8 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 }
     }
 
-    Box(Modifier.fillMaxSize().background(feedSurface)) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().background(feedBackground)) {
+    Box(Modifier.fillMaxSize().background(feedBackground).systemBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(feedBackground)) {
         Box(Modifier.fillMaxWidth().height(54.dp).background(feedSurface)) {
         Box(Modifier.align(Alignment.Center)) {
             if (showCompactProfile) {
@@ -486,7 +486,7 @@ private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavo
     val feedDark = AppColors.MyBg.luminance() < 0.5f
     val compactSurface = if (feedDark) AppColors.MyCard else Color.White
     val compactText = if (feedDark) AppColors.MyText else Color(0xFF171717)
-    val compactMuted = if (feedDark) AppColors.MyDim else Color(0xFFB8B8B8)
+    val compactMuted = if (feedDark) AppColors.MyHint else Color(0xFFB8B8B8)
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
