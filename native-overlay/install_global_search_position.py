@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
+
+def patch(name, replacements):
+    path = UI / name
+    source = path.read_text(encoding="utf-8")
+    for old, new in replacements:
+        count = source.count(old)
+        if count != 1:
+            raise SystemExit(f"{name}: expected one anchor, found {count}: {old[:100]!r}")
+        source = source.replace(old, new, 1)
+    path.write_text(source, encoding="utf-8")
+
+patch("ReadestLibraryPage.kt", [
+    (
+        "    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }",
+        "    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }\n    var requestedPosition by remember { mutableStateOf<Int?>(null) }"
+    ),
+    (
+        "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            prefs.edit().remove(\"open_book_uri\").apply()",
+        "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            requestedPosition = if (selectedBook != null) prefs.getInt(\"open_book_position\", -1).takeIf { it >= 0 } else null\n            prefs.edit().remove(\"open_book_uri\").remove(\"open_book_position\").apply()"
+    ),
+    (
+        "                originalFormat = originalFormat,\n                onBack = { selectedBook = null }",
+        "                originalFormat = originalFormat,\n                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }"
+    )
+])
+
+patch("ReadestReaderScreen.kt", [
+    (
+        "    originalHtml: String? = null,\n    originalFormat: String? = null,\n    onBack: () -> Unit",
+        "    originalHtml: String? = null,\n    originalFormat: String? = null,\n    initialPosition: Int? = null,\n    onBack: () -> Unit"
+    ),
+    (
+        "    LaunchedEffect(bookUri, scroll.maxValue) {\n        val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)\n        val legacyPosition = ReadestLocalStore.progress(context, bookUri)\n        if (!restored && (scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {\n            val fraction = savedFraction ?: if (scroll.maxValue > 0) {\n                (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)\n            } else 0f\n            scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))",
+        "    LaunchedEffect(bookUri, scroll.maxValue, documentParsingComplete, initialPosition) {\n        val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)\n        val legacyPosition = ReadestLocalStore.progress(context, bookUri)\n        if (!restored && (initialPosition != null && documentParsingComplete || scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {\n            if (initialPosition != null && !documentParsingComplete) return@LaunchedEffect\n            val fraction = if (initialPosition != null) 0f else savedFraction ?: if (scroll.maxValue > 0) {\n                (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)\n            } else 0f\n            if (initialPosition != null) scroll.scrollTo(initialPosition.coerceIn(0, scroll.maxValue))\n            else scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))"
+    )
+])
+print("Reader bookmark/annotation position routing installed.")
