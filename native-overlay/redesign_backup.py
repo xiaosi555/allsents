@@ -664,3 +664,117 @@ if old_spacing_entry not in s:
     raise RuntimeError("Could not locate the 增加间距 entry for numeric-value display")
 s = s.replace(old_spacing_entry, new_spacing_entry, 1)
 p.write_text(s)
+
+
+# Refine the My > More category selector into a compact, theme-aware 2x2 grid.
+s = p.read_text(encoding="utf-8")
+more_start = s.index("@Composable\nprivate fun MorePage(vm: AppViewModel) {")
+more_end = s.index("\n@Composable\nprivate fun BackupPage", more_start)
+more = s[more_start:more_end]
+old_selector = '        TabBar(tabs, tab) { tab = it; editKey = null }'
+new_selector = """        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            tabs.chunked(2).forEach { group ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    group.forEach { (key, label) ->
+                        val selected = tab == key
+                        Row(
+                            Modifier.weight(1f).height(60.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) AppColors.Theme.copy(alpha = .10f) else AppColors.MyCard)
+                                .border(
+                                    0.5.dp,
+                                    if (selected) AppColors.Theme.copy(alpha = .35f) else AppColors.MyLine,
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { tab = key; editKey = null; editing = false }
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MoreCategoryIcon(key, if (selected) AppColors.Theme else AppColors.MyDim)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                label,
+                                color = if (selected) AppColors.Theme else AppColors.MyText,
+                                fontSize = 14.sp,
+                                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
+                            )
+                        }
+                    }
+                    if (group.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }"""
+if more.count(old_selector) != 1:
+    raise RuntimeError("More category selector anchor mismatch")
+more = more.replace(old_selector, new_selector, 1)
+s = s[:more_start] + more + s[more_end:]
+icon_helper = """
+@Composable
+private fun MoreCategoryIcon(kind: String, tint: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 1.6.dp.toPx(),
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        when (kind) {
+            "emoji" -> {
+                drawCircle(tint, radius = size.minDimension * .39f, style = stroke)
+                drawCircle(tint, radius = 1.0.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * .37f, size.height * .42f))
+                drawCircle(tint, radius = 1.0.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * .63f, size.height * .42f))
+                val mouth = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * .34f, size.height * .58f)
+                    quadraticTo(size.width * .5f, size.height * .76f, size.width * .66f, size.height * .58f)
+                }
+                drawPath(mouth, tint, style = stroke)
+            }
+            "history" -> {
+                drawCircle(tint, radius = size.minDimension * .39f, style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .25f), androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .51f), strokeWidth = stroke.width, cap = stroke.cap)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .51f), androidx.compose.ui.geometry.Offset(size.width * .68f, size.height * .62f), strokeWidth = stroke.width, cap = stroke.cap)
+            }
+            "gif" -> {
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(size.width * .10f, size.height * .20f), size = androidx.compose.ui.geometry.Size(size.width * .80f, size.height * .60f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = stroke)
+                val play = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * .44f, size.height * .35f)
+                    lineTo(size.width * .44f, size.height * .65f)
+                    lineTo(size.width * .66f, size.height * .50f)
+                    close()
+                }
+                drawPath(play, tint)
+            }
+            else -> {
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(size.width * .10f, size.height * .14f), size = androidx.compose.ui.geometry.Size(size.width * .80f, size.height * .72f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = stroke)
+                val mountain = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * .20f, size.height * .70f)
+                    lineTo(size.width * .42f, size.height * .46f)
+                    lineTo(size.width * .55f, size.height * .59f)
+                    lineTo(size.width * .68f, size.height * .40f)
+                    lineTo(size.width * .82f, size.height * .70f)
+                }
+                drawPath(mountain, tint, style = stroke)
+            }
+        }
+    }
+}
+
+"""
+if (s.match(/private fun MoreCategoryIcon\(/g) || []).length != 0:
+    raise RuntimeError("MoreCategoryIcon already exists; refusing duplicate helper")
+insert_at = s.index("@Composable\nprivate fun MorePage(vm: AppViewModel) {")
+s = s[:insert_at] + icon_helper + s[insert_at:]
+# Correct Kotlin string interpolation in the already-requested layout spacing UI.
+s = s.replace(
+    r'Text("增加间距  ·  \${vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)',
+    'Text("增加间距  ·  $' + '{vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
+)
+s = s.replace(
+    r'Text("\${spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)',
+    'Text("$' + '{spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)'
+)
+p.write_text(s, encoding="utf-8")
+print("Applied More 2x2 category selector and corrected spacing value interpolation")
