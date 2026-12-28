@@ -133,7 +133,6 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val hits=remember(all,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (all+readerContentHits).filter { hit ->
   (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
   (category=="全部" || hit.type==category ||
-  (category=="全部" || hit.type==category ||
    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
    (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
    terms.all { term -> hit.title.contains(term,true)||hit.body.contains(term,true) }
@@ -166,7 +165,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    }
    history.forEach { h -> Text(h,Modifier.fillMaxWidth().clickable { query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp) }
   }else if(hits.isEmpty()){
-   Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
+   Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(readerIndexing) "正在检索书籍正文…" else "没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
   }else{
    Text("共找到 ${hits.size} 条" + if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
