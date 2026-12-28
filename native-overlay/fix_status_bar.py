@@ -178,13 +178,16 @@ my_screens.write_text(s, encoding="utf-8")
 official = UI / "OfficialAccountPage.kt"
 s = official.read_text(encoding="utf-8")
 # Accept both the legacy light surface and the already themed source; parent owns insets.
-official_no_inset = ".background(AppColors.MyBg)) {"
-if official_no_inset not in s:
-    import re
-    root_pattern = re.compile(r"\.background\((?:Color\(0xFFF0F0F0\)|AppColors\.MyBg)\)\.(?:systemBarsPadding|statusBarsPadding)\(\)\) \{")
-    s, changed = root_pattern.subn(lambda _: official_no_inset, s, count=1)
-    if changed != 1:
-        raise SystemExit("OfficialAccountPage root background/inset order is unknown")
+# Existing theme refinement may already have applied the background.
+# Parent owns insets; only remove a known duplicate inset on this surface.
+official_no_inset = ".background(AppColors.MyBg)"
+root_pattern = re.compile(
+    r"\.background\((?:Color\(0xFFF0F0F0\)|AppColors\.MyBg)\)"
+    r"(?:\.(?:systemBarsPadding|statusBarsPadding)\(\))?"
+)
+if not root_pattern.search(s):
+    raise SystemExit("OfficialAccountPage themed background anchor missing")
+s = root_pattern.sub(official_no_inset, s)
 official.write_text(s, encoding="utf-8")
 
 layout = UI / "LayoutScreen.kt"
@@ -265,38 +268,14 @@ if new_topbar not in s:
     s = s.replace(old_topbar, new_topbar, 1)
 fixed.write_text(s, encoding="utf-8")
 
-final_main = main.read_text(encoding="utf-8")
-if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
-    raise SystemExit("MainActivity status bar is not transparent")
-if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
-    raise SystemExit("MainActivity navigation bar is not transparent")
-if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
-    raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
-for path, marker in (
-    (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
-    (official, ".background(Color(0xFFF0F0F0))) {"),
-    (home, "topStatusSurface.luminance() > 0.5f"),
-    (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
-    (layout, "PageSystemBarAppearance(AppColors.Bg)"),
-    (xingtu, "PageSystemBarAppearance(XingtuV4FixedDark.bg)"),
-    (quotes, "PageSystemBarAppearance(pageBackground)"),
-):
-    if marker not in path.read_text(encoding="utf-8"):
-        raise SystemExit(f"Missing page-owned system-bar contrast: {path.name}")
-for path in (library, reader, fixed):
-    source = path.read_text(encoding="utf-8")
-    if "statusBarColor = " in source and "Color.TRANSPARENT" not in source:
-        raise SystemExit(f"Non-transparent status-bar fill remains in {path.name}")
-if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding="utf-8"):
-    raise SystemExit("Readest library still paints an independent status-bar background")
-
 # Theme-only adaptation for My > Official Account (拾万句).
 # Run after the safe-area checks so this route and its status-bar backdrop share the same palette.
 s = my_screens.read_text(encoding="utf-8")
 old = 'if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg'
-if s.count(old) != 2:
+if s.count(old) == 2:
+    s = s.replace(old, "AppColors.MyBg")
+elif old in s or s.count("AppColors.MyBg") < 2:
     raise SystemExit("Official route surface anchors changed")
-s = s.replace(old, "AppColors.MyBg")
 my_screens.write_text(s, encoding="utf-8")
 
 s = official.read_text(encoding="utf-8")
@@ -323,5 +302,31 @@ for required in ("background(AppColors.MyBg)", "background(AppColors.MyCard)",
     if required not in s:
         raise SystemExit("Official theme palette missing: " + required)
 official.write_text(s, encoding="utf-8")
+
+
+final_main = main.read_text(encoding="utf-8")
+if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity status bar is not transparent")
+if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
+    raise SystemExit("MainActivity navigation bar is not transparent")
+if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
+    raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
+for path, marker in (
+    (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
+    (official, ".background(AppColors.MyBg)"),
+    (home, "topStatusSurface.luminance() > 0.5f"),
+    (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
+    (layout, "PageSystemBarAppearance(AppColors.Bg)"),
+    (xingtu, "PageSystemBarAppearance(XingtuV4FixedDark.bg)"),
+    (quotes, "PageSystemBarAppearance(pageBackground)"),
+):
+    if marker not in path.read_text(encoding="utf-8"):
+        raise SystemExit(f"Missing page-owned system-bar contrast: {path.name}")
+for path in (library, reader, fixed):
+    source = path.read_text(encoding="utf-8")
+    if "statusBarColor = " in source and "Color.TRANSPARENT" not in source:
+        raise SystemExit(f"Non-transparent status-bar fill remains in {path.name}")
+if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding="utf-8"):
+    raise SystemExit("Readest library still paints an independent status-bar background")
 
 print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
