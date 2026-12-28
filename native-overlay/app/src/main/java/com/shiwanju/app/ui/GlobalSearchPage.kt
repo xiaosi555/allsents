@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,12 +17,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -62,6 +66,7 @@ private fun highlightMatches(value:String, terms:List<String>):AnnotatedString =
 @Composable
 fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
+ val keyboardController=LocalSoftwareKeyboardController.current
  val prefs=remember { context.getSharedPreferences("global_search_history",Context.MODE_PRIVATE) }
  var query by rememberSaveable { mutableStateOf("") }
  var category by rememberSaveable { mutableStateOf("全部") }
@@ -101,7 +106,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    Text("‹",Modifier.clickable { onBack() }.padding(end=16.dp),color=AppColors.MyText,fontSize=28.sp)
    Text("搜索",Modifier.weight(1f),color=AppColors.MyText,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
   }
-  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("搜索文案、文章和功能")},trailingIcon={if(query.isNotEmpty()) Text("清除",Modifier.clickable { query="" },color=AppColors.MyDim,fontSize=13.sp)},shape=RoundedCornerShape(12.dp),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=AppColors.MyText,unfocusedTextColor=AppColors.MyText))
+  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={save(query);keyboardController?.hide()}),placeholder={Text("搜索文案、文章和功能")},trailingIcon={if(query.isNotEmpty()) Text("清除",Modifier.clickable { query="" },color=AppColors.MyDim,fontSize=13.sp)},shape=RoundedCornerShape(12.dp),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=AppColors.MyText,unfocusedTextColor=AppColors.MyText))
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
    listOf("全部","文案","文章","阅读","其他").forEach { tab ->
