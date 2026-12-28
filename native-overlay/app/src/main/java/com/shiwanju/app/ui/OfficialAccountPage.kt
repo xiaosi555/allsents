@@ -121,7 +121,7 @@ internal fun preloadOfficialAccountImages(context: Context) {
         imageLoader.enqueue(request)
     }
 }
-internal data class OfficialArticle(val url: String, val title: String = "", val summary: String = "", val cover: String = "", val images: List<String> = emptyList(), val publishedAt: String = "")
+internal data class OfficialArticle(val url: String, val title: String = "", val summary: String = "", val cover: String = "", val images: List<String> = emptyList(), val publishedAt: String = "", val content: String = "")
 internal class OfficialArticleStore(context: android.content.Context) {
     private val file = File(context.filesDir, "official_articles.json")
     private val gson = Gson()
@@ -156,7 +156,9 @@ private object OfficialArticleImporter {
             ?: meta("meta[property=og:image]").ifBlank { meta("meta[name=twitter:image]") }
         val images = listOf(cover).filter { it.isNotBlank() }
         val date = doc.selectFirst("#publish_time")?.text()?.trim().orEmpty()
-        return OfficialArticle(url, title, summary, cover, images, date)
+        // Cache article text locally so global search can search imported/refreshed articles offline.
+        val content = doc.selectFirst("#js_content")?.text()?.replace(Regex("\\s+"), " ")?.take(500_000).orEmpty()
+        return OfficialArticle(url, title, summary, cover, images, date, content)
     }
 }
 
