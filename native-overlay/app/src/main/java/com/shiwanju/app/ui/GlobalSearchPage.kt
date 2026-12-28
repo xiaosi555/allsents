@@ -84,7 +84,15 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    val body=android.text.Html.fromHtml(a.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
    GlobalHit(a.id,"文章",a.title,body.ifBlank { a.summary },"article_preview")
   }
-  globalTools+quotes+articles
+  val readerBooks=ReadestLocalStore.loadBooks(context).map { book ->
+   val fileName=runCatching { android.net.Uri.parse(book.uri).lastPathSegment.orEmpty() }.getOrDefault("")
+   GlobalHit(
+    book.uri,"阅读",book.title,
+    listOf(book.author,book.format,fileName).filter { it.isNotBlank() }.distinct().joinToString(" · "),
+    "readest_library"
+   )
+  }
+  globalTools+quotes+articles+readerBooks
  }
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
  val hits=remember(all,terms,category){ if(terms.isEmpty()) emptyList() else all.filter { hit ->
