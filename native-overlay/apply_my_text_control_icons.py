@@ -79,3 +79,37 @@ assert "vm.setTextViewMode(if (grid) \"list\" else \"grid\")" in s
 assert "sorting = !sorting" in s
 p.write_text(s, encoding="utf-8")
 print("My TextsPage grid/list/sort controls replaced with theme-tinted 24dp icons; original callbacks preserved.")
+
+
+# Remove only the trailing card chevrons on My Texts and My More.
+s = p.read_text(encoding="utf-8")
+row_head = "private fun ListRow(name: String, summary: String, onClick: () -> Unit) {"
+if s.count(row_head) != 1:
+    raise SystemExit("My ListRow signature missing or ambiguous")
+s = s.replace(row_head, "private fun ListRow(name: String, summary: String, showArrow: Boolean = true, onClick: () -> Unit) {", 1)
+row_start = s.index("private fun ListRow(")
+row_end = s.index("\n}", row_start)
+row = s[row_start:row_end]
+arrow = next((line for line in row.splitlines() if 'Text("›"' in line), None)
+if arrow is None:
+    raise SystemExit("My ListRow chevron missing")
+row = row.replace(arrow, '        if (showArrow) {\n' + arrow + '\n        } else {\n            Spacer(Modifier.width(7.dp))\n        }', 1)
+s = s[:row_start] + row + s[row_end:]
+s += """
+@Composable
+private fun ArrowlessListRow(name: String, summary: String, onClick: () -> Unit) {
+    ListRow(name, summary, showArrow = false, onClick = onClick)
+}
+"""
+for page in ("TextsPage", "MorePage"):
+    start = s.index("private fun " + page + "(")
+    end = s.index("\n}", start)
+    part = s[start:end]
+    if "ListRow(" not in part:
+        raise SystemExit("No list cards in " + page)
+    part = part.replace("ListRow(", "ArrowlessListRow(")
+    s = s[:start] + part + s[end:]
+assert s.count("showArrow: Boolean = true") == 1
+assert s.count("showArrow = false") == 1
+p.write_text(s, encoding="utf-8")
+print("My Texts and More card chevrons removed; other pages unchanged.")
