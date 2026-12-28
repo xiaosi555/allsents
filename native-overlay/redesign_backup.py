@@ -620,7 +620,7 @@ new_spacing = '''
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(sheetCard).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("当前间距", color = AppColors.MyText, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                    Text("\${spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)
+                                    Text("${spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)
                                 }
                                 Slider(value = spacing.toFloat(), onValueChange = { v ->
                                     spacing = v.roundToInt()
