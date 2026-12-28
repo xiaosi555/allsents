@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String)
@@ -112,19 +113,27 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    readerContentHits=emptyList()
    readerIndexing=false
   } else {
+   // Wait for a short pause in typing so a fast query edit does not trigger
+   // repeated document scans. The loader reuses its on-device text cache.
+   readerContentHits=emptyList()
+   delay(300)
    readerIndexing=true
    val found=withContext(Dispatchers.IO) {
-    ReadestLocalStore.loadBooks(context).mapNotNull { book ->
-     if (book.format.equals("PDF",true) || book.format.equals("CBZ",true)) return@mapNotNull null
+    val results=mutableListOf<GlobalHit>()
+    for (book in ReadestLocalStore.loadBooks(context)) {
+     kotlinx.coroutines.currentCoroutineContext().ensureActive()
+     if (book.format.equals("PDF",true) || book.format.equals("CBZ",true)) continue
      val content=runCatching {
       ReadestDocumentLoader.open(context,Uri.parse(book.uri),book.format).readingContent
-     }.getOrNull() ?: return@mapNotNull null
+     }.getOrNull() ?: continue
+     kotlinx.coroutines.currentCoroutineContext().ensureActive()
      if (terms.all { content.contains(it,true) }) {
       val first=terms.map { content.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull() ?: 0
       val start=(first-80).coerceAtLeast(0)
-      GlobalHit(book.uri,"阅读",book.title,content.substring(start,(start+240).coerceAtMost(content.length)).replace(Regex("\\s+")," "),"readest_library")
-     } else null
+      results += GlobalHit(book.uri,"阅读",book.title,content.substring(start,(start+240).coerceAtMost(content.length)).replace(Regex("\\s+")," "),"readest_library")
+     }
     }
+    results
    }
    readerContentHits=found
    readerIndexing=false
