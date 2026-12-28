@@ -664,7 +664,7 @@ jobs:
                           selectedBook = book
                           ExternalShareRouter.pending = null
                       }.onFailure {
-                          importError = it.message ?: "文件导入失败"
+                          android.widget.Toast.makeText(context, it.message ?: "文件导入失败", android.widget.Toast.LENGTH_SHORT).show()
                           ExternalShareRouter.pending = null
                       }
                   }
