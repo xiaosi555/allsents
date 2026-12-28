@@ -177,18 +177,13 @@ my_screens.write_text(s, encoding="utf-8")
 
 official = UI / "OfficialAccountPage.kt"
 s = official.read_text(encoding="utf-8")
-official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
-official_no_inset = ".background(Color(0xFFF0F0F0))) {"
-official_wrong = ".systemBarsPadding().background(Color(0xFFF0F0F0))) {"
-official_old = ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {"
+# Accept both the legacy light surface and the already themed source; parent owns insets.
+official_no_inset = ".background(AppColors.MyBg)) {"
 if official_no_inset not in s:
-    if official_correct in s:
-        s = s.replace(official_correct, official_no_inset, 1)
-    elif official_wrong in s:
-        s = s.replace(official_wrong, official_no_inset, 1)
-    elif official_old in s:
-        s = s.replace(official_old, official_no_inset, 1)
-    else:
+    import re
+    root_pattern = re.compile(r"\.background\((?:Color\(0xFFF0F0F0\)|AppColors\.MyBg)\)\.(?:systemBarsPadding|statusBarsPadding)\(\)\) \{")
+    s, changed = root_pattern.subn(lambda _: official_no_inset, s, count=1)
+    if changed != 1:
         raise SystemExit("OfficialAccountPage root background/inset order is unknown")
 official.write_text(s, encoding="utf-8")
 
