@@ -31,6 +31,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -52,6 +55,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private val libraryReadingIcon: ImageVector = ImageVector.Builder(
+    name = "LibraryReading", defaultWidth = 24.dp, defaultHeight = 24.dp,
+    viewportWidth = 1024f, viewportHeight = 1024f
+).apply {
+    addPath(pathData = PathParser().parsePathString("M937.301333 170.097778C876.430222 132.664889 807.822222 113.777778 733.411556 113.777778a475.022222 475.022222 0 0 0-192.853334 42.439111v557.112889a28.615111 28.615111 0 0 1-57.116444 0V156.216889A474.965333 474.965333 0 0 0 290.588444 113.777778c-74.410667 0-143.018667 18.944-203.889777 56.263111A62.805333 62.805333 0 0 0 56.888889 223.288889v616.903111c0 22.528 12.231111 43.406222 31.914667 54.499556 19.399111 10.808889 44.088889 10.353778 63.146666-1.251556 40.903111-25.144889 87.552-37.831111 138.638222-37.831111 62.577778 0 129.592889 19.911111 188.757334 56.206222a62.008889 62.008889 0 0 0 65.308444 0c59.164444-36.238222 126.179556-56.206222 188.757334-56.206222 51.029333 0 97.735111 12.686222 138.695111 37.888 18.944 11.491556 43.633778 12.060444 63.146666 1.137778 19.626667-11.036444 31.857778-31.857778 31.857778-54.442667V223.288889c0-21.617778-11.434667-41.984-29.809778-53.248z").toNodes(), fill = SolidColor(Color.Black))
+}.build()
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ReadestLibraryScreen(
@@ -69,7 +79,7 @@ internal fun ReadestLibraryScreen(
     val palette = if (systemDark) ReadestThemePalette(Color(0xFF191919), Color(0xFFCFCFCF), Color(0xFFA6A6A6)) else readestThemePalette("weread-grass", false)
     // Keep the established grass background/foreground; use stronger dark-mode secondary contrast.
     val librarySecondaryAlpha = if (systemDark) 0.80f else 0.72f
-    val emptyIconAlpha = if (systemDark) 0.48f else 0.38f
+    val emptyIconAlpha = if (systemDark) 0.30f else 0.24f
     val paperTexture = "fiber"
     val paperOpacity = 0.90f
     val colors = MaterialTheme.colorScheme.copy(
@@ -381,7 +391,7 @@ internal fun ReadestLibraryScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = homeFilledIcon("open-book"),
+                    imageVector = libraryReadingIcon,
                     contentDescription = null,
                     modifier = Modifier.size(58.dp),
                     tint = palette.foreground.copy(alpha = emptyIconAlpha)
