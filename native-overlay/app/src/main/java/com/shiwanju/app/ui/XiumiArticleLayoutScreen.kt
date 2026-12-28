@@ -99,7 +99,11 @@ fun XiumiArticleLayoutScreen(vm: AppViewModel, onBack: () -> Unit) {
  val context = LocalContext.current
  val screenConfig = LocalConfiguration.current
  val compact = screenConfig.screenWidthDp < 600 || screenConfig.screenHeightDp < 480
- val initial=remember { vm.data.articles.maxByOrNull { it.updatedAt } }
+ val initial=remember {
+  val requestedId=context.getSharedPreferences("xiumi_editor",android.content.Context.MODE_PRIVATE).getString("open_article_id",null)
+  if(!requestedId.isNullOrBlank()) context.getSharedPreferences("xiumi_editor",android.content.Context.MODE_PRIVATE).edit().remove("open_article_id").apply()
+  vm.data.articles.firstOrNull { it.id==requestedId } ?: vm.data.articles.maxByOrNull { it.updatedAt }
+ }
  var currentArticle by remember { mutableStateOf(initial) }
  var id by remember { mutableStateOf(initial?.id ?: vm.newId()) }
  var title by remember { mutableStateOf(initial?.title.orEmpty()) }
