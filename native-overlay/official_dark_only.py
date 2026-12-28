@@ -7,7 +7,6 @@ if s.count(anchor) != 1:
     raise SystemExit("OfficialAccountPage anchor missing")
 if "import androidx.compose.ui.graphics.luminance" not in s:
     s = s.replace("import androidx.compose.ui.graphics.Color", "import androidx.compose.ui.graphics.luminance\nimport androidx.compose.ui.graphics.Color", 1)
-s = s.replace(anchor, anchor + "\n    val officialDark = AppColors.MyBg.luminance() < 0.5f", 1)
 # Preserve every existing light color; only choose semantic colors in dark mode.
 colors = {
     "Color(0xFFF0F0F0)": "AppColors.MyBg",
@@ -30,7 +29,7 @@ changed = 0
 for old, dark in colors.items():
     n = body.count(old)
     if n:
-        body = body.replace(old, "(if (officialDark) " + dark + " else " + old + ")")
+        body = body.replace(old, "(if ((AppColors.MyBg.luminance() < 0.5f)) " + dark + " else " + old + ")")
         changed += n
 if changed == 0:
     raise SystemExit("No legacy light palette found; refusing no-op")
