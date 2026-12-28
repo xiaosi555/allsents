@@ -11,9 +11,11 @@ src=Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/GlobalSearchPage.
 shutil.copy2(src,root/src.name)
 p=root/"HomeHubScreen.kt"
 s=p.read_text()
-anchor='.background(Color.White.copy(alpha = 0.20f)),'
-if anchor not in s:raise SystemExit("Home search anchor missing")
-s=s.replace(anchor,'.background(Color.White.copy(alpha = 0.20f))\n                            .clickable { onNavigate("global_search") },',1)
+import re
+match=re.search(r'(?P<box>Modifier\.size\(32\.dp\)[\s\S]{0,350}?\.background\([^\n]*\))(?P<comma>\s*,)(?=[\s\S]{0,180}?homeLineIcon\("search"\))',s)
+if not match:
+ raise SystemExit("Home search anchor missing: "+str([line.strip() for line in s.splitlines() if "search" in line.lower() or "0.20f" in line]))
+s=s[:match.start()]+match.group("box")+'.clickable { onNavigate("global_search") }'+match.group("comma")+s[match.end():]
 p.write_text(s)
 p=root.parent/"MainActivity.kt"
 s=p.read_text()
