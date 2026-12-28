@@ -503,6 +503,177 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/official_dark_only.py
 
+      - name: Install external share routing
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path("source/ShiWanJu-Android/app/src/main")
+          pkg=root/"java/com/shiwanju/app"
+          ui=pkg/"ui"
+          def edit(p, fn):
+              s=p.read_text(encoding="utf-8"); n=fn(s); p.write_text(n,encoding="utf-8")
+          def once(s,a,b):
+              if b in s: return s
+              if s.count(a)!=1: raise SystemExit("Expected one anchor: "+a[:120]+" count="+str(s.count(a)))
+              return s.replace(a,b,1)
+          manifest=root/"AndroidManifest.xml"
+          def manifest_edit(s):
+              if "com.shiwanju.external.SHARE_ROUTER" in s: return s
+              m=re.search(r'<activity\b[^>]*android:name="(?:com\.shiwanju\.app\.MainActivity|\.MainActivity)"[^>]*>',s)
+              if not m: raise SystemExit("MainActivity manifest anchor missing")
+              tag=m.group(0)
+              if 'android:exported="false"' in tag: raise SystemExit("MainActivity not exported")
+              filt=""" 
+              <!-- com.shiwanju.external.SHARE_ROUTER -->
+              <intent-filter>
+                  <action android:name="android.intent.action.SEND" />
+                  <action android:name="android.intent.action.SEND_MULTIPLE" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <data android:mimeType="image/*" />
+              </intent-filter>
+              <intent-filter>
+                  <action android:name="android.intent.action.SEND" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <data android:mimeType="application/pdf" />
+                  <data android:mimeType="application/epub+zip" />
+                  <data android:mimeType="text/plain" />
+                  <data android:mimeType="text/markdown" />
+                  <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                  <data android:mimeType="application/x-fictionbook+xml" />
+                  <data android:mimeType="application/x-mobipocket-ebook" />
+                  <data android:mimeType="application/vnd.amazon.ebook" />
+                  <data android:mimeType="application/rtf" />
+              </intent-filter>
+              <intent-filter>
+                  <action android:name="android.intent.action.VIEW" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <category android:name="android.intent.category.BROWSABLE" />
+                  <data android:scheme="content" />
+                  <data android:mimeType="image/*" />
+                  <data android:mimeType="application/pdf" />
+                  <data android:mimeType="application/epub+zip" />
+                  <data android:mimeType="text/plain" />
+                  <data android:mimeType="text/markdown" />
+                  <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                  <data android:mimeType="application/x-fictionbook+xml" />
+                  <data android:mimeType="application/x-mobipocket-ebook" />
+                  <data android:mimeType="application/vnd.amazon.ebook" />
+                  <data android:mimeType="application/rtf" />
+              </intent-filter>
+          """
+              # Add filters after the opening activity tag, not inside an existing filter.
+              return s[:m.end()]+filt+s[m.end():]
+          edit(manifest,manifest_edit)
+          router=ui/"ExternalShareRouter.kt"
+          router.write_text("""package com.shiwanju.app.ui
+
+          import android.content.Context
+          import android.content.Intent
+          import android.net.Uri
+          import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.setValue
+
+          object ExternalShareRouter {
+              data class Request(val image: Boolean, val uris: List<Uri>)
+              var pending by mutableStateOf<Request?>(null)
+              fun accept(context: Context, intent: Intent?) {
+                  if (intent == null || intent.action !in setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE, Intent.ACTION_VIEW)) return
+                  val uris = linkedSetOf<Uri>()
+                  @Suppress("DEPRECATION")
+                  if (intent.action == Intent.ACTION_SEND_MULTIPLE) intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.addAll(it) }
+                  @Suppress("DEPRECATION")
+                  if (intent.action == Intent.ACTION_SEND) intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.add(it) }
+                  if (intent.action == Intent.ACTION_VIEW) intent.data?.let { uris.add(it) }
+                  intent.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { uris.add(it) } }
+                  if (uris.isEmpty()) return
+                  val list=uris.toList()
+                  val image=list.all { (context.contentResolver.getType(it) ?: intent.type.orEmpty()).startsWith("image/") }
+                  if (!image && list.size != 1) return
+                  list.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+                  pending=Request(image,list)
+              }
+          }
+          """,encoding="utf-8")
+          main=pkg/"MainActivity.kt"
+          def main_edit(s):
+              imp="import com.shiwanju.app.ui.ExternalShareRouter"
+              if imp not in s: s=s.replace("import com.shiwanju.app.ui.HomeHubScreen",imp+"\nimport com.shiwanju.app.ui.HomeHubScreen",1)
+              if "ExternalShareRouter.accept(this, intent)" not in s:
+                  m=re.search(r'override fun onCreate\([^\n]+\)\s*\{',s)
+                  if not m: raise SystemExit("onCreate missing")
+                  sup=re.search(r'super\.onCreate\([^\n]+\)',s[m.end():])
+                  if not sup: raise SystemExit("super onCreate missing")
+                  at=m.end()+sup.end()
+                  s=s[:at]+"\n        ExternalShareRouter.accept(this, intent)"+s[at:]
+                  s=s[:m.start()]+"override fun onNewIntent(intent: android.content.Intent) {\n        super.onNewIntent(intent)\n        setIntent(intent)\n        ExternalShareRouter.accept(this, intent)\n    }\n    "+s[m.start():]
+              anchor='LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }'
+              if "LaunchedEffect(ExternalShareRouter.pending)" not in s:
+                  if s.count(anchor)!=1: raise SystemExit("Main effect anchor missing")
+                  s=s.replace(anchor,anchor+'\n                LaunchedEffect(ExternalShareRouter.pending) {\n                    ExternalShareRouter.pending?.let { request -> vm.navigateScreen(if (request.image) "xingtu_article_editor_v4" else "readest_library") }\n                }',1)
+              return s
+          edit(main,main_edit)
+          editor=ui/"XingtuEditorScreenV4.kt"
+          def editor_edit(s):
+              anchor="    fun handleSharedPickedImage(uri: Uri) {"
+              if "ExternalShareRouter.pending" in s: return s
+              if anchor not in s: raise SystemExit("Editor image import anchor missing")
+              # Insert after local function definition, before next known section.
+              a="    // Homepage tool shortcuts open the existing native tool directly after image selection."
+              if a not in s: raise SystemExit("Editor effect anchor missing")
+              return s.replace(a,'''    LaunchedEffect(webReady, ExternalShareRouter.pending) {
+                  val request = ExternalShareRouter.pending
+                  if (webReady && request?.image == true) {
+                      request.uris.forEach { handleSharedPickedImage(it) }
+                      ExternalShareRouter.pending = null
+                  }
+              }
+          
+          '''+a,1)
+          edit(editor,editor_edit)
+          reader=ui/"ReadestLibraryPage.kt"
+          def reader_edit(s):
+              a="    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }"
+              if "ExternalShareRouter.pending" in s: return s
+              if a not in s: raise SystemExit("Readest selectedBook anchor missing")
+              return s.replace(a,a+'''
+              LaunchedEffect(ExternalShareRouter.pending) {
+                  val request = ExternalShareRouter.pending
+                  if (request != null && !request.image) {
+                      val uri = request.uris.first()
+                      runCatching {
+                          val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                              if (c.moveToFirst()) c.getString(0) else null
+                          } ?: uri.lastPathSegment.orEmpty()
+                          val ext = name.substringAfterLast('.', "").lowercase().ifBlank {
+                              when(context.contentResolver.getType(uri)) {
+                                  "application/pdf" -> "pdf"
+                                  "application/epub+zip" -> "epub"
+                                  "text/markdown" -> "md"
+                                  else -> "txt"
+                              }
+                          }
+                          val format = when(ext) { "markdown" -> "md"; "epub3" -> "epub"; else -> ext }
+                          val meta = withContext(Dispatchers.IO) { ReadestImportParser.readBookMetadata(context, uri, format) }
+                          val book = ReadestBook(uri=uri.toString(), title=meta.title.ifBlank { name.substringBeforeLast('.') }, format=format.uppercase(), addedAt=System.currentTimeMillis(), author=meta.author, coverPath=meta.coverPath)
+                          books = listOf(book) + books.filterNot { it.uri == book.uri }
+                          ReadestLocalStore.saveBooks(context, books)
+                          selectedBook = book
+                          ExternalShareRouter.pending = null
+                      }.onFailure {
+                          importError = it.message ?: "文件导入失败"
+                          ExternalShareRouter.pending = null
+                      }
+                  }
+              }
+          ''',1)
+          edit(reader,reader_edit)
+          print("External share routing installed.")
+          PY
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
