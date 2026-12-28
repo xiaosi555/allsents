@@ -24,7 +24,7 @@ home = re.search(r'fun HomePage\s*\([^)]*?([A-Za-z_][A-Za-z0-9_]*)\s*:\s*\(Strin
 if not home: raise SystemExit("HomePage navigation callback not found")
 callback = home.group(1)
 start = home.end()
-account = re.search(r'(?m)^([ \t]*)(?:ListRow|ArrowlessListRow)\\(\\s*"账号"', s[start:])
+account = re.search(r'(?m)^([ \t]*)(?:ListRow|ArrowlessListRow)[(][ \t]*"账号"', s[start:])
 if not account: raise SystemExit("HomePage account row not found")
 at = start + account.start()
 s = s[:at] + account.group(1) + 'PersonalInfoHeader { ' + callback + '("profile") }\n' + s[at:]
