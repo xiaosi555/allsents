@@ -34,7 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String)
+private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String,val targetUri:String?=null,val targetPosition:Int?=null)
 private val globalTools = listOf(
  GlobalHit("home","功能","首页","拾万句","home"),
  GlobalHit("quote","功能","文案页","排版 文案","layout"),
@@ -132,17 +132,24 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
        ReadestDocumentLoader.open(context,Uri.parse(book.uri),book.format).readingContent
       }.getOrNull()
      } ?: ""
-     val savedReadingContent=(
-      ReadestLocalStore.loadBookmarks(context,book.uri).map { it.title } +
-      ReadestLocalStore.loadAnnotations(context,book.uri).flatMap { listOf(it.excerpt,it.note) }
-     ).filter { it.isNotBlank() }.joinToString("\n")
-     val content=listOf(documentContent,savedReadingContent).filter { it.isNotBlank() }.joinToString("\n")
-     if(content.isBlank()) continue
-     kotlinx.coroutines.currentCoroutineContext().ensureActive()
-     if (terms.all { content.contains(it,true) }) {
-      val first=terms.map { content.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull() ?: 0
+     ReadestLocalStore.loadBookmarks(context,book.uri).forEachIndexed { index, bookmark ->
+      results += GlobalHit(
+       "bookmark:${book.uri}:${index}","阅读",book.title,
+       listOf("书签",bookmark.title).filter { it.isNotBlank() }.joinToString(" · "),
+       "readest_library",book.uri,bookmark.position
+      )
+     }
+     ReadestLocalStore.loadAnnotations(context,book.uri).forEachIndexed { index, annotation ->
+      results += GlobalHit(
+       "annotation:${book.uri}:${index}","阅读",book.title,
+       listOf("摘录",annotation.excerpt,annotation.note).filter { it.isNotBlank() }.joinToString(" · "),
+       "readest_library",book.uri,annotation.position
+      )
+     }
+     if(documentContent.isNotBlank() && terms.all { documentContent.contains(it,true) }) {
+      val first=terms.map { documentContent.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull() ?: 0
       val start=(first-80).coerceAtLeast(0)
-      results += GlobalHit(book.uri,"阅读",book.title,content.substring(start,(start+240).coerceAtMost(content.length)).replace(Regex("\\s+")," "),"readest_library")
+      results += GlobalHit(book.uri,"阅读",book.title,documentContent.substring(start,(start+240).coerceAtMost(documentContent.length)).replace(Regex("\\s+")," "),"readest_library")
      }
     }
     results
@@ -198,7 +205,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       save(query)
       if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
       if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
-      else if(hit.type=="阅读") { context.getSharedPreferences("readest_library",Context.MODE_PRIVATE).edit().putString("open_book_uri",hit.id).apply(); onNavigate(hit.route) }
+      else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); edit.apply(); onNavigate(hit.route) }
       else if(hit.id.startsWith("official:")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
       else onNavigate(hit.route)
      }.padding(14.dp)){
