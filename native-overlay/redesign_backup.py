@@ -656,13 +656,35 @@ if imp not in s:
 p.write_text(s)
 
 
-# Show the effective spacing value beside the "增加间距" entry.
+# My > Layouts: keep only a subdued spacing icon at the top-right.
 s = p.read_text()
-old_spacing_entry = 'Text("增加间距", color = AppColors.MyText, fontSize = 14.sp)'
-new_spacing_entry = 'Text("增加间距  ·  \${vm.layoutSpacingFor(null)} dp", color = AppColors.MyText, fontSize = 14.sp)'
-if old_spacing_entry not in s:
-    raise RuntimeError("Could not locate the 增加间距 entry for numeric-value display")
-s = s.replace(old_spacing_entry, new_spacing_entry, 1)
+row_start = s.index("        Row(Modifier.clickable { showSpacing = true }")
+body_marker = "verticalAlignment = Alignment.CenterVertically) {"
+body_start = s.index(body_marker, row_start) + len(body_marker) - 1
+depth = 0
+for i in range(body_start, len(s)):
+    if s[i] == "{":
+        depth += 1
+    elif s[i] == "}":
+        depth -= 1
+        if depth == 0:
+            row_end = i + 1
+            break
+else:
+    raise RuntimeError("Unclosed spacing action row")
+new_spacing_action = """        Box(
+            Modifier.size(40.dp).clickable { showSpacing = true },
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+                val icon = androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                    "M563.569572 0.056857L770.928151 219.184897H603.369684V398.399112H523.769461V219.184897H356.267851L563.569572 0.113715Z M603.369684 625.714603V804.815103L770.928151 804.87196L563.62643 1024L356.267851 804.87196H523.769461V625.714603H603.369684Z M108.71116 552.084398H1018.427984V472.484175H108.71116V552.084398Z"
+                ).toPath()
+                drawContext.transform.scale(size.width / 1080f, size.height / 1024f, androidx.compose.ui.geometry.Offset.Zero)
+                drawPath(icon, color = AppColors.MyDim.copy(alpha = 0.68f))
+            }
+        }"""
+s = s[:row_start] + new_spacing_action + s[row_end:]
 p.write_text(s)
 
 
