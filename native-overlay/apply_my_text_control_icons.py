@@ -113,3 +113,27 @@ assert s.count("showArrow: Boolean = true") == 1
 assert s.count("showArrow = false") == 1
 p.write_text(s, encoding="utf-8")
 print("My Texts and More card chevrons removed; other pages unchanged.")
+
+# Remove the six card arrows on the My root page only.
+s = p.read_text(encoding="utf-8")
+home_start = s.index("private fun HomePage(")
+home_end = s.index("\n@Composable", home_start)
+home = s[home_start:home_end]
+for title in ("账号", "文案", "版式", "更多", "公众号", "备份"):
+    needle = 'ListRow("' + title + '"'
+    if home.count(needle) > 1:
+        raise SystemExit("Duplicate My root card: " + title)
+    home = home.replace(needle, 'ArrowlessListRow("' + title + '"')
+s = s[:home_start] + home + s[home_end:]
+group_start = s.index("private fun HomeGroupRow(")
+group_end = s.index("\n}", group_start)
+group = s[group_start:group_end]
+arrows = [line for line in group.splitlines() if 'Text("›"' in line]
+if len(arrows) != 1:
+    raise SystemExit("My root grouped-card arrow anchor missing or ambiguous")
+group = group.replace(arrows[0], "", 1)
+s = s[:group_start] + group + s[group_end:]
+if "ArrowlessListRow(" not in home or 'Text("›"' in group:
+    raise SystemExit("My root arrow removal verification failed")
+p.write_text(s, encoding="utf-8")
+print("My root card arrows removed; profile header and other pages preserved.")
