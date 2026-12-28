@@ -579,3 +579,78 @@ for title in ("Emoji 详情", "往期详情", "动图详情"):
 if s.count("DetailEditorHost(") != 6: raise RuntimeError("Expected five stable transition hosts and one declaration")
 p.write_text(s, encoding="utf-8")
 print("Unified five detail/editor transition sites under stable dialog hosts")
+
+# Theme-aware layout spacing bottom sheet.
+s = p.read_text()
+start = s.index("    if (showSpacing) {")
+end = s.index("\n    }\n    }\n    Box(Modifier.align(Alignment.BottomEnd))", start)
+new_spacing = '''
+    if (showSpacing) {
+        var targetId by remember { mutableStateOf<String?>(null) }
+        var spacing by remember(targetId) { mutableIntStateOf(vm.layoutSpacingFor(targetId)) }
+        val darkSheet = AppColors.MyBg.luminance() < 0.5f
+        val sheetCard = if (darkSheet) Color(0xFF252525) else Color.White
+        val secondaryButton = if (darkSheet) Color(0xFF303030) else Color(0xFFEAEAEA)
+        val trackColor = if (darkSheet) Color(0xFF383838) else Color(0xFFE8E8E8)
+        Dialog(onDismissRequest = { showSpacing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.fillMaxSize().clickable { showSpacing = false }, contentAlignment = Alignment.BottomCenter) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).clickable { },
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                    color = AppColors.MyBg
+                ) {
+                    Column(Modifier.navigationBarsPadding().heightIn(max = 640.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.align(Alignment.CenterHorizontally).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(50)).background(AppColors.MyDim.copy(alpha = .45f)))
+                        Text("版式间距", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("应用范围", color = AppColors.MyText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(sheetCard).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                val targets = listOf<Pair<String?, String>>(null to "全部版式统一调整") + vm.data.layout.map { it.id to it.name }
+                                targets.forEach { (id, name) ->
+                                    val selected = targetId == id
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(6.dp)).background(if (selected) AppColors.Theme.copy(alpha = .10f) else Color.Transparent).clickable {
+                                        targetId = id
+                                        spacing = vm.layoutSpacingFor(id)
+                                    }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(name, modifier = Modifier.weight(1f), color = if (selected) AppColors.Theme else AppColors.MyText, fontSize = 13.sp)
+                                        if (selected) Text("✓", color = AppColors.Theme, fontSize = 15.sp)
+                                    }
+                                }
+                            }
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(sheetCard).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("当前间距", color = AppColors.MyText, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                    Text("\${spacing} dp", color = AppColors.MyDim, fontSize = 12.sp)
+                                }
+                                Slider(value = spacing.toFloat(), onValueChange = { v ->
+                                    spacing = v.roundToInt()
+                                    vm.setLayoutSpacing(targetId, spacing)
+                                }, valueRange = 0f..100f, steps = 19, modifier = Modifier.height(32.dp), colors = SliderDefaults.colors(thumbColor = AppColors.Theme, activeTrackColor = AppColors.Theme, inactiveTrackColor = trackColor))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("紧凑 0 dp", color = AppColors.MyDim, fontSize = 11.sp)
+                                    Text("宽松 100 dp", color = AppColors.MyDim, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(8.dp)).background(secondaryButton).clickable {
+                                targetId = null
+                                spacing = vm.layoutSpacingFor(null)
+                            }, contentAlignment = Alignment.Center) { Text("全部版式", color = AppColors.MyText, fontSize = 14.sp) }
+                            Box(Modifier.weight(2f).height(44.dp).clip(RoundedCornerShape(8.dp)).background(AppColors.Theme).clickable { showSpacing = false }, contentAlignment = Alignment.Center) {
+                                Text("完成", color = if (AppColors.Theme.luminance() > .5f) Color.Black else Color.White, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+'''
+# Preserve the existing closing brace for showSpacing and the enclosing page.
+s = s[:start] + new_spacing.rstrip() + s[end + len("\n    }"):]
+imp = "import androidx.compose.ui.graphics.luminance"
+if imp not in s:
+    at = s.index("\n", s.index("package "))
+    s = s[:at] + "\n" + imp + s[at:]
+p.write_text(s)
