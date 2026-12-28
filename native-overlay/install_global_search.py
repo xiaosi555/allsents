@@ -23,18 +23,4 @@ anchor='vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }'
 if anchor not in s:raise SystemExit("Main route anchor missing")
 s=s.replace(anchor,anchor+'\n                        vm.screen == "global_search" -> com.shiwanju.app.ui.GlobalSearchPage(vm, { vm.goBackLevel() }, { vm.navigateScreen(it) })',1)
 p.write_text(s)
-p=root/"ArticleEditorScreen.kt"
-s=p.read_text()
-anchor='    var sharedPhotoPickerOpen by remember'
-if anchor not in s:raise SystemExit("Article editor anchor missing")
-s=s.replace(anchor,'''    LaunchedEffect(Unit) {
-        val preferences = context.getSharedPreferences("global_search_navigation", android.content.Context.MODE_PRIVATE)
-        val target = preferences.getString("article_id", null)
-        if (target != null) {
-            preferences.edit().remove("article_id").apply()
-            vm.data.articles.firstOrNull { it.id == target }?.let { openArticle(it) }
-        }
-    }
-''' + anchor,1)
-p.write_text(s)
 print("Global search integration installed")
