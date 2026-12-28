@@ -205,6 +205,9 @@ internal data class ReadestThemeOption(
 )
 
 internal val readestThemeOptions = listOf(
+    // 中性深色阅读主题：不随系统浅色模式反转，正文与强调色均为中性灰。
+    ReadestThemeOption("ink-night", "深夜墨色", ReadestThemePalette(Color(0xFF191919), Color(0xFFCFCFCF), Color(0xFFA6A6A6)), ReadestThemePalette(Color(0xFF191919), Color(0xFFCFCFCF), Color(0xFFA6A6A6))),
+    ReadestThemeOption("graphite-night", "石墨灰", ReadestThemePalette(Color(0xFF242424), Color(0xFFD1D1D1), Color(0xFFADADAD)), ReadestThemePalette(Color(0xFF242424), Color(0xFFD1D1D1), Color(0xFFADADAD))),
     ReadestThemeOption("default", "默认", ReadestThemePalette(Color(0xFFFFFFFF), Color(0xFF171717), Color(0xFF0066CC)), ReadestThemePalette(Color(0xFF222222), Color(0xFFE0E0E0), Color(0xFF77BBEE))),
     // 微信读书风格的柔和阅读底色：取自公开的 WeRead 主题扩展配色表，
     // 作为独立阅读主题提供；并非腾讯官方发布的 Android SDK 色彩规范。
