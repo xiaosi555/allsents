@@ -180,14 +180,13 @@ s = official.read_text(encoding="utf-8")
 # Accept both the legacy light surface and the already themed source; parent owns insets.
 # Existing theme refinement may already have applied the background.
 # Parent owns insets; only remove a known duplicate inset on this surface.
-official_no_inset = ".background(AppColors.MyBg)"
-root_pattern = re.compile(
-    r"\.background\((?:Color\(0xFFF0F0F0\)|AppColors\.MyBg)\)"
-    r"(?:\.(?:systemBarsPadding|statusBarsPadding)\(\))?"
-)
-if not root_pattern.search(s):
-    raise SystemExit("OfficialAccountPage themed background anchor missing")
-s = root_pattern.sub(official_no_inset, s)
+# Verified source uses feedBackground, not an inline color.
+root_old = ".background(feedBackground).systemBarsPadding()"
+root_new = ".background(feedBackground)"
+if root_old in s:
+    s = s.replace(root_old, root_new, 1)
+elif "Box(Modifier.fillMaxSize().background(feedBackground))" not in s:
+    raise SystemExit("OfficialAccountPage root mismatch; expected feedBackground surface")
 official.write_text(s, encoding="utf-8")
 
 layout = UI / "LayoutScreen.kt"
@@ -279,26 +278,14 @@ elif old in s or s.count("AppColors.MyBg") < 2:
 my_screens.write_text(s, encoding="utf-8")
 
 s = official.read_text(encoding="utf-8")
-palette = {
-    "Color(0xFFF0F0F0)": "AppColors.MyBg",
-    "Color.White": "AppColors.MyCard",
-    "Color(0xFF191919)": "AppColors.MyText",
-    "Color(0xFF171717)": "AppColors.MyText",
-    "Color(0xFF292929)": "AppColors.MyText",
-    "Color(0xFF202020)": "AppColors.MyText",
-    "Color(0xFFB8B8B8)": "AppColors.MyDim",
-    "Color.LightGray": "AppColors.MyDim",
-    "Color.Gray": "AppColors.MyDim",
-    "Color(0xFFEFEFEF)": "AppColors.MyLine",
-    "Color(0xFFE8F3E8)": "AppColors.MyBg",
-    "Color(0xFF8AAB98)": "AppColors.MyDim",
-    "Color(0xFF9A6A28)": "AppColors.MyText",
-    "Color(0xFF1685D1)": "AppColors.Theme",
-}
-for before, after in palette.items():
-    s = s.replace(before, after)
-for required in ("background(AppColors.MyBg)", "background(AppColors.MyCard)",
-                 "color = AppColors.MyText", "color = AppColors.MyDim"):
+# The source already owns a theme-aware feed palette. Change only its page surface.
+s = s.replace(
+    "val feedBackground = if (feedDark) AppColors.MyBg else Color(0xFFF0F0F0)",
+    "val feedBackground = AppColors.MyBg"
+)
+for required in ("val feedBackground = AppColors.MyBg",
+                 "Box(Modifier.fillMaxSize().background(feedBackground))",
+                 "val feedSurface =", "val feedPrimary =", "val feedSecondary ="):
     if required not in s:
         raise SystemExit("Official theme palette missing: " + required)
 official.write_text(s, encoding="utf-8")
@@ -313,7 +300,7 @@ if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
     raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
 for path, marker in (
     (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
-    (official, ".background(AppColors.MyBg)"),
+    (official, "Box(Modifier.fillMaxSize().background(feedBackground))"),
     (home, "topStatusSurface.luminance() > 0.5f"),
     (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),
