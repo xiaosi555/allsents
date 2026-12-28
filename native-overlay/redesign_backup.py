@@ -612,7 +612,7 @@ new_spacing = '''
                                         targetId = id
                                         spacing = vm.layoutSpacingFor(id)
                                     }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(name, modifier = Modifier.weight(1f), color = if (selected) AppColors.Theme else AppColors.MyText, fontSize = 13.sp)
+                                        Text(name, modifier = Modifier.weight(1f), color = if (selected) AppColors.MyText else AppColors.MyDim, fontSize = 13.sp)
                                         if (selected) Text("✓", color = AppColors.Theme, fontSize = 15.sp)
                                     }
                                 }
@@ -681,12 +681,12 @@ new_selector = """        Column(
                     group.forEach { (key, label) ->
                         val selected = tab == key
                         Row(
-                            Modifier.weight(1f).height(60.dp)
+                            Modifier.weight(1f).height(52.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (selected) AppColors.Theme.copy(alpha = .10f) else AppColors.MyCard)
+                                .background(if (selected) AppColors.Theme.copy(alpha = .06f) else Color.Transparent)
                                 .border(
                                     0.5.dp,
-                                    if (selected) AppColors.Theme.copy(alpha = .35f) else AppColors.MyLine,
+                                    if (selected) AppColors.Theme.copy(alpha = .18f) else AppColors.MyLine.copy(alpha = .45f),
                                     RoundedCornerShape(8.dp)
                                 )
                                 .clickable { tab = key; editKey = null; editing = false }
