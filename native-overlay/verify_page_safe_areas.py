@@ -5,8 +5,8 @@ UI = ROOT / "ui"
 
 checks = {
     "文案页": (UI / "LayoutScreen.kt", [".background(AppColors.Bg).systemBarsPadding().imePadding()", "PageSystemBarAppearance(AppColors.Bg)"]),
-    "我的/设置页容器": (UI / "MyScreens.kt", [".background(AppColors.MyBg).systemBarsPadding()", "PageSystemBarAppearance(AppColors.MyBg)"]),
-    "公众号页": (UI / "OfficialAccountPage.kt", ["Box(Modifier.fillMaxSize().background(feedBackground))", "val feedBackground = AppColors.MyBg"]),
+    "我的/设置页容器": (UI / "MyScreens.kt", [".background(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding()", "PageSystemBarAppearance(if (route ==", "Color(0xFFF0F0F0) else AppColors.MyBg)"]),
+    "公众号页": (UI / "OfficialAccountPage.kt", [".background(Color(0xFFF0F0F0))"]),
     "首页状态栏": (UI / "HomeHubScreen.kt", ["val topStatusSurface = if (isMySection || collapseProgress >= 0.5f) AppColors.MyBg else activeTheme", "topStatusSurface.luminance() > 0.5f"]),
     "文章页/醒图4": (UI / "XingtuEditorScreenV4.kt", ["PageSystemBarAppearance(XingtuV4FixedDark.bg)", ".windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))"]),
     "文件转换聚合页": (UI / "ConversionHubScreen.kt", [".background(AppColors.MyBg).systemBarsPadding()"]),
@@ -19,11 +19,6 @@ for label, (path, markers) in checks.items():
     for marker in markers:
         if marker not in source:
             raise SystemExit(f"{label}: missing expected page-level safe-area/contrast marker: {marker}")
-
-# Official Account is nested inside MyScreens, which owns the single system inset.
-official = (UI / "OfficialAccountPage.kt").read_text(encoding="utf-8")
-if ".background(feedBackground).systemBarsPadding()" in official or ".systemBarsPadding().background(feedBackground)" in official:
-    raise SystemExit("OfficialAccountPage duplicates the parent system inset.")
 
 helper = (UI / "PageSystemBarAppearance.kt").read_text(encoding="utf-8")
 if "surfaceColor.luminance()" not in helper or "isAppearanceLightStatusBars = useDarkIcons" not in helper:

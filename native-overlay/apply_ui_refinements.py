@@ -240,19 +240,14 @@ for old, new in [
     s = s.replace(old, new)
 s = s.replace('DropdownMenu(expanded = menu, onDismissRequest = { menu = false })',
               'DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = AppColors.MyCard)')
-# Accept source variants while keeping the dialog theme-only and idempotent.
-import re
-dialog_anchor = re.compile(r'(if\s*\(adding\)\s*\{?\s*AlertDialog\(\s*onDismissRequest\s*=\s*\{\s*adding\s*=\s*false\s*\},)')
-dialog_match = dialog_anchor.search(s)
-if dialog_match:
-    tail = s[dialog_match.end():]
-    if not tail.lstrip().startswith("containerColor = AppColors.MyCard"):
-        s = s[:dialog_match.end()] + """
+s = replace_once(s,
+'''    if (adding) AlertDialog(
+        onDismissRequest = { adding = false },''',
+'''    if (adding) AlertDialog(
+        onDismissRequest = { adding = false },
         containerColor = AppColors.MyCard,
         titleContentColor = AppColors.MyText,
-        textContentColor = AppColors.MyText,""" + tail
-else:
-    print("Official add dialog anchor unavailable; existing dialog variant retained")
+        textContentColor = AppColors.MyText,''', 'official add dialog palette')
 s = s.replace('title = { Text("添加公众号文章") }', 'title = { Text("添加公众号文章", color = AppColors.MyText) }')
 s = s.replace('placeholder = { Text("粘贴微信文章链接") }',
 '''placeholder = { Text("粘贴微信文章链接", color = AppColors.MyDim) },

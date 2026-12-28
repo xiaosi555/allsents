@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -163,15 +162,6 @@ private object OfficialArticleImporter {
 
 @Composable
 fun OfficialAccountPage(onBack: () -> Unit) {
-    val feedDark = AppColors.MyBg.luminance() < 0.5f
-    val feedBackground = if (feedDark) AppColors.MyBg else Color(0xFFF0F0F0)
-    val feedSurface = if (feedDark) AppColors.MyCard else Color.White
-    val feedPrimary = if (feedDark) AppColors.MyText else Color(0xFF191919)
-    val feedSecondary = if (feedDark) AppColors.MyHint else Color.Gray
-    val feedMuted = if (feedDark) AppColors.MyHint else Color(0xFFB8B8B8)
-    val feedDivider = if (feedDark) AppColors.MyHint.copy(alpha = 0.25f) else Color(0xFFEFEFEF)
-    val feedPlaceholder = if (feedDark) AppColors.MyCard else Color(0xFFE8F3E8)
-    val feedLink = if (feedDark) Color(0xFF7AB8E8) else Color(0xFF1685D1)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember { OfficialArticleStore(context.applicationContext) }
@@ -258,32 +248,32 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 }
     }
 
-    Box(Modifier.fillMaxSize().background(feedBackground).systemBarsPadding()) {
-        Column(Modifier.fillMaxSize().background(feedBackground)) {
-        Box(Modifier.fillMaxWidth().height(54.dp).background(feedSurface)) {
+    Box(Modifier.fillMaxSize().background(Color.White)) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().background(Color(0xFFF0F0F0))) {
+        Box(Modifier.fillMaxWidth().height(54.dp).background(Color.White)) {
         Box(Modifier.align(Alignment.Center)) {
             if (showCompactProfile) {
                 CompactProfileVisibility(true, accountFavorite, toggleAccountFavorite)
             } else {
-                Text("公众号", fontSize = 19.sp, color = feedPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("公众号", fontSize = 19.sp, color = Color(0xFF191919), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = feedMuted, modifier = Modifier.size(19.dp)) }
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = feedMuted, modifier = Modifier.size(19.dp)) }
+            IconButton(onClick = { searching = !searching; query = "" }) { Icon(Icons.Outlined.Search, "搜索", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
             Box {
                 var menu by remember { mutableStateOf(false) }
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, "更多", tint = feedMuted, modifier = Modifier.size(19.dp)) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(feedSurface)) {
-                    DropdownMenuItem(text = { Text("添加文章链接", color = feedPrimary) }, onClick = { menu = false; adding = true })
-                    DropdownMenuItem(text = { Text("刷新文章列表", color = feedPrimary) }, onClick = { menu = false; scope.launch { refresh() } })
-                    DropdownMenuItem(text = { Text("查看文章资料（临时）", color = feedPrimary) }, onClick = { menu = false; showArticleInfo = true })
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, "更多", tint = Color(0xFFB8B8B8), modifier = Modifier.size(19.dp)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("添加文章链接") }, onClick = { menu = false; adding = true })
+                    DropdownMenuItem(text = { Text("刷新文章列表") }, onClick = { menu = false; scope.launch { refresh() } })
+                    DropdownMenuItem(text = { Text("查看文章资料（临时）") }, onClick = { menu = false; showArticleInfo = true })
                 }
             }
         }
         }
-        if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().background(feedSurface).padding(12.dp), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = feedPrimary, unfocusedTextColor = feedPrimary, focusedContainerColor = feedSurface, unfocusedContainerColor = feedSurface, focusedPlaceholderColor = feedSecondary, unfocusedPlaceholderColor = feedSecondary), placeholder = { Text("搜索文章标题") })
+        if (searching) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().background(Color.White).padding(12.dp), singleLine = true, placeholder = { Text("搜索文章标题") })
         val shown = articles.filter { !searching || query.isBlank() || it.title.contains(query, true) }
         Box(Modifier.fillMaxSize()) {
             LazyColumn(
@@ -293,7 +283,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 item(key = "profile") {
-                    Column(Modifier.fillMaxWidth().background(feedSurface)) {
+                    Column(Modifier.fillMaxWidth().background(Color.White)) {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(
                                 model = OFFICIAL_AVATAR,
@@ -303,48 +293,48 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                             )
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("拾万句", color = feedPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("拾万句", color = Color(0xFF171717), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                                     IconButton(onClick = toggleAccountFavorite, modifier = Modifier.padding(start = 3.dp).size(19.dp)) {
-                                        RoundedFavoriteStar(color = if (accountFavorite) Color(0xFFFFB800) else feedMuted, modifier = Modifier.size(19.dp).semantics { contentDescription = if (accountFavorite) "取消收藏" else "收藏" })
+                                        RoundedFavoriteStar(color = if (accountFavorite) Color(0xFFFFB800) else Color(0xFFB8B8B8), modifier = Modifier.size(19.dp).semantics { contentDescription = if (accountFavorite) "取消收藏" else "收藏" })
                                     }
-                                    Text(" ›", color = feedMuted, fontSize = 25.sp)
+                                    Text(" ›", color = Color.LightGray, fontSize = 25.sp)
                                 }
-                                Text("上海", color = feedSecondary, fontSize = 15.sp)
+                                Text("上海", color = Color.Gray, fontSize = 15.sp)
                             }
                         }
                         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-                            Text("一句两句拾万句", color = feedPrimary, fontSize = 16.sp)
+                            Text("一句两句拾万句", color = Color(0xFF292929), fontSize = 16.sp)
                             Spacer(Modifier.height(12.dp))
                         }
                     }
                 }
             item(key = "article-section-title") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("全部文章", color = feedSecondary, fontSize = 14.sp)
+                    Text("全部文章", color = Color.Gray, fontSize = 14.sp)
                     Spacer(Modifier.weight(1f))
                     Text(
                         if (busy) "正在批量更新…" else if (syncedAt.isNotBlank()) "更新于 " + syncedAt else "共 " + articles.size + " 篇",
-                        color = feedMuted,
+                        color = Color.LightGray,
                         fontSize = 12.sp
                     )
                 }
             }
             if (notice.isNotBlank()) {
                 item(key = "notice") {
-                    Text(notice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = if (feedDark) Color(0xFFE3B46D) else Color(0xFF9A6A28), fontSize = 12.sp)
+                    Text(notice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = Color(0xFF9A6A28), fontSize = 12.sp)
                 }
             }
             if (shown.isEmpty()) {
                 item(key = "empty") {
                     Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-                        Text("暂无文章，点击右上角添加文章链接", color = feedSecondary)
+                        Text("暂无文章，点击右上角添加文章链接", color = Color.Gray)
                     }
                 }
             } else {
                 items(shown, key = { it.url }) { article ->
                     Column(
                         Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                            .fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(feedSurface).clickable {
+                            .fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).clickable {
                                 val opened = runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url)).setPackage("com.tencent.mm"))
                                 }.isSuccess
@@ -353,13 +343,13 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                     ) {
                         val coverUrl = article.cover
                         if (coverUrl.isBlank()) {
-                            Box(Modifier.fillMaxWidth().height(180.dp).background(feedPlaceholder), contentAlignment = Alignment.Center) {
-                                Text("封面暂不可用", color = feedSecondary, fontSize = 14.sp)
+                            Box(Modifier.fillMaxWidth().height(180.dp).background(Color(0xFFE8F3E8)), contentAlignment = Alignment.Center) {
+                                Text("封面暂不可用", color = Color(0xFF8AAB98), fontSize = 14.sp)
                             }
                         } else {
                             AsyncImage(model = coverUrl, contentDescription = "文章封面", modifier = Modifier.fillMaxWidth().height(180.dp), contentScale = ContentScale.Crop)
                         }
-                        Text(article.title.ifBlank { "文章 " + (PRESET_ARTICLE_URLS.indexOf(article.url) + 1).coerceAtLeast(1) }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp), color = feedPrimary, fontSize = 18.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(article.title.ifBlank { "文章 " + (PRESET_ARTICLE_URLS.indexOf(article.url) + 1).coerceAtLeast(1) }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp), color = Color(0xFF202020), fontSize = 18.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -373,12 +363,11 @@ fun OfficialAccountPage(onBack: () -> Unit) {
             "标题：${item.title.ifBlank { "标题待获取" }}\n封面：${item.cover.ifBlank { "封面待获取" }}\n地址：${item.url}"
         }
         AlertDialog(
-            containerColor = feedSurface, titleContentColor = feedPrimary, textContentColor = feedPrimary,
             onDismissRequest = { showArticleInfo = false },
             title = {
                 Column {
                     Text("文章资料（13篇）", fontWeight = FontWeight.SemiBold)
-                    Text("封面图片和文章地址均可点击打开；复制后发给我即可固化到代码。", color = feedSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text("封面图片和文章地址均可点击打开；复制后发给我即可固化到代码。", color = Color.Gray, fontSize = 12.sp, lineHeight = 17.sp)
                 }
             },
             text = {
@@ -398,15 +387,15 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                                     contentScale = ContentScale.Crop
                                 )
                             } else {
-                                Box(Modifier.size(width = 88.dp, height = 62.dp).clip(RoundedCornerShape(7.dp)).background(feedPlaceholder), contentAlignment = Alignment.Center) {
-                                    Text("无封面", color = feedSecondary, fontSize = 11.sp)
+                                Box(Modifier.size(width = 88.dp, height = 62.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFFE8F3E8)), contentAlignment = Alignment.Center) {
+                                    Text("无封面", color = Color.Gray, fontSize = 11.sp)
                                 }
                             }
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text(item.title.ifBlank { "标题待获取" }, color = feedPrimary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(item.title.ifBlank { "标题待获取" }, color = Color(0xFF202020), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     item.cover.ifBlank { "封面链接待获取" },
-                                    color = feedLink,
+                                    color = Color(0xFF1685D1),
                                     fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -416,7 +405,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                                 )
                                 Text(
                                     item.url,
-                                    color = feedLink,
+                                    color = Color(0xFF1685D1),
                                     fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -426,7 +415,7 @@ fun OfficialAccountPage(onBack: () -> Unit) {
                                 )
                             }
                         }
-                        HorizontalDivider(color = feedDivider)
+                        HorizontalDivider(color = Color(0xFFEFEFEF))
                     }
                 }
             },
@@ -444,10 +433,9 @@ fun OfficialAccountPage(onBack: () -> Unit) {
         )
     }
     if (adding) AlertDialog(
-        containerColor = feedSurface, titleContentColor = feedPrimary, textContentColor = feedPrimary,
         onDismissRequest = { adding = false },
         title = { Text("添加公众号文章") },
-        text = { Column { OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = feedPrimary, unfocusedTextColor = feedPrimary, focusedContainerColor = feedSurface, unfocusedContainerColor = feedSurface, focusedPlaceholderColor = feedSecondary, unfocusedPlaceholderColor = feedSecondary), placeholder = { Text("粘贴微信文章链接") }, minLines = 2); Text("导入后缓存标题、封面、摘要和发布时间，正文在微信原文中打开。", color = feedSecondary, fontSize = 12.sp) } },
+        text = { Column { OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), placeholder = { Text("粘贴微信文章链接") }, minLines = 2); Text("导入后缓存标题、封面、摘要和发布时间，正文在微信原文中打开。", color = Color.Gray, fontSize = 12.sp) } },
         confirmButton = { TextButton(onClick = { val url = input.trim(); input = ""; adding = false; scope.launch { importUrl(url) } }) { Text("导入", color = FeedGreen) } },
         dismissButton = { TextButton(onClick = { adding = false }) { Text("取消") } }
     )
@@ -483,10 +471,6 @@ private fun RoundedFavoriteStar(color: Color, modifier: Modifier = Modifier) {
 
 @Composable
 private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavorite: () -> Unit, modifier: Modifier = Modifier) {
-    val feedDark = AppColors.MyBg.luminance() < 0.5f
-    val compactSurface = if (feedDark) AppColors.MyCard else Color.White
-    val compactText = if (feedDark) AppColors.MyText else Color(0xFF171717)
-    val compactMuted = if (feedDark) AppColors.MyHint else Color(0xFFB8B8B8)
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -502,7 +486,7 @@ private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavo
             )
     ) {
         Row(
-            Modifier.background(compactSurface),
+            Modifier.background(Color.White),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(
@@ -514,7 +498,7 @@ private fun CompactProfileVisibility(visible: Boolean, favorite: Boolean, onFavo
             Text(
                 "拾万句",
                 Modifier.padding(start = 15.dp),
-                color = compactText,
+                color = Color(0xFF171717),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )

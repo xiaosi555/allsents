@@ -496,6 +496,10 @@ jobs:
           print("Verified redesigned backup UI in the exact source that will be compiled.")
           PY
 
+      - name: Add Official Account dark palette only
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/official_dark_only.py
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash

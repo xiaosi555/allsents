@@ -177,16 +177,19 @@ my_screens.write_text(s, encoding="utf-8")
 
 official = UI / "OfficialAccountPage.kt"
 s = official.read_text(encoding="utf-8")
-# Accept both the legacy light surface and the already themed source; parent owns insets.
-# Existing theme refinement may already have applied the background.
-# Parent owns insets; only remove a known duplicate inset on this surface.
-# Verified source uses feedBackground, not an inline color.
-root_old = ".background(feedBackground).systemBarsPadding()"
-root_new = ".background(feedBackground)"
-if root_old in s:
-    s = s.replace(root_old, root_new, 1)
-elif "Box(Modifier.fillMaxSize().background(feedBackground))" not in s:
-    raise SystemExit("OfficialAccountPage root mismatch; expected feedBackground surface")
+official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
+official_no_inset = ".background(Color(0xFFF0F0F0))) {"
+official_wrong = ".systemBarsPadding().background(Color(0xFFF0F0F0))) {"
+official_old = ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {"
+if official_no_inset not in s:
+    if official_correct in s:
+        s = s.replace(official_correct, official_no_inset, 1)
+    elif official_wrong in s:
+        s = s.replace(official_wrong, official_no_inset, 1)
+    elif official_old in s:
+        s = s.replace(official_old, official_no_inset, 1)
+    else:
+        raise SystemExit("OfficialAccountPage root background/inset order is unknown")
 official.write_text(s, encoding="utf-8")
 
 layout = UI / "LayoutScreen.kt"
@@ -267,30 +270,6 @@ if new_topbar not in s:
     s = s.replace(old_topbar, new_topbar, 1)
 fixed.write_text(s, encoding="utf-8")
 
-# Theme-only adaptation for My > Official Account (拾万句).
-# Run after the safe-area checks so this route and its status-bar backdrop share the same palette.
-s = my_screens.read_text(encoding="utf-8")
-old = 'if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg'
-if s.count(old) == 2:
-    s = s.replace(old, "AppColors.MyBg")
-elif old in s or s.count("AppColors.MyBg") < 2:
-    raise SystemExit("Official route surface anchors changed")
-my_screens.write_text(s, encoding="utf-8")
-
-s = official.read_text(encoding="utf-8")
-# The source already owns a theme-aware feed palette. Change only its page surface.
-s = s.replace(
-    "val feedBackground = if (feedDark) AppColors.MyBg else Color(0xFFF0F0F0)",
-    "val feedBackground = AppColors.MyBg"
-)
-for required in ("val feedBackground = AppColors.MyBg",
-                 "Box(Modifier.fillMaxSize().background(feedBackground))",
-                 "val feedSurface =", "val feedPrimary =", "val feedSecondary ="):
-    if required not in s:
-        raise SystemExit("Official theme palette missing: " + required)
-official.write_text(s, encoding="utf-8")
-
-
 final_main = main.read_text(encoding="utf-8")
 if "window.statusBarColor = android.graphics.Color.TRANSPARENT" not in final_main:
     raise SystemExit("MainActivity status bar is not transparent")
@@ -299,8 +278,8 @@ if "window.navigationBarColor = android.graphics.Color.TRANSPARENT" not in final
 if "systemBarSurface" in final_main or "useDarkSystemBarIcons" in final_main:
     raise SystemExit("MainActivity still applies one global theme-derived icon contrast")
 for path, marker in (
-    (my_screens, "PageSystemBarAppearance(AppColors.MyBg)"),
-    (official, "Box(Modifier.fillMaxSize().background(feedBackground))"),
+    (my_screens, "PageSystemBarAppearance(if (route == \"official\") Color(0xFFF0F0F0) else AppColors.MyBg)"),
+    (official, ".background(Color(0xFFF0F0F0))) {"),
     (home, "topStatusSurface.luminance() > 0.5f"),
     (main, "PageSystemBarAppearance(com.shiwanju.app.ui.AppColors.MyBg)"),
     (layout, "PageSystemBarAppearance(AppColors.Bg)"),

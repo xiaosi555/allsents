@@ -29,15 +29,11 @@ edit("ui/HistoryArticlesPage.kt",
 official = ROOT / "ui/OfficialAccountPage.kt"
 official_source = official.read_text(encoding="utf-8")
 official_correct = ".background(Color(0xFFF0F0F0)).systemBarsPadding()) {"
-official_theme = ".background(feedBackground).systemBarsPadding()) {"
 official_wrong = ".systemBarsPadding().background(Color(0xFFF0F0F0))) {"
-official_theme_wrong = ".systemBarsPadding().background(feedBackground)) {"
 official_old = ".background(Color(0xFFF0F0F0)).statusBarsPadding()) {"
-if official_correct not in official_source and official_theme not in official_source:
+if official_correct not in official_source:
     if official_wrong in official_source:
         official_source = official_source.replace(official_wrong, official_correct, 1)
-    elif official_theme_wrong in official_source:
-        official_source = official_source.replace(official_theme_wrong, official_theme, 1)
     elif official_old in official_source:
         official_source = official_source.replace(official_old, official_correct, 1)
     else:
@@ -48,17 +44,11 @@ edit("ui/XiumiArticleLayoutScreen.kt",
      "Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {",
      "Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {")
 
-# The official route shares the active My page background and system-bar contrast.
-my = ROOT / "ui/MyScreens.kt"
-my_source = my.read_text(encoding="utf-8")
-my_source = my_source.replace('if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg', 'AppColors.MyBg')
-my.write_text(my_source, encoding="utf-8")
-
 checks = {
     "ui/LayoutScreen.kt": ".background(AppColors.Bg).systemBarsPadding().imePadding()",
     "ui/MyScreens.kt": ".background(AppColors.MyBg).systemBarsPadding()",
     "ui/HistoryArticlesPage.kt": ".background(Color(0xFFF6F6F6)).systemBarsPadding()",
-    "ui/OfficialAccountPage.kt": ".background(feedBackground).systemBarsPadding()",
+    "ui/OfficialAccountPage.kt": ".background(Color(0xFFF0F0F0)).systemBarsPadding()",
     "ui/ArticleEditorScreen.kt": ".background(pageBg).systemBarsPadding()",
     "ui/XiumiArticleLayoutScreen.kt": ".background(AppColors.MyBg).systemBarsPadding()",
 }
