@@ -93,7 +93,7 @@ row = s[row_start:row_end]
 arrow = next((line for line in row.splitlines() if 'Text("›"' in line), None)
 if arrow is None:
     raise SystemExit("My ListRow chevron missing")
-row = row.replace(arrow, '        if (showArrow) {\n' + arrow + '\n        } else {\n            Spacer(Modifier.width(7.dp))\n        }', 1)
+row = row.replace(arrow, '        if (showArrow) {\n' + arrow + '\n        } else {\n            Spacer(Modifier.padding(start = 7.dp))\n        }', 1)
 s = s[:row_start] + row + s[row_end:]
 s += """
 @Composable
