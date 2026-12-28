@@ -35,3 +35,17 @@ if changed == 0:
     raise SystemExit("No legacy light palette found; refusing no-op")
 p.write_text(head + body, encoding="utf-8")
 print("Official dark-only palette replacements:", changed)
+
+# The route host owns the status-bar surface and icon contrast.  The official
+# child alone cannot paint behind an inset already consumed by its parent.
+host = p.with_name("MyScreens.kt")
+h = host.read_text(encoding="utf-8")
+old_bg = 'if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg'
+count = h.count(old_bg)
+if count != 2:
+    raise SystemExit(f"Expected official host background and bar appearance, found {count}")
+h = h.replace(old_bg, 'AppColors.MyBg')
+if h.count('PageSystemBarAppearance(AppColors.MyBg)') < 1:
+    raise SystemExit("Official host system bar appearance missing after replacement")
+host.write_text(h, encoding="utf-8")
+print("Official route host: theme surface behind status inset and matching icon contrast")
