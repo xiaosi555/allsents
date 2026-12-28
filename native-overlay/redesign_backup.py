@@ -668,8 +668,8 @@ p.write_text(s)
 
 # My > More: refine category navigation only (text-only, no icons).
 s = p.read_text(encoding="utf-8")
-more_start = s.index("@Composable\\nprivate fun MorePage(vm: AppViewModel) {")
-more_end = s.index("\\n@Composable\\nprivate fun BackupPage", more_start)
+more_start = s.index("@Composable\nprivate fun MorePage(vm: AppViewModel) {")
+more_end = s.index("\n@Composable\nprivate fun BackupPage", more_start)
 more = s[more_start:more_end]
 old_selector = '        TabBar(tabs, tab) { tab = it; editKey = null }'
 new_selector = """        Column(
