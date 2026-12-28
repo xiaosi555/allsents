@@ -295,4 +295,38 @@ for path in (library, reader, fixed):
 if "window.decorView.setBackgroundColor(barColor)" in library.read_text(encoding="utf-8"):
     raise SystemExit("Readest library still paints an independent status-bar background")
 
+# Theme-only adaptation for My > Official Account (拾万句).
+# Run after the safe-area checks so this route and its status-bar backdrop share the same palette.
+s = my_screens.read_text(encoding="utf-8")
+old = 'if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg'
+if s.count(old) != 2:
+    raise SystemExit("Official route surface anchors changed")
+s = s.replace(old, "AppColors.MyBg")
+my_screens.write_text(s, encoding="utf-8")
+
+s = official.read_text(encoding="utf-8")
+palette = {
+    "Color(0xFFF0F0F0)": "AppColors.MyBg",
+    "Color.White": "AppColors.MyCard",
+    "Color(0xFF191919)": "AppColors.MyText",
+    "Color(0xFF171717)": "AppColors.MyText",
+    "Color(0xFF292929)": "AppColors.MyText",
+    "Color(0xFF202020)": "AppColors.MyText",
+    "Color(0xFFB8B8B8)": "AppColors.MyDim",
+    "Color.LightGray": "AppColors.MyDim",
+    "Color.Gray": "AppColors.MyDim",
+    "Color(0xFFEFEFEF)": "AppColors.MyLine",
+    "Color(0xFFE8F3E8)": "AppColors.MyBg",
+    "Color(0xFF8AAB98)": "AppColors.MyDim",
+    "Color(0xFF9A6A28)": "AppColors.MyText",
+    "Color(0xFF1685D1)": "AppColors.Theme",
+}
+for before, after in palette.items():
+    s = s.replace(before, after)
+for required in ("background(AppColors.MyBg)", "background(AppColors.MyCard)",
+                 "color = AppColors.MyText", "color = AppColors.MyDim"):
+    if required not in s:
+        raise SystemExit("Official theme palette missing: " + required)
+official.write_text(s, encoding="utf-8")
+
 print("Verified transparent system bars, page-specific icon contrast, and Readest surfaces extending behind system insets.")
