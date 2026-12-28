@@ -143,9 +143,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "readest_library"
    )
   }
+  val officialFavorite=context.getSharedPreferences("official_account",Context.MODE_PRIVATE).getBoolean("favorite",false)
   val officialArticles=loadOfficialArticlesForHome(context).map { article ->
    GlobalHit("official:"+article.url,"其他",article.title,
-    listOf(article.summary,article.publishedAt,article.url,"公众号").filter { it.isNotBlank() }.joinToString(" · "),
+    listOf(article.summary,article.publishedAt,article.url,"公众号",if(officialFavorite) "已收藏 收藏" else "").filter { it.isNotBlank() }.joinToString(" · "),
     "official")
   }
   globalTools+quotes+articles+readerBooks+officialArticles
@@ -167,13 +168,19 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     val results=mutableListOf<GlobalHit>()
     for (book in ReadestLocalStore.loadBooks(context)) {
      kotlinx.coroutines.currentCoroutineContext().ensureActive()
-     val content=when {
+     val documentContent=when {
       book.format.equals("PDF",true) -> readPdfSearchContent(context,Uri.parse(book.uri))
       book.format.equals("CBZ",true) -> null
       else -> runCatching {
        ReadestDocumentLoader.open(context,Uri.parse(book.uri),book.format).readingContent
       }.getOrNull()
-     } ?: continue
+     } ?: ""
+     val savedReadingContent=(
+      ReadestLocalStore.loadBookmarks(context,book.uri).map { it.title } +
+      ReadestLocalStore.loadAnnotations(context,book.uri).flatMap { listOf(it.excerpt,it.note) }
+     ).filter { it.isNotBlank() }.joinToString("\n")
+     val content=listOf(documentContent,savedReadingContent).filter { it.isNotBlank() }.joinToString("\n")
+     if(content.isBlank()) continue
      kotlinx.coroutines.currentCoroutineContext().ensureActive()
      if (terms.all { content.contains(it,true) }) {
       val first=terms.map { content.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull() ?: 0
