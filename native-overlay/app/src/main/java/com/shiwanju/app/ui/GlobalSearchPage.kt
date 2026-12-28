@@ -51,50 +51,6 @@ private val globalTools = listOf(
  GlobalHit("color","功能","调色","图片工具","xingtu_image_editor:color"),
  GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
 )
-private fun readPdfSearchContent(context:Context,uri:Uri):String? {
- if(android.os.Build.VERSION.SDK_INT<35) return null
- val version=runCatching {
-  context.contentResolver.query(
-   uri,
-   arrayOf(android.provider.OpenableColumns.SIZE,android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED),
-   null,null,null
-  )?.use { cursor ->
-   val sizeIndex=cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
-   val modifiedIndex=cursor.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-   if(cursor.moveToFirst()) "${if(sizeIndex>=0) cursor.getLong(sizeIndex) else -1L}:${if(modifiedIndex>=0) cursor.getLong(modifiedIndex) else -1L}" else "unknown"
-  } ?: "unknown"
- }.getOrDefault("unknown")
- val digest=java.security.MessageDigest.getInstance("SHA-256")
-  .digest("${uri}:${version}".toByteArray(Charsets.UTF_8))
-  .take(16).joinToString("") { "%02x".format(it) }
- val cacheDir=java.io.File(context.cacheDir,"global_search_pdf").apply { mkdirs() }
- val cache=java.io.File(cacheDir,"${digest}.txt")
- if(cache.isFile && cache.length()<=16L*1024L*1024L) {
-  return runCatching { cache.readText(Charsets.UTF_8) }.getOrNull()
- }
- val extracted=runCatching {
-  val descriptor=context.contentResolver.openFileDescriptor(uri,"r") ?: return null
-  descriptor.use { fd ->
-   android.graphics.pdf.PdfRenderer(fd).use { renderer ->
-    buildString {
-     for(index in 0 until renderer.pageCount) {
-      renderer.openPage(index).use { page ->
-       page.textContents.forEach { item ->
-        if(length<16*1024*1024) append(item.text).append('\n')
-       }
-      }
-      if(length>=16*1024*1024) break
-     }
-    }
-   }
-  }
- }.getOrNull() ?: return null
- if(extracted.toByteArray(Charsets.UTF_8).size<=16*1024*1024) {
-  runCatching { cache.writeText(extracted,Charsets.UTF_8) }
- }
- return extracted
-}
-
 private fun highlightMatches(value:String, terms:List<String>):AnnotatedString = buildAnnotatedString {
  val ranges=terms.mapNotNull { term ->
   val start=value.indexOf(term,ignoreCase=true)
@@ -170,8 +126,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     for (book in ReadestLocalStore.loadBooks(context)) {
      kotlinx.coroutines.currentCoroutineContext().ensureActive()
      val documentContent=when {
-      book.format.equals("PDF",true) -> readPdfSearchContent(context,Uri.parse(book.uri))
-      book.format.equals("CBZ",true) -> null
+      book.format.equals("PDF",true) -> GlobalSearchOcr.readPdfSearchContent(context,Uri.parse(book.uri))
+      book.format.equals("CBZ",true) -> GlobalSearchOcr.readCbzSearchContent(context,Uri.parse(book.uri))
       else -> runCatching {
        ReadestDocumentLoader.open(context,Uri.parse(book.uri),book.format).readingContent
       }.getOrNull()
