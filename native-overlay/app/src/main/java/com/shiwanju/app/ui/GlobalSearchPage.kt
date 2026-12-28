@@ -61,9 +61,18 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  }
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
  val hits=remember(all,terms,category){ if(terms.isEmpty()) emptyList() else all.filter { hit ->
-  (category=="全部" || hit.type==category || (category=="其他" && hit.type=="功能")) &&
+  (category=="全部" || hit.type==category ||
+   (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
+   (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
    terms.all { term -> hit.title.contains(term,true)||hit.body.contains(term,true) }
- }.sortedByDescending { hit -> terms.count { hit.title.contains(it,true) } } }
+ }.sortedWith(compareByDescending<GlobalHit> { hit ->
+  when {
+   terms.any { hit.title.equals(it,true) } -> 1000
+   terms.all { hit.title.contains(it,true) } -> 500
+   terms.count { hit.title.contains(it,true) } > 0 -> 300 + terms.count { hit.title.contains(it,true) } * 10
+   else -> terms.count { hit.body.contains(it,true) }
+  }
+ }.thenBy { it.title.length }) }
  fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
  Column(Modifier.fillMaxSize().background(AppColors.MyBg).statusBarsPadding().padding(horizontal=16.dp)){
   Row(Modifier.fillMaxWidth().height(52.dp),verticalAlignment=Alignment.CenterVertically){
@@ -87,6 +96,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }else if(hits.isEmpty()){
    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
   }else{
+   Text("共找到 ${hits.size} 条",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
     items(hits,key={it.type+":"+it.id}){hit ->
      val match=terms.map { hit.body.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull()?:0
