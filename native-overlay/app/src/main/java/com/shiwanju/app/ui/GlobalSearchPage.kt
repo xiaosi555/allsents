@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +43,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val prefs=remember { context.getSharedPreferences("global_search_history",Context.MODE_PRIVATE) }
  var query by rememberSaveable { mutableStateOf("") }
  var category by rememberSaveable { mutableStateOf("全部") }
+ var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
  val all=remember(vm.data.files.text,vm.data.articles){
   val quotes=vm.data.files.text.flatMap { module ->
@@ -52,7 +55,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
   val articles=vm.data.articles.map { a ->
    val body=android.text.Html.fromHtml(a.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-   GlobalHit(a.id,"文章",a.title,listOf(a.summary,body,a.tags.joinToString(" ")).joinToString("\n"),"xingtu_article_editor")
+   GlobalHit(a.id,"文章",a.title,body.ifBlank { a.summary },"article_preview")
   }
   globalTools+quotes+articles
  }
@@ -92,8 +95,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
       if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
-      if(hit.type=="文章") context.getSharedPreferences("global_search_navigation",Context.MODE_PRIVATE).edit().putString("article_id",hit.id).apply()
-      onNavigate(hit.route)
+      if(hit.type=="文章") selectedArticle=hit else onNavigate(hit.route)
      }.padding(14.dp)){
       Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
       Text(hit.title,color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
@@ -102,5 +104,18 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     }
    }
   }
+ }
+ selectedArticle?.let { article ->
+  AlertDialog(
+   onDismissRequest={selectedArticle=null},
+   title={Text(article.title,color=AppColors.MyText)},
+   text={
+    Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){
+     Text(article.body.ifBlank { "暂无正文内容" },color=AppColors.MyText,fontSize=14.sp,lineHeight=22.sp)
+    }
+   },
+   confirmButton={TextButton(onClick={selectedArticle=null}){Text("关闭")}},
+   containerColor=AppColors.MyCard
+  )
  }
 }
