@@ -24,14 +24,14 @@ import kotlinx.coroutines.launch
 fun ReadestLibraryPage(onBack: () -> Unit) {
     val context = LocalContext.current
     var books by remember { mutableStateOf(ReadestLocalStore.loadBooks(context)) }
-    var selectedBook by remember {
-        val requestedUri = context.getSharedPreferences("readest_library", android.content.Context.MODE_PRIVATE)
-            .getString("open_book_uri", null)
+    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("readest_library", android.content.Context.MODE_PRIVATE)
+        val requestedUri = prefs.getString("open_book_uri", null)
         if (!requestedUri.isNullOrBlank()) {
-            context.getSharedPreferences("readest_library", android.content.Context.MODE_PRIVATE)
-                .edit().remove("open_book_uri").apply()
+            selectedBook = books.firstOrNull { it.uri == requestedUri }
+            prefs.edit().remove("open_book_uri").apply()
         }
-        mutableStateOf(books.firstOrNull { it.uri == requestedUri })
     }
     var showOfficialPage by remember { mutableStateOf(false) }
     var body by remember { mutableStateOf<String?>(null) }
