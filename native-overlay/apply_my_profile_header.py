@@ -40,7 +40,7 @@ private fun PersonalInfoHeader(onProfile: () -> Unit, onSettings: () -> Unit) {
     val profileName = rememberProfileValue("nickname").ifBlank { "拾万句" }
     val profileSignature = rememberProfileValue("signature").ifBlank { "一句两句拾万句" }
     val profileNeutral = if (colors.background.red < 0.5f) Color.White else Color.Black
-    val profileHint = profileNeutral.copy(alpha = 0.60f)
+    val profileHint = if (colors.background.red < 0.5f) Color(0xFF858585) else Color(0xFF8C8C8C)
     val profileIconTint = profileNeutral.copy(alpha = 0.60f)
     Column(Modifier.fillMaxWidth()) {
         // Match the homepage search control: 32dp target, 16dp right inset,
