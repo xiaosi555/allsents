@@ -45,6 +45,12 @@ edit("ui/XiumiArticleLayoutScreen.kt",
      "Column(Modifier.fillMaxSize().background(AppColors.MyBg)) {",
      "Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding()) {")
 
+# The official route shares the active My page background and system-bar contrast.
+my = ROOT / "ui/MyScreens.kt"
+my_source = my.read_text(encoding="utf-8")
+my_source = my_source.replace('if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg', 'AppColors.MyBg')
+my.write_text(my_source, encoding="utf-8")
+
 checks = {
     "ui/LayoutScreen.kt": ".background(AppColors.Bg).systemBarsPadding().imePadding()",
     "ui/MyScreens.kt": ".background(AppColors.MyBg).systemBarsPadding()",
