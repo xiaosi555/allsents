@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import re
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,30 +17,24 @@ if not SOURCE.is_file():
 TARGET.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(SOURCE, TARGET)
 
-gradle = GRADLE.read_text(encoding="utf-8")
 dependency = 'implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.2")'
+gradle = GRADLE.read_text(encoding="utf-8")
 if dependency not in gradle:
-    gradle, count = re.subn(
-        r'(?m)^dependencies\\s*\\{',
-        lambda match: match.group(0) + "\\n    " + dependency,
-        gradle,
-        count=1
-    )
-    if count != 1:
+    anchor = "dependencies {"
+    position = gradle.find(anchor)
+    if position < 0:
         raise SystemExit("Could not locate app dependencies block for Chinese ML Kit OCR.")
+    insert_at = position + len(anchor)
+    gradle = gradle[:insert_at] + "\n    " + dependency + gradle[insert_at:]
     GRADLE.write_text(gradle, encoding="utf-8")
 
 manifest = MANIFEST.read_text(encoding="utf-8")
 meta = '<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr_chinese" />'
 if "com.google.mlkit.vision.DEPENDENCIES" not in manifest:
-    manifest, count = re.subn(r'(<application\\b[\\s\\S]*?>)', lambda match: match.group(1) + "\\n        " + meta, manifest, count=1)
-    if count != 1:
+    app_start = manifest.find("<application")
+    app_end = manifest.find(">", app_start)
+    if app_start < 0 or app_end < 0:
         raise SystemExit("Could not locate application tag for ML Kit OCR model declaration.")
-else:
-    manifest = re.sub(
-        r'<meta-data\\b(?=[^>]*android:name="com\\.google\\.mlkit\\.vision\\.DEPENDENCIES")[^>]*/>',
-        meta,
-        manifest
-    )
-MANIFEST.write_text(manifest, encoding="utf-8")
+    manifest = manifest[:app_end + 1] + "\n        " + meta + manifest[app_end + 1:]
+    MANIFEST.write_text(manifest, encoding="utf-8")
 print("Installed Chinese on-device OCR with Google Play services model delivery (no bundled OCR model).")
