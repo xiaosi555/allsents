@@ -127,6 +127,11 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var category by rememberSaveable { mutableStateOf("全部") }
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
+ var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
+ LaunchedEffect(Unit) {
+  val hit = withContext(Dispatchers.IO) { loadBackupSearchHit(context) }
+  backupSearchHits = listOfNotNull(hit)
+ }
  val all=remember(vm.data.files.text,vm.data.articles,backupSearchHits){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
   val quotes=vm.data.files.text.flatMap { module ->
@@ -189,11 +194,6 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
   globalTools+quotes+articles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
- }
- var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
- LaunchedEffect(Unit) {
-  val hit = withContext(Dispatchers.IO) { loadBackupSearchHit(context) }
-  backupSearchHits = listOfNotNull(hit)
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
