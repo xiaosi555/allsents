@@ -103,7 +103,7 @@ internal object RecordLibraryStore {
             array.put(JSONObject().put("id", item.id).put("title", item.title)
                 .put("subtitle", item.subtitle).put("preview", item.preview)
                 .put("payload", item.payload).put("updatedAt", item.updatedAt)
-                .put("group", item.group))
+                .put("group", item.group).put("pinned", item.pinned).put("coverPath", item.coverPath))
         }
         prefs(context).edit().putString(recordsKey(kind), array.toString()).apply()
     }
@@ -272,7 +272,7 @@ internal fun RecordLibraryHome(
     val filtered = groupedEntries.filter { entry ->
         val queryMatch = query.isBlank() || listOf(entry.title, entry.subtitle, entry.preview, entry.payload)
             .any { it.contains(query.trim(), ignoreCase = true) }
-        val groupMatch = activeGroup == null || entry.group == activeGroup
+        val groupMatch = activeGroup == null || (activeGroup == "__ungrouped__" && entry.group.isBlank()) || entry.group == activeGroup
         queryMatch && groupMatch
     }.let { list ->
         when (sortMode) {
@@ -327,7 +327,7 @@ internal fun RecordLibraryHome(
             }
         } else {
             Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(activeGroup ?: title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                Text(if (activeGroup == "__ungrouped__") "未分组" else activeGroup ?: title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
                 TextButton(onClick = onAdd, contentPadding = PaddingValues(horizontal = 5.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
@@ -357,8 +357,8 @@ internal fun RecordLibraryHome(
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     (listOf("全部", "未分组") + groups).distinct().take(5).forEach { group ->
-                        val active = if (group == "全部") activeGroup == null else if (group == "未分组") false else activeGroup == group
-                        FilterChip(selected = active, onClick = { activeGroup = if (group == "全部") null else group },
+                        val active = if (group == "全部") activeGroup == null else if (group == "未分组") activeGroup == "__ungrouped__" else activeGroup == group
+                        FilterChip(selected = active, onClick = { activeGroup = when (group) { "全部" -> null; "未分组" -> "__ungrouped__"; else -> group } },
                             label = { Text(group, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(containerColor = colors.surfaceVariant, labelColor = colors.onSurfaceVariant,
                                 selectedContainerColor = colors.surfaceVariant, selectedLabelColor = colors.onSurface),
