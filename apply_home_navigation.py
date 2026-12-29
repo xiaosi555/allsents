@@ -107,6 +107,13 @@ if 'private val screenHistory = mutableStateListOf("home")' not in vm:
     }
 
     fun goBackScreen(): Boolean = goBackLevel()
+
+    fun replaceCurrentLevel(destination: String) {
+        if (destination.isBlank()) return
+        if (screenHistory.isEmpty()) screenHistory.add(destination)
+        else screenHistory[screenHistory.lastIndex] = destination
+        screen = destination
+    }
 ''', 1)
 VM.write_text(vm, encoding="utf-8")
 
@@ -183,7 +190,10 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) {
                         )
                         vm.screen.startsWith("xingtu_image_editor:") -> {
                             val imageEditRoute = vm.screen.split(":")
-                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty(), returnToArticleDock = vm.previousScreen == "xingtu_article_editor_v4") { vm.goBackLevel() }
+                            XingtuImageEditScreen(vm, imageEditRoute.getOrNull(1) ?: "crop", imageEditRoute.getOrNull(2).orEmpty(), returnToArticleDock = vm.previousScreen == "xingtu_article_editor_v4") {
+                                if (vm.previousScreen == "home") vm.replaceCurrentLevel("image_record_home")
+                                else vm.goBackLevel()
+                            }
                         }
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackLevel() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackLevel() }
