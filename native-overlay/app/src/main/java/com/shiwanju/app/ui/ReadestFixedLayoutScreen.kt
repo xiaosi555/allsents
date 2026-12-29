@@ -59,6 +59,7 @@ internal fun ReadestFixedLayoutScreen(
     title: String,
     uri: String,
     format: String,
+    initialPage: Int? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -96,7 +97,7 @@ internal fun ReadestFixedLayoutScreen(
             }
         }
     }
-    var page by remember(uri) { mutableIntStateOf(0) }
+    var page by remember(uri) { mutableIntStateOf(initialPage?.coerceAtLeast(0) ?: 0) }
     var pageCount by remember(uri) { mutableIntStateOf(0) }
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
     var loadError by remember(uri) { mutableStateOf("") }
