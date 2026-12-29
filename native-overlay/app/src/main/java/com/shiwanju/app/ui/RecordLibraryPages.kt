@@ -117,21 +117,28 @@ internal object RecordLibraryStore {
         }
     }
 
-    fun beginTextRecord(context: Context) {
-        prefs(context).edit().putString("active_text_record_id", "text-" + System.currentTimeMillis()).apply()
+    fun beginTextRecord(context: Context, currentLines: List<String>) {
+        prefs(context).edit()
+            .putString("active_text_record_id", "text-" + System.currentTimeMillis())
+            .putString("active_text_record_before", currentLines.joinToString("\\n").hashCode().toString())
+            .apply()
     }
 
     fun captureTextRecord(context: Context, lines: List<String>) {
         val body = lines.joinToString("\n").trim()
-        if (body.isBlank()) return
         val store = prefs(context)
+        val before = store.getString("active_text_record_before", "").orEmpty()
+        if (body.isBlank() || (before.isNotBlank() && before == body.hashCode().toString())) {
+            store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
+            return
+        }
         val id = store.getString("active_text_record_id", "").orEmpty().ifBlank { "text-" + System.currentTimeMillis() }
         val now = System.currentTimeMillis()
         save(context, "text", RecordLibraryEntry(
             id = id, title = body.lineSequence().firstOrNull()?.take(32).orEmpty().ifBlank { "未命名文案" },
             subtitle = "文案页创建记录", preview = body.take(6000), payload = body, updatedAt = now
         ))
-        store.edit().remove("active_text_record_id").apply()
+        store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
     }
 
     fun beginCanvasRecord(context: Context) {
@@ -203,18 +210,16 @@ internal fun RecordLibraryHome(
     var showAddGroup by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
-    val groupedEntries = remember(entries, kind, groups) {
-        entries.map { entry -> entry.copy(group = RecordLibraryStore.groupFor(context, kind, entry.id) ?: entry.group) }
+    val groupedEntries = entries.map { entry ->
+        entry.copy(group = RecordLibraryStore.groupFor(context, kind, entry.id) ?: entry.group)
     }
-    val visible = remember(groupedEntries, query, selectedGroup) {
-        groupedEntries.filter { entry ->
+    val visible = groupedEntries.filter { entry ->
             val queryMatch = query.isBlank() || listOf(entry.title, entry.subtitle, entry.preview)
                 .any { it.contains(query, ignoreCase = true) }
             val groupMatch = selectedGroup == "全部" || entry.group == selectedGroup ||
                 (selectedGroup == "未分组" && entry.group.isBlank())
             queryMatch && groupMatch
         }
-    }
 
     Column(modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         Row(
