@@ -448,7 +448,7 @@ internal fun ReadestLibraryScreen(
             ) {
                 if (recordKind != null && activeGroup == null) {
                     item(key = "record-add:$recordKind") {
-                        RecordLibraryAddCard(title = addLabel, onClick = onImport)
+                        RecordLibraryAddCard(title = addLabel, onClick = onImport, containerColor = searchSurface)
                     }
                 }
 
