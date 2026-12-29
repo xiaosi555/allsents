@@ -104,4 +104,19 @@ patch("ReadestFixedLayoutScreen.kt", [
     )
 ])
 
+# Source archives from different revisions may already carry one or more of
+# these state declarations. Keep exactly one declaration per reader target.
+library_path = UI / "ReadestLibraryPage.kt"
+library_lines = library_path.read_text(encoding="utf-8").splitlines()
+seen = set()
+deduplicated = []
+for line in library_lines:
+    stripped = line.strip()
+    if stripped.startswith("var requestedPosition by remember") or stripped.startswith("var requestedPage by remember") or stripped.startswith("var requestedLine by remember"):
+        if stripped in seen:
+            continue
+        seen.add(stripped)
+    deduplicated.append(line)
+library_path.write_text("\\n".join(deduplicated) + "\\n", encoding="utf-8")
+
 print("Reader bookmark/annotation position routing installed.")
