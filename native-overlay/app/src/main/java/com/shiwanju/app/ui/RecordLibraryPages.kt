@@ -372,7 +372,7 @@ internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: (
             title = { Text(entry.title) },
             text = {
                 val scroll = androidx.compose.foundation.rememberScrollState()
-                Column(Modifier.heightIn(max = 420.dp).then(androidx.compose.foundation.verticalScroll(Modifier, scroll))) {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll)) {
                     Text(entry.payload, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
                 }
             },
