@@ -587,7 +587,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
         context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
         onNavigate("quote_cards")
        }
-       hit.type=="文案" && hit.id.startsWith("style:") -> onNavigate("my:layouts")
+       hit.type=="文案" && hit.id.startsWith("style:") -> onNavigate(hit.route)
        hit.type=="文章" -> {
         context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply()
         onNavigate(hit.route)
