@@ -53,8 +53,8 @@ def ensure_call(marker, old, new):
 
 ensure_call(
     "initialPosition = requestedPosition",
-    "                originalFormat = originalFormat,\\n                onBack = { selectedBook = null }",
-    "                originalFormat = originalFormat,\\n                initialPosition = requestedPosition,\\n                onBack = { selectedBook = null }"
+    "                originalFormat = originalFormat,\n                onBack = { selectedBook = null }",
+    "                originalFormat = originalFormat,\n                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }"
 )
 ensure_call(
     "initialPage = requestedPage",
