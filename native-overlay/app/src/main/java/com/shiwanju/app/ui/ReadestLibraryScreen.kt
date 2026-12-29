@@ -351,23 +351,25 @@ internal fun ReadestLibraryScreen(
             ) {
                 Text(activeGroup ?: libraryTitle, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
-                if (activeGroup == null) {
-                    TextButton(onClick = onImport, modifier = Modifier.width(68.dp).height(36.dp),
-                        contentPadding = PaddingValues(horizontal = 0.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
-                        Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Text(addLabel, fontSize = 13.sp)
+                if (recordKind == null) {
+                    if (activeGroup == null) {
+                        TextButton(onClick = onImport, modifier = Modifier.width(68.dp).height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 0.dp),
+                            colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                            Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(addLabel, fontSize = 13.sp)
+                        }
                     }
-                }
-                TextButton(onClick = {
-                    val targets = if (activeGroup == null) filtered else filtered.filter { it.group == activeGroup }
-                    if (targets.isNotEmpty()) selectedUris = targets.map { it.uri }.toSet()
-                }, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 6.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
-                    Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("选择", fontSize = 13.sp)
+                    TextButton(onClick = {
+                        val targets = if (activeGroup == null) filtered else filtered.filter { it.group == activeGroup }
+                        if (targets.isNotEmpty()) selectedUris = targets.map { it.uri }.toSet()
+                    }, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 6.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                        Icon(Icons.Outlined.CheckCircleOutline, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("选择", fontSize = 13.sp)
+                    }
                 }
                 Box {
                     IconButton(onClick = { sortMenu = true }, modifier = Modifier.size(38.dp)) {
