@@ -190,7 +190,7 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) {
                         vm.screen == "copy_record_home" -> TextRecordHomeScreen(
                             vm,
                             onBack = { vm.goBackLevel() },
-                            onAdd = { RecordLibraryStore.beginTextRecord(this@MainActivity); vm.navigateScreen("layout") }
+                            onAdd = { RecordLibraryStore.beginTextRecord(this@MainActivity, vm.ui.copyLines); vm.navigateScreen("layout") }
                         )
                         vm.screen == "article_record_home" -> ArticleRecordHomeScreen(
                             vm,
