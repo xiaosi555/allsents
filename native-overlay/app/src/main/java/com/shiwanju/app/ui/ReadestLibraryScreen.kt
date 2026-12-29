@@ -70,7 +70,16 @@ internal fun ReadestLibraryScreen(
     onOpen: (ReadestBook) -> Unit,
     onRemove: (ReadestBook) -> Unit,
     onUpdateBooks: (List<ReadestBook>) -> Unit,
-    onOpenOfficial: () -> Unit
+    onOpenOfficial: () -> Unit,
+    libraryTitle: String = "阅读",
+    searchHint: String = "搜索书名或作者",
+    addLabel: String = "导入",
+    emptyTitle: String = "开启阅读",
+    emptySubtitle: String = "从设备选择文件导入",
+    emptyIcon: ImageVector = libraryReadingIcon,
+    recordKind: String? = null,
+    recordEntries: List<RecordLibraryEntry> = emptyList(),
+    additionalGroups: List<String> = emptyList()
 ) {
     val context = LocalContext.current
     // Read the enclosing app theme before installing the library's own colors.
@@ -215,10 +224,13 @@ internal fun ReadestLibraryScreen(
         }
     }
 
-    val filtered = remember(books, query, sortMode) {
+    val filtered = remember(books, query, sortMode, recordEntries) {
         books.filter { book ->
             query.isBlank() || book.title.contains(query.trim(), true) ||
-                book.format.contains(query.trim(), true)
+                book.format.contains(query.trim(), true) ||
+                (recordKind != null && recordEntries.firstOrNull { it.id == book.uri }?.let { entry ->
+                    entry.subtitle.contains(query.trim(), true) || entry.preview.contains(query.trim(), true) || entry.payload.contains(query.trim(), true)
+                } == true)
         }.let { matching ->
             when (sortMode) {
                 "最近添加" -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenByDescending { it.addedAt })
@@ -230,7 +242,9 @@ internal fun ReadestLibraryScreen(
         }
     }
     val selectedBooks = remember(books, selectedUris) { books.filter { it.uri in selectedUris } }
-    val existingGroups = remember(books) { books.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
+    val existingGroups = remember(books, additionalGroups) {
+        (books.map { it.group } + additionalGroups).filter { it.isNotBlank() }.distinct().sorted()
+    }
     val allFilteredSelected = filtered.isNotEmpty() && filtered.all { it.uri in selectedUris }
 
     MaterialTheme(colorScheme = colors) {
@@ -295,7 +309,7 @@ internal fun ReadestLibraryScreen(
                 modifier = Modifier.weight(1f).padding(start = 12.dp),
                 decorationBox = { inner ->
                     Box {
-                        if (query.isEmpty()) Text("搜索书名或作者", color = colors.onSurfaceVariant, fontSize = 15.sp)
+                        if (query.isEmpty()) Text(searchHint, color = colors.onSurfaceVariant, fontSize = 15.sp)
                         inner()
                     }
                 }
@@ -335,7 +349,7 @@ internal fun ReadestLibraryScreen(
                 Modifier.fillMaxWidth().height(54.dp).padding(start = 18.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(activeGroup ?: "阅读", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                Text(activeGroup ?: libraryTitle, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
                 if (activeGroup == null) {
                     TextButton(onClick = onImport, modifier = Modifier.width(68.dp).height(36.dp),
@@ -343,7 +357,7 @@ internal fun ReadestLibraryScreen(
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
                         Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text("导入", fontSize = 13.sp)
+                        Text(addLabel, fontSize = 13.sp)
                     }
                 }
                 TextButton(onClick = {
@@ -391,17 +405,17 @@ internal fun ReadestLibraryScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = libraryReadingIcon,
+                    imageVector = emptyIcon,
                     contentDescription = null,
                     modifier = Modifier.size(58.dp),
                     tint = palette.foreground.copy(alpha = emptyIconAlpha)
                 )
                 Spacer(Modifier.height(16.dp))
-                Text(if (books.isEmpty()) "开启阅读" else "没有找到相关书籍",
+                Text(if (books.isEmpty()) emptyTitle else "没有找到相关${if (recordKind == null) "书籍" else "记录"}",
                     fontSize = if (books.isEmpty()) 24.sp else 18.sp,
                     fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 Text(
-                    if (books.isEmpty()) "从设备选择文件导入"
+                    if (books.isEmpty()) emptySubtitle
                     else "试试其他书名或文件格式。",
                     Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant, fontSize = 13.sp
                 )
@@ -452,8 +466,23 @@ internal fun ReadestLibraryScreen(
                         )
                     }
                 }
+                if (recordKind != null && activeGroup == null) {
+                    item(key = "record-add:$recordKind") {
+                        RecordLibraryAddCard(title = addLabel, onClick = onImport)
+                    }
+                }
                 gridItems(visibleBooks.filter { it.group.isBlank() || activeGroup != null }, key = { it.uri }) { book ->
-                    ReadestWeReadGridBookItem(
+                    val record = recordEntries.firstOrNull { it.id == book.uri }
+                    if (recordKind != null && record != null) {
+                        RecordLibraryEntryCard(
+                            entry = record, selected = book.uri in selectedUris, selectionMode = selectionMode,
+                            onClick = {
+                                if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri
+                                else onOpen(book)
+                            },
+                            onLongClick = { selectedUris = selectedUris + book.uri }
+                        )
+                    } else ReadestWeReadGridBookItem(
                         book = book,
                         selected = book.uri in selectedUris,
                         selectionMode = selectionMode,
