@@ -327,13 +327,17 @@ internal fun RecordLibraryHome(
             Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (activeGroup == "__ungrouped__") "未分组" else activeGroup ?: "全部", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
-                TextButton(onClick = onAdd, contentPadding = PaddingValues(horizontal = 5.dp),
+                TextButton(onClick = onAdd, modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 6.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                    Icon(Icons.Outlined.AddCircleOutline, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(3.dp))
                     Text(addTitle, fontSize = 13.sp)
                 }
                 TextButton(onClick = { if (filtered.isNotEmpty()) selectedIds = filtered.map { it.id }.toSet() },
-                    contentPadding = PaddingValues(horizontal = 5.dp),
+                    modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 6.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
+                    Icon(Icons.Outlined.Check, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(3.dp))
                     Text("选择", fontSize = 13.sp)
                 }
                 Box {
@@ -398,25 +402,25 @@ internal fun RecordLibraryHome(
         }
         if (selectionMode) {
             Surface(color = colors.surface, shadowElevation = 8.dp) {
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
                     TextButton(enabled = selectedEntries.isNotEmpty(), onClick = { coverPicker.launch("image/*") }) {
-                        Icon(Icons.Outlined.Image, null); Spacer(Modifier.width(3.dp)); Text("封面")
+                        Icon(Icons.Outlined.Image, null); Spacer(Modifier.width(4.dp)); Text("封面")
                     }
                     TextButton(enabled = selectedEntries.isNotEmpty(), onClick = {
                         val pin = selectedEntries.any { !it.pinned }
                         selectedEntries.forEach { RecordLibraryStore.save(context, kind, it.copy(pinned = pin, updatedAt = System.currentTimeMillis())) }
                         selectedIds = emptySet()
                     }) {
-                        Icon(Icons.Outlined.PushPin, null); Spacer(Modifier.width(3.dp))
+                        Icon(Icons.Outlined.PushPin, null); Spacer(Modifier.width(4.dp))
                         Text(if (selectedEntries.isNotEmpty() && selectedEntries.all { it.pinned }) "取消置顶" else "置顶")
                     }
                     TextButton(enabled = selectedEntries.isNotEmpty(), onClick = { showGroupDialog = true }) {
-                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(3.dp)); Text("分组")
+                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")
                     }
                     TextButton(enabled = selectedEntries.isNotEmpty(), onClick = { pendingRemove = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
-                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(3.dp)); Text("移除")
+                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)); Text("移除")
                     }
                 }
             }
@@ -546,7 +550,7 @@ private fun RecordLibraryEntryCard(
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)
             .clip(RoundedCornerShape(2.dp)).background(colors.surfaceVariant)
-            .border(if (selected) 2.dp else .6.dp, if (selected) colors.primary else colors.outlineVariant, RoundedCornerShape(2.dp))) {
+            .border(if (selected) 2.dp else .6.dp, colors.outlineVariant, RoundedCornerShape(2.dp))) {
             if (cover != null) androidx.compose.foundation.Image(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Column(Modifier.fillMaxSize().padding(9.dp), verticalArrangement = Arrangement.Center) {
                 Text(entry.preview.ifBlank { entry.title }, color = colors.onSurfaceVariant,
