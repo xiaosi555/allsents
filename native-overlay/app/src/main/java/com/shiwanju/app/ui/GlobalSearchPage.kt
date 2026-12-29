@@ -450,14 +450,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(terms, category, sourceRevision) {
   readerContentHits=emptyList()
   if (terms.isEmpty() || (category!="全部" && category!="阅读")) {
-   readerContentHits=emptyList()
    readerIndexing=false
   } else {
    // Wait for a short pause in typing so a fast query edit does not trigger
    // repeated document scans. The loader reuses its on-device text cache.
-   readerContentHits=emptyList()
-   delay(300)
    readerIndexing=true
+   delay(300)
    val found=withContext(Dispatchers.IO) {
     val results=mutableListOf<GlobalHit>()
     for (book in ReadestLocalStore.loadBooks(context)) {
