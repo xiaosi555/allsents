@@ -252,6 +252,7 @@ internal fun RecordLibraryHome(
             format = entry.subtitle,
             addedAt = entry.updatedAt,
             lastOpenedAt = entry.updatedAt,
+            author = entry.subtitle,
             coverPath = entry.coverPath,
             group = entry.group,
             pinned = entry.pinned

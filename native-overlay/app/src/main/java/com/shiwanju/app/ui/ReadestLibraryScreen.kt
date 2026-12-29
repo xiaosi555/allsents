@@ -472,17 +472,7 @@ internal fun ReadestLibraryScreen(
                     }
                 }
                 gridItems(visibleBooks.filter { it.group.isBlank() || activeGroup != null }, key = { it.uri }) { book ->
-                    val record = recordEntries.firstOrNull { it.id == book.uri }
-                    if (recordKind != null && record != null) {
-                        RecordLibraryEntryCard(
-                            entry = record, selected = book.uri in selectedUris, selectionMode = selectionMode,
-                            onClick = {
-                                if (selectionMode) selectedUris = if (book.uri in selectedUris) selectedUris - book.uri else selectedUris + book.uri
-                                else onOpen(book)
-                            },
-                            onLongClick = { selectedUris = selectedUris + book.uri }
-                        )
-                    } else ReadestWeReadGridBookItem(
+                    ReadestWeReadGridBookItem(
                         book = book,
                         selected = book.uri in selectedUris,
                         selectionMode = selectionMode,

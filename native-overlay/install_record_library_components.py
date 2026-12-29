@@ -44,7 +44,7 @@ for marker in required:
 for forbidden in ("RecordLibrarySearchBar(", "RecordLibraryGrid(", "RecordLibraryAddCard(", "RecordLibraryEmptyState("):
     if forbidden in source:
         raise SystemExit("Record-only component unexpectedly wired into Readest: " + forbidden)
-for marker in ("recordKind: String? = null", "recordEntries: List<RecordLibraryEntry> = emptyList()", "RecordLibraryEntryCard("):
+for marker in ("recordKind: String? = null", "recordEntries: List<RecordLibraryEntry> = emptyList()", "ReadestWeReadGridBookItem("):
     if marker not in source:
         raise SystemExit("Shared Readest library adapter missing: " + marker)
 for marker in ("ReadestLibraryScreen(", "recordKind = kind", "additionalGroups = RecordLibraryStore.groups(context, kind)"):
