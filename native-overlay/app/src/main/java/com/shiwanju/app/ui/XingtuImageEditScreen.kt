@@ -45,7 +45,7 @@ fun XingtuImageEditScreen(
     var currentImageName by remember { mutableStateOf(sourceImageName) }
     fun returnToPreviousLevel() {
         if (!returnToArticleDock && currentImageName.isNotBlank()) {
-            RecordLibraryStore.captureImageRecord(context, currentImageName)
+            RecordLibraryStore.captureImageRecord(context, currentImageName, activeTool)
         }
         if (returnToArticleDock && currentImageName.isNotBlank()) {
             context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
