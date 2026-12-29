@@ -123,11 +123,11 @@ def ensure_main_import(import_line: str) -> None:
     global main
     if import_line in main:
         return
-    package_match = re.search(r"(?m)^package\\s+[A-Za-z0-9_.]+\\s*$", main)
+    package_match = re.search(r"(?m)^package\s+[A-Za-z0-9_.]+\s*$", main)
     if package_match is None:
         raise SystemExit("MainActivity package declaration not found; cannot safely add imports")
     insert_at = package_match.end()
-    main = main[:insert_at] + "\\n" + import_line + main[insert_at:]
+    main = main[:insert_at] + "\n" + import_line + main[insert_at:]
 
 ensure_main_import("import androidx.activity.compose.BackHandler\\n")
 ensure_main_import("import com.shiwanju.app.ui.HomeHubScreen\\n")
