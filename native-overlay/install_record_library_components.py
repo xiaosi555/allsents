@@ -90,13 +90,13 @@ if "RecordLibraryGrid(" not in source:
 
 if "RecordLibraryGrid(" in source:
     source = re.sub(
-        r"horizontalArrangement\s*=\\s*Arrangement\.spacedBy\\(18\\.dp\\),",
+        r"horizontalArrangement\s*=\s*Arrangement\.spacedBy\(18\.dp\),",
         "horizontalSpacing = 18.dp,",
         source,
         count=1
     )
     source = re.sub(
-        r"verticalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(20\\.dp\\)",
+        r"verticalArrangement\s*=\s*Arrangement\.spacedBy\(20\.dp\)",
         "verticalSpacing = 20.dp",
         source,
         count=1
