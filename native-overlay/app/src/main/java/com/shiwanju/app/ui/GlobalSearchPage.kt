@@ -405,6 +405,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
        }.onFailure { onNavigate(hit.route) }
       }
       else if(hit.id.startsWith("official:")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
+      else if(hit.id.startsWith("backup:")) selectedArticle=hit
       else onNavigate(hit.route)
      }.padding(14.dp)){
       Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
@@ -424,7 +425,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      Text(article.body.ifBlank { "暂无正文内容" },color=AppColors.MyText,fontSize=14.sp,lineHeight=22.sp)
     }
    },
-   confirmButton={TextButton(onClick={selectedArticle=null}){Text("关闭")}},
+   confirmButton={
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     if(article.id.startsWith("backup:")) TextButton(onClick={selectedArticle=null; onNavigate("my:backup")}){Text("打开备份页")}
+     TextButton(onClick={selectedArticle=null}){Text("关闭")}
+    }
+   },
    containerColor=AppColors.MyCard
   )
  }
