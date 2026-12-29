@@ -610,7 +610,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
          context.startActivity(Intent.createChooser(open,"选择打开文件的软件"))
         }.onFailure { onNavigate(hit.route) }
        }
-       hit.id.startsWith("official:") -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
+       hit.id.startsWith("official:") -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }.onFailure { onNavigate(hit.route) }
        hit.id.startsWith("backup:") -> selectedArticle=hit
        else -> onNavigate(hit.route)
       }
