@@ -112,45 +112,25 @@ VM.write_text(vm, encoding="utf-8")
 
 # Root navigation stack. Child editors keep priority for their own panels, selections and keyboard.
 main = MAIN.read_text(encoding="utf-8")
-if "import androidx.activity.compose.BackHandler" not in main:
-    anchor = "import androidx.activity.compose.setContent\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity setContent import anchor not found")
-    main = main.replace(anchor, anchor + "import androidx.activity.compose.BackHandler\n", 1)
-if "import com.shiwanju.app.ui.HomeHubScreen" not in main:
-    anchor = "import com.shiwanju.app.ui.MyScreen\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity MyScreen import anchor not found")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.HomeHubScreen\n", 1)
-if "import com.shiwanju.app.ui.XingtuImageEditScreen" not in main:
-    anchor = "import com.shiwanju.app.ui.MyScreen\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.XingtuImageEditScreen\n", 1)
-if "import com.shiwanju.app.ui.QuoteCardsPage" not in main:
-    anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.QuoteCardsPage\n", 1)
-if "import com.shiwanju.app.ui.ConversionHubScreen" not in main:
-    anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ConversionHubScreen\n", 1)
-if "import com.shiwanju.app.ui.RecordLibraryHome" not in main:
-    anchor = "package com.shiwanju.app\\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity package import anchor not found")
-    main = main.replace(anchor, anchor + """import com.shiwanju.app.ui.TextRecordHomeScreen
-import com.shiwanju.app.ui.ArticleRecordHomeScreen
-import com.shiwanju.app.ui.ImageRecordHomeScreen
-import com.shiwanju.app.ui.RecordLibraryStore
-""", 1)
-if "import com.shiwanju.app.ui.ConversionTaskScreen" not in main:
-    anchor = "import com.shiwanju.app.ui.ConversionHubScreen\n"
-    if anchor not in main:
-        raise SystemExit("MainActivity ConversionHubScreen import anchor not found")
-    main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ConversionTaskScreen\n", 1)
+def ensure_main_import(import_line: str) -> None:
+    global main
+    if import_line in main:
+        return
+    package_anchor = "package com.shiwanju.app\\n"
+    if package_anchor not in main:
+        raise SystemExit("MainActivity package declaration not found; cannot safely add imports")
+    main = main.replace(package_anchor, package_anchor + import_line, 1)
+
+ensure_main_import("import androidx.activity.compose.BackHandler\\n")
+ensure_main_import("import com.shiwanju.app.ui.HomeHubScreen\\n")
+ensure_main_import("import com.shiwanju.app.ui.XingtuImageEditScreen\\n")
+ensure_main_import("import com.shiwanju.app.ui.QuoteCardsPage\\n")
+ensure_main_import("import com.shiwanju.app.ui.ConversionHubScreen\\n")
+ensure_main_import("import com.shiwanju.app.ui.TextRecordHomeScreen\\n")
+ensure_main_import("import com.shiwanju.app.ui.ArticleRecordHomeScreen\\n")
+ensure_main_import("import com.shiwanju.app.ui.ImageRecordHomeScreen\\n")
+ensure_main_import("import com.shiwanju.app.ui.RecordLibraryStore\\n")
+ensure_main_import("import com.shiwanju.app.ui.ConversionTaskScreen\\n")
 if 'if (vm.screen == "home") true else !AppColors.IsDark' not in main:
     main = main.replace('!AppColors.IsDark\n', 'if (vm.screen == "home") false else !AppColors.IsDark\n', 1)
 old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
