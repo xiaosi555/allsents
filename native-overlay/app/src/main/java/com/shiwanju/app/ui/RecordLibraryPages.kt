@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -217,7 +216,7 @@ internal fun RecordLibraryHome(
         }
     }
 
-    Column(modifier.fillMaxSize().background(colors.background)) {
+    Column(modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
