@@ -99,6 +99,27 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "readest_library"
    )
   }
+  val canvasSearchHits = runCatching {
+   val rawState = context.getSharedPreferences("xingtu_v4_canvas_prefs",Context.MODE_PRIVATE).getString("document_state","").orEmpty()
+   if (rawState.isBlank()) emptyList() else {
+    val state = org.json.JSONObject(rawState)
+    val html = state.optString("html").take(200000)
+    val plain = android.text.Html.fromHtml(html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+     .replace(Regex("\\s+")," ").trim()
+    val imageNames = Regex("""<img\\b[^>]*(?:alt=["']([^"']*)["'])?[^>]*src=["']([^"']+)["'][^>]*>""",RegexOption.IGNORE_CASE)
+     .findAll(html).mapNotNull { match ->
+      val alt = match.groupValues.getOrNull(1).orEmpty().trim()
+      val src = match.groupValues.getOrNull(2).orEmpty().substringAfterLast('/').substringBefore('?')
+      listOf(alt,src).filter { it.isNotBlank() }.joinToString(" ")
+     }.toList().distinct()
+    val searchable = listOf(plain,imageNames.joinToString(" "),state.optString("canvasWidth"),state.optString("canvasHeight"))
+     .filter { it.isNotBlank() }.joinToString(" · ").take(4000)
+    if (searchable.isBlank() && !html.contains("<img",ignoreCase=true)) emptyList()
+    else listOf(GlobalHit("canvas:current","其他","当前图片画布",
+     listOf("图片编辑 画布 自动保存",searchable).filter { it.isNotBlank() }.joinToString(" · "),
+     "xingtu_article_editor_v4"))
+   }
+  }.getOrDefault(emptyList())
   val conversionHistory = runCatching {
    val saved = org.json.JSONArray(context.getSharedPreferences("conversion_search_history",Context.MODE_PRIVATE).getString("items","[]") ?: "[]")
    (0 until saved.length()).mapNotNull { index ->
@@ -117,7 +138,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "official")
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
-  globalTools+quotes+articles+readerBooks+conversionHistory+officialArticles+officialAccountHit
+  globalTools+quotes+articles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
