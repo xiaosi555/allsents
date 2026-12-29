@@ -33,7 +33,7 @@ patch("ReadestLibraryPage.kt", [
 patch("ReadestReaderScreen.kt", [
     (
         "    originalHtml: String? = null,\n    originalFormat: String? = null,\n    onBack: () -> Unit",
-        "    originalHtml: String? = null,\n    originalFormat: String? = null,\n    initialPosition: Int? = null,\n    onBack: () -> Unit"
+        "    originalHtml: String? = null,\n    originalFormat: String? = null,\n    initialPosition: Int? = null,\n    initialLine: Int? = null,\n    onBack: () -> Unit"
     ),
     (
         "    LaunchedEffect(bookUri, scroll.maxValue) {\n        val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)\n        val legacyPosition = ReadestLocalStore.progress(context, bookUri)\n        if (!restored && (scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {\n            val fraction = savedFraction ?: if (scroll.maxValue > 0) {\n                (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)\n            } else 0f\n            scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))",
@@ -55,6 +55,23 @@ ensure_call(
     "                originalFormat = originalFormat,\n                onBack = { selectedBook = null }",
     "                originalFormat = originalFormat,\n                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }"
 )
+patch("ReadestLibraryPage.kt", [
+    (
+        "    var requestedPage by remember { mutableStateOf<Int?>(null) }",
+        "    var requestedPage by remember { mutableStateOf<Int?>(null) }\n    var requestedLine by remember { mutableStateOf<Int?>(null) }"
+    ),
+    (
+        "            requestedPage = if (selectedBook != null) prefs.getInt(\"open_book_page\", -1).takeIf { it >= 0 } else null\n            prefs.edit().remove(\"open_book_uri\").remove(\"open_book_position\").remove(\"open_book_page\").apply()",
+        "            requestedPage = if (selectedBook != null) prefs.getInt(\"open_book_page\", -1).takeIf { it >= 0 } else null\n            requestedLine = if (selectedBook != null) prefs.getInt(\"open_book_line\", -1).takeIf { it >= 0 } else null\n            prefs.edit().remove(\"open_book_uri\").remove(\"open_book_position\").remove(\"open_book_page\").remove(\"open_book_line\").apply()"
+    )
+])
+
+ensure_call(
+    "initialLine = requestedLine",
+    "                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }",
+    "                initialPosition = requestedPosition,\n                initialLine = requestedLine,\n                onBack = { selectedBook = null }"
+)
+
 ensure_call(
     "initialPage = requestedPage",
     "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })",
