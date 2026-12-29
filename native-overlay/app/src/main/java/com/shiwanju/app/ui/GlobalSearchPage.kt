@@ -113,6 +113,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
+   val sources = listOf("tools", "quotes", "articles", "books", "official")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
