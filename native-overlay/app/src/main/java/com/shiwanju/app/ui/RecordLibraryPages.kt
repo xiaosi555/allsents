@@ -70,7 +70,7 @@ internal object RecordLibraryStore {
         val index = current.indexOfFirst { it.id == entry.id }
         if (index >= 0) current[index] = entry else current.add(0, entry)
         val array = JSONArray()
-        current.sortedByDescending { it.updatedAt }.take(120).forEach { item ->
+        current.sortedByDescending { it.updatedAt }.take(40).forEach { item ->
             array.put(JSONObject().put("id", item.id).put("title", item.title)
                 .put("subtitle", item.subtitle).put("preview", item.preview)
                 .put("payload", item.payload).put("updatedAt", item.updatedAt)
@@ -129,7 +129,7 @@ internal object RecordLibraryStore {
         val now = System.currentTimeMillis()
         save(context, "text", RecordLibraryEntry(
             id = id, title = body.lineSequence().firstOrNull()?.take(32).orEmpty().ifBlank { "未命名文案" },
-            subtitle = "文案页创建记录", preview = body.take(140), payload = body, updatedAt = now
+            subtitle = "文案页创建记录", preview = body.take(6000), payload = body, updatedAt = now
         ))
         store.edit().remove("active_text_record_id").apply()
     }
@@ -153,15 +153,15 @@ internal object RecordLibraryStore {
         val title = runCatching {
             val state = JSONObject(payload)
             val html = state.optString("html")
-            val plain = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+            android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
                 .replace(Regex("\\s+"), " ").trim()
-            plain.take(32).ifBlank { "未命名文章" }
-        }.getOrDefault("未命名文章")
+        }.getOrDefault("")
+        val title = plain.take(32).ifBlank { "未命名文章" }
         val now = System.currentTimeMillis()
         val id = canvas.getString("active_record_id", "").orEmpty().ifBlank { "article-$now" }
         save(context, kind, RecordLibraryEntry(
             id = id, title = title, subtitle = "文章编辑记录",
-            preview = title, payload = payload, updatedAt = now
+            preview = plain.take(6000).ifBlank { title }, payload = payload, updatedAt = now
         ))
         canvas.edit().putString("active_record_id", id).apply()
     }
