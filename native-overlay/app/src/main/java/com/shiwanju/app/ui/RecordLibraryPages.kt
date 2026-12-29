@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -184,6 +186,36 @@ internal object RecordLibraryStore {
 }
 
 @Composable
+private fun RecordLibraryTheme(content: @Composable () -> Unit) {
+    val systemDark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val palette = if (systemDark) {
+        ReadestThemePalette(Color(0xFF191919), Color(0xFFCFCFCF), Color(0xFFA6A6A6))
+    } else {
+        readestThemePalette("weread-grass", false)
+    }
+    val colors = MaterialTheme.colorScheme.copy(
+        primary = palette.accent,
+        onPrimary = palette.foreground,
+        error = palette.accent,
+        onError = palette.foreground,
+        secondary = palette.accent,
+        onSecondary = palette.foreground,
+        background = palette.background,
+        onBackground = palette.foreground,
+        surface = if (systemDark) Color(0xFF242424) else palette.background,
+        onSurface = if (systemDark) Color(0xFFF2F2F2) else palette.foreground,
+        surfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.10f else 0.055f),
+        onSurfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.80f else 0.72f),
+        outlineVariant = if (systemDark) Color(0xFF333333) else palette.foreground.copy(alpha = 0.16f),
+        primaryContainer = palette.accent.copy(alpha = 0.18f),
+        onPrimaryContainer = palette.foreground,
+        secondaryContainer = palette.accent.copy(alpha = 0.18f),
+        onSecondaryContainer = palette.foreground
+    )
+    MaterialTheme(colorScheme = colors, content = content)
+}
+
+@Composable
 internal fun RecordLibraryHome(
     title: String,
     kind: String,
@@ -206,6 +238,8 @@ internal fun RecordLibraryHome(
     var showAddGroup by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
+    val systemDark = colors.background.luminance() < .5f
+    val searchSurface = if (systemDark) Color(0xFF242424) else colors.onBackground.copy(alpha = .055f).compositeOver(colors.background)
     val groupedEntries = entries.map { entry ->
         entry.copy(group = RecordLibraryStore.groupFor(context, kind, entry.id) ?: entry.group)
     }
@@ -218,18 +252,22 @@ internal fun RecordLibraryHome(
         }
 
     Column(modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = colors.onSurfaceVariant)
-            }
-            Text(title, color = colors.onBackground, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        }
         RecordLibrarySearchBar(
-            query = query, onQueryChange = { query = it }, placeholder = placeholder,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = placeholder,
+            containerColor = searchSurface,
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 12.dp),
+            trailingContent = {
+                Box(Modifier.width(1.dp).fillMaxHeight(.58f).background(colors.outlineVariant))
+                Text(
+                    "拾万句",
+                    modifier = Modifier.padding(horizontal = 17.dp),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         )
         Row(
             Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 8.dp),
@@ -240,7 +278,19 @@ internal fun RecordLibraryHome(
                     FilterChip(
                         selected = selectedGroup == group,
                         onClick = { selectedGroup = group },
-                        label = { Text(group, fontSize = 12.sp) }
+                        label = { Text(group, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = colors.surfaceVariant,
+                            labelColor = colors.onSurfaceVariant,
+                            selectedContainerColor = colors.surfaceVariant,
+                            selectedLabelColor = colors.onSurface
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selectedGroup == group,
+                            borderColor = colors.outlineVariant,
+                            selectedBorderColor = colors.outlineVariant
+                        )
                     )
                 }
             }
@@ -282,13 +332,33 @@ internal fun RecordLibraryHome(
     if (showAddGroup) {
         AlertDialog(
             onDismissRequest = { showAddGroup = false; newGroupName = "" },
+            containerColor = colors.surface,
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurface,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = { Text("新建分组") },
             text = {
-                OutlinedTextField(value = newGroupName, onValueChange = { newGroupName = it },
-                    singleLine = true, label = { Text("分组名称") })
+                OutlinedTextField(
+                    value = newGroupName,
+                    onValueChange = { newGroupName = it },
+                    singleLine = true,
+                    label = { Text("分组名称") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        focusedBorderColor = colors.outlineVariant,
+                        unfocusedBorderColor = colors.outlineVariant,
+                        focusedLabelColor = colors.onSurfaceVariant,
+                        unfocusedLabelColor = colors.onSurfaceVariant,
+                        cursorColor = colors.onSurface
+                    )
+                )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface),
+                    onClick = {
                     val name = newGroupName.trim()
                     if (name.isNotEmpty()) {
                         RecordLibraryStore.addGroup(context, kind, name)
@@ -298,33 +368,53 @@ internal fun RecordLibraryHome(
                     newGroupName = ""
                 }) { Text("创建") }
             },
-            dismissButton = { TextButton(onClick = { showAddGroup = false }) { Text("取消") } }
+            dismissButton = { TextButton(
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant),
+                onClick = { showAddGroup = false }
+            ) { Text("取消") } }
         )
     }
     groupTarget?.let { entry ->
         var targetGroup by remember(entry.id) { mutableStateOf(entry.group) }
         AlertDialog(
             onDismissRequest = { groupTarget = null },
+            containerColor = colors.surface,
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurface,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = { Text("移动到分组") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     (listOf("未分组") + groups).forEach { group ->
                         Row(Modifier.fillMaxWidth().clickable { targetGroup = if (group == "未分组") "" else group }
                             .padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = targetGroup == if (group == "未分组") "" else group,
-                                onClick = { targetGroup = if (group == "未分组") "" else group })
+                            RadioButton(
+                                selected = targetGroup == if (group == "未分组") "" else group,
+                                onClick = { targetGroup = if (group == "未分组") "" else group },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = colors.onSurface,
+                                    unselectedColor = colors.onSurfaceVariant
+                                )
+                            )
                             Text(group, color = colors.onSurface)
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    RecordLibraryStore.moveToGroup(context, kind, entry.id, targetGroup)
-                    groupTarget = null
-                }) { Text("完成") }
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface),
+                    onClick = {
+                        RecordLibraryStore.moveToGroup(context, kind, entry.id, targetGroup)
+                        groupTarget = null
+                    }
+                ) { Text("完成") }
             },
-            dismissButton = { TextButton(onClick = { groupTarget = null }) { Text("取消") } }
+            dismissButton = { TextButton(
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant),
+                onClick = { groupTarget = null }
+            ) { Text("取消") } }
         )
     }
 }
@@ -363,35 +453,52 @@ internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: (
     val context = LocalContext.current
     var selected by remember { mutableStateOf<RecordLibraryEntry?>(null) }
     val entries = RecordLibraryStore.load(context, "text")
-    RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
-        "在文案页创建并退出后，记录会显示在这里", Icons.Outlined.Description, entries, onBack, onAdd,
-        onOpen = { selected = it })
-    selected?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(entry.title) },
-            text = {
-                val scroll = androidx.compose.foundation.rememberScrollState()
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll)) {
-                    Text(entry.payload, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
+    RecordLibraryTheme {
+        RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
+            "在文案页创建并退出后，记录会显示在这里", Icons.Outlined.Description, entries, onBack, onAdd,
+            onOpen = { selected = it })
+        selected?.let { entry ->
+            val colors = MaterialTheme.colorScheme
+            AlertDialog(
+                onDismissRequest = { selected = null },
+                containerColor = colors.surface,
+                titleContentColor = colors.onSurface,
+                textContentColor = colors.onSurface,
+                tonalElevation = 0.dp,
+                shape = RoundedCornerShape(18.dp),
+                title = { Text(entry.title) },
+                text = {
+                    val scroll = androidx.compose.foundation.rememberScrollState()
+                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll)) {
+                        Text(entry.payload, color = colors.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { selected = null },
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface)
+                    ) { Text("关闭") }
                 }
-            },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("关闭") } }
-        )
+            )
+        }
     }
 }
 @Composable
 internal fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "article")
-    RecordLibraryHome("文章记录", "article", "搜索文章标题或正文", "新建文章", "暂无文章记录",
-        "创建并保存的文章会显示在这里", Icons.Outlined.Article, entries, onBack, onAdd, onOpen)
+    RecordLibraryTheme {
+        RecordLibraryHome("文章记录", "article", "搜索文章标题或正文", "新建文章", "暂无文章记录",
+            "创建并保存的文章会显示在这里", Icons.Outlined.Article, entries, onBack, onAdd, onOpen)
+    }
 }
 
 @Composable
 internal fun ImageRecordHomeScreen(tool: String, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "image")
-    RecordLibraryHome("作图记录", "image", "搜索图片名称或编辑内容", "添加图片", "暂无作图记录",
-        "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.Image, entries, onBack, onAdd, onOpen)
+    RecordLibraryTheme {
+        RecordLibraryHome("作图记录", "image", "搜索图片名称或编辑内容", "添加图片", "暂无作图记录",
+            "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.Image, entries, onBack, onAdd, onOpen)
+    }
 }
