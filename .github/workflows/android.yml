@@ -1,5 +1,6 @@
 # Rebuild after correcting Compose system-bar icon contrast scope. Backup Kotlin compile fix: provide LocalContext and use StrokeJoin.
 name: Android APK Build
+# Record-library compile-fix verification
 
 on:
   push:
