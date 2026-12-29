@@ -317,12 +317,12 @@ s = s.replace('val Line: Color get() = if (darkAppearance) Color(0xFF353B40) els
 s = s.replace('val TextMain: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF17191B)',
               'val TextMain = Color(0xFFDDDDDD)')
 s = s.replace('val TextDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF737B82)',
-              'val TextDim = Color(0xFF888888)')
+              'val TextDim: Color get() = if (darkAppearance) Color(0xFFAAAAAA) else Color(0xFF858585)')
 s = s.replace('val MyBg: Color get() = Bg', 'val MyBg: Color get() = if (darkAppearance) Color(0xFF111315) else Color(0xFFF7F7F7)')
 s = s.replace('val MyCard: Color get() = Panel', 'val MyCard: Color get() = if (darkAppearance) Color(0xFF1C2023) else Color(0xFFFFFFFF)')
 s = s.replace('val MyText: Color get() = TextMain', 'val MyText: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF111827)')
-s = s.replace('val MyDim: Color get() = TextDim', 'val MyDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF6B7280)')
-s = s.replace('val MySubText: Color get() = TextDim', 'val MySubText: Color get() = MyDim')
+s = s.replace('val MyDim: Color get() = TextDim', 'val MyDim: Color get() = TextDim')
+s = s.replace('val MySubText: Color get() = TextDim', 'val MySubText: Color get() = TextDim')
 s = s.replace('val MyLine: Color get() = Line', 'val MyLine: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE5E7EB)')
 write(p, s)
 
