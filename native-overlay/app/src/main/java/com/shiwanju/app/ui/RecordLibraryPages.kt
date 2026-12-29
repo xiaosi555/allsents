@@ -3,7 +3,6 @@ package com.shiwanju.app.ui
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -512,7 +511,7 @@ private fun RecordLibraryGroupFolderItem(
                                     val bitmap = remember(entry.coverPath) {
                                         if (entry.coverPath.isBlank()) null else runCatching { BitmapFactory.decodeFile(entry.coverPath)?.asImageBitmap() }.getOrNull()
                                     }
-                                    if (bitmap != null) Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    if (bitmap != null) androidx.compose.foundation.Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                     else Text(entry.title, color = colors.onSurfaceVariant, fontSize = 6.sp, maxLines = 3,
                                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(3.dp))
                                 }
@@ -548,7 +547,7 @@ private fun RecordLibraryEntryCard(
         Box(Modifier.fillMaxWidth().aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)
             .clip(RoundedCornerShape(2.dp)).background(colors.surfaceVariant)
             .border(if (selected) 2.dp else .6.dp, if (selected) colors.primary else colors.outlineVariant, RoundedCornerShape(2.dp))) {
-            if (cover != null) Image(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (cover != null) androidx.compose.foundation.Image(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Column(Modifier.fillMaxSize().padding(9.dp), verticalArrangement = Arrangement.Center) {
                 Text(entry.preview.ifBlank { entry.title }, color = colors.onSurfaceVariant,
                     fontSize = 10.sp, lineHeight = 14.sp, maxLines = 7, overflow = TextOverflow.Ellipsis)
