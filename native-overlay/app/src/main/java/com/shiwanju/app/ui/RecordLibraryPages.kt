@@ -91,6 +91,11 @@ internal object RecordLibraryStore {
         prefs(context).edit().putString(recordsKey(kind), array.toString()).apply()
     }
 
+    fun groupFor(context: Context, kind: String, id: String): String? = runCatching {
+        val map = JSONObject(prefs(context).getString(groupMapKey(kind), "{}") ?: "{}")
+        if (map.has(id)) map.optString(id) else null
+    }.getOrNull()
+
     fun groups(context: Context, kind: String): List<String> = runCatching {
         val array = JSONArray(prefs(context).getString(groupsKey(kind), "[]") ?: "[]")
         (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.distinct()
@@ -105,8 +110,24 @@ internal object RecordLibraryStore {
     }
 
     fun moveToGroup(context: Context, kind: String, id: String, group: String) {
-        val entry = load(context, kind).firstOrNull { it.id == id } ?: return
-        save(context, kind, entry.copy(group = group, updatedAt = System.currentTimeMillis()))
+        val map = runCatching { JSONObject(prefs(context).getString(groupMapKey(kind), "{}") ?: "{}") }.getOrDefault(JSONObject())
+        map.put(id, group)
+        prefs(context).edit().putString(groupMapKey(kind), map.toString()).apply()
+        load(context, kind).firstOrNull { it.id == id }?.let {
+            save(context, kind, it.copy(group = group, updatedAt = System.currentTimeMillis()))
+        }
+    }
+
+    fun beginCanvasRecord(context: Context) {
+        captureCanvasRecord(context, "article")
+        val id = "article-" + System.currentTimeMillis()
+        context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE)
+            .edit().putString("active_record_id", id).putString("document_state", "").apply()
+    }
+
+    fun openCanvasRecord(context: Context, entry: RecordLibraryEntry) {
+        context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE)
+            .edit().putString("active_record_id", entry.id).putString("document_state", entry.payload).apply()
     }
 
     fun captureCanvasRecord(context: Context, kind: String) {
@@ -165,8 +186,11 @@ internal fun RecordLibraryHome(
     var showAddGroup by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
-    val visible = remember(entries, query, selectedGroup) {
-        entries.filter { entry ->
+    val groupedEntries = remember(entries, kind, groups) {
+        entries.map { entry -> entry.copy(group = RecordLibraryStore.groupFor(context, kind, entry.id) ?: entry.group) }
+    }
+    val visible = remember(groupedEntries, query, selectedGroup) {
+        groupedEntries.filter { entry ->
             val queryMatch = query.isBlank() || listOf(entry.title, entry.subtitle, entry.preview)
                 .any { it.contains(query, ignoreCase = true) }
             val groupMatch = selectedGroup == "全部" || entry.group == selectedGroup ||
@@ -281,6 +305,7 @@ internal fun RecordLibraryHome(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun RecordLibraryEntryCard(
     entry: RecordLibraryEntry,
