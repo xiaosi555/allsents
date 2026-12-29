@@ -170,7 +170,7 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) { v
                         }
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackLevel() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackLevel() }
-                        vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { vm.goBackLevel() }
+                        vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { RecordLibraryStore.captureCanvasRecord(this@MainActivity, "article"); vm.goBackLevel() }
                         vm.screen == "layout" -> LayoutScreen(vm)
                         vm.screen == "my" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         vm.screen.startsWith("my:") -> HomeHubScreen(vm) { vm.navigateScreen(it) }
