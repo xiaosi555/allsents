@@ -179,17 +179,20 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) { v
                             val recordTool = vm.screen.substringAfter(":", "crop")
                             ImageRecordHomeScreen(
                                 tool = recordTool,
+                                onBack = { vm.goBackLevel() },
                                 onAdd = { vm.navigateScreen("xingtu_image_editor:" + recordTool) },
                                 onOpen = { entry -> vm.navigateScreen("xingtu_image_editor:crop:" + entry.payload) }
                             )
                         }
                         vm.screen == "copy_record_home" -> TextRecordHomeScreen(
                             vm,
+                            onBack = { vm.goBackLevel() },
                             onAdd = { vm.navigateScreen("layout") },
                             onOpen = { entry -> vm.rollHistory(entry.id); vm.navigateScreen("layout") }
                         )
                         vm.screen == "article_record_home" -> ArticleRecordHomeScreen(
                             vm,
+                            onBack = { vm.goBackLevel() },
                             onAdd = { RecordLibraryStore.beginCanvasRecord(this@MainActivity); vm.navigateScreen("xingtu_article_editor_v4") },
                             onOpen = { entry -> RecordLibraryStore.openCanvasRecord(this@MainActivity, entry); vm.navigateScreen("xingtu_article_editor_v4") }
                         )
