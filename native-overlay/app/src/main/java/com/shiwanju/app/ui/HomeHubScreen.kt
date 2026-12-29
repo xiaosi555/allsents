@@ -703,6 +703,39 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                     }
                 }
 
+                val homeImageRecords = RecordLibraryStore.load(context, "image")
+                if (homeImageRecords.size > 5) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("作图记录", color = AppColors.MyText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f))
+                        Text("全部", color = AppColors.MyDim, fontSize = 12.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onNavigate("image_record_home") }
+                                .padding(horizontal = 6.dp, vertical = 4.dp))
+                    }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val recordCardWidth = (maxWidth - 32.dp) / 3.5f
+                        LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(end = 1.dp)) {
+                            items(homeImageRecords, key = { it.id }) { entry ->
+                                Column(Modifier.width(recordCardWidth).clip(RoundedCornerShape(6.dp))
+                                    .clickable { onNavigate("image_record_home:crop:" + entry.id) }) {
+                                    Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(AppColors.Field)) {
+                                        if (entry.coverPath.isNotBlank()) {
+                                            coil.compose.AsyncImage(model = entry.coverPath, contentDescription = entry.title,
+                                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                        } else {
+                                            Text(entry.preview.ifBlank { entry.title }, color = AppColors.MyDim, fontSize = 10.sp,
+                                                maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(8.dp))
+                                        }
+                                    }
+                                    Text(entry.title, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                                        color = AppColors.MyText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
                 // Daily ten quotes are sampled across every category/source file and kept
                 // stable for the local calendar day. Clearing app data/reinstalling reshuffles.
                 val dailyTenPrefs = remember(context) {
