@@ -72,6 +72,25 @@ fun XingtuImageEditScreen(
     val overlaySession = remember(sourceImageName) { XingtuOverlaySession() }
     var decorationTab by remember(sourceImageName) { mutableStateOf("贴纸") }
     var decorationPanelVisible by remember { mutableStateOf(true) }
+    var searchTarget by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(initialTool) {
+        val prefs = context.getSharedPreferences("global_image_search", android.content.Context.MODE_PRIVATE)
+        if (prefs.getString("pending_tool", null) == initialTool) {
+            val target = prefs.getString("pending_target", null)
+            prefs.edit().remove("pending_tool").remove("pending_target").apply()
+            searchTarget = target
+            if (initialTool == "decoration") {
+                decorationTab = when (target) {
+                    "添加文字" -> "文字"
+                    "贴纸" -> "贴纸"
+                    "形状" -> "形状"
+                    "图层管理" -> "图层"
+                    else -> decorationTab
+                }
+                decorationPanelVisible = true
+            }
+        }
+    }
     LaunchedEffect(overlaySession.decorationReopenRequest) {
         val item = overlaySession.decorationReopenItemId?.let { id -> overlaySession.items.firstOrNull { it.id == id } }
         if (item != null) {
@@ -263,6 +282,7 @@ fun XingtuImageEditScreen(
         )
         "color" -> XingtuV4ColorAdjustEditor(
             source = toolSourceBitmap,
+            searchTarget = searchTarget,
             compareBitmap = originalSourceBitmap ?: sourceBitmap,
             overlayPreview = layerPreview,
             layerSession = overlaySession,
