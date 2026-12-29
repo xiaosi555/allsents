@@ -11,6 +11,21 @@ if not component_source.is_file():
     raise SystemExit(f"Missing shared record-library components: {component_source}")
 shutil.copy2(component_source, UI / "RecordLibraryComponents.kt")
 
+# The deploy archive may contain an older RecordLibraryPages.kt without Image.
+# Install the maintained overlay explicitly and verify the Compose Image import.
+pages_source = OVERLAY / "RecordLibraryPages.kt"
+if not pages_source.is_file():
+    raise SystemExit(f"Missing record-library pages: {pages_source}")
+pages = pages_source.read_text(encoding="utf-8")
+image_import = "import androidx.compose.foundation.Image"
+if image_import not in pages.splitlines():
+    raise SystemExit("RecordLibraryPages.kt missing Compose Image import")
+shutil.copy2(pages_source, UI / "RecordLibraryPages.kt")
+installed_pages = (UI / "RecordLibraryPages.kt").read_text(encoding="utf-8")
+if image_import not in installed_pages.splitlines():
+    raise SystemExit("RecordLibraryPages.kt Image import was not installed")
+
+
 screen = UI / "ReadestLibraryScreen.kt"
 source = screen.read_text(encoding="utf-8")
 # Readest must retain its own original search, grid, empty state and cover ratio.
