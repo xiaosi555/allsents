@@ -868,7 +868,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         Modifier.weight(1f).height(48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
-                            .clickable { onNavigate("layout") }
+                            .clickable { onNavigate("copy_record_home") }
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -881,7 +881,7 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         Modifier.weight(1f).height(48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(activeTheme, cardEnd)))
-                            .clickable { onNavigate("xingtu_article_editor_v4") }
+                            .clickable { onNavigate("article_record_home") }
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
