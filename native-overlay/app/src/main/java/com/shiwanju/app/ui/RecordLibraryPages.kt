@@ -29,9 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 internal data class RecordLibraryEntry(
     val id: String,
@@ -252,7 +249,7 @@ internal fun RecordLibraryHome(
         }
 
         RecordLibraryGrid(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 7.dp, bottom = 24.dp),
             horizontalSpacing = 18.dp,
             verticalSpacing = 20.dp
