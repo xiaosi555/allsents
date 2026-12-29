@@ -117,6 +117,6 @@ for line in library_lines:
             continue
         seen.add(stripped)
     deduplicated.append(line)
-library_path.write_text("\\n".join(deduplicated) + "\\n", encoding="utf-8")
+library_path.write_text("\n".join(deduplicated) + "\n", encoding="utf-8")
 
 print("Reader bookmark/annotation position routing installed.")
