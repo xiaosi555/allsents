@@ -54,7 +54,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String,val targetUri:String?=null,val targetPosition:Int?=null,val targetPage:Int?=null)
+private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String,val targetUri:String?=null,val targetPosition:Int?=null,val targetPage:Int?=null,val targetLine:Int?=null)
 private val globalTools = listOf(
  GlobalHit("home","功能","首页","拾万句","home"),
  GlobalHit("quote","功能","文案页","排版 文案","layout"),
@@ -503,7 +503,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       } else if (terms.all { documentContent.contains(it,true) }) {
        val first=documentContent.indexOf(terms.first(),ignoreCase=true).coerceAtLeast(0)
        val start=(first-80).coerceAtLeast(0)
-       results += GlobalHit(book.uri,"阅读",book.title,documentContent.substring(start,(start+240).coerceAtMost(documentContent.length)).replace(Regex("\\s+")," "),"readest_library")
+       val targetLine=documentContent.substring(0,first).count { it == '\\n' }
+       results += GlobalHit(book.uri,"阅读",book.title,documentContent.substring(start,(start+240).coerceAtMost(documentContent.length)).replace(Regex("\\s+")," "),"readest_library",book.uri,targetLine=targetLine)
       }
      }
     }
@@ -599,6 +600,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
         val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id)
         if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position")
         if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page")
+        if(hit.targetLine!=null) edit.putInt("open_book_line",hit.targetLine) else edit.remove("open_book_line")
         edit.apply()
         onNavigate(hit.route)
        }
