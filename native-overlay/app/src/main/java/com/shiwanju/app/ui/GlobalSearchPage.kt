@@ -339,7 +339,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var query by rememberSaveable { mutableStateOf("") }
  var category by rememberSaveable { mutableStateOf("全部") }
  val resultsListState=rememberLazyListState()
- var displayedQuery by remember { mutableStateOf("") }
+ var displayedSearchKey by remember { mutableStateOf<Pair<String,String>?>(null) }
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(12)) }
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
@@ -558,10 +558,9 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else {
   // Content-indexed reader hits replace the corresponding shelf-only entry.
   // Build the lookup once instead of scanning every indexed page for every hit.
-  val readerHitSet = readerContentHits.toHashSet()
-  val readerIds = readerHitSet.mapTo(HashSet()) { it.id }
-  (indexedHits+readerContentHits).filter { hit ->
-   (hit.type!="阅读" || hit.id !in readerIds || hit in readerHitSet) &&
+  val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
+  val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits
+  mergedHits.filter { hit ->
    (category=="全部" || hit.type==category ||
     (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
     (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
@@ -576,9 +575,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    .map { it.first }
  } }
  LaunchedEffect(query,category) {
-  if (displayedQuery != query) {
-   if (displayedQuery.isNotEmpty()) resultsListState.scrollToItem(0)
-   displayedQuery=query
+  val searchKey = query to category
+  if (displayedSearchKey != searchKey) {
+   if (displayedSearchKey != null) resultsListState.scrollToItem(0)
+   displayedSearchKey = searchKey
   }
  }
  fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filterNot { it.equals(clean,ignoreCase=true) }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
