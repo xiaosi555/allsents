@@ -71,19 +71,21 @@ private val globalTools = listOf(
  GlobalHit("color","功能","调色","图片工具","xingtu_image_editor:color"),
  GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
 )
+private data class PinyinSearchText(val compact:String,val initials:String)
+private val pinyinSearchCache = object : android.util.LruCache<String,PinyinSearchText>(2048) {
+ override fun sizeOf(key:String,value:PinyinSearchText):Int =
+  ((key.length + value.compact.length + value.initials.length) * 2 / 1024).coerceAtLeast(1)
+}
 private fun pinyinMatches(value:String, term:String):Boolean {
  if(android.os.Build.VERSION.SDK_INT<24 || term.length<2 || term.any { it.code>127 }) return false
  val needle=term.lowercase().filter { it.isLetterOrDigit() }
  if(needle.isBlank()) return false
- val latin=runCatching {
-  android.icu.text.Transliterator.getInstance("Han-Latin; Latin-ASCII")
-   .transliterate(value.take(6000)).lowercase()
- }.getOrDefault("")
- if(latin.isBlank()) return false
- val compact=latin.filter { it.isLetterOrDigit() }
- if(compact.contains(needle)) return true
- val initials=latin.split(Regex("[^a-z0-9]+")).mapNotNull { it.firstOrNull() }.joinToString("")
- return initials.contains(needle)
+ val source=value.take(6000)
+ val cached=pinyinSearchCache.get(source) ?: runCatching {
+  val latin=android.icu.text.Transliterator.getInstance("Han-Latin; Latin-ASCII").transliterate(source).lowercase()
+  PinyinSearchText(latin.filter { it.isLetterOrDigit() },latin.split(Regex("[^a-z0-9]+")).mapNotNull { it.firstOrNull() }.joinToString(""))
+ }.getOrNull()?.also { pinyinSearchCache.put(source,it) } ?: return false
+ return cached.compact.contains(needle) || cached.initials.contains(needle)
 }
 
 private fun searchRelevanceScore(hit: GlobalHit, terms: List<String>): Int {
@@ -491,9 +493,9 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
         val pageEnd = markers.getOrNull(pageIndex + 1)?.range?.first ?: documentContent.length
         val pageText = documentContent.substring(pageStart, pageEnd).trim()
         if (pageText.isNotBlank() && terms.all { pageText.contains(it,true) }) {
-         val first = terms.map { pageText.indexOf(it,ignoreCase=true) }.filter { it >= 0 }.minOrNull() ?: 0
-         val start = (first - 80).coerceAtLeast(0)
-         val snippet = pageText.substring(start,(start+240).coerceAtMost(pageText.length)).replace(Regex("\\s+")," ")
+         val snippet = buildSearchSnippet(pageText,terms,240).ifBlank {
+          pageText.replace(Regex("\\s+")," ").take(240)
+         }
          val pageNumber = marker.groupValues[1].toIntOrNull() ?: pageIndex
          results += GlobalHit("${book.uri}:page:$pageNumber","阅读",book.title,"第 ${pageNumber + 1} 页 · $snippet","readest_library",book.uri,targetPage=pageNumber)
         }
