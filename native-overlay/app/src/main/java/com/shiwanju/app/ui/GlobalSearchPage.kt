@@ -86,6 +86,40 @@ private fun pinyinMatches(value:String, term:String):Boolean {
  return initials.contains(needle)
 }
 
+private fun searchRelevanceScore(hit: GlobalHit, terms: List<String>): Int {
+ if (terms.isEmpty()) return 0
+ val title = hit.title
+ val body = hit.body
+ val exact = terms.count { title.equals(it, true) }
+ val titleLiteral = terms.count { title.contains(it, true) }
+ val titlePinyin = terms.count { pinyinMatches(title, it) }
+ val bodyLiteral = terms.count { body.contains(it, true) }
+ val bodyPinyin = terms.count { pinyinMatches(body, it) }
+ val allTitle = terms.all { title.contains(it, true) || pinyinMatches(title, it) }
+ val allBody = terms.all { body.contains(it, true) || pinyinMatches(body, it) }
+ val phraseBonus = if (terms.size > 1 && title.contains(terms.joinToString(" "), true)) 180 else 0
+ return (if (exact == terms.size) 1200 else 0) +
+  (if (allTitle) 650 else 0) + titleLiteral * 110 + titlePinyin * 70 +
+  (if (allBody) 180 else 0) + bodyLiteral * 24 + bodyPinyin * 12 + phraseBonus
+}
+
+private fun buildSearchSnippet(body: String, terms: List<String>, maxLength: Int = 120): String {
+ val clean = body.replace(Regex("\\s+"), " ").trim()
+ if (clean.isBlank() || terms.isEmpty()) return ""
+ val positions = terms.map { term -> if (term.isBlank()) -1 else clean.indexOf(term, ignoreCase = true) }.filter { it >= 0 }.distinct()
+ if (positions.isEmpty()) return ""
+ var bestStart = positions.first()
+ var bestScore = Int.MIN_VALUE
+ positions.forEach { position ->
+  val start = (position - 38).coerceAtLeast(0)
+  val window = clean.substring(start, (start + maxLength).coerceAtMost(clean.length))
+  val matched = terms.count { window.contains(it, true) }
+  val score = matched * 100 - start / 100
+  if (score > bestScore) { bestScore = score; bestStart = start }
+ }
+ return clean.substring(bestStart, (bestStart + maxLength).coerceAtMost(clean.length)).trim()
+}
+
 private fun highlightMatches(value:String, terms:List<String>):AnnotatedString = buildAnnotatedString {
  val ranges=mutableListOf<IntRange>()
  terms.filter { it.isNotBlank() }.forEach { term ->
@@ -477,23 +511,19 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    readerIndexing=false
   }
  }
- val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (indexedHits+readerContentHits).filter { hit ->
-  (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
-  (category=="全部" || hit.type==category ||
-   (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
-   (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
+ val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else
+  (indexedHits+readerContentHits).distinctBy { it.type + ":" + it.id }.filter { hit ->
+   (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
+   (category=="全部" || hit.type==category ||
+    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
+    (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
    terms.all { term ->
     hit.title.contains(term,true) || hit.body.contains(term,true) ||
      pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
    }
- }.sortedWith(compareByDescending<GlobalHit> { hit ->
-  when {
-   terms.any { hit.title.equals(it,true) } -> 1000
-   terms.all { hit.title.contains(it,true) } -> 500
-   terms.count { hit.title.contains(it,true) } > 0 -> 300 + terms.count { hit.title.contains(it,true) } * 10
-   else -> terms.count { hit.body.contains(it,true) }
-  }
- }.thenBy { it.title.length }) }
+  }.sortedWith(compareByDescending<GlobalHit> { searchRelevanceScore(it, terms) }
+   .thenBy { it.title.length }.thenBy { it.id })
+ }
  fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
  Column(Modifier.fillMaxSize().background(AppColors.MyBg).statusBarsPadding().padding(horizontal=16.dp)){
   Spacer(Modifier.height(16.dp))
@@ -547,9 +577,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    Text("共找到 ${hits.size} 条" + if(baseIndexing) " · 正在建立本地索引" else if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
     items(hits,key={it.type+":"+it.id}){hit ->
-     val match=terms.map { hit.body.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull()?:0
-     val start=(match-35).coerceAtLeast(0)
-     val snippet=hit.body.substring(start,(start+120).coerceAtMost(hit.body.length)).replace(Regex("\\s+")," ").trim()
+     val snippet=buildSearchSnippet(hit.body,terms)
+     val pinyinOnlyMatch=snippet.isBlank() && terms.any { pinyinMatches(hit.title,it) || pinyinMatches(hit.body,it) }
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
       if(hit.type=="文案" && !hit.id.startsWith("style:")) context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
@@ -571,7 +600,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      }.padding(14.dp)){
       Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
       Text(highlightMatches(hit.title,terms),color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
-      if(snippet.isNotBlank())Text(highlightMatches(snippet,terms),Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+      if(snippet.isNotBlank()) Text(highlightMatches(snippet,terms),Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+      else if(pinyinOnlyMatch) Text("拼音匹配",Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=12.sp)
      }
     }
    }
