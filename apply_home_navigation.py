@@ -129,16 +129,16 @@ def ensure_main_import(import_line: str) -> None:
     insert_at = package_match.end()
     main = main[:insert_at] + "\n" + import_line + main[insert_at:]
 
-ensure_main_import("import androidx.activity.compose.BackHandler\\n")
-ensure_main_import("import com.shiwanju.app.ui.HomeHubScreen\\n")
-ensure_main_import("import com.shiwanju.app.ui.XingtuImageEditScreen\\n")
-ensure_main_import("import com.shiwanju.app.ui.QuoteCardsPage\\n")
-ensure_main_import("import com.shiwanju.app.ui.ConversionHubScreen\\n")
-ensure_main_import("import com.shiwanju.app.ui.TextRecordHomeScreen\\n")
-ensure_main_import("import com.shiwanju.app.ui.ArticleRecordHomeScreen\\n")
-ensure_main_import("import com.shiwanju.app.ui.ImageRecordHomeScreen\\n")
-ensure_main_import("import com.shiwanju.app.ui.RecordLibraryStore\\n")
-ensure_main_import("import com.shiwanju.app.ui.ConversionTaskScreen\\n")
+ensure_main_import("import androidx.activity.compose.BackHandler\n")
+ensure_main_import("import com.shiwanju.app.ui.HomeHubScreen\n")
+ensure_main_import("import com.shiwanju.app.ui.XingtuImageEditScreen\n")
+ensure_main_import("import com.shiwanju.app.ui.QuoteCardsPage\n")
+ensure_main_import("import com.shiwanju.app.ui.ConversionHubScreen\n")
+ensure_main_import("import com.shiwanju.app.ui.TextRecordHomeScreen\n")
+ensure_main_import("import com.shiwanju.app.ui.ArticleRecordHomeScreen\n")
+ensure_main_import("import com.shiwanju.app.ui.ImageRecordHomeScreen\n")
+ensure_main_import("import com.shiwanju.app.ui.RecordLibraryStore\n")
+ensure_main_import("import com.shiwanju.app.ui.ConversionTaskScreen\n")
 if 'if (vm.screen == "home") true else !AppColors.IsDark' not in main:
     main = main.replace('!AppColors.IsDark\n', 'if (vm.screen == "home") false else !AppColors.IsDark\n', 1)
 old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
