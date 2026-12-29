@@ -700,10 +700,28 @@ private fun ReadestWeReadGridBookItem(
         Box {
             ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(.69f), selected)
             if (book.pinned && !selectionMode) {
-                val pinTint = if (MaterialTheme.colorScheme.background.luminance() < .5f) {
-                    Color.White.copy(alpha = .85f)
-                } else {
-                    Color(0xFF1A1A1A).copy(alpha = .85f)
+                val pinTint = remember(book.coverPath, book.title) {
+                    val source = if (book.coverPath.isBlank()) null else runCatching {
+                        BitmapFactory.decodeFile(book.coverPath, BitmapFactory.Options().apply { inSampleSize = 3 })
+                    }.getOrNull()
+                    val targetAspect = .69f
+                    val sample = if (source != null && !source.isRecycled) {
+                        val sourceAspect = source.width.toFloat() / source.height.coerceAtLeast(1)
+                        val sampleX = if (sourceAspect > targetAspect) {
+                            val visibleWidth = source.height * targetAspect
+                            (source.width - visibleWidth) / 2f + visibleWidth * .92f
+                        } else source.width * .92f
+                        val sampleY = if (sourceAspect > targetAspect) source.height * .08f else {
+                            val visibleHeight = source.width / targetAspect
+                            (source.height - visibleHeight) / 2f + visibleHeight * .08f
+                        }
+                        Color(source.getPixel(sampleX.toInt().coerceIn(0, source.width - 1), sampleY.toInt().coerceIn(0, source.height - 1)))
+                    } else {
+                        val palette = listOf(Color(0xFF579BCB), Color(0xFF55A98D), Color(0xFFE58A78), Color(0xFF8D83C8), Color(0xFF56A9B3), Color(0xFFD5A84F), Color(0xFFD77FA0), Color(0xFF718FD0))
+                        val base = palette[book.title.hashCode().ushr(1) % palette.size]
+                        Color((base.red + 1f) / 2f, (base.green + 1f) / 2f, (base.blue + 1f) / 2f)
+                    }
+                    if (sample.luminance() > .5f) Color(0xFF171717) else Color.White
                 }
                 Icon(
                     Icons.Outlined.PushPin,
