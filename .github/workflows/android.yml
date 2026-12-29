@@ -350,6 +350,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/fix_readest_tts.py
 
+      - name: Install shared record-library UI components
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_record_library_components.py
+
       - name: Unify icon-only back buttons across pages
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/normalize_back_buttons.py
