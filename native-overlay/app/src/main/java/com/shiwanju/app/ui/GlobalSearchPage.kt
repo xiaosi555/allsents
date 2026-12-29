@@ -34,7 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String,val targetUri:String?=null,val targetPosition:Int?=null)
+private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String,val targetUri:String?=null,val targetPosition:Int?=null,val targetPage:Int?=null)
 private val globalTools = listOf(
  GlobalHit("home","功能","首页","拾万句","home"),
  GlobalHit("quote","功能","文案页","排版 文案","layout"),
@@ -146,10 +146,27 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
        "readest_library",book.uri,annotation.position
       )
      }
-     if(documentContent.isNotBlank() && terms.all { documentContent.contains(it,true) }) {
-      val first=terms.map { documentContent.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull() ?: 0
-      val start=(first-80).coerceAtLeast(0)
-      results += GlobalHit(book.uri,"阅读",book.title,documentContent.substring(start,(start+240).coerceAtMost(documentContent.length)).replace(Regex("\\s+")," "),"readest_library")
+     if(documentContent.isNotBlank()) {
+      val pageMarker = Regex("\\u001ePAGE:(\\d+)\\u001e")
+      val markers = pageMarker.findAll(documentContent).toList()
+      if (markers.isNotEmpty()) {
+       markers.forEachIndexed { pageIndex, marker ->
+        val pageStart = marker.range.last + 1
+        val pageEnd = markers.getOrNull(pageIndex + 1)?.range?.first ?: documentContent.length
+        val pageText = documentContent.substring(pageStart, pageEnd).trim()
+        if (pageText.isNotBlank() && terms.all { pageText.contains(it,true) }) {
+         val first = terms.map { pageText.indexOf(it,ignoreCase=true) }.filter { it >= 0 }.minOrNull() ?: 0
+         val start = (first - 80).coerceAtLeast(0)
+         val snippet = pageText.substring(start,(start+240).coerceAtMost(pageText.length)).replace(Regex("\\s+")," ")
+         val pageNumber = marker.groupValues[1].toIntOrNull() ?: pageIndex
+         results += GlobalHit("${book.uri}:page:$pageNumber","阅读",book.title,"第 ${pageNumber + 1} 页 · $snippet","readest_library",book.uri,targetPage=pageNumber)
+        }
+       }
+      } else if (terms.all { documentContent.contains(it,true) }) {
+       val first=documentContent.indexOf(terms.first(),ignoreCase=true).coerceAtLeast(0)
+       val start=(first-80).coerceAtLeast(0)
+       results += GlobalHit(book.uri,"阅读",book.title,documentContent.substring(start,(start+240).coerceAtMost(documentContent.length)).replace(Regex("\\s+")," "),"readest_library")
+      }
      }
     }
     results
@@ -205,7 +222,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       save(query)
       if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
       if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
-      else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); edit.apply(); onNavigate(hit.route) }
+      else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page"); edit.apply(); onNavigate(hit.route) }
       else if(hit.id.startsWith("official:")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
       else onNavigate(hit.route)
      }.padding(14.dp)){
