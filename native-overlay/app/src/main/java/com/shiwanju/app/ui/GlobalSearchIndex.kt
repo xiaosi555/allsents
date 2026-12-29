@@ -59,48 +59,54 @@ internal object GlobalSearchIndex {
     }
 
     fun readReaderText(context: Context, uri: Uri, format: String): String? {
-        val db = Store(context.applicationContext).readableDatabase
-        val docKey = key(uri, format)
-        val version = sourceVersion(context, uri)
-        return runCatching {
-            db.rawQuery(
-                "SELECT content FROM reader_text WHERE doc_key=? AND source_version=?",
-                arrayOf(docKey, version)
-            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-        }.getOrNull()
+        val store = Store(context.applicationContext)
+        return try {
+            val db = store.readableDatabase
+            val docKey = key(uri, format)
+            val version = sourceVersion(context, uri)
+            runCatching {
+                db.rawQuery(
+                    "SELECT content FROM reader_text WHERE doc_key=? AND source_version=?",
+                    arrayOf(docKey, version)
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull()
+        } finally {
+            store.close()
+        }
     }
 
     fun saveReaderText(context: Context, uri: Uri, format: String, content: String) {
         val bytes = content.toByteArray(Charsets.UTF_8).size.toLong()
         if (bytes <= 0L || bytes > MAX_DOCUMENT_BYTES) return
-        val db = Store(context.applicationContext).writableDatabase
-        val docKey = key(uri, format)
-        val values = android.content.ContentValues().apply {
-            put("doc_key", docKey)
-            put("source_version", sourceVersion(context, uri))
-            put("format", format.uppercase())
-            put("content", content)
-            put("content_bytes", bytes)
-            put("updated_at", System.currentTimeMillis())
-        }
-        runCatching {
-            db.beginTransaction()
-            try {
-                db.insertWithOnConflict("reader_text", null, values, SQLiteDatabase.CONFLICT_REPLACE)
-                db.execSQL(
-                    "DELETE FROM reader_text WHERE doc_key IN (" +
-                        "SELECT doc_key FROM reader_text ORDER BY updated_at DESC " +
-                        "LIMIT -1 OFFSET 200)"
-                )
-                db.execSQL(
-                    "DELETE FROM reader_text WHERE doc_key IN (" +
-                        "SELECT doc_key FROM reader_text ORDER BY updated_at ASC)"
-                , arrayOf())
-                db.setTransactionSuccessful()
-            } finally {
-                db.endTransaction()
+        val store = Store(context.applicationContext)
+        try {
+            val db = store.writableDatabase
+            val docKey = key(uri, format)
+            val values = android.content.ContentValues().apply {
+                put("doc_key", docKey)
+                put("source_version", sourceVersion(context, uri))
+                put("format", format.uppercase())
+                put("content", content)
+                put("content_bytes", bytes)
+                put("updated_at", System.currentTimeMillis())
             }
-            trimToLimit(db)
+            runCatching {
+                db.beginTransaction()
+                try {
+                    db.insertWithOnConflict("reader_text", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+                    db.execSQL(
+                        "DELETE FROM reader_text WHERE doc_key IN (" +
+                            "SELECT doc_key FROM reader_text ORDER BY updated_at DESC " +
+                            "LIMIT -1 OFFSET 200)"
+                    )
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+                trimToLimit(db)
+            }
+        } finally {
+            store.close()
         }
     }
 
