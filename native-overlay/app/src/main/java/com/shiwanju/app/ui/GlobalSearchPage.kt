@@ -125,12 +125,17 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     val results=mutableListOf<GlobalHit>()
     for (book in ReadestLocalStore.loadBooks(context)) {
      kotlinx.coroutines.currentCoroutineContext().ensureActive()
-     val documentContent=when {
-      book.format.equals("PDF",true) -> GlobalSearchOcr.readPdfSearchContent(context,Uri.parse(book.uri))
-      book.format.equals("CBZ",true) -> GlobalSearchOcr.readCbzSearchContent(context,Uri.parse(book.uri))
-      else -> runCatching {
-       ReadestDocumentLoader.open(context,Uri.parse(book.uri),book.format).readingContent
-      }.getOrNull()
+     val documentUri=Uri.parse(book.uri)
+     val documentContent=GlobalSearchIndex.readReaderText(context,documentUri,book.format) ?: run {
+      val extracted=when {
+       book.format.equals("PDF",true) -> GlobalSearchOcr.readPdfSearchContent(context,documentUri)
+       book.format.equals("CBZ",true) -> GlobalSearchOcr.readCbzSearchContent(context,documentUri)
+       else -> runCatching {
+        ReadestDocumentLoader.open(context,documentUri,book.format).readingContent
+       }.getOrNull()
+      }
+      if(!extracted.isNullOrBlank()) GlobalSearchIndex.saveReaderText(context,documentUri,book.format,extracted)
+      extracted
      } ?: ""
      ReadestLocalStore.loadBookmarks(context,book.uri).forEachIndexed { index, bookmark ->
       results += GlobalHit(
