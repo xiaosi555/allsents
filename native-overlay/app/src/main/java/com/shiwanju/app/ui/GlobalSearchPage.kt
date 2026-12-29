@@ -13,6 +13,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +84,47 @@ private fun highlightMatches(value:String, terms:List<String>):AnnotatedString =
   }
  }
  if(cursor<value.length) append(value.substring(cursor))
+}
+
+
+private fun Modifier.animatedSearchBorder(
+ provideProgress: () -> Float,
+ focusedColor: androidx.compose.ui.graphics.Color,
+ unfocusedColor: androidx.compose.ui.graphics.Color
+): Modifier = drawWithCache {
+ val width = size.width
+ val height = size.height
+ val outline = CircleShape.createOutline(size, layoutDirection, this) as Outline.Rounded
+ val radius = outline.roundRect.topLeftCornerRadius.x
+ val diameter = radius * 2f
+ val clockwise = Path().apply {
+  moveTo(width / 2f, 0f)
+  lineTo(width - radius, 0f)
+  arcTo(Rect(width - diameter, 0f, width, diameter), -90f, 90f, false)
+  lineTo(width, height - radius)
+  arcTo(Rect(width - diameter, height - diameter, width, height), 0f, 90f, false)
+  lineTo(width / 2f, height)
+ }
+ val counterClockwise = Path().apply {
+  moveTo(width / 2f, 0f)
+  lineTo(radius, 0f)
+  arcTo(Rect(0f, 0f, diameter, diameter), -90f, -90f, false)
+  lineTo(0f, height - radius)
+  arcTo(Rect(0f, height - diameter, diameter, height), 180f, -90f, false)
+  lineTo(width / 2f, height)
+ }
+ val clockwiseMeasure = PathMeasure().apply { setPath(clockwise, false) }
+ val counterClockwiseMeasure = PathMeasure().apply { setPath(counterClockwise, false) }
+ fun DrawScope.drawProgress(progress: Float, measure: PathMeasure) {
+  val segment = Path()
+  measure.getSegment(0f, measure.length * EaseOut.transform(progress.coerceIn(0f, 1f)), segment)
+  drawPath(segment, focusedColor, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+ }
+ onDrawBehind {
+  drawOutline(outline, unfocusedColor, style = Stroke(2.dp.toPx()))
+  drawProgress(provideProgress(), clockwiseMeasure)
+  drawProgress(provideProgress(), counterClockwiseMeasure)
+ }
 }
 
 
@@ -168,6 +226,14 @@ private fun loadBackupSearchHits(context: Context): List<GlobalHit> = runCatchin
 fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
  val keyboardController=LocalSoftwareKeyboardController.current
+ val focusManager=LocalFocusManager.current
+ val hapticFeedback=LocalHapticFeedback.current
+ var searchFocused by remember { mutableStateOf(false) }
+ val searchBorderProgress by animateFloatAsState(
+  targetValue=if(searchFocused) 1f else 0f,
+  animationSpec=tween(durationMillis=2000),
+  label="globalSearchBorder"
+ )
  val prefs=remember { context.getSharedPreferences("global_search_history",Context.MODE_PRIVATE) }
  var query by rememberSaveable { mutableStateOf("") }
  var category by rememberSaveable { mutableStateOf("全部") }
@@ -366,7 +432,37 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    Text("‹",Modifier.clickable { onBack() }.padding(end=16.dp),color=AppColors.MyText,fontSize=28.sp)
    Text("搜索",Modifier.weight(1f),color=AppColors.MyText,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
   }
-  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={save(query);keyboardController?.hide()}),placeholder={Text("搜索文案、文章和功能")},trailingIcon={if(query.isNotEmpty()) Text("清除",Modifier.clickable { query="" },color=AppColors.MyDim,fontSize=13.sp)},shape=RoundedCornerShape(12.dp),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=AppColors.MyText,unfocusedTextColor=AppColors.MyText))
+  OutlinedTextField(
+   value=query,
+   onValueChange={query=it},
+   modifier=Modifier.fillMaxWidth()
+    .onFocusChanged { state ->
+     searchFocused=state.isFocused
+     if(state.isFocused) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    .animatedSearchBorder({searchBorderProgress},AppColors.MyText,AppColors.MyDim.copy(alpha=.65f)),
+   singleLine=true,
+   keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
+   keyboardActions=KeyboardActions(onSearch={save(query);keyboardController?.hide()}),
+   placeholder={Text("搜索文案、文章和功能",color=AppColors.MyDim)},
+   leadingIcon={Icon(Icons.Default.Search,contentDescription="搜索",tint=AppColors.MyDim)},
+   trailingIcon={
+    if(query.isNotEmpty()) IconButton(onClick={
+     query=""
+     searchFocused=false
+     keyboardController?.hide()
+     focusManager.clearFocus(force=true)
+    }) { Icon(Icons.Default.Close,contentDescription="清空搜索",tint=AppColors.MyDim) }
+   },
+   shape=CircleShape,
+   colors=OutlinedTextFieldDefaults.colors(
+    focusedTextColor=AppColors.MyText,
+    unfocusedTextColor=AppColors.MyText,
+    focusedBorderColor=androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedBorderColor=androidx.compose.ui.graphics.Color.Transparent,
+    cursorColor=AppColors.MyText
+   )
+  )
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
    listOf("全部","文案","文章","阅读","其他").forEach { tab ->
