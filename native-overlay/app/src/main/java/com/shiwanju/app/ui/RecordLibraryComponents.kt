@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 
 /** One geometry source for the reader and every record-library grid. */
 internal const val RECORD_LIBRARY_COVER_ASPECT_RATIO = 0.69f
@@ -115,7 +116,8 @@ internal fun RecordLibraryEmptyState(
     imageVector: ImageVector,
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    titleSize: TextUnit = 24.sp
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -130,7 +132,7 @@ internal fun RecordLibraryEmptyState(
             tint = colors.onSurface.copy(alpha = if (colors.background.luminanceForRecordLibrary() < .5f) .30f else .24f)
         )
         Spacer(Modifier.height(16.dp))
-        Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+        Text(title, fontSize = titleSize, fontWeight = FontWeight.SemiBold,
             color = colors.onSurface, textAlign = TextAlign.Center)
         Text(subtitle, Modifier.padding(top = 8.dp), color = colors.onSurfaceVariant,
             fontSize = 13.sp, textAlign = TextAlign.Center)
