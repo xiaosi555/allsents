@@ -702,9 +702,32 @@ internal fun ReadestReaderScreen(
             jumpToPosition(target.coerceIn(0, scroll.maxValue))
         }
     }
-    LaunchedEffect(bookUri, initialLine, documentParsingComplete) {
-        if (initialLine != null && documentParsingComplete) {
-            jumpToDocumentLine(initialLine.coerceAtLeast(0))
+    LaunchedEffect(bookUri, initialLine, documentParsingComplete, pagingMode) {
+        if (initialLine == null || !documentParsingComplete) return@LaunchedEffect
+        val line = initialLine.coerceAtLeast(0)
+        val anchorLine = documentChunkIndex.findBlockAtOrAfter(line)?.line ?: line
+        // Wait for normal progress restoration first; otherwise it can overwrite
+        // the search jump while the document is still being measured.
+        snapshotFlow { restored }.first { it }
+        val target = if (pagingMode == "page") {
+            withTimeoutOrNull(15_000L) {
+                snapshotFlow {
+                    val index = pageLayout.indexOfFirst { page ->
+                        page.fragments.any { it.sourceLine == line }
+                    }.takeIf { it >= 0 } ?: pageLayout.indexOfFirst { page ->
+                        page.fragments.any { it.sourceLine >= line }
+                    }.takeIf { it >= 0 }
+                    index?.let { pageStartOffsets.getOrNull(it) }
+                }.first { it != null }
+            }
+        } else {
+            withTimeoutOrNull(15_000L) {
+                snapshotFlow { blockBounds[anchorLine]?.first }.first { it != null }
+            }
+        }
+        if (target != null) {
+            snapshotFlow { scroll.maxValue }.first { it > 0 || target == 0 }
+            scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
         }
     }
     val jumpToFraction: (Float) -> Unit = { fraction ->
