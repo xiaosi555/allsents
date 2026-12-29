@@ -34,13 +34,15 @@ internal fun RecordLibrarySearchBar(
     onQueryChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    containerColor: Color? = null,
     trailingContent: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
+    val searchBackground = containerColor ?: colors.surfaceVariant
     Row(
         modifier.fillMaxWidth().height(48.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(colors.surfaceVariant.copy(alpha = if (colors.background.luminanceForRecordLibrary() < .5f) .72f else .72f)),
+            .background(searchBackground),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
