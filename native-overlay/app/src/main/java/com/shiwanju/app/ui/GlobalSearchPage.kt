@@ -99,6 +99,17 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "readest_library"
    )
   }
+  val conversionHistory = runCatching {
+   val saved = org.json.JSONArray(context.getSharedPreferences("conversion_search_history",Context.MODE_PRIVATE).getString("items","[]") ?: "[]")
+   (0 until saved.length()).mapNotNull { index ->
+    val item = saved.optJSONObject(index) ?: return@mapNotNull null
+    val uri = item.optString("uri").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+    val name = item.optString("name").ifBlank { "已保存的转换文件" }
+    GlobalHit("conversion:" + item.optString("id",index.toString()),"其他",name,
+     listOf("文件转换",item.optString("task"),item.optString("input"),item.optString("folder"),"已保存").filter { it.isNotBlank() }.joinToString(" · "),
+     "conversion",uri)
+   }
+  }.getOrDefault(emptyList())
   val officialFavorite=context.getSharedPreferences("official_account",Context.MODE_PRIVATE).getBoolean("favorite",false)
   val officialArticles=loadOfficialArticlesForHome(context).map { article ->
    GlobalHit("official:"+article.url,"其他",article.title,
@@ -106,21 +117,21 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "official")
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
-  globalTools+quotes+articles+readerBooks+officialArticles+officialAccountHit
+  globalTools+quotes+articles+readerBooks+conversionHistory+officialArticles+officialAccountHit
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
-   val sources = listOf("tools", "quotes", "articles", "books", "official")
+   val sources = listOf("tools", "quotes", "articles", "books", "conversion", "official")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
      "文案" -> "quotes"
      "文章" -> "articles"
      "阅读" -> "books"
-     else -> "official"
+     else -> if (hit.route == "conversion") "conversion" else "official"
     }
    }.let { grouped ->
     sources.forEach { source ->
@@ -257,6 +268,16 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
       if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
       else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page"); edit.apply(); onNavigate(hit.route) }
+      else if(hit.id.startsWith("conversion:") && !hit.targetUri.isNullOrBlank()) {
+       runCatching {
+        val savedUri = Uri.parse(hit.targetUri)
+        val open = Intent(Intent.ACTION_VIEW).apply {
+         setDataAndType(savedUri,context.contentResolver.getType(savedUri) ?: "*/*")
+         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(open,"选择打开文件的软件"))
+       }.onFailure { onNavigate(hit.route) }
+      }
       else if(hit.id.startsWith("official:")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
       else onNavigate(hit.route)
      }.padding(14.dp)){
