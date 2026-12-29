@@ -17,7 +17,7 @@ def patch(name, replacements):
 patch("ReadestLibraryPage.kt", [
     (
         "    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }",
-        "    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }\n    var requestedPosition by remember { mutableStateOf<Int?>(null) }"
+        "    var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }\n    var requestedPosition by remember { mutableStateOf<Int?>(null) }\n    var requestedPage by remember { mutableStateOf<Int?>(null) }"
     ),
     (
         "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            prefs.edit().remove(\"open_book_uri\").apply()",
@@ -39,4 +39,22 @@ patch("ReadestReaderScreen.kt", [
         "    LaunchedEffect(bookUri, scroll.maxValue, documentParsingComplete, initialPosition) {\n        val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)\n        val legacyPosition = ReadestLocalStore.progress(context, bookUri)\n        if (!restored && (initialPosition != null && documentParsingComplete || scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {\n            if (initialPosition != null && (!documentParsingComplete || (initialPosition > 0 && scroll.maxValue == 0))) return@LaunchedEffect\n            val fraction = if (initialPosition != null) 0f else savedFraction ?: if (scroll.maxValue > 0) {\n                (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)\n            } else 0f\n            if (initialPosition != null) scroll.scrollTo(initialPosition.coerceIn(0, scroll.maxValue))\n            else scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))"
     )
 ])
+patch("ReadestLibraryPage.kt", [
+    (
+        "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })",
+        "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null })"
+    )
+])
+
+patch("ReadestFixedLayoutScreen.kt", [
+    (
+        "    format: String,\n    onBack: () -> Unit",
+        "    format: String,\n    initialPage: Int? = null,\n    onBack: () -> Unit"
+    ),
+    (
+        "    var page by remember(uri) { mutableIntStateOf(0) }",
+        "    var page by remember(uri) { mutableIntStateOf(initialPage?.coerceAtLeast(0) ?: 0) }"
+    )
+])
+
 print("Reader bookmark/annotation position routing installed.")
