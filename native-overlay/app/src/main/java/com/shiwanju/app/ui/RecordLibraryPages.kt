@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -358,7 +359,7 @@ private fun RecordLibraryEntryCard(
 }
 
 @Composable
-fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
+internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf<RecordLibraryEntry?>(null) }
     val entries = RecordLibraryStore.load(context, "text")
@@ -380,7 +381,7 @@ fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit
     }
 }
 @Composable
-fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
+internal fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "article")
     RecordLibraryHome("文章记录", "article", "搜索文章标题或正文", "新建文章", "暂无文章记录",
@@ -388,7 +389,7 @@ fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> U
 }
 
 @Composable
-fun ImageRecordHomeScreen(tool: String, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
+internal fun ImageRecordHomeScreen(tool: String, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "image")
     RecordLibraryHome("作图记录", "image", "搜索图片名称或编辑内容", "添加图片", "暂无作图记录",
