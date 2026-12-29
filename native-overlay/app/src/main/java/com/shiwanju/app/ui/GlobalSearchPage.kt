@@ -536,7 +536,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    displayedQuery=query
   }
  }
- fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
+ fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filterNot { it.equals(clean,ignoreCase=true) }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
  Column(Modifier.fillMaxSize().background(AppColors.MyBg).statusBarsPadding().padding(horizontal=16.dp)){
   Spacer(Modifier.height(16.dp))
   OutlinedTextField(
