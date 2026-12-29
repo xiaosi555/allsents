@@ -357,6 +357,8 @@ private fun RecordLibraryEntryCard(
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
         if (entry.group.isNotBlank()) Text(entry.group, color = colors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
     }
+}
+
 @Composable
 fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
     val context = LocalContext.current
