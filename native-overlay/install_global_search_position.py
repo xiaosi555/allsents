@@ -30,6 +30,21 @@ patch("ReadestLibraryPage.kt", [
     )
 ])
 
+# Normalize declarations before applying any follow-up state patches. Older
+# source archives may already contain these declarations in a second block.
+library_path = UI / "ReadestLibraryPage.kt"
+library_lines = library_path.read_text(encoding="utf-8").splitlines()
+seen = set()
+deduplicated = []
+for line in library_lines:
+    stripped = line.strip()
+    if stripped.startswith("var requestedPosition by remember") or stripped.startswith("var requestedPage by remember") or stripped.startswith("var requestedLine by remember"):
+        if stripped in seen:
+            continue
+        seen.add(stripped)
+    deduplicated.append(line)
+library_path.write_text("\n".join(deduplicated) + "\n", encoding="utf-8")
+
 patch("ReadestReaderScreen.kt", [
     (
         "    originalHtml: String? = null,\n    originalFormat: String? = null,\n    onBack: () -> Unit",
