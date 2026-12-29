@@ -138,9 +138,9 @@ if "import com.shiwanju.app.ui.ConversionHubScreen" not in main:
         raise SystemExit("MainActivity HomeHubScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ConversionHubScreen\n", 1)
 if "import com.shiwanju.app.ui.RecordLibraryHome" not in main:
-    anchor = "import com.shiwanju.app.ui.HomeHubScreen\\n"
+    anchor = "package com.shiwanju.app\\n"
     if anchor not in main:
-        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
+        raise SystemExit("MainActivity package import anchor not found")
     main = main.replace(anchor, anchor + """import com.shiwanju.app.ui.TextRecordHomeScreen
 import com.shiwanju.app.ui.ArticleRecordHomeScreen
 import com.shiwanju.app.ui.ImageRecordHomeScreen
