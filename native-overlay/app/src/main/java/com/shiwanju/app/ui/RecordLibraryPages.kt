@@ -262,7 +262,8 @@ internal fun RecordLibraryHome(
     title: String, kind: String, placeholder: String, addTitle: String,
     emptyTitle: String, emptySubtitle: String, emptyIcon: ImageVector,
     entries: List<RecordLibraryEntry>, onBack: () -> Unit, onAdd: () -> Unit,
-    onOpen: (RecordLibraryEntry) -> Unit, modifier: Modifier = Modifier
+    onOpen: (RecordLibraryEntry) -> Unit, modifier: Modifier = Modifier,
+    initialTargetId: String? = null
 ) {
     val context = LocalContext.current
     val loaded = entries.map { entry ->
@@ -317,7 +318,8 @@ internal fun RecordLibraryHome(
             emptyIcon = emptyIcon,
             recordKind = kind,
             recordEntries = current,
-            additionalGroups = RecordLibraryStore.groups(context, kind)
+            additionalGroups = RecordLibraryStore.groups(context, kind),
+            initialTargetUri = initialTargetId
         )
     }
 }
@@ -453,11 +455,18 @@ internal fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd
 }
 
 @Composable
-internal fun ImageRecordHomeScreen(tool: String, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
+internal fun ImageRecordHomeScreen(
+    tool: String,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onOpen: (RecordLibraryEntry) -> Unit,
+    initialRecordId: String? = null
+) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "image")
     RecordLibraryTheme {
         RecordLibraryHome("作图记录", "image", "搜索图片名称或编辑内容", "添加图片", "暂无作图记录",
-            "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.ImageIcon, entries, onBack, onAdd, onOpen)
+            "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.ImageIcon, entries, onBack, onAdd, onOpen,
+            initialTargetId = initialRecordId)
     }
 }
