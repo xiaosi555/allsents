@@ -266,11 +266,12 @@ internal fun RecordLibraryHome(
     val groupedEntries = entries.map { entry ->
         entry.copy(group = RecordLibraryStore.groupFor(context, kind, entry.id) ?: entry.group)
     }
-    val filtered = groupedEntries.filter { entry ->
-        val queryMatch = query.isBlank() || listOf(entry.title, entry.subtitle, entry.preview, entry.payload)
+    val queryEntries = groupedEntries.filter { entry ->
+        query.isBlank() || listOf(entry.title, entry.subtitle, entry.preview, entry.payload)
             .any { it.contains(query.trim(), ignoreCase = true) }
-        val groupMatch = activeGroup == null || (activeGroup == "__ungrouped__" && entry.group.isBlank()) || entry.group == activeGroup
-        queryMatch && groupMatch
+    }
+    val filtered = queryEntries.filter { entry ->
+        activeGroup == null || (activeGroup == "__ungrouped__" && entry.group.isBlank()) || entry.group == activeGroup
     }.let { list ->
         when (sortMode) {
             "名称 A–Z" -> list.sortedWith(compareByDescending<RecordLibraryEntry> { it.pinned }.thenBy { it.title.lowercase() })
@@ -350,35 +351,42 @@ internal fun RecordLibraryHome(
                 }
             }
         }
-        if (entries.isNotEmpty() && activeGroup == null) {
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    (listOf("全部", "未分组") + groups).distinct().take(5).forEach { group ->
-                        val active = if (group == "全部") activeGroup == null else if (group == "未分组") activeGroup == "__ungrouped__" else activeGroup == group
-                        FilterChip(selected = active, onClick = { activeGroup = when (group) { "全部" -> null; "未分组" -> "__ungrouped__"; else -> group } },
-                            label = { Text(group, fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(containerColor = colors.surfaceVariant, labelColor = colors.onSurfaceVariant,
-                                selectedContainerColor = colors.surfaceVariant, selectedLabelColor = colors.onSurface),
-                            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = active,
-                                borderColor = colors.outlineVariant, selectedBorderColor = colors.outlineVariant))
+        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 7.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            item(key = "${kind}-add") { RecordLibraryAddCard(title = addTitle, onClick = onAdd) }
+            if (activeGroup == null) {
+                queryEntries.map { it.group }.filter { it.isNotBlank() }.distinct().sorted().forEach { groupName ->
+                    val folderEntries = queryEntries.filter { it.group == groupName }
+                    item(key = "${kind}-folder-$groupName") {
+                        RecordLibraryGroupFolderItem(
+                            groupName = groupName,
+                            entries = folderEntries,
+                            selected = folderEntries.isNotEmpty() && folderEntries.all { it.id in selectedIds },
+                            selectionMode = selectionMode,
+                            onClick = {
+                                if (selectionMode) {
+                                    val ids = folderEntries.map { it.id }.toSet()
+                                    selectedIds = if (folderEntries.all { it.id in selectedIds }) selectedIds - ids else selectedIds + ids
+                                } else activeGroup = groupName
+                            },
+                            onLongClick = { selectedIds = selectedIds + folderEntries.map { it.id } }
+                        )
                     }
                 }
-                IconButton(onClick = { showAddGroup = true }) { Icon(Icons.Outlined.Folder, "新建分组", tint = colors.onSurfaceVariant) }
             }
-        }
-
-        if (filtered.isEmpty() && entries.isEmpty()) {
-            RecordLibraryEmptyState(emptyIcon, emptyTitle, emptySubtitle,
-                modifier = Modifier.weight(1f).fillMaxWidth())
-        } else if (filtered.isEmpty()) {
-            RecordLibraryEmptyState(emptyIcon, "没有找到相关记录", "试试其他关键词或分组",
-                modifier = Modifier.weight(1f).fillMaxWidth())
-        } else {
-            LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 7.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                item(key = "${kind}-add") { RecordLibraryAddCard(title = addTitle, onClick = onAdd) }
-                items(filtered, key = { it.id }) { entry ->
+            if (filtered.isEmpty()) {
+                item(key = "${kind}-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    RecordLibraryEmptyState(
+                        emptyIcon,
+                        if (entries.isEmpty()) emptyTitle else "没有找到相关记录",
+                        if (entries.isEmpty()) emptySubtitle else "试试其他关键词或分组",
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp)
+                    )
+                }
+            } else {
+                val displayEntries = if (activeGroup == null) filtered.filter { it.group.isBlank() } else filtered
+                items(displayEntries, key = { it.id }) { entry ->
                     RecordLibraryEntryCard(entry, selected = entry.id in selectedIds, selectionMode = selectionMode,
                         onClick = {
                             if (selectionMode) selectedIds = if (entry.id in selectedIds) selectedIds - entry.id else selectedIds + entry.id
@@ -473,6 +481,53 @@ internal fun RecordLibraryHome(
         }, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text("确认移除") } },
         dismissButton = { TextButton(onClick = { pendingRemove = false },
             colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) { Text("取消") } })
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun RecordLibraryGroupFolderItem(
+    groupName: String,
+    entries: List<RecordLibraryEntry>,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)
+            .clip(RoundedCornerShape(2.dp))
+            .background(colors.primary.copy(alpha = .14f).compositeOver(colors.background))
+            .border(if (selected) 2.dp else .6.dp, if (selected) colors.primary else colors.outlineVariant, RoundedCornerShape(2.dp))
+            .padding(8.dp)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(2) { row ->
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        repeat(2) { col ->
+                            val entry = entries.getOrNull(row * 2 + col)
+                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(1.dp))
+                                .background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                                if (entry != null) {
+                                    val bitmap = remember(entry.coverPath) {
+                                        if (entry.coverPath.isBlank()) null else runCatching { BitmapFactory.decodeFile(entry.coverPath)?.asImageBitmap() }.getOrNull()
+                                    }
+                                    if (bitmap != null) Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    else Text(entry.title, color = colors.onSurfaceVariant, fontSize = 6.sp, maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(3.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (selectionMode && selected) Surface(Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp),
+                shape = RoundedCornerShape(50), color = colors.primary) {
+                Icon(Icons.Outlined.Check, "已选择分组", tint = colors.onPrimary, modifier = Modifier.padding(3.dp))
+            }
+        }
+        Text(groupName, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
+            fontWeight = FontWeight.Medium, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
