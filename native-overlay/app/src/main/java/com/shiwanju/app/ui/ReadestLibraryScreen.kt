@@ -700,10 +700,17 @@ private fun ReadestWeReadGridBookItem(
         Box {
             ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(.69f), selected)
             if (book.pinned && !selectionMode) {
-                Surface(Modifier.align(Alignment.TopEnd).padding(5.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = .88f), shape = RoundedCornerShape(5.dp)) {
-                    Icon(Icons.Outlined.PushPin, "已置顶", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(4.dp).size(12.dp))
+                val pinTint = if (MaterialTheme.colorScheme.background.luminance() < .5f) {
+                    Color.White.copy(alpha = .85f)
+                } else {
+                    Color(0xFF1A1A1A).copy(alpha = .85f)
                 }
+                Icon(
+                    Icons.Outlined.PushPin,
+                    contentDescription = "已置顶",
+                    tint = pinTint,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp)
+                )
             }
         }
         Text(book.title, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
