@@ -43,6 +43,9 @@ fun XingtuImageEditScreen(
     val latestReturnHandler by rememberUpdatedState(onBack)
     val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
     var currentImageName by remember { mutableStateOf(sourceImageName) }
+    var activeTool by remember(initialTool) {
+        mutableStateOf(initialTool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop")
+    }
     fun returnToPreviousLevel() {
         if (!returnToArticleDock && currentImageName.isNotBlank()) {
             RecordLibraryStore.captureImageRecord(context, currentImageName, activeTool)
@@ -52,9 +55,6 @@ fun XingtuImageEditScreen(
                 .edit().putString("return_selected_image", currentImageName).apply()
         }
         latestReturnHandler()
-    }
-    var activeTool by remember(initialTool) {
-        mutableStateOf(initialTool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop")
     }
     val articleSource = sourceImageName.isNotBlank()
     val sourceFile = remember(currentImageName) { File(mediaDir, currentImageName) }
