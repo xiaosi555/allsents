@@ -74,13 +74,21 @@ if "RecordLibraryAddCard(" not in source:
                 // Folders are first-class grid items: one folder occupies exactly one book-cover cell.'''
     source = source.replace(grid_anchor, insertion, 1)
 
+if "RecordLibraryGrid(" not in source:
+    grid_start = """            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),"""
+    grid_replacement = """            RecordLibraryGrid("""
+    if grid_start not in source:
+        raise SystemExit("Readest shared three-column grid anchor not found")
+    source = source.replace(grid_start, grid_replacement, 1)
+
 source = source.replace(".aspectRatio(.69f)", ".aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)")
 source = source.replace("coverAspectRatio = 0.69f", "coverAspectRatio = RECORD_LIBRARY_COVER_ASPECT_RATIO")
 screen.write_text(source, encoding="utf-8")
 
 # Guard against accidental partial extraction or duplicate insertion.
 verified = screen.read_text(encoding="utf-8")
-for required in ("RecordLibrarySearchBar(", "RecordLibraryAddCard(", "RecordLibraryEmptyState(", "RECORD_LIBRARY_COVER_ASPECT_RATIO"):
+for required in ("RecordLibrarySearchBar(", "RecordLibraryGrid(", "RecordLibraryAddCard(", "RecordLibraryEmptyState(", "RECORD_LIBRARY_COVER_ASPECT_RATIO"):
     if required not in verified:
         raise SystemExit("Readest shared-component integration verification failed: " + required)
 if verified.count("RecordLibraryAddCard(") != 1:
