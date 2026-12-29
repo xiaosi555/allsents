@@ -68,9 +68,17 @@ private val globalTools = listOf(
  GlobalHit("texts","功能","文案记录","我的文案","my:texts"),
  GlobalHit("layouts","功能","版式","版式管理","my:layouts"),
  GlobalHit("more","功能","更多","设置","my:more"),
- GlobalHit("crop","功能","裁剪","图片工具","xingtu_image_editor:crop"),
- GlobalHit("color","功能","调色","图片工具","xingtu_image_editor:color"),
- GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
+ GlobalHit("image_crop","功能","裁剪","图片编辑 图片工具 裁切 尺寸 比例 构图 自由裁剪","xingtu_image_editor:crop"),
+ GlobalHit("image_rotate","功能","旋转与翻转","图片编辑 裁剪 向左 向右90度 水平翻转 垂直翻转 镜像","xingtu_image_editor:crop"),
+ GlobalHit("image_color","功能","调色","图片编辑 图片工具 配色 色彩 颜色 色调 调整","xingtu_image_editor:color"),
+ GlobalHit("image_light","功能","亮度与曝光","图片编辑 调色 明暗 光线 亮度 曝光 高光 阴影","xingtu_image_editor:color"),
+ GlobalHit("image_contrast","功能","对比度","图片编辑 调色 反差","xingtu_image_editor:color"),
+ GlobalHit("image_saturation","功能","饱和度","图片编辑 调色 鲜艳 色彩","xingtu_image_editor:color"),
+ GlobalHit("image_temperature","功能","色温","图片编辑 调色 冷暖 配色","xingtu_image_editor:color"),
+ GlobalHit("image_sharpen","功能","锐化","图片编辑 调色 清晰度 细节","xingtu_image_editor:color"),
+ GlobalHit("image_decor","功能","装饰","图片编辑 图片工具 装饰素材","xingtu_image_editor:decoration"),
+ GlobalHit("image_text","功能","添加文字","图片编辑 装饰 文本 字体 字样","xingtu_image_editor:decoration"),
+ GlobalHit("image_sticker","功能","贴纸","图片编辑 装饰 素材 表情","xingtu_image_editor:decoration")
 )
 private data class PinyinSearchText(val compact:String,val initials:String)
 private val pinyinSearchCache = object : android.util.LruCache<String,PinyinSearchText>(2048) {
