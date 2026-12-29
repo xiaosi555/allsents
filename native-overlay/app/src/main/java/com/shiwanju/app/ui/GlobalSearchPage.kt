@@ -659,6 +659,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
        }
        hit.id.startsWith("official:") -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }.onFailure { onNavigate(hit.route) }
        hit.id.startsWith("backup:") -> selectedArticle=hit
+       hit.id.startsWith("image_") -> {
+        context.getSharedPreferences("global_image_search", Context.MODE_PRIVATE).edit().putString("pending_target",hit.title).putString("pending_tool",hit.route.substringAfter(":")).apply()
+        onNavigate(hit.route)
+       }
        else -> onNavigate(hit.route)
       }
      }.padding(14.dp)){
