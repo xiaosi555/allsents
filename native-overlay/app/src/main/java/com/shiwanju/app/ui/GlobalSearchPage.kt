@@ -78,7 +78,16 @@ private val globalTools = listOf(
  GlobalHit("image_sharpen","功能","锐化","图片编辑 调色 清晰度 细节","xingtu_image_editor:color"),
  GlobalHit("image_decor","功能","装饰","图片编辑 图片工具 装饰素材","xingtu_image_editor:decoration"),
  GlobalHit("image_text","功能","添加文字","图片编辑 装饰 文本 字体 字样","xingtu_image_editor:decoration"),
- GlobalHit("image_sticker","功能","贴纸","图片编辑 装饰 素材 表情","xingtu_image_editor:decoration")
+ GlobalHit("image_sticker","功能","贴纸","图片编辑 装饰 素材 表情","xingtu_image_editor:decoration"),
+ GlobalHit("image_local","功能","局部调色","图片编辑 调色 局部点 局部调整","xingtu_image_editor:color"),
+ GlobalHit("image_hsl","功能","色相与色彩","图片编辑 调色 色相 HSL 配色","xingtu_image_editor:color"),
+ GlobalHit("image_curves","功能","曲线","图片编辑 调色 曲线 明暗","xingtu_image_editor:color"),
+ GlobalHit("image_fade","功能","褪色","图片编辑 调色 复古","xingtu_image_editor:color"),
+ GlobalHit("image_skin","功能","肤色调整","图片编辑 调色 白皙 肤色","xingtu_image_editor:color"),
+ GlobalHit("image_grain","功能","颗粒","图片编辑 调色 质感 噪点","xingtu_image_editor:color"),
+ GlobalHit("image_vignette","功能","暗角","图片编辑 调色 边缘","xingtu_image_editor:color"),
+ GlobalHit("image_layers","功能","图层管理","图片编辑 装饰 图层","xingtu_image_editor:decoration"),
+ GlobalHit("image_shapes","功能","形状","图片编辑 装饰 图形","xingtu_image_editor:decoration")
 )
 private data class PinyinSearchText(val compact:String,val initials:String)
 private val pinyinSearchCache = object : android.util.LruCache<String,PinyinSearchText>(2048) {
