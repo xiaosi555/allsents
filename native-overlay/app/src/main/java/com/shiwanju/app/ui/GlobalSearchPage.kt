@@ -175,8 +175,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  LaunchedEffect(Unit) {
-  val hit = withContext(Dispatchers.IO) { loadBackupSearchHit(context) }
-  backupSearchHits = loadBackupSearchHits(context)
+  backupSearchHits = withContext(Dispatchers.IO) { loadBackupSearchHits(context) }
  }
  val all=remember(vm.data.files.text,vm.data.articles,backupSearchHits){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
