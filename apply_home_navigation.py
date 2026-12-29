@@ -164,7 +164,10 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) {
                                 tool = recordTool,
                                 onBack = { vm.goBackLevel() },
                                 onAdd = { vm.navigateScreen("xingtu_image_editor:" + recordTool) },
-                                onOpen = { entry -> vm.navigateScreen("xingtu_image_editor:crop:" + entry.payload) }
+                                onOpen = { entry ->
+                                    val tool = entry.subtitle.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop"
+                                    vm.navigateScreen("xingtu_image_editor:" + tool + ":" + entry.payload)
+                                }
                             )
                         }
                         vm.screen == "copy_record_home" -> TextRecordHomeScreen(
