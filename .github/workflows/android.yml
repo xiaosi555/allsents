@@ -628,8 +628,12 @@ jobs:
               if "ExternalShareRouter.pending" in s: return s
               if anchor not in s: raise SystemExit("Editor image import anchor missing")
               # Insert after local function definition, before next known section.
-              a="    // Homepage tool shortcuts open the existing native tool directly after image selection."
-              if a not in s: raise SystemExit("Editor effect anchor missing")
+              anchors=[
+                  "    // Consume the shortcut once, only after an existing or newly imported image is available.",
+                  "    // Homepage tool shortcuts open the existing native tool directly after image selection.",
+              ]
+              a=next((candidate for candidate in anchors if candidate in s), None)
+              if a is None: raise SystemExit("Editor effect anchor missing")
               return s.replace(a,'''    LaunchedEffect(webReady, ExternalShareRouter.pending) {
                   val request = ExternalShareRouter.pending
                   if (webReady && request?.image == true) {
