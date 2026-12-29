@@ -173,7 +173,7 @@ internal object RecordLibraryStore {
         canvas.edit().putString("active_record_id", id).apply()
     }
 
-    fun captureImageRecord(context: Context, imageName: String) {
+    fun captureImageRecord(context: Context, imageName: String, tool: String) {
         if (imageName.isBlank()) return
         val file = File(File(context.filesDir, "xingtu_v4_media"), imageName)
         if (!file.isFile) return
@@ -181,7 +181,7 @@ internal object RecordLibraryStore {
         val id = "image-" + imageName
         save(context, "image", RecordLibraryEntry(
             id = id, title = imageName.substringBeforeLast('.', imageName),
-            subtitle = "图片编辑记录", preview = imageName,
+            subtitle = tool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop", preview = imageName,
             payload = imageName, updatedAt = now
         ))
     }
