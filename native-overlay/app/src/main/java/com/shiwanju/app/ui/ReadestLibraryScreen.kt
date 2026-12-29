@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -553,25 +555,55 @@ internal fun ReadestLibraryScreen(
             shape = RoundedCornerShape(24.dp),
             title = { Text("移动到分组", fontWeight = FontWeight.SemiBold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    existingGroups.forEach { groupName ->
-                        TextButton(onClick = {
-                            onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(group = groupName) else it })
-                            selectedUris = emptySet()
-                            showGroupDialog = false
-                            newGroupName = ""
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.FolderOpen, null, tint = colors.onSurfaceVariant)
-                            Spacer(Modifier.width(10.dp))
-                            Text(groupName, Modifier.weight(1f), color = colors.onSurface)
-                            if (selectedBooks.all { it.group == groupName }) Icon(Icons.Outlined.Check, null, tint = colors.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Keep the existing groups in a compact, independently scrollable list.
+                    Column(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 224.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        existingGroups.forEach { groupName ->
+                            val isCurrentGroup = selectedBooks.all { it.group == groupName }
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isCurrentGroup) colors.primary.copy(alpha = .10f) else Color.Transparent)
+                                    .clickable {
+                                        onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(group = groupName) else it })
+                                        selectedUris = emptySet()
+                                        showGroupDialog = false
+                                        newGroupName = ""
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Outlined.FolderOpen, null, tint = colors.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Text(groupName, Modifier.weight(1f), color = colors.onSurface,
+                                    fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (isCurrentGroup) {
+                                    Icon(Icons.Outlined.Check, null, tint = colors.primary,
+                                        modifier = Modifier.size(18.dp))
+                                }
+                            }
                         }
                     }
-                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .55f))
-                    OutlinedTextField(value = newGroupName, onValueChange = { newGroupName = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    OutlinedTextField(
+                        value = newGroupName,
+                        onValueChange = { newGroupName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         placeholder = { Text("新建分组名称") },
-                        leadingIcon = { Icon(Icons.Outlined.CreateNewFolder, null) })
+                        leadingIcon = { Icon(Icons.Outlined.CreateNewFolder, null) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surfaceVariant.copy(alpha = .28f),
+                            unfocusedContainerColor = colors.surfaceVariant.copy(alpha = .20f),
+                            focusedBorderColor = colors.primary,
+                            unfocusedBorderColor = colors.outlineVariant.copy(alpha = .65f)
+                        )
+                    )
                 }
             },
             confirmButton = {
