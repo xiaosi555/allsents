@@ -316,7 +316,7 @@ if edit_overlay_anchor in layout:
     layout = layout.replace(edit_overlay_anchor, edit_overlay_back, 1)
 elif "BackHandler(enabled = vm.editing)" not in layout:
     raise SystemExit("LayoutScreen EditOverlay back-handler anchor missing")
-layout = layout.replace('''Image(painter = painterResource(R.drawable.app_logo), contentDescription = "拾万句", contentScale = ContentScale.Fit, modifier = Modifier.size(width = 28.dp, height = 27.dp))''', '''Image(painter = painterResource(R.drawable.app_logo), contentDescription = "首页", contentScale = ContentScale.Fit, modifier = Modifier.size(width = 28.dp, height = 27.dp).clickable { vm.navigateScreen("home") })''', 1)
+layout = layout.replace('''Image(painter = painterResource(R.drawable.app_logo), contentDescription = "拾万句", contentScale = ContentScale.Fit, modifier = Modifier.size(width = 28.dp, height = 27.dp))''', '''Image(painter = painterResource(R.drawable.app_logo), contentDescription = "首页", contentScale = ContentScale.Fit, modifier = Modifier.size(width = 28.dp, height = 27.dp).clickable { vm.goBackLevel() })''', 1)
 layout = layout.replace('onClick = { vm.screen = "xingtu_article_editor" }', 'onClick = { vm.navigateScreen("xingtu_article_editor") }', 1)
 layout = layout.replace('onClick = { vm.screen = "xiumi_article_layout" }', 'onClick = { vm.navigateScreen("xiumi_article_layout") }', 1)
 layout = layout.replace('onClick = { vm.screen = "xingtu_article_editor_v4" }', 'onClick = { vm.navigateScreen("xingtu_article_editor_v4") }', 1)
