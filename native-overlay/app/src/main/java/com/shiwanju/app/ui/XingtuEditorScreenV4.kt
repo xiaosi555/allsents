@@ -812,6 +812,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val initialTool = remember(vm.screen) {
         vm.screen.substringAfter(":", "").takeIf { it == "crop" || it == "color" || it == "decoration" }
     }
+    // Consume only the target belonging to this editor entry, not a later tool session.
+    val globalSearchTarget = remember(initialTool) {
+        val prefs = context.getSharedPreferences("global_image_search", Context.MODE_PRIVATE)
+        if (initialTool != null && prefs.getString("pending_tool", null) == initialTool) {
+            val target = prefs.getString("pending_target", null)
+            prefs.edit().remove("pending_target").remove("pending_tool").apply()
+            target
+        } else null
+    }
     var adjustPreviewFile by remember { mutableStateOf("") }
     val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
     val overlayBitmap = remember(selectedImageFile) {
@@ -886,7 +895,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 "decoration" -> {
                     decorationTabHistory.clear()
                     selected = XingtuV4Selection.DECORATION
-                    panelTab = "贴纸"
+                    panelTab = when (globalSearchTarget) {
+                        "添加文字" -> "文字"
+                        "形状" -> "形状"
+                        "图层管理" -> "图层"
+                        else -> "贴纸"
+                    }
                     panelVisible = true
                 }
             }
@@ -1610,7 +1624,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         val cropFile = remember(selectedImageFile) { File(File(context.filesDir, "xingtu_v4_media"), selectedImageFile) }
         val cropBitmap = remember(selectedImageFile) { runCatching { BitmapFactory.decodeFile(cropFile.absolutePath) }.getOrNull() }
         if (cropBitmap != null) {
-            XingtuV4CropEditor(source = cropBitmap, active = cropActive, onCancel = { cropActive = false }, onConfirm = { cropped ->
+            XingtuV4CropEditor(source = cropBitmap, searchTarget = globalSearchTarget, active = cropActive, onCancel = { cropActive = false }, onConfirm = { cropped ->
                 runCatching {
                     val dir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
                     val output = File(dir, "crop_" + vm.newId() + ".png")
@@ -1635,6 +1649,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         if (originalBitmap != null) {
             XingtuV4ColorAdjustEditor(
                 source = originalBitmap,
+                searchTarget = globalSearchTarget,
                 active = adjustActive,
                 onCancel = {
                     val url = "https://xingtu.local/assets/" + originalFile.name
