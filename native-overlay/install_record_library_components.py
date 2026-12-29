@@ -41,9 +41,11 @@ required = (
 for marker in required:
     if marker not in source:
         raise SystemExit("Original Readest bookshelf marker missing: " + marker)
-for forbidden in ("RecordLibrarySearchBar(", "RecordLibraryGrid(", "RecordLibraryAddCard(", "RecordLibraryEmptyState("):
+for forbidden in ("RecordLibrarySearchBar(", "RecordLibraryGrid(", "RecordLibraryEmptyState("):
     if forbidden in source:
         raise SystemExit("Record-only component unexpectedly wired into Readest: " + forbidden)
+if 'if (recordKind != null && activeGroup == null)' not in source:
+    raise SystemExit("Record add card must remain conditional and absent from original reading")
 for marker in ("recordKind: String? = null", "recordEntries: List<RecordLibraryEntry> = emptyList()", "ReadestWeReadGridBookItem("):
     if marker not in source:
         raise SystemExit("Shared Readest library adapter missing: " + marker)
