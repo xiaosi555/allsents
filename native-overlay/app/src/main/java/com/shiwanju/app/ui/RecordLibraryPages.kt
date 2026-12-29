@@ -211,12 +211,12 @@ private fun RecordLibraryTheme(content: @Composable () -> Unit) {
         readestThemePalette("weread-grass", false)
     }
     val colors = MaterialTheme.colorScheme.copy(
-        primary = palette.accent,
-        onPrimary = palette.foreground,
-        error = palette.accent,
-        onError = palette.foreground,
-        secondary = palette.accent,
-        onSecondary = palette.foreground,
+        primary = palette.foreground,
+        onPrimary = palette.background,
+        error = palette.foreground,
+        onError = palette.background,
+        secondary = palette.foreground,
+        onSecondary = palette.background,
         background = palette.background,
         onBackground = palette.foreground,
         surface = if (systemDark) Color(0xFF242424) else palette.background,
@@ -224,9 +224,9 @@ private fun RecordLibraryTheme(content: @Composable () -> Unit) {
         surfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.10f else 0.055f),
         onSurfaceVariant = palette.foreground.copy(alpha = if (systemDark) 0.80f else 0.72f),
         outlineVariant = if (systemDark) Color(0xFF333333) else palette.foreground.copy(alpha = 0.16f),
-        primaryContainer = palette.accent.copy(alpha = 0.18f),
+        primaryContainer = palette.foreground.copy(alpha = 0.10f),
         onPrimaryContainer = palette.foreground,
-        secondaryContainer = palette.accent.copy(alpha = 0.18f),
+        secondaryContainer = palette.foreground.copy(alpha = 0.10f),
         onSecondaryContainer = palette.foreground
     )
     MaterialTheme(colorScheme = colors, content = content)
@@ -325,7 +325,7 @@ internal fun RecordLibraryHome(
             }
         } else {
             Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (activeGroup == "__ungrouped__") "未分组" else activeGroup ?: title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                Text(if (activeGroup == "__ungrouped__") "未分组" else activeGroup ?: "全部", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface, letterSpacing = (-.4).sp)
                 TextButton(onClick = onAdd, contentPadding = PaddingValues(horizontal = 5.dp),
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
@@ -498,7 +498,7 @@ private fun RecordLibraryGroupFolderItem(
         Box(Modifier.fillMaxWidth().aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)
             .clip(RoundedCornerShape(2.dp))
             .background(colors.primary.copy(alpha = .14f).compositeOver(colors.background))
-            .border(if (selected) 2.dp else .6.dp, if (selected) colors.primary else colors.outlineVariant, RoundedCornerShape(2.dp))
+            .border(if (selected) 2.dp else .6.dp, colors.outlineVariant, RoundedCornerShape(2.dp))
             .padding(8.dp)) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(2) { row ->
@@ -521,7 +521,7 @@ private fun RecordLibraryGroupFolderItem(
                 }
             }
             if (selectionMode && selected) Surface(Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp),
-                shape = RoundedCornerShape(50), color = colors.primary) {
+                shape = RoundedCornerShape(50), color = colors.surfaceVariant) {
                 Icon(Icons.Outlined.Check, "已选择分组", tint = colors.onPrimary, modifier = Modifier.padding(3.dp))
             }
         }
@@ -553,12 +553,12 @@ private fun RecordLibraryEntryCard(
                     fontSize = 10.sp, lineHeight = 14.sp, maxLines = 7, overflow = TextOverflow.Ellipsis)
             }
             if (entry.pinned && !selectionMode) Surface(Modifier.align(Alignment.TopEnd).padding(5.dp),
-                color = colors.primary.copy(alpha = .88f), shape = RoundedCornerShape(5.dp)) {
-                Icon(Icons.Outlined.PushPin, "已置顶", tint = colors.onPrimary, modifier = Modifier.padding(4.dp).size(12.dp))
+                color = colors.surfaceVariant, shape = RoundedCornerShape(5.dp)) {
+                Icon(Icons.Outlined.PushPin, "已置顶", tint = colors.onSurfaceVariant, modifier = Modifier.padding(4.dp).size(12.dp))
             }
             if (selected) Surface(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp),
                 shape = RoundedCornerShape(50), color = colors.primary) {
-                Icon(Icons.Outlined.Check, "已选择", tint = colors.onPrimary, modifier = Modifier.padding(3.dp))
+                Icon(Icons.Outlined.Check, "已选择", tint = colors.onSurface, modifier = Modifier.padding(3.dp))
             }
         }
         Text(entry.title, Modifier.fillMaxWidth().padding(top = 7.dp), color = colors.onSurface,
