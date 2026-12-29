@@ -714,7 +714,7 @@ private fun ReadestGroupFolderItem(
             }
         }
         Text(groupName, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
-            fontWeight = FontWeight.Medium, color = Color.White,
+            fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
     }
 }
