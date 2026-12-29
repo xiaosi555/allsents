@@ -146,14 +146,18 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
-   val sources = listOf("tools", "quotes", "articles", "books", "conversion", "official")
+   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "official")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
      "文案" -> "quotes"
      "文章" -> "articles"
      "阅读" -> "books"
-     else -> if (hit.route == "conversion") "conversion" else "official"
+     else -> when(hit.route) {
+      "xingtu_article_editor_v4" -> "canvas"
+      "conversion" -> "conversion"
+      else -> "official"
+     }
     }
    }.let { grouped ->
     sources.forEach { source ->
