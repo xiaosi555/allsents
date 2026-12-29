@@ -686,6 +686,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/install_global_search_position.py
 
+      - name: Install persistent local reader search index
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_global_search_index.py
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
