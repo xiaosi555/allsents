@@ -419,7 +419,7 @@ internal fun RecordLibraryHome(
                         Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")
                     }
                     TextButton(enabled = selectedEntries.isNotEmpty(), onClick = { pendingRemove = true },
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) {
                         Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)); Text("移除")
                     }
                 }
@@ -482,7 +482,7 @@ internal fun RecordLibraryHome(
         confirmButton = { TextButton(onClick = {
             selectedIds.forEach { RecordLibraryStore.delete(context, kind, it) }
             selectedIds = emptySet(); pendingRemove = false
-        }, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text("确认移除") } },
+        }, colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface) ) { Text("确认移除") } },
         dismissButton = { TextButton(onClick = { pendingRemove = false },
             colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) { Text("取消") } })
 }
@@ -526,7 +526,7 @@ private fun RecordLibraryGroupFolderItem(
             }
             if (selectionMode && selected) Surface(Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp),
                 shape = RoundedCornerShape(50), color = colors.surfaceVariant) {
-                Icon(Icons.Outlined.Check, "已选择分组", tint = colors.onPrimary, modifier = Modifier.padding(3.dp))
+                Icon(Icons.Outlined.Check, "已选择分组", tint = colors.onSurface, modifier = Modifier.padding(3.dp))
             }
         }
         Text(groupName, Modifier.fillMaxWidth().padding(top = 7.dp), fontSize = 13.sp,
@@ -561,7 +561,7 @@ private fun RecordLibraryEntryCard(
                 Icon(Icons.Outlined.PushPin, "已置顶", tint = colors.onSurfaceVariant, modifier = Modifier.padding(4.dp).size(12.dp))
             }
             if (selected) Surface(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp),
-                shape = RoundedCornerShape(50), color = colors.primary) {
+                shape = RoundedCornerShape(50), color = colors.surfaceVariant) {
                 Icon(Icons.Outlined.Check, "已选择", tint = colors.onSurface, modifier = Modifier.padding(3.dp))
             }
         }
