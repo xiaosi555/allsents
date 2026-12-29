@@ -30,8 +30,9 @@ internal object ReadestDocumentLoader {
      * complete document still replaces this preview before normal use continues.
      */
     fun openInitial(context: Context, uri: Uri, format: String): ReadestLoadedDocument? {
-        if (format.trim().removePrefix(".").equals("epub", ignoreCase = true)) {
-            val cacheBase = documentCacheBase(context, uri, "epub")
+        val normalizedFormat = normalizeFormat(format)
+        if (normalizedFormat == "epub") {
+            val cacheBase = documentCacheBase(context, uri, normalizedFormat)
             val fullTextCache = java.io.File(cacheBase.parentFile, cacheBase.name + ".text")
             // A warm full-document cache is already faster than rebuilding a
             // one-chapter preview; let the normal cache path handle that case.
@@ -60,7 +61,7 @@ internal object ReadestDocumentLoader {
      * this loader has produced a real renderer payload for that format.
      */
     fun open(context: Context, uri: Uri, format: String): ReadestLoadedDocument {
-        val normalizedFormat = format.trim().removePrefix(".").lowercase()
+        val normalizedFormat = normalizeFormat(format)
         require(normalizedFormat.isNotBlank()) { "无法识别文档格式。" }
 
         val originalFormat = when (normalizedFormat) {
@@ -117,6 +118,14 @@ internal object ReadestDocumentLoader {
         }
 
         return ReadestLoadedDocument(readingContent, originalHtml, originalFormat)
+    }
+
+    private fun normalizeFormat(format: String): String {
+        val extension = format.trim().removePrefix(".").lowercase()
+        return when (extension) {
+            "epub3" -> "epub"
+            else -> extension
+        }
     }
 
     private fun documentCacheBase(context: Context, uri: Uri, format: String): java.io.File {
