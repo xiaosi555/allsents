@@ -89,14 +89,21 @@ if "RecordLibraryGrid(" not in source:
     )
 
 if "RecordLibraryGrid(" in source:
+    grid_call = source.find("RecordLibraryGrid(")
+    grid_end = source.find(") {", grid_call)
+    if grid_call >= 0 and grid_end > grid_call:
+        call = source[grid_call:grid_end]
+        call = re.sub(r"horizontalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(18\\.dp\\),?", "horizontalSpacing = 18.dp,", call, count=1)
+        call = re.sub(r"verticalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(20\\.dp\\),?", "verticalSpacing = 20.dp", call, count=1)
+        source = source[:grid_call] + call + source[grid_end:]
     source = re.sub(
-        r"horizontalArrangement\s*=\s*Arrangement\.spacedBy\(18\.dp\),",
+        r"horizontalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(18\\.dp\\),",
         "horizontalSpacing = 18.dp,",
         source,
         count=1
     )
     source = re.sub(
-        r"verticalArrangement\s*=\s*Arrangement\.spacedBy\(20\.dp\)",
+        r"verticalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(20\\.dp\\)",
         "verticalSpacing = 20.dp",
         source,
         count=1
