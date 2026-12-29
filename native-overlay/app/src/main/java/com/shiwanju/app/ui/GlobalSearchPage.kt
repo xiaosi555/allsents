@@ -617,7 +617,15 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     Text("搜索历史",Modifier.weight(1f),color=AppColors.MyText,fontSize=14.sp,fontWeight=FontWeight.Medium)
     if(history.isNotEmpty()) Text("清空",Modifier.clickable { history=emptyList();prefs.edit().remove("history").apply() },color=AppColors.MyDim,fontSize=13.sp)
    }
-   history.forEach { h -> Text(h,Modifier.fillMaxWidth().clickable { query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp) }
+   history.forEach { h ->
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+     Text(h,Modifier.weight(1f).clickable { query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp,maxLines=1)
+     IconButton(onClick={
+      history=history.filterNot { it==h }
+      prefs.edit().putString("history",history.joinToString("\n")).apply()
+     }) { Icon(Icons.Default.Close,contentDescription="删除搜索记录",tint=AppColors.MyDim,modifier=Modifier.size(16.dp)) }
+    }
+   }
   }else if(hits.isEmpty()){
    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(baseIndexing) "正在建立本地索引…" else if(readerIndexing) "正在检索书籍正文…" else "没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
   }else{
