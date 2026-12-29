@@ -253,6 +253,7 @@ fun XingtuImageEditScreen(
     when (activeTool) {
         "crop" -> XingtuV4CropEditor(
             source = toolSourceBitmap,
+            searchTarget = searchTarget,
             compareBitmap = originalSourceBitmap ?: sourceBitmap,
             overlayPreview = layerPreview,
             layerSession = overlaySession,
