@@ -71,6 +71,21 @@ private val globalTools = listOf(
  GlobalHit("color","功能","调色","图片工具","xingtu_image_editor:color"),
  GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
 )
+private fun pinyinMatches(value:String, term:String):Boolean {
+ if(android.os.Build.VERSION.SDK_INT<24 || term.length<2 || term.any { it.code>127 }) return false
+ val needle=term.lowercase().filter { it.isLetterOrDigit() }
+ if(needle.isBlank()) return false
+ val latin=runCatching {
+  android.icu.text.Transliterator.getInstance("Han-Latin; Latin-ASCII")
+   .transliterate(value.take(6000)).lowercase()
+ }.getOrDefault("")
+ if(latin.isBlank()) return false
+ val compact=latin.filter { it.isLetterOrDigit() }
+ if(compact.contains(needle)) return true
+ val initials=latin.split(Regex("[^a-z0-9]+")).mapNotNull { it.firstOrNull() }.joinToString("")
+ return initials.contains(needle)
+}
+
 private fun highlightMatches(value:String, terms:List<String>):AnnotatedString = buildAnnotatedString {
  val ranges=mutableListOf<IntRange>()
  terms.filter { it.isNotBlank() }.forEach { term ->
@@ -467,7 +482,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   (category=="全部" || hit.type==category ||
    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
    (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
-   terms.all { term -> hit.title.contains(term,true)||hit.body.contains(term,true) }
+   terms.all { term ->
+    hit.title.contains(term,true) || hit.body.contains(term,true) ||
+     pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
+   }
  }.sortedWith(compareByDescending<GlobalHit> { hit ->
   when {
    terms.any { hit.title.equals(it,true) } -> 1000
