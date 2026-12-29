@@ -302,7 +302,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val resultsListState=rememberLazyListState()
  var displayedQuery by remember { mutableStateOf("") }
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
- var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
+ var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(12)) }
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var sourceRevision by remember { mutableIntStateOf(0) }
  var canvasOcrText by remember { mutableStateOf("") }
