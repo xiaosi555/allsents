@@ -398,7 +398,7 @@ internal fun ReadestLibraryScreen(
             }
         }
 
-        if (filtered.isEmpty()) {
+        if (filtered.isEmpty() && !(recordKind != null && query.isBlank())) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -446,6 +446,12 @@ internal fun ReadestLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                if (recordKind != null && activeGroup == null) {
+                    item(key = "record-add:$recordKind") {
+                        RecordLibraryAddCard(title = addLabel, onClick = onImport)
+                    }
+                }
+
                 // Folders are first-class grid items: one folder occupies exactly one book-cover cell.
                 folderNames.forEach { groupName ->
                     val folderBooks = filtered.filter { it.group == groupName }
@@ -464,11 +470,6 @@ internal fun ReadestLibraryScreen(
                             },
                             onLongClick = { selectedUris = selectedUris + folderBooks.map { it.uri } }
                         )
-                    }
-                }
-                if (recordKind != null && activeGroup == null) {
-                    item(key = "record-add:$recordKind") {
-                        RecordLibraryAddCard(title = addLabel, onClick = onImport)
                     }
                 }
                 gridItems(visibleBooks.filter { it.group.isBlank() || activeGroup != null }, key = { it.uri }) { book ->
