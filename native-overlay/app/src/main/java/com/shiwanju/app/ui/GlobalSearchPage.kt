@@ -251,6 +251,19 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var sourceRevision by remember { mutableIntStateOf(0) }
+ var canvasOcrText by remember { mutableStateOf("") }
+ LaunchedEffect(query,sourceRevision) {
+  canvasOcrText = ""
+  if(query.isNotBlank()) {
+   delay(350)
+   canvasOcrText = withContext(Dispatchers.IO) {
+    val raw = context.getSharedPreferences("xingtu_v4_canvas_prefs",Context.MODE_PRIVATE)
+     .getString("document_state","").orEmpty()
+    val html = runCatching { org.json.JSONObject(raw).optString("html").take(200000) }.getOrDefault("")
+    if(html.contains("<img",true)) GlobalSearchOcr.readCanvasSearchContent(context,html) else ""
+   }
+  }
+ }
  DisposableEffect(context) {
   val preferenceNames = listOf(
    "quote_card_interactions", "readest_library", "xingtu_v4_canvas_prefs",
@@ -266,7 +279,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(sourceRevision) {
   backupSearchHits = withContext(Dispatchers.IO) { loadBackupSearchHits(context) }
  }
- val all=remember(vm.data.files.text,vm.data.articles,vm.data.articleRevisions,vm.data.styles,backupSearchHits,sourceRevision){
+ val all=remember(vm.data.files.text,vm.data.articles,vm.data.articleRevisions,vm.data.styles,backupSearchHits,sourceRevision,canvasOcrText){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
   val quotes=vm.data.files.text.flatMap { module ->
    val tags=listOf(module.category,module.name).filter { it.isNotBlank() }.distinct()
@@ -315,8 +328,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       val src = Regex("""\bsrc=["']([^"']+)["']""",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.getOrNull(1).orEmpty().substringAfterLast('/').substringBefore('?')
       listOf(alt,src).filter { it.isNotBlank() }.joinToString(" ")
      }.toList().distinct()
-    val searchable = listOf(plain,imageNames.joinToString(" "),state.optString("canvasWidth"),state.optString("canvasHeight"))
-     .filter { it.isNotBlank() }.joinToString(" · ").take(4000)
+    val searchable = listOf(plain,imageNames.joinToString(" "),state.optString("canvasWidth"),state.optString("canvasHeight"),canvasOcrText)
+     .filter { it.isNotBlank() }.joinToString(" · ").take(16000)
     if (searchable.isBlank() && !html.contains("<img",ignoreCase=true)) emptyList()
     else listOf(GlobalHit("canvas:current","其他","当前图片画布",
      listOf("图片编辑 画布 自动保存",searchable).filter { it.isNotBlank() }.joinToString(" · "),
