@@ -99,11 +99,12 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
     LaunchedEffect(searchTarget) {
         val target = searchTarget ?: return@LaunchedEffect
-        val key = when (target) {
+        val normalizedTarget = target.trim()
+        val key = when (normalizedTarget) {
             "亮度与曝光" -> AdjustKey.BRIGHTNESS
-            else -> AdjustKey.entries.firstOrNull { it.group != null && it.title == target }
+            else -> AdjustKey.entries.firstOrNull { it.group != null && it.title.equals(normalizedTarget, ignoreCase = true) }
         }
-        val targetSub = when (target) {
+        val targetSub = when (normalizedTarget) {
             "局部调色" -> AdjustSub.LOCAL
             "色相与色彩", "明度" -> AdjustSub.HSL
             "曲线" -> AdjustSub.CURVE
