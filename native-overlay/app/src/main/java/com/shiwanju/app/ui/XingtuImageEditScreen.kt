@@ -44,6 +44,9 @@ fun XingtuImageEditScreen(
     val mediaDir = remember { File(context.filesDir, "xingtu_v4_media").apply { mkdirs() } }
     var currentImageName by remember { mutableStateOf(sourceImageName) }
     fun returnToPreviousLevel() {
+        if (!returnToArticleDock && currentImageName.isNotBlank()) {
+            RecordLibraryStore.captureImageRecord(context, currentImageName)
+        }
         if (returnToArticleDock && currentImageName.isNotBlank()) {
             context.getSharedPreferences("xingtu_v4_canvas_prefs", android.content.Context.MODE_PRIVATE)
                 .edit().putString("return_selected_image", currentImageName).apply()
