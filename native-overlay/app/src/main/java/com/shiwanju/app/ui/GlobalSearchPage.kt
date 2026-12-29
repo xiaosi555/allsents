@@ -558,9 +558,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else {
   // Content-indexed reader hits replace the corresponding shelf-only entry.
   // Build the lookup once instead of scanning every indexed page for every hit.
-  val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
+  val readerHitSet = readerContentHits.toHashSet()
+  val readerIds = readerHitSet.mapTo(HashSet()) { it.id }
   (indexedHits+readerContentHits).filter { hit ->
-   (hit.type!="阅读" || hit.id !in readerIds || hit in readerContentHits) &&
+   (hit.type!="阅读" || hit.id !in readerIds || hit in readerHitSet) &&
    (category=="全部" || hit.type==category ||
     (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
     (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
