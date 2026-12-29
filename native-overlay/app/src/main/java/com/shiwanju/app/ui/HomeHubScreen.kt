@@ -581,11 +581,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                         HomePrimaryEntry(
                             "文案页", homeFilledIcon("copy-page"),
                             Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
-                        ) { onNavigate("layout") }
+                        ) { onNavigate("copy_record_home") }
                         HomePrimaryEntry(
                             "文章页", homeFilledIcon("article-page"),
                             Modifier.weight(1f).height(74.dp), activeTheme, cardEnd
-                        ) { onNavigate("xingtu_article_editor_v4") }
+                        ) { onNavigate("article_record_home") }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -630,17 +630,17 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 rowIndex == 0 && itemIndex == 0 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:accounts") }
                                 rowIndex == 0 && itemIndex == 1 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:texts") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("copy_record_home") }
                                 rowIndex == 0 && itemIndex == 2 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:layouts") }
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
                                 rowIndex == 1 && itemIndex == 0 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:crop") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("image_record_home:crop") }
                                 rowIndex == 1 && itemIndex == 1 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:color") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("image_record_home:color") }
                                 rowIndex == 1 && itemIndex == 2 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:decoration") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("image_record_home:decoration") }
                                 else -> HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }
