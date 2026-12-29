@@ -105,7 +105,13 @@ private val globalTools = listOf(
  GlobalHit("image_bloom","功能","柔光","图片编辑 调色 光线","xingtu_image_editor:color"),
  GlobalHit("image_luminance","功能","明度","图片编辑 调色 色彩","xingtu_image_editor:color"),
  GlobalHit("image_layers","功能","图层管理","图片编辑 装饰 图层","xingtu_image_editor:decoration"),
- GlobalHit("image_shapes","功能","形状","图片编辑 装饰 图形","xingtu_image_editor:decoration")
+ GlobalHit("image_shapes","功能","形状","图片编辑 装饰 图形","xingtu_image_editor:decoration"),
+ GlobalHit("image_doodle","功能","涂鸦","图片编辑 装饰 画笔 手绘","xingtu_image_editor:decoration"),
+ GlobalHit("image_marker","功能","标记","图片编辑 装饰 标注","xingtu_image_editor:decoration"),
+ GlobalHit("image_mosaic","功能","马赛克","图片编辑 装饰 模糊 遮挡","xingtu_image_editor:decoration"),
+ GlobalHit("image_border","功能","边框","图片编辑 装饰 相框","xingtu_image_editor:decoration"),
+ GlobalHit("image_background","功能","背景","图片编辑 装饰 底色","xingtu_image_editor:decoration"),
+ GlobalHit("image_style","功能","样式","图片编辑 装饰 装饰 风格","xingtu_image_editor:decoration")
 )
 private data class PinyinSearchText(val compact:String,val initials:String)
 private val pinyinSearchCache = object : android.util.LruCache<String,PinyinSearchText>(2048) {
