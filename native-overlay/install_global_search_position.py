@@ -8,9 +8,14 @@ def patch(name, replacements):
     path = UI / name
     source = path.read_text(encoding="utf-8")
     for old, new in replacements:
+        # The native overlay may already contain this exact change before the
+        # installer runs. Treat that state as success so the build remains
+        # idempotent across overlay copies and workflow retries.
+        if new in source:
+            continue
         count = source.count(old)
         if count != 1:
-            raise SystemExit(f"{name}: expected one anchor, found {count}: {old[:100]!r}")
+            raise SystemExit(f"{name}: expected one anchor or an already-applied patch, found {count}: {old[:100]!r}")
         source = source.replace(old, new, 1)
     path.write_text(source, encoding="utf-8")
 
