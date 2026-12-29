@@ -20,14 +20,16 @@ QUOTE_SHARE_THEMES = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/
 GRADLE = Path("source/ShiWanJu-Android/app/build.gradle.kts")
 HOME = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt")
 IMAGE_EDIT_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuImageEditScreen.kt")
+RECORD_PAGES_SOURCE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/RecordLibraryPages.kt")
 OFFICIAL_PAGE = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui/OfficialAccountPage.kt")
-for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, QUOTE_SHARE_PAGE, QUOTE_SHARE_THEMES, GRADLE, IMAGE_EDIT_SOURCE):
+for p in (VM, MAIN, MY, LAYOUT, V4, ARTICLE, XIUMI, HOME, OFFICIAL_PAGE, CONVERSION_SOURCE, CONVERSION_ENGINE_SOURCE, QUOTE_PAGE, QUOTE_SHARE_PAGE, QUOTE_SHARE_THEMES, GRADLE, IMAGE_EDIT_SOURCE, RECORD_PAGES_SOURCE):
     if not p.is_file():
         raise SystemExit(f"Required home/navigation source missing: {p}")
 
 # Install a genuinely separate default home. Keep the existing MyScreen and LayoutScreen intact.
 shutil.copy2(HOME, ROOT / "ui/HomeHubScreen.kt")
 shutil.copy2(IMAGE_EDIT_SOURCE, ROOT / "ui/XingtuImageEditScreen.kt")
+shutil.copy2(RECORD_PAGES_SOURCE, ROOT / "ui/RecordLibraryPages.kt")
 shutil.copy2(OFFICIAL_PAGE, ROOT / "ui/OfficialAccountPage.kt")
 shutil.copy2(QUOTE_PAGE, ROOT / "ui/QuoteCardsPage.kt")
 shutil.copy2(QUOTE_SHARE_PAGE, ROOT / "ui/QuoteSharePage.kt")
@@ -135,6 +137,15 @@ if "import com.shiwanju.app.ui.ConversionHubScreen" not in main:
     if anchor not in main:
         raise SystemExit("MainActivity HomeHubScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.ConversionHubScreen\n", 1)
+if "import com.shiwanju.app.ui.RecordLibraryHome" not in main:
+    anchor = "import com.shiwanju.app.ui.HomeHubScreen\\n"
+    if anchor not in main:
+        raise SystemExit("MainActivity HomeHubScreen import anchor not found")
+    main = main.replace(anchor, anchor + """import com.shiwanju.app.ui.TextRecordHomeScreen
+import com.shiwanju.app.ui.ArticleRecordHomeScreen
+import com.shiwanju.app.ui.ImageRecordHomeScreen
+import com.shiwanju.app.ui.RecordLibraryStore
+""", 1)
 if "import com.shiwanju.app.ui.ConversionTaskScreen" not in main:
     anchor = "import com.shiwanju.app.ui.ConversionHubScreen\n"
     if anchor not in main:
