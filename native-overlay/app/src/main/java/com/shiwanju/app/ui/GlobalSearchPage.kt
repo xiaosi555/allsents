@@ -503,7 +503,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       } else if (terms.all { documentContent.contains(it,true) }) {
        val first=documentContent.indexOf(terms.first(),ignoreCase=true).coerceAtLeast(0)
        val start=(first-80).coerceAtLeast(0)
-       val targetLine=documentContent.substring(0,first).count { it == '\\n' }
+       val targetLine=documentContent.substring(0,first).count { it == '\n' }
        results += GlobalHit(book.uri,"阅读",book.title,documentContent.substring(start,(start+240).coerceAtMost(documentContent.length)).replace(Regex("\\s+")," "),"readest_library",book.uri,targetLine=targetLine)
       }
      }
