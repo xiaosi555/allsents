@@ -101,7 +101,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
     val searchItemRequester = remember { BringIntoViewRequester() }
     var searchItemPending by remember { mutableStateOf(false) }
-    LaunchedEffect(searchTarget, selectedKey, group, sub) {
+    LaunchedEffect(searchItemPending, selectedKey, group, sub) {
         if (searchItemPending && sub == null) {
             withFrameNanos { }
             searchItemRequester.bringIntoView()
