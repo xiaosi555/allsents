@@ -118,6 +118,23 @@ internal object RecordLibraryStore {
         }
     }
 
+    fun beginTextRecord(context: Context) {
+        prefs(context).edit().putString("active_text_record_id", "text-" + System.currentTimeMillis()).apply()
+    }
+
+    fun captureTextRecord(context: Context, lines: List<String>) {
+        val body = lines.joinToString("\n").trim()
+        if (body.isBlank()) return
+        val store = prefs(context)
+        val id = store.getString("active_text_record_id", "").orEmpty().ifBlank { "text-" + System.currentTimeMillis() }
+        val now = System.currentTimeMillis()
+        save(context, "text", RecordLibraryEntry(
+            id = id, title = body.lineSequence().firstOrNull()?.take(32).orEmpty().ifBlank { "未命名文案" },
+            subtitle = "文案页创建记录", preview = body.take(140), payload = body, updatedAt = now
+        ))
+        store.edit().remove("active_text_record_id").apply()
+    }
+
     fun beginCanvasRecord(context: Context) {
         captureCanvasRecord(context, "article")
         val id = "article-" + System.currentTimeMillis()
@@ -340,23 +357,28 @@ private fun RecordLibraryEntryCard(
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
         if (entry.group.isNotBlank()) Text(entry.group, color = colors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
     }
-}
-
 @Composable
-fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
-    val entries = vm.data.history.map { item ->
-        RecordLibraryEntry(
-            id = item.id,
-            title = item.name.ifBlank { item.title.ifBlank { "未命名文案" } },
-            subtitle = "文案记录",
-            preview = item.content.ifBlank { item.title.ifBlank { item.name } },
-            updatedAt = 0L
+fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf<RecordLibraryEntry?>(null) }
+    val entries = RecordLibraryStore.load(context, "text")
+    RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
+        "在文案页创建并退出后，记录会显示在这里", Icons.Outlined.Description, entries, onBack, onAdd,
+        onOpen = { selected = it })
+    selected?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(entry.title) },
+            text = {
+                val scroll = androidx.compose.foundation.rememberScrollState()
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll)) {
+                    Text(entry.payload, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text("关闭") } }
         )
     }
-    RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
-        "创建并保存的文案会显示在这里", Icons.Outlined.Description, entries, onBack, onAdd, onOpen)
 }
-
 @Composable
 fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
