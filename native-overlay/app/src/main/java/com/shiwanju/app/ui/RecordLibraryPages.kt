@@ -16,7 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.*
@@ -174,6 +174,7 @@ internal fun RecordLibraryHome(
     emptySubtitle: String,
     emptyIcon: ImageVector,
     entries: List<RecordLibraryEntry>,
+    onBack: () -> Unit,
     onAdd: () -> Unit,
     onOpen: (RecordLibraryEntry) -> Unit,
     modifier: Modifier = Modifier
@@ -200,8 +201,15 @@ internal fun RecordLibraryHome(
     }
 
     Column(modifier.fillMaxSize().background(colors.background)) {
-        Text(title, Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 8.dp),
-            color = colors.onBackground, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = colors.onSurfaceVariant)
+            }
+            Text(title, color = colors.onBackground, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        }
         RecordLibrarySearchBar(
             query = query, onQueryChange = { query = it }, placeholder = placeholder,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
@@ -335,7 +343,7 @@ private fun RecordLibraryEntryCard(
 }
 
 @Composable
-fun TextRecordHomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
+fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val entries = vm.data.history.map { item ->
         RecordLibraryEntry(
             id = item.id,
@@ -346,21 +354,21 @@ fun TextRecordHomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (RecordLib
         )
     }
     RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
-        "创建并保存的文案会显示在这里", Icons.Outlined.Description, entries, onAdd, onOpen)
+        "创建并保存的文案会显示在这里", Icons.Outlined.Description, entries, onBack, onAdd, onOpen)
 }
 
 @Composable
-fun ArticleRecordHomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
+fun ArticleRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "article")
     RecordLibraryHome("文章记录", "article", "搜索文章标题或正文", "新建文章", "暂无文章记录",
-        "创建并保存的文章会显示在这里", Icons.Outlined.Article, entries, onAdd, onOpen)
+        "创建并保存的文章会显示在这里", Icons.Outlined.Article, entries, onBack, onAdd, onOpen)
 }
 
 @Composable
-fun ImageRecordHomeScreen(tool: String, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
+fun ImageRecordHomeScreen(tool: String, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     val entries = RecordLibraryStore.load(context, "image")
     RecordLibraryHome("作图记录", "image", "搜索图片名称或编辑内容", "添加图片", "暂无作图记录",
-        "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.Image, entries, onAdd, onOpen)
+        "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.Image, entries, onBack, onAdd, onOpen)
 }
