@@ -27,10 +27,10 @@ internal object GlobalSearchOcr {
     private const val MAX_IMAGE_ENTRY_BYTES = 12 * 1024 * 1024
 
     fun readPdfSearchContent(context: Context, uri: Uri): String? =
-        cached(context, uri, "pdf") { extractPdf(context, uri) }
+        cached(context, uri, "pdf-pages-v1") { extractPdf(context, uri) }
 
     fun readCbzSearchContent(context: Context, uri: Uri): String? =
-        cached(context, uri, "cbz") { extractCbz(context, uri) }
+        cached(context, uri, "cbz-pages-v1") { extractCbz(context, uri) }
 
     private fun cached(context: Context, uri: Uri, kind: String, extract: () -> String?): String? {
         val key = runCatching {
@@ -78,6 +78,7 @@ internal object GlobalSearchOcr {
                     buildString {
                         val pages = renderer.pageCount.coerceAtMost(MAX_PDF_PAGES)
                         for (index in 0 until pages) {
+                            append("\u001ePAGE:").append(index).append("\u001e")
                             renderer.openPage(index).use { page ->
                                 val nativeText = if (Build.VERSION.SDK_INT >= 35) {
                                     page.textContents.joinToString("\n") { it.text }.trim()
@@ -126,6 +127,7 @@ internal object GlobalSearchOcr {
                                  name.endsWith(".png") || name.endsWith(".webp") ||
                                  name.endsWith(".bmp"))
                             if (isImage) {
+                                append("\u001ePAGE:").append(pageCount).append("\u001e")
                                 val bytes = readEntryBounded(zip, MAX_IMAGE_ENTRY_BYTES)
                                 if (bytes != null) {
                                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
