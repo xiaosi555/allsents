@@ -130,6 +130,7 @@ def ensure_main_import(import_line: str) -> None:
     main = main[:insert_at] + import_line + main[insert_at:]
 
 ensure_main_import("import androidx.activity.compose.BackHandler\n")
+ensure_main_import("import androidx.compose.runtime.DisposableEffect\n")
 ensure_main_import("import com.shiwanju.app.ui.HomeHubScreen\n")
 ensure_main_import("import com.shiwanju.app.ui.XingtuImageEditScreen\n")
 ensure_main_import("import com.shiwanju.app.ui.QuoteCardsPage\n")
