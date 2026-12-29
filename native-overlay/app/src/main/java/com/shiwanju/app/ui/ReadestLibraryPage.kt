@@ -25,12 +25,16 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
     val context = LocalContext.current
     var books by remember { mutableStateOf(ReadestLocalStore.loadBooks(context)) }
     var selectedBook by remember { mutableStateOf<ReadestBook?>(null) }
+    var requestedPosition by remember { mutableStateOf<Int?>(null) }
+    var requestedPage by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("readest_library", android.content.Context.MODE_PRIVATE)
         val requestedUri = prefs.getString("open_book_uri", null)
         if (!requestedUri.isNullOrBlank()) {
             selectedBook = books.firstOrNull { it.uri == requestedUri }
-            prefs.edit().remove("open_book_uri").apply()
+            requestedPosition = if (selectedBook != null) prefs.getInt("open_book_position", -1).takeIf { it >= 0 } else null
+            requestedPage = if (selectedBook != null) prefs.getInt("open_book_page", -1).takeIf { it >= 0 } else null
+            prefs.edit().remove("open_book_uri").remove("open_book_position").remove("open_book_page").apply()
         }
     }
     var showOfficialPage by remember { mutableStateOf(false) }
@@ -186,7 +190,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
             isSystemInDarkTheme()
         )
         if (currentBook.format in setOf("PDF", "CBZ")) {
-            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })
+            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null })
             return
         }
         val content = body
@@ -211,6 +215,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                 bookCoverPath = currentBook.coverPath,
                 originalHtml = originalHtml,
                 originalFormat = originalFormat,
+                initialPosition = requestedPosition,
                 onBack = { selectedBook = null }
             )
         }
