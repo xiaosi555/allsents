@@ -140,6 +140,24 @@ internal object RecordLibraryStore {
             .apply()
     }
 
+    private fun generatedCover(context: Context, id: String, kind: String, source: android.graphics.Bitmap): String {
+        val width = source.width.coerceAtLeast(1)
+        val height = source.height.coerceAtLeast(1)
+        val cropHeight = minOf(height, (width / .69f).toInt().coerceAtLeast(1))
+        val cropWidth = minOf(width, (cropHeight * .69f).toInt().coerceAtLeast(1))
+        val left = (width - cropWidth) / 2
+        val top = if (kind == "image") (height - cropHeight) / 2 else 0
+        val dir = File(context.filesDir, "record_covers").apply { mkdirs() }
+        val file = File(dir, id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".png")
+        val thumb = android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+        try { file.outputStream().use { check(thumb.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) } }
+        finally { if (thumb !== source) thumb.recycle() }
+        return file.absolutePath
+    }
+
+    private fun existingCover(context: Context, kind: String, id: String): String =
+        load(context, kind).firstOrNull { it.id == id }?.coverPath.orEmpty()
+
     fun captureTextRecord(context: Context, lines: List<String>) {
         val body = lines.joinToString("\n").trim()
         val store = prefs(context)
@@ -152,7 +170,8 @@ internal object RecordLibraryStore {
         val now = System.currentTimeMillis()
         save(context, "text", RecordLibraryEntry(
             id = id, title = body.lineSequence().firstOrNull()?.take(32).orEmpty().ifBlank { "未命名文案" },
-            subtitle = "文案页创建记录", preview = body.take(6000), payload = body, updatedAt = now
+            subtitle = "文案页创建记录", preview = body.take(6000), payload = body, updatedAt = now,
+            coverPath = existingCover(context, "text", id)
         ))
         store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
     }
@@ -184,21 +203,26 @@ internal object RecordLibraryStore {
         val id = canvas.getString("active_record_id", "").orEmpty().ifBlank { "article-$now" }
         save(context, kind, RecordLibraryEntry(
             id = id, title = title, subtitle = "文章编辑记录",
-            preview = plain.take(6000).ifBlank { title }, payload = payload, updatedAt = now
+            preview = plain.take(6000).ifBlank { title }, payload = payload, updatedAt = now,
+            coverPath = existingCover(context, kind, id)
         ))
         canvas.edit().putString("active_record_id", id).apply()
     }
 
-    fun captureImageRecord(context: Context, imageName: String, tool: String) {
+    fun captureImageRecord(context: Context, imageName: String, tool: String, editedBitmap: android.graphics.Bitmap? = null) {
         if (imageName.isBlank()) return
         val file = File(File(context.filesDir, "xingtu_v4_media"), imageName)
         if (!file.isFile) return
         val now = System.currentTimeMillis()
         val id = "image-" + imageName
+        val cover = runCatching {
+            val source = editedBitmap ?: BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching ""
+            try { generatedCover(context, id, "image", source) } finally { if (editedBitmap == null) source.recycle() }
+        }.getOrDefault("")
         save(context, "image", RecordLibraryEntry(
             id = id, title = imageName.substringBeforeLast('.', imageName),
             subtitle = tool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop", preview = imageName,
-            payload = imageName, updatedAt = now
+            payload = imageName, updatedAt = now, coverPath = cover
         ))
     }
 }
