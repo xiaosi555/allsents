@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import shutil
+import re
 
 ROOT = Path(".")
 UI = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui"
@@ -85,6 +86,20 @@ if "RecordLibraryGrid(" not in source:
         "horizontalArrangement = Arrangement.spacedBy(18.dp),\\n                verticalArrangement = Arrangement.spacedBy(20.dp)",
         "horizontalSpacing = 18.dp,\\n                verticalSpacing = 20.dp",
         1
+    )
+
+if "RecordLibraryGrid(" in source:
+    source = re.sub(
+        r"horizontalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(18\\.dp\\),",
+        "horizontalSpacing = 18.dp,",
+        source,
+        count=1
+    )
+    source = re.sub(
+        r"verticalArrangement\\s*=\\s*Arrangement\\.spacedBy\\(20\\.dp\\)",
+        "verticalSpacing = 20.dp",
+        source,
+        count=1
     )
 
 source = source.replace(".aspectRatio(.69f)", ".aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)")
