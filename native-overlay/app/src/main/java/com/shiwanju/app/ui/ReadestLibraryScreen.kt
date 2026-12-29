@@ -22,6 +22,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,7 +82,8 @@ internal fun ReadestLibraryScreen(
     emptyIcon: ImageVector = libraryReadingIcon,
     recordKind: String? = null,
     recordEntries: List<RecordLibraryEntry> = emptyList(),
-    additionalGroups: List<String> = emptyList()
+    additionalGroups: List<String> = emptyList(),
+    initialTargetUri: String? = null
 ) {
     val context = LocalContext.current
     // Read the enclosing app theme before installing the library's own colors.
@@ -443,7 +445,28 @@ internal fun ReadestLibraryScreen(
             val folderNames = if (activeGroup == null) {
                 filtered.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
             } else emptyList()
+            val gridState = rememberLazyGridState()
+            LaunchedEffect(initialTargetUri, filtered, activeGroup) {
+                val targetId = initialTargetUri ?: return@LaunchedEffect
+                val target = books.firstOrNull { it.uri == targetId } ?: return@LaunchedEffect
+                if (target.group.isNotBlank() && activeGroup != target.group) {
+                    activeGroup = target.group
+                    return@LaunchedEffect
+                }
+                if (target.group.isBlank() && activeGroup != null) {
+                    activeGroup = null
+                    return@LaunchedEffect
+                }
+                val targetIndex = if (activeGroup != null) {
+                    visibleBooks.indexOfFirst { it.uri == targetId }
+                } else {
+                    val ungroupedIndex = visibleBooks.filter { it.group.isBlank() }.indexOfFirst { it.uri == targetId }
+                    if (ungroupedIndex >= 0) 1 + folderNames.size + ungroupedIndex else -1
+                }
+                if (targetIndex >= 0) gridState.animateScrollToItem(targetIndex)
+            }
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 7.dp, bottom = 24.dp),
