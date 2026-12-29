@@ -190,7 +190,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
             isSystemInDarkTheme()
         )
         if (currentBook.format in setOf("PDF", "CBZ")) {
-            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null })
+            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null; requestedPosition = null; requestedPage = null })
             return
         }
         val content = body
@@ -216,7 +216,7 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
                 originalHtml = originalHtml,
                 originalFormat = originalFormat,
                 initialPosition = requestedPosition,
-                onBack = { selectedBook = null }
+                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null }
             )
         }
         return
@@ -227,6 +227,8 @@ fun ReadestLibraryPage(onBack: () -> Unit) {
             books = books,
             onImport = { importer.launch(arrayOf("*/*")) },
             onOpen = { book ->
+                requestedPosition = null
+                requestedPage = null
                 selectedBook = book
                 ReadestLocalStore.markOpened(context, book.uri)
                 books = ReadestLocalStore.loadBooks(context)
