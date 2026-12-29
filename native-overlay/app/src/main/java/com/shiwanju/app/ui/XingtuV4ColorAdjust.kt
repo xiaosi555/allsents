@@ -51,7 +51,7 @@ private val adjustText get() = XingtuV4FixedDark.text
 private val adjustMuted get() = XingtuV4FixedDark.dim
 
 @Composable
-fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null, compareBitmap: Bitmap? = null, layerSession: XingtuOverlaySession? = null, layerBaseBitmap: Bitmap? = null, onAddLayer: () -> Unit = {}) {
+fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (Bitmap) -> Unit, onConfirm: (Bitmap) -> Unit, onSwitchTool: ((String) -> Unit)? = null, onSave: ((Bitmap) -> Unit)? = null, onUndo: () -> Unit = {}, onRedo: () -> Unit = {}, canUndo: Boolean = false, canRedo: Boolean = false, active: Boolean = true, overlayPreview: ((Bitmap) -> Bitmap)? = null, compareBitmap: Bitmap? = null, layerSession: XingtuOverlaySession? = null, layerBaseBitmap: Bitmap? = null, onAddLayer: () -> Unit = {}, searchTarget: String? = null) {
     fun deliverAdjusted(bitmap: Bitmap) { onConfirm(bitmap) }
     var group by remember { mutableStateOf(AdjustGroup.LIGHT) }
     var selectedKey by remember { mutableStateOf(AdjustKey.BRIGHTNESS) }
@@ -97,6 +97,32 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         } else onRedo()
     }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
+    LaunchedEffect(searchTarget) {
+        val target = searchTarget ?: return@LaunchedEffect
+        val key = when (target) {
+            "亮度与曝光" -> AdjustKey.BRIGHTNESS
+            else -> AdjustKey.entries.firstOrNull { it.group != null && it.title == target }
+        }
+        val targetSub = when (target) {
+            "局部调色" -> AdjustSub.LOCAL
+            "色相与色彩", "明度" -> AdjustSub.HSL
+            "曲线" -> AdjustSub.CURVE
+            "肤色调整" -> AdjustSub.SKIN
+            "色调分离" -> AdjustSub.SPLIT
+            else -> null
+        }
+        if (key != null) {
+            group = key.group ?: group
+            selectedKey = key
+            sub = null
+        } else if (targetSub != null) {
+            val owner = AdjustGroup.entries.firstOrNull { g -> g.items.any { it is AdjustItem.Sub && it.sub == targetSub } }
+            if (owner != null) {
+                group = owner
+                sub = targetSub
+            }
+        }
+    }
     var panelVisible by remember { mutableStateOf(true) }
     var comparing by remember { mutableStateOf(false) }
     var layerPanelVisible by remember { mutableStateOf(false) }
