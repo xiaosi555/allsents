@@ -39,16 +39,19 @@ internal object GlobalSearchOcr {
      */
     fun readCanvasSearchContent(context: Context, html: String): String {
         val names = Regex("""<img\b[^>]*\bsrc\s*=\s*["']https?://xingtu\.local/assets/([A-Za-z0-9_.-]{1,120})["'][^>]*>""", RegexOption.IGNORE_CASE)
-            .findAll(html).map { it.groupValues[1] }.distinct().take(32).toList()
+            .findAll(html).map { it.groupValues[1] }.distinct().take(24).toList()
         if (names.isEmpty()) return ""
         val root = File(context.filesDir, "xingtu_v4_media").canonicalFile
         val recognizer = newRecognizer()
+        var totalImageBytes = 0L
         return try {
             buildString {
                 names.forEachIndexed { index, name ->
                     val file = File(root, name).canonicalFile
                     if (!file.path.startsWith(root.path + File.separator) || !file.isFile ||
-                        file.length() !in 1..(12L * 1024L * 1024L)) return@forEachIndexed
+                        file.length() !in 1..(12L * 1024L * 1024L) ||
+                        totalImageBytes + file.length() > 48L * 1024L * 1024L) return@forEachIndexed
+                    totalImageBytes += file.length()
                     val version = "${file.length()}:${file.lastModified()}"
                     val digest = java.security.MessageDigest.getInstance("SHA-256")
                         .digest("canvas-image:${file.absolutePath}:${version}".toByteArray(Charsets.UTF_8))
@@ -72,7 +75,7 @@ internal object GlobalSearchOcr {
                             }
                         }.also { text ->
                             if (text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 256 * 1024) {
-                                runCatching { cacheFile.writeText(text, Charsets.UTF_8) }
+                                runCatching { cacheFile.writeText(text, Charsets.UTF_8); trimOcrCache(cacheDir) }
                             }
                         }
                     }
@@ -115,13 +118,24 @@ internal object GlobalSearchOcr {
         val text = extract() ?: return null
         val bytes = text.toByteArray(Charsets.UTF_8)
         if (bytes.size <= MAX_CACHE_BYTES) {
-            runCatching { file.writeBytes(bytes) }
+            runCatching { file.writeBytes(bytes); trimOcrCache(dir) }
         }
         return text
     }
 
     private fun newRecognizer() =
         TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+
+    private fun trimOcrCache(directory: File) {
+        val files = directory.listFiles()?.filter { it.isFile }.orEmpty()
+            .sortedBy { it.lastModified() }
+        var total = files.sumOf { it.length() }
+        files.forEach { file ->
+            if (total <= MAX_CACHE_BYTES) return
+            val size = file.length()
+            if (file.delete()) total -= size
+        }
+    }
 
     private fun recognize(recognizer: com.google.mlkit.vision.text.TextRecognizer, bitmap: Bitmap): String =
         Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0))).text
