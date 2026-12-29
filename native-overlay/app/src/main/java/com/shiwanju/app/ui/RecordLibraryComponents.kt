@@ -104,6 +104,7 @@ internal fun RecordLibraryAddCard(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color,
     icon: ImageVector = Icons.Outlined.AddCircleOutline
 ) {
     val colors = MaterialTheme.colorScheme
@@ -114,7 +115,7 @@ internal fun RecordLibraryAddCard(
         Box(
             Modifier.fillMaxWidth().aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)
                 .clip(RoundedCornerShape(2.dp))
-                .background(colors.surfaceVariant.copy(alpha = .48f))
+                .background(containerColor)
                 .border(0.6.dp, colors.outlineVariant, RoundedCornerShape(2.dp)),
             contentAlignment = Alignment.Center
         ) {
