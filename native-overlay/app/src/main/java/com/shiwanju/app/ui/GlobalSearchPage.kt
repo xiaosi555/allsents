@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -298,6 +299,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val prefs=remember { context.getSharedPreferences("global_search_history",Context.MODE_PRIVATE) }
  var query by rememberSaveable { mutableStateOf("") }
  var category by rememberSaveable { mutableStateOf("全部") }
+ val resultsListState=rememberLazyListState()
+ var displayedQuery by remember { mutableStateOf("") }
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
@@ -444,8 +447,9 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
  var readerContentHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var readerIndexing by remember { mutableStateOf(false) }
- LaunchedEffect(terms) {
-  if (terms.isEmpty()) {
+ LaunchedEffect(terms, category, sourceRevision) {
+  readerContentHits=emptyList()
+  if (terms.isEmpty() || (category!="全部" && category!="阅读")) {
    readerContentHits=emptyList()
    readerIndexing=false
   } else {
@@ -528,6 +532,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    .sortedWith(compareByDescending<GlobalHit> { searchRelevanceScore(it, terms) }
    .thenBy { it.title.length }.thenBy { it.id })
  }
+ LaunchedEffect(query) {
+  if (displayedQuery != query) {
+   if (displayedQuery.isNotEmpty()) resultsListState.scrollToItem(0)
+   displayedQuery=query
+  }
+ }
  fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
  Column(Modifier.fillMaxSize().background(AppColors.MyBg).statusBarsPadding().padding(horizontal=16.dp)){
   Spacer(Modifier.height(16.dp))
@@ -579,7 +589,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(baseIndexing) "正在建立本地索引…" else if(readerIndexing) "正在检索书籍正文…" else "没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
   }else{
    Text("共找到 ${hits.size} 条" + if(baseIndexing) " · 正在建立本地索引" else if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
-   LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
+   LazyColumn(state=resultsListState,verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
     items(hits,key={it.type+":"+it.id}){hit ->
      val snippet=buildSearchSnippet(hit.body,terms)
      val pinyinOnlyMatch=snippet.isBlank() && terms.any { pinyinMatches(hit.title,it) || pinyinMatches(hit.body,it) }
