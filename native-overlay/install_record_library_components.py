@@ -25,8 +25,8 @@ else:
             query = query,
             onQueryChange = { query = it },
             placeholder = "搜索书名或作者",
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 12.dp)
-                .background(searchSurface, RoundedCornerShape(28.dp)),
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 12.dp),
+            containerColor = searchSurface,
             trailingContent = {
                 Box(Modifier.width(1.dp).fillMaxHeight(.58f).background(colors.outlineVariant))
                 TextButton(
@@ -66,7 +66,8 @@ if "RecordLibraryAddCard(" not in source:
                             imageVector = libraryReadingIcon,
                             title = if (books.isEmpty()) "开启阅读" else "没有找到相关书籍",
                             subtitle = if (books.isEmpty()) "从设备选择文件导入" else "试试其他书名或文件格式。",
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp),
+                            titleSize = if (books.isEmpty()) 24.sp else 18.sp
                         )
                     }
                 }
