@@ -91,6 +91,7 @@ internal fun ReadestReaderScreen(
     originalHtml: String? = null,
     originalFormat: String? = null,
     initialPosition: Int? = null,
+    initialLine: Int? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -699,6 +700,11 @@ internal fun ReadestReaderScreen(
                 measuredTarget ?: nextMeasuredBlock ?: pageTarget
             } ?: return@launch
             jumpToPosition(target.coerceIn(0, scroll.maxValue))
+        }
+    }
+    LaunchedEffect(bookUri, initialLine, documentParsingComplete) {
+        if (initialLine != null && documentParsingComplete) {
+            jumpToDocumentLine(initialLine.coerceAtLeast(0))
         }
     }
     val jumpToFraction: (Float) -> Unit = { fraction ->
