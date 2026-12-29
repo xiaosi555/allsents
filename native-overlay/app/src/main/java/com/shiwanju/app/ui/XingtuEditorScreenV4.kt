@@ -878,13 +878,20 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }.onFailure { vm.toast("图片导入失败：${it.message ?: "无法读取图片"}") }
     }
 
-    // Homepage tool shortcuts open the existing native tool directly after image selection.
+    // Consume the shortcut once, only after an existing or newly imported image is available.
+    var pendingInitialTool by remember(initialTool) { mutableStateOf(initialTool) }
+    fun hasShortcutImage(name: String): Boolean =
+        name.isNotBlank() && File(context.filesDir, "xingtu_v4_media/$name").isFile
     LaunchedEffect(initialTool) {
-        if (initialTool != null) openSharedPhotoPicker("insert")
+        if (pendingInitialTool != null && !hasShortcutImage(selectedImageFile)) {
+            openSharedPhotoPicker("insert")
+        }
     }
     LaunchedEffect(selectedImageFile, initialTool) {
-        if (selectedImageFile.isNotBlank()) {
-            when (initialTool) {
+        val tool = pendingInitialTool
+        if (tool != null && hasShortcutImage(selectedImageFile)) {
+            pendingInitialTool = null
+            when (tool) {
                 "crop" -> { selected = XingtuV4Selection.IMAGE; cropActive = true }
                 "color" -> {
                     selected = XingtuV4Selection.IMAGE
@@ -899,6 +906,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         "添加文字" -> "文字"
                         "形状" -> "形状"
                         "图层管理" -> "图层"
+                        "涂鸦", "标记", "马赛克", "边框", "背景", "样式" -> globalSearchTarget
                         else -> "贴纸"
                     }
                     panelVisible = true
