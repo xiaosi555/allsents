@@ -90,14 +90,22 @@ private fun collectBackupSearchText(value: Any?, output: MutableList<String>, bu
   }
  }
 }
-private fun loadBackupSearchHit(context: Context): GlobalHit? = runCatching {
+private fun backupFieldTitle(item: org.json.JSONObject, fallback: String): String {
+ val keys = listOf("title", "name", "filename", "fileName", "nickname", "category", "label", "text")
+ for (key in keys) {
+  val value = item.optString(key).replace(Regex("\\s+"), " ").trim()
+  if (value.length >= 2 && value != "null") return value.take(72)
+ }
+ return fallback
+}
+private fun loadBackupSearchHits(context: Context): List<GlobalHit> = runCatching {
  val prefs = context.getSharedPreferences("backup_ui", Context.MODE_PRIVATE)
- val rawUri = prefs.getString("last_uri", null)?.takeIf { it.isNotBlank() } ?: return null
+ val rawUri = prefs.getString("last_uri", null)?.takeIf { it.isNotBlank() } ?: return emptyList()
  val uri = Uri.parse(rawUri)
  val size = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
   if (cursor.moveToFirst()) cursor.getLong(0) else -1L
  } ?: -1L
- if (size > MAX_BACKUP_SEARCH_BYTES) return null
+ if (size > MAX_BACKUP_SEARCH_BYTES) return emptyList()
  val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
   val out = java.io.ByteArrayOutputStream()
   val buffer = ByteArray(8192)
@@ -106,18 +114,56 @@ private fun loadBackupSearchHit(context: Context): GlobalHit? = runCatching {
    val count = input.read(buffer)
    if (count < 0) break
    total += count
-   if (total > MAX_BACKUP_SEARCH_BYTES) return null
+   if (total > MAX_BACKUP_SEARCH_BYTES) return emptyList()
    out.write(buffer, 0, count)
   }
   out.toByteArray()
- } ?: return null
+ } ?: return emptyList()
  val root = org.json.JSONObject(String(bytes, Charsets.UTF_8))
- val fragments = mutableListOf<String>()
- collectBackupSearchText(root, fragments, intArrayOf(120000))
- val body = fragments.distinct().joinToString(" · ").take(120000)
- if (body.isBlank()) null else GlobalHit("backup:last", "其他", "最近备份内容", body, "my:backup", rawUri)
-}.getOrNull()
-
+ val records = mutableListOf<GlobalHit>()
+ fun visit(value: Any?, path: String, depth: Int) {
+  if (depth > 10 || records.size >= 400) return
+  when (value) {
+   is org.json.JSONObject -> {
+    val keys = value.keys()
+    while (keys.hasNext() && records.size < 400) {
+     val key = keys.next()
+     val child = value.opt(key)
+     if (child is org.json.JSONArray) {
+      val label = key.replace(Regex("([a-z])([A-Z])"), "$1 $2")
+       .replace('_', ' ').replace('-', ' ').trim().ifBlank { "备份内容" }
+      for (index in 0 until child.length()) {
+       val item = child.opt(index)
+       if (item is org.json.JSONObject) {
+        val itemPath = "\${path}/\${key}/\${index}"
+        val fragments = mutableListOf<String>()
+        collectBackupSearchText(item, fragments, intArrayOf(2400))
+        val body = fragments.distinct().joinToString(" · ").take(2400)
+        if (body.isNotBlank()) {
+         records += GlobalHit("backup:\$itemPath", "其他", backupFieldTitle(item, "\$label \${index + 1}"),
+          "\$label · \$body", "my:backup", rawUri)
+        }
+        visit(item, itemPath, depth + 1)
+       } else if (item is org.json.JSONArray) {
+        visit(item, "\${path}/\${key}/\${index}", depth + 1)
+       }
+      }
+     } else if (child is org.json.JSONObject) {
+      visit(child, "\${path}/\${key}", depth + 1)
+     }
+    }
+   }
+  }
+ }
+ visit(root, "root", 0)
+ if (records.isEmpty()) {
+  val fragments = mutableListOf<String>()
+  collectBackupSearchText(root, fragments, intArrayOf(120000))
+  val body = fragments.distinct().joinToString(" · ").take(120000)
+  if (body.isNotBlank()) records += GlobalHit("backup:summary", "其他", "最近备份内容", body, "my:backup", rawUri)
+ }
+ records.distinctBy { it.id }
+}.getOrDefault(emptyList())
 @Composable
 fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
@@ -130,7 +176,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  LaunchedEffect(Unit) {
   val hit = withContext(Dispatchers.IO) { loadBackupSearchHit(context) }
-  backupSearchHits = listOfNotNull(hit)
+  backupSearchHits = loadBackupSearchHits(context)
  }
  val all=remember(vm.data.files.text,vm.data.articles,backupSearchHits){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
