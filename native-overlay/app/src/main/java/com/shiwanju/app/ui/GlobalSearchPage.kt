@@ -512,7 +512,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
  }
  val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else
-  (indexedHits+readerContentHits).distinctBy { it.type + ":" + it.id }.filter { hit ->
+  (indexedHits+readerContentHits).filter { hit ->
    (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
    (category=="全部" || hit.type==category ||
     (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
@@ -521,7 +521,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     hit.title.contains(term,true) || hit.body.contains(term,true) ||
      pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
    }
-  }.sortedWith(compareByDescending<GlobalHit> { searchRelevanceScore(it, terms) }
+  }.distinctBy { it.type + ":" + it.id }
+   .sortedWith(compareByDescending<GlobalHit> { searchRelevanceScore(it, terms) }
    .thenBy { it.title.length }.thenBy { it.id })
  }
  fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
@@ -539,7 +540,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    singleLine=true,
    keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
    keyboardActions=KeyboardActions(onSearch={save(query);keyboardController?.hide()}),
-   placeholder={Text("搜索文案、文章和功能",color=AppColors.MyDim)},
+   placeholder={Text("搜索整个应用的内容和功能",color=AppColors.MyDim)},
    leadingIcon={Icon(Icons.Default.Search,contentDescription="搜索",tint=AppColors.MyDim)},
    trailingIcon={
     if(query.isNotEmpty()) IconButton(onClick={
@@ -581,7 +582,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      val pinyinOnlyMatch=snippet.isBlank() && terms.any { pinyinMatches(hit.title,it) || pinyinMatches(hit.body,it) }
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
-      if(hit.type=="文案" && !hit.id.startsWith("style:")) context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
+      if(hit.type=="文案" && !hit.id.startsWith("style:")) { context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply(); onNavigate("quote_cards") }
       if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
       else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page"); edit.apply(); onNavigate(hit.route) }
       else if(hit.id.startsWith("conversion:") && !hit.targetUri.isNullOrBlank()) {
