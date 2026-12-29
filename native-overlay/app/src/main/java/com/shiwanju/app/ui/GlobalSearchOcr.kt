@@ -32,6 +32,63 @@ internal object GlobalSearchOcr {
     fun readCbzSearchContent(context: Context, uri: Uri): String? =
         cached(context, uri, "cbz-pages-v1") { extractCbz(context, uri) }
 
+    /**
+     * OCR the locally stored images currently present on the Xingtu canvas.
+     * Only app-owned files are opened; remote/data/content URLs are ignored.
+     * Per-image cache keys include file size and modification time.
+     */
+    fun readCanvasSearchContent(context: Context, html: String): String {
+        val names = Regex("""<img\\b[^>]*\\bsrc\\s*=\\s*["']https?://xingtu\\.local/assets/([A-Za-z0-9_.-]{1,120})["'][^>]*>""", RegexOption.IGNORE_CASE)
+            .findAll(html).map { it.groupValues[1] }.distinct().take(32).toList()
+        if (names.isEmpty()) return ""
+        val root = File(context.filesDir, "xingtu_v4_media").canonicalFile
+        val recognizer = newRecognizer()
+        return try {
+            buildString {
+                names.forEachIndexed { index, name ->
+                    val file = File(root, name).canonicalFile
+                    if (!file.path.startsWith(root.path + File.separator) || !file.isFile ||
+                        file.length() !in 1..(12L * 1024L * 1024L)) return@forEachIndexed
+                    val version = "${file.length()}:${file.lastModified()}"
+                    val digest = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest("canvas-image:${file.absolutePath}:${version}".toByteArray(Charsets.UTF_8))
+                        .take(16).joinToString("") { "%02x".format(it) }
+                    val cacheDir = File(context.cacheDir, "global_search_ocr").apply { mkdirs() }
+                    val cacheFile = File(cacheDir, "img-$digest.txt")
+                    val recognized = if (cacheFile.isFile && cacheFile.length() <= 256 * 1024L) {
+                        runCatching { cacheFile.readText(Charsets.UTF_8) }.getOrDefault("")
+                    } else {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.absolutePath, bounds)
+                        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) "" else {
+                            var sample = 1
+                            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1800) sample *= 2
+                            val bitmap = BitmapFactory.decodeFile(file.absolutePath,
+                                BitmapFactory.Options().apply { inSampleSize = sample })
+                            if (bitmap == null) "" else try {
+                                recognize(recognizer, bitmap).take(12000)
+                            } finally {
+                                bitmap.recycle()
+                            }
+                        }.also { text ->
+                            if (text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 256 * 1024) {
+                                runCatching { cacheFile.writeText(text, Charsets.UTF_8) }
+                            }
+                        }
+                    }
+                    if (recognized.isNotBlank()) {
+                        append("\\u001eIMAGE:").append(index).append("\\u001e")
+                        append(recognized).append('\\n')
+                    }
+                }
+            }.take(256 * 1024)
+        } catch (_: Exception) {
+            ""
+        } finally {
+            recognizer.close()
+        }
+    }
+
     private fun cached(context: Context, uri: Uri, kind: String, extract: () -> String?): String? {
         val key = runCatching {
             val version = context.contentResolver.query(
