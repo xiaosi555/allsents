@@ -72,12 +72,19 @@ private val globalTools = listOf(
  GlobalHit("decor","功能","装饰","图片工具","xingtu_image_editor:decoration")
 )
 private fun highlightMatches(value:String, terms:List<String>):AnnotatedString = buildAnnotatedString {
- val ranges=terms.mapNotNull { term ->
-  val start=value.indexOf(term,ignoreCase=true)
-  if(start>=0) start until (start+term.length) else null
- }.sortedBy { it.first }
+ val ranges=mutableListOf<IntRange>()
+ terms.filter { it.isNotBlank() }.forEach { term ->
+  var from=0
+  while(from<value.length){
+   val start=value.indexOf(term,from,ignoreCase=true)
+   if(start<0) break
+   val end=(start+term.length).coerceAtMost(value.length)
+   ranges += start until end
+   from=end
+  }
+ }
  var cursor=0
- ranges.forEach { range ->
+ ranges.sortedBy { it.first }.forEach { range ->
   if(range.first>=cursor){
    append(value.substring(cursor,range.first))
    withStyle(SpanStyle(background=AppColors.Theme.copy(alpha=.16f),fontWeight=FontWeight.SemiBold)){
@@ -243,21 +250,48 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
  var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
- LaunchedEffect(Unit) {
+ var sourceRevision by remember { mutableIntStateOf(0) }
+ DisposableEffect(context) {
+  val preferenceNames = listOf(
+   "quote_card_interactions", "readest_library", "xingtu_v4_canvas_prefs",
+   "conversion_search_history", "official_account", "backup_ui"
+  )
+  val observed = preferenceNames.map { context.getSharedPreferences(it,Context.MODE_PRIVATE) }
+  val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+   sourceRevision++
+  }
+  observed.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
+  onDispose { observed.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) } }
+ }
+ LaunchedEffect(sourceRevision) {
   backupSearchHits = withContext(Dispatchers.IO) { loadBackupSearchHits(context) }
  }
- val all=remember(vm.data.files.text,vm.data.articles,backupSearchHits){
+ val all=remember(vm.data.files.text,vm.data.articles,vm.data.articleRevisions,vm.data.styles,backupSearchHits,sourceRevision){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
   val quotes=vm.data.files.text.flatMap { module ->
-   val tag=module.category.ifBlank { module.name.ifBlank { "未分类" } }
+   val tags=listOf(module.category,module.name).filter { it.isNotBlank() }.distinct()
+   val tag=tags.firstOrNull() ?: "未分类"
    quoteEntries(module.content).mapIndexed { index,raw ->
     val q=parseQuoteCard(module.id+":"+index,tag,raw,index.toLong())
-    GlobalHit(q.id,"文案",q.text,listOf(q.author,q.source,tag,if(q.id in favoriteQuoteIds) "已收藏 收藏" else "").filter { it.isNotBlank() }.joinToString(" · "),"quote_cards")
+    GlobalHit(q.id,"文案",q.text,
+     listOf(q.author,q.source,tags.joinToString(" "),if(q.id in favoriteQuoteIds) "已收藏 收藏" else "")
+      .filter { it.isNotBlank() }.joinToString(" · "),"quote_cards")
    }
   }
   val articles=vm.data.articles.map { a ->
    val body=android.text.Html.fromHtml(a.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-   GlobalHit(a.id,"文章",a.title,listOf(body.ifBlank { a.summary },if(a.isFavorite) "已收藏 收藏" else "").filter { it.isNotBlank() }.joinToString(" · "),"xiumi_article_layout")
+   val revisions=vm.data.articleRevisions.filter { it.articleId==a.id }.joinToString(" · ") { revision ->
+    android.text.Html.fromHtml(revision.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+   }
+   GlobalHit(a.id,"文章",a.title,
+    listOf(a.subtitle,a.summary,a.author,a.category,a.tags.joinToString(" "),a.status,body,revisions,
+     if(a.isFavorite) "已收藏 收藏" else "").filter { it.isNotBlank() }.joinToString(" · "),"xiumi_article_layout")
+  }
+  val savedStyles=vm.data.styles.map { style ->
+   val body=android.text.Html.fromHtml(style.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+   GlobalHit("style:"+style.id,"文案",style.name,
+    listOf("自定义版式 已保存",style.category,style.tags.joinToString(" "),style.type,body,style.updatedAt)
+     .filter { it.isNotBlank() }.joinToString(" · "),"layout")
   }
   val readerBooks=ReadestLocalStore.loadBooks(context).map { book ->
    val fileName=runCatching { android.net.Uri.parse(book.uri).lastPathSegment.orEmpty() }.getOrDefault("")
@@ -307,7 +341,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "official")
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
-  globalTools+quotes+articles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
+  globalTools+quotes+articles+savedStyles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
@@ -487,7 +521,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      val snippet=hit.body.substring(start,(start+120).coerceAtMost(hit.body.length)).replace(Regex("\\s+")," ").trim()
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
-      if(hit.type=="文案") context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
+      if(hit.type=="文案" && !hit.id.startsWith("style:")) context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
       if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
       else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page"); edit.apply(); onNavigate(hit.route) }
       else if(hit.id.startsWith("conversion:") && !hit.targetUri.isNullOrBlank()) {
