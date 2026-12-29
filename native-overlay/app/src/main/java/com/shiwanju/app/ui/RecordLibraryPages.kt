@@ -3,6 +3,7 @@ package com.shiwanju.app.ui
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
