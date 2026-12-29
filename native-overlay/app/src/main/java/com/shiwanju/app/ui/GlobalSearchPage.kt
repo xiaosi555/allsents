@@ -113,7 +113,6 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
-   val sources=listOf("tools","quotes","articles","books","official")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
@@ -209,7 +208,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    readerIndexing=false
   }
  }
- val hits=remember(all,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (indexedHits+readerContentHits).filter { hit ->
+ val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (indexedHits+readerContentHits).filter { hit ->
   (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
   (category=="全部" || hit.type==category ||
    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
