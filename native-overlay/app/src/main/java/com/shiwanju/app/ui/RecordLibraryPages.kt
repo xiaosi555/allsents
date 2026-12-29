@@ -150,7 +150,7 @@ internal object RecordLibraryStore {
         val canvas = context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE)
         val payload = canvas.getString("document_state", "").orEmpty()
         if (payload.isBlank() || payload == "{}") return
-        val title = runCatching {
+        val plain = runCatching {
             val state = JSONObject(payload)
             val html = state.optString("html")
             android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
