@@ -636,11 +636,11 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
                                 rowIndex == 0 && itemIndex == 3 ->
                                     HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("my:more") }
                                 rowIndex == 1 && itemIndex == 0 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("image_record_home:crop") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:crop") }
                                 rowIndex == 1 && itemIndex == 1 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("image_record_home:color") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:color") }
                                 rowIndex == 1 && itemIndex == 2 ->
-                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("image_record_home:decoration") }
+                                    HomeToolEntry(label, icon, Modifier.weight(1f)) { onNavigate("xingtu_image_editor:decoration") }
                                 else -> HomeToolEntry(label, icon, Modifier.weight(1f))
                             }
                         }
