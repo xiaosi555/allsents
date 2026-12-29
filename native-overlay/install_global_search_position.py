@@ -21,7 +21,7 @@ patch("ReadestLibraryPage.kt", [
     ),
     (
         "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            prefs.edit().remove(\"open_book_uri\").apply()",
-        "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            requestedPosition = if (selectedBook != null) prefs.getInt(\"open_book_position\", -1).takeIf { it >= 0 } else null\n            prefs.edit().remove(\"open_book_uri\").remove(\"open_book_position\").apply()"
+        "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            requestedPosition = if (selectedBook != null) prefs.getInt(\"open_book_position\", -1).takeIf { it >= 0 } else null\n            requestedPage = if (selectedBook != null) prefs.getInt(\"open_book_page\", -1).takeIf { it >= 0 } else null\n            prefs.edit().remove(\"open_book_uri\").remove(\"open_book_position\").remove(\"open_book_page\").apply()"
     ),
     (
         "                originalFormat = originalFormat,\n                onBack = { selectedBook = null }",
