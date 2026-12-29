@@ -76,11 +76,11 @@ ensure_call(
 def ensure_manual_open_reset():
     path = UI / "ReadestLibraryPage.kt"
     source = path.read_text(encoding="utf-8")
-    marker = "onOpen = { book ->\\n                requestedPosition = null"
+    marker = "onOpen = { book ->\n                requestedPosition = null"
     if marker in source:
         return
-    old = "onOpen = { book ->\\n                selectedBook = book"
-    new = "onOpen = { book ->\\n                requestedPosition = null\\n                requestedPage = null\\n                requestedLine = null\\n                selectedBook = book"
+    old = "onOpen = { book ->\n                selectedBook = book"
+    new = "onOpen = { book ->\n                requestedPosition = null\n                requestedPage = null\n                requestedLine = null\n                selectedBook = book"
     if source.count(old) != 1:
         raise SystemExit("ReadestLibraryPage.kt: manual book-open anchor missing")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
