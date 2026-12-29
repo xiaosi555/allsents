@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -97,6 +99,15 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
         } else onRedo()
     }
     var sub by remember { mutableStateOf<AdjustSub?>(null) }
+    val searchItemRequester = remember { BringIntoViewRequester() }
+    var searchItemPending by remember { mutableStateOf(false) }
+    LaunchedEffect(searchTarget, selectedKey, group, sub) {
+        if (searchItemPending && sub == null) {
+            withFrameNanos { }
+            searchItemRequester.bringIntoView()
+            searchItemPending = false
+        }
+    }
     LaunchedEffect(searchTarget) {
         val target = searchTarget ?: return@LaunchedEffect
         val normalizedTarget = target.trim()
@@ -116,6 +127,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
             group = key.group ?: group
             selectedKey = key
             sub = null
+            searchItemPending = true
         } else if (targetSub != null) {
             val owner = AdjustGroup.entries.firstOrNull { g -> g.items.any { it is AdjustItem.Sub && it.sub == targetSub } }
             if (owner != null) {
@@ -294,7 +306,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
                             is AdjustItem.Key -> {
                                 val key = item.key
                                 Column(
-                                    Modifier.widthIn(min = 58.dp).clickable { selectedKey = key }.padding(horizontal = 7.dp, vertical = 6.dp),
+                                    Modifier.widthIn(min = 58.dp).then(if (selectedKey == key) Modifier.bringIntoViewRequester(searchItemRequester) else Modifier).clickable { selectedKey = key }.padding(horizontal = 7.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
