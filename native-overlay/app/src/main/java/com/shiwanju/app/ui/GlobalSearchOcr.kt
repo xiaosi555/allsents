@@ -38,7 +38,7 @@ internal object GlobalSearchOcr {
      * Per-image cache keys include file size and modification time.
      */
     fun readCanvasSearchContent(context: Context, html: String): String {
-        val names = Regex("""<img\\b[^>]*\\bsrc\\s*=\\s*["']https?://xingtu\\.local/assets/([A-Za-z0-9_.-]{1,120})["'][^>]*>""", RegexOption.IGNORE_CASE)
+        val names = Regex("""<img\b[^>]*\bsrc\s*=\s*["']https?://xingtu\.local/assets/([A-Za-z0-9_.-]{1,120})["'][^>]*>""", RegexOption.IGNORE_CASE)
             .findAll(html).map { it.groupValues[1] }.distinct().take(32).toList()
         if (names.isEmpty()) return ""
         val root = File(context.filesDir, "xingtu_v4_media").canonicalFile
@@ -77,8 +77,8 @@ internal object GlobalSearchOcr {
                         }
                     }
                     if (recognized.isNotBlank()) {
-                        append("\\u001eIMAGE:").append(index).append("\\u001e")
-                        append(recognized).append('\\n')
+                        append("\u001eIMAGE:").append(index).append("\u001e")
+                        append(recognized).append('\n')
                     }
                 }
             }.take(256 * 1024)
