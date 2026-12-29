@@ -14,7 +14,7 @@ import java.security.MessageDigest
  */
 internal object GlobalSearchIndex {
     private const val DB_NAME = "global_search_index.db"
-    private const val DB_VERSION = 1
+    private const val DB_VERSION = 2
     private const val MAX_DOCUMENT_BYTES = 12L * 1024L * 1024L
     private const val MAX_TOTAL_BYTES = 24L * 1024L * 1024L
 
@@ -27,10 +27,125 @@ internal object GlobalSearchIndex {
                     "updated_at INTEGER NOT NULL)"
             )
             db.execSQL("CREATE INDEX reader_text_updated ON reader_text(updated_at)")
+            createSearchDocuments(db)
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 1) onCreate(db)
+            if (oldVersion < 2) createSearchDocuments(db)
+        }
+
+        private fun createSearchDocuments(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS search_documents (" +
+                    "source_type TEXT NOT NULL, doc_id TEXT NOT NULL, type TEXT NOT NULL, " +
+                    "title TEXT NOT NULL, body TEXT NOT NULL, route TEXT NOT NULL, " +
+                    "target_uri TEXT, target_position INTEGER, target_page INTEGER, " +
+                    "updated_at INTEGER NOT NULL, PRIMARY KEY(source_type, doc_id))"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS search_documents_type ON search_documents(type)")
+        }
+    }
+
+
+    data class SearchRecord(
+        val id: String,
+        val type: String,
+        val title: String,
+        val body: String,
+        val route: String,
+        val targetUri: String? = null,
+        val targetPosition: Int? = null,
+        val targetPage: Int? = null
+    )
+
+    /** Reconcile a source snapshot: only changed rows are written; removed rows are deleted. */
+    fun replaceSource(context: Context, sourceType: String, records: List<SearchRecord>) {
+        val store = Store(context.applicationContext)
+        try {
+            val db = store.writableDatabase
+            val normalized = records.distinctBy { it.id }
+            val keepIds = normalized.map { it.id }.toHashSet()
+            db.beginTransaction()
+            try {
+                normalized.forEach { record ->
+                    val unchanged = db.rawQuery(
+                        "SELECT type,title,body,route,target_uri,target_position,target_page " +
+                            "FROM search_documents WHERE source_type=? AND doc_id=?",
+                        arrayOf(sourceType, record.id)
+                    ).use { cursor ->
+                        cursor.moveToFirst() &&
+                            cursor.getString(0) == record.type &&
+                            cursor.getString(1) == record.title &&
+                            cursor.getString(2) == record.body &&
+                            cursor.getString(3) == record.route &&
+                            (if (cursor.isNull(4)) null else cursor.getString(4)) == record.targetUri &&
+                            (if (cursor.isNull(5)) null else cursor.getInt(5)) == record.targetPosition &&
+                            (if (cursor.isNull(6)) null else cursor.getInt(6)) == record.targetPage
+                    }
+                    if (!unchanged) {
+                        val values = android.content.ContentValues().apply {
+                            put("source_type", sourceType)
+                            put("doc_id", record.id)
+                            put("type", record.type)
+                            put("title", record.title)
+                            put("body", record.body)
+                            put("route", record.route)
+                            put("target_uri", record.targetUri)
+                            if (record.targetPosition == null) putNull("target_position") else put("target_position", record.targetPosition)
+                            if (record.targetPage == null) putNull("target_page") else put("target_page", record.targetPage)
+                            put("updated_at", System.currentTimeMillis())
+                        }
+                        db.insertWithOnConflict("search_documents", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+                    }
+                }
+                val stale = mutableListOf<String>()
+                db.rawQuery(
+                    "SELECT doc_id FROM search_documents WHERE source_type=?",
+                    arrayOf(sourceType)
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        if (id !in keepIds) stale += id
+                    }
+                }
+                stale.forEach { id ->
+                    db.delete("search_documents", "source_type=? AND doc_id=?", arrayOf(sourceType, id))
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
+            store.close()
+        }
+    }
+
+    fun loadSearchRecords(context: Context): List<SearchRecord> {
+        val store = Store(context.applicationContext)
+        return try {
+            val records = mutableListOf<SearchRecord>()
+            store.readableDatabase.rawQuery(
+                "SELECT doc_id,type,title,body,route,target_uri,target_position,target_page " +
+                    "FROM search_documents ORDER BY updated_at DESC",
+                null
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    records += SearchRecord(
+                        id = cursor.getString(0),
+                        type = cursor.getString(1),
+                        title = cursor.getString(2),
+                        body = cursor.getString(3),
+                        route = cursor.getString(4),
+                        targetUri = if (cursor.isNull(5)) null else cursor.getString(5),
+                        targetPosition = if (cursor.isNull(6)) null else cursor.getInt(6),
+                        targetPage = if (cursor.isNull(7)) null else cursor.getInt(7)
+                    )
+                }
+            }
+            records
+        } finally {
+            store.close()
         }
     }
 
