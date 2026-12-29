@@ -701,27 +701,56 @@ private fun ReadestWeReadGridBookItem(
             ReadestBookCover(book, Modifier.fillMaxWidth().aspectRatio(.69f), selected)
             if (book.pinned && !selectionMode) {
                 val pinTint = remember(book.coverPath, book.title) {
+                    val targetAspect = .69f
                     val source = if (book.coverPath.isBlank()) null else runCatching {
                         BitmapFactory.decodeFile(book.coverPath, BitmapFactory.Options().apply { inSampleSize = 3 })
                     }.getOrNull()
-                    val targetAspect = .69f
-                    val sample = if (source != null && !source.isRecycled) {
-                        val sourceAspect = source.width.toFloat() / source.height.coerceAtLeast(1)
-                        val sampleX = if (sourceAspect > targetAspect) {
-                            val visibleWidth = source.height * targetAspect
-                            (source.width - visibleWidth) / 2f + visibleWidth * .92f
-                        } else source.width * .92f
-                        val sampleY = if (sourceAspect > targetAspect) source.height * .08f else {
-                            val visibleHeight = source.width / targetAspect
-                            (source.height - visibleHeight) / 2f + visibleHeight * .08f
+                    val background = if (source != null && !source.isRecycled && source.width > 0 && source.height > 0) {
+                        val sourceAspect = source.width.toFloat() / source.height
+                        val visibleLeft: Float
+                        val visibleTop: Float
+                        val visibleWidth: Float
+                        val visibleHeight: Float
+                        if (sourceAspect > targetAspect) {
+                            visibleWidth = source.height * targetAspect
+                            visibleLeft = (source.width - visibleWidth) / 2f
+                            visibleTop = 0f
+                            visibleHeight = source.height.toFloat()
+                        } else {
+                            visibleLeft = 0f
+                            visibleWidth = source.width.toFloat()
+                            visibleHeight = source.width / targetAspect
+                            visibleTop = (source.height - visibleHeight) / 2f
                         }
-                        Color(source.getPixel(sampleX.toInt().coerceIn(0, source.width - 1), sampleY.toInt().coerceIn(0, source.height - 1)))
+                        // Sample a small patch beneath the pin itself, not the page/theme color.
+                        val centerX = visibleLeft + visibleWidth * .92f
+                        val centerY = visibleTop + visibleHeight * .08f
+                        var red = 0L
+                        var green = 0L
+                        var blue = 0L
+                        var count = 0
+                        for (dy in -2..2) for (dx in -2..2) {
+                            val x = (centerX + dx * (visibleWidth * .004f)).toInt().coerceIn(0, source.width - 1)
+                            val y = (centerY + dy * (visibleHeight * .004f)).toInt().coerceIn(0, source.height - 1)
+                            val pixel = source.getPixel(x, y)
+                            red += android.graphics.Color.red(pixel)
+                            green += android.graphics.Color.green(pixel)
+                            blue += android.graphics.Color.blue(pixel)
+                            count++
+                        }
+                        source.recycle()
+                        Color(
+                            red.toFloat() / count / 255f,
+                            green.toFloat() / count / 255f,
+                            blue.toFloat() / count / 255f
+                        )
                     } else {
+                        // The no-cover artwork uses a light/base/dark diagonal gradient;
+                        // the pin sits near the upper-right, where the gradient is close to base.
                         val palette = listOf(Color(0xFF579BCB), Color(0xFF55A98D), Color(0xFFE58A78), Color(0xFF8D83C8), Color(0xFF56A9B3), Color(0xFFD5A84F), Color(0xFFD77FA0), Color(0xFF718FD0))
-                        val base = palette[book.title.hashCode().ushr(1) % palette.size]
-                        Color((base.red + 1f) / 2f, (base.green + 1f) / 2f, (base.blue + 1f) / 2f)
+                        palette[book.title.hashCode().ushr(1) % palette.size]
                     }
-                    if (sample.luminance() > .5f) Color(0xFF171717) else Color.White
+                    if (background.luminance() >= .5f) Color(0xFF171717) else Color.White
                 }
                 Icon(
                     Icons.Outlined.PushPin,
