@@ -29,8 +29,8 @@ patch("ReadestLibraryPage.kt", [
         "            selectedBook = books.firstOrNull { it.uri == requestedUri }\n            requestedPosition = if (selectedBook != null) prefs.getInt(\"open_book_position\", -1).takeIf { it >= 0 } else null\n            requestedPage = if (selectedBook != null) prefs.getInt(\"open_book_page\", -1).takeIf { it >= 0 } else null\n            prefs.edit().remove(\"open_book_uri\").remove(\"open_book_position\").remove(\"open_book_page\").apply()"
     ),
     (
-        "                originalFormat = originalFormat,\n                onBack = { selectedBook = null }",
-        "                originalFormat = originalFormat,\n                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }"
+        "                originalFormat = originalFormat,\n                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null }",
+        "                originalFormat = originalFormat,\n                initialPosition = requestedPosition,\n                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null }"
     )
 ])
 
@@ -46,8 +46,8 @@ patch("ReadestReaderScreen.kt", [
 ])
 patch("ReadestLibraryPage.kt", [
     (
-        "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })",
-        "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null })"
+        "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null; requestedPosition = null; requestedPage = null })",
+        "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null; requestedPosition = null; requestedPage = null })"
     )
 ])
 
