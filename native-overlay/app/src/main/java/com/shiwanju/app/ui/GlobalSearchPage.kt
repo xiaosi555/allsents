@@ -69,6 +69,55 @@ private fun highlightMatches(value:String, terms:List<String>):AnnotatedString =
  if(cursor<value.length) append(value.substring(cursor))
 }
 
+
+private const val MAX_BACKUP_SEARCH_BYTES = 8L * 1024L * 1024L
+private fun collectBackupSearchText(value: Any?, output: MutableList<String>, budget: IntArray, depth: Int = 0) {
+ if (depth > 12 || budget[0] <= 0) return
+ when (value) {
+  is org.json.JSONObject -> {
+   val keys = value.keys()
+   while (keys.hasNext() && budget[0] > 0) {
+    val key = keys.next()
+    val lower = key.lowercase()
+    if (listOf("uri", "path", "image", "asset", "binary", "base64", "password", "token", "secret", "avatar").any { lower.contains(it) }) continue
+    collectBackupSearchText(value.opt(key), output, budget, depth + 1)
+   }
+  }
+  is org.json.JSONArray -> for (i in 0 until value.length()) { if (budget[0] <= 0) break; collectBackupSearchText(value.opt(i), output, budget, depth + 1) }
+  is String -> {
+   val clean = value.replace(Regex("\\s+"), " ").trim()
+   if (clean.length >= 2) { val part = clean.take(minOf(clean.length, budget[0])); if (part.isNotBlank()) output += part; budget[0] -= part.length }
+  }
+ }
+}
+private fun loadBackupSearchHit(context: Context): GlobalHit? = runCatching {
+ val prefs = context.getSharedPreferences("backup_ui", Context.MODE_PRIVATE)
+ val rawUri = prefs.getString("last_uri", null)?.takeIf { it.isNotBlank() } ?: return null
+ val uri = Uri.parse(rawUri)
+ val size = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+  if (cursor.moveToFirst()) cursor.getLong(0) else -1L
+ } ?: -1L
+ if (size > MAX_BACKUP_SEARCH_BYTES) return null
+ val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+  val out = java.io.ByteArrayOutputStream()
+  val buffer = ByteArray(8192)
+  var total = 0L
+  while (true) {
+   val count = input.read(buffer)
+   if (count < 0) break
+   total += count
+   if (total > MAX_BACKUP_SEARCH_BYTES) return null
+   out.write(buffer, 0, count)
+  }
+  out.toByteArray()
+ } ?: return null
+ val root = org.json.JSONObject(String(bytes, Charsets.UTF_8))
+ val fragments = mutableListOf<String>()
+ collectBackupSearchText(root, fragments, intArrayOf(120000))
+ val body = fragments.distinct().joinToString(" · ").take(120000)
+ if (body.isBlank()) null else GlobalHit("backup:last", "其他", "最近备份内容", body, "my:backup", rawUri)
+}.getOrNull()
+
 @Composable
 fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
@@ -78,7 +127,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var category by rememberSaveable { mutableStateOf("全部") }
  var selectedArticle by remember { mutableStateOf<GlobalHit?>(null) }
  var history by remember { mutableStateOf(prefs.getString("history","").orEmpty().split("\n").filter { it.isNotBlank() }) }
- val all=remember(vm.data.files.text,vm.data.articles){
+ val all=remember(vm.data.files.text,vm.data.articles,backupSearchHits){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
   val quotes=vm.data.files.text.flatMap { module ->
    val tag=module.category.ifBlank { module.name.ifBlank { "未分类" } }
@@ -139,14 +188,19 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "official")
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
-  globalTools+quotes+articles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit
+  globalTools+quotes+articles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
+ }
+ var backupSearchHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
+ LaunchedEffect(Unit) {
+  val hit = withContext(Dispatchers.IO) { loadBackupSearchHit(context) }
+  backupSearchHits = listOfNotNull(hit)
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
-   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "official")
+   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "official", "backup")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
@@ -156,6 +210,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      else -> when(hit.route) {
       "xingtu_article_editor_v4" -> "canvas"
       "conversion" -> "conversion"
+      "my:backup" -> "backup"
       else -> "official"
      }
     }
