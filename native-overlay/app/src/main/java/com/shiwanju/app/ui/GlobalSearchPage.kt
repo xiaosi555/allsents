@@ -128,17 +128,21 @@ private fun searchRelevanceScore(hit: GlobalHit, terms: List<String>): Int {
  if (terms.isEmpty()) return 0
  val title = hit.title
  val body = hit.body
- val exact = terms.count { title.equals(it, true) }
+ val phrase = terms.joinToString(" ")
+ // A complete title match must rank above a result whose body merely contains
+ // many aliases. Calculate each literal/pinyin match once per term.
+ val exact = title.equals(phrase, true)
+ val prefix = title.startsWith(phrase, true)
+ val phraseMatch = title.contains(phrase, true)
  val titleLiteral = terms.count { title.contains(it, true) }
- val titlePinyin = terms.count { pinyinMatches(title, it) }
+ val titlePinyin = terms.count { !title.contains(it, true) && pinyinMatches(title, it) }
  val bodyLiteral = terms.count { body.contains(it, true) }
- val bodyPinyin = terms.count { pinyinMatches(body, it) }
- val allTitle = terms.all { title.contains(it, true) || pinyinMatches(title, it) }
- val allBody = terms.all { body.contains(it, true) || pinyinMatches(body, it) }
- val phraseBonus = if (terms.size > 1 && title.contains(terms.joinToString(" "), true)) 180 else 0
- return (if (exact == terms.size) 1200 else 0) +
+ val bodyPinyin = terms.count { !body.contains(it, true) && pinyinMatches(body, it) }
+ val allTitle = titleLiteral + titlePinyin == terms.size
+ return (if (exact) 10000 else 0) +
+  (if (prefix) 3000 else 0) + (if (phraseMatch) 1000 else 0) +
   (if (allTitle) 650 else 0) + titleLiteral * 110 + titlePinyin * 70 +
-  (if (allBody) 180 else 0) + bodyLiteral * 24 + bodyPinyin * 12 + phraseBonus
+  bodyLiteral * 24 + bodyPinyin * 12
 }
 
 private fun buildSearchSnippet(body: String, terms: List<String>, maxLength: Int = 120): String {
@@ -562,10 +566,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
    }
   }.distinctBy { it.type + ":" + it.id }
-   .sortedWith(compareByDescending<GlobalHit> { searchRelevanceScore(it, terms) }
-   .thenBy { it.title.length }.thenBy { it.id })
+   .map { it to searchRelevanceScore(it, terms) }
+   .sortedWith(compareByDescending<Pair<GlobalHit,Int>> { it.second }
+    .thenBy { it.first.title.length }.thenBy { it.first.id })
+   .map { it.first }
  }
- LaunchedEffect(query) {
+ LaunchedEffect(query,category) {
   if (displayedQuery != query) {
    if (displayedQuery.isNotEmpty()) resultsListState.scrollToItem(0)
    displayedQuery=query
