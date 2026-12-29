@@ -99,6 +99,7 @@ replacements = {
         "ChevronRight":"chevron-right", "ExpandMore":"chevron-down", "DeleteOutline":"delete",
         "FormatListBulleted":"list", "NoteAlt":"note", "Search":"search"
     },
+    "RecordLibraryComponents.kt": {"Search":"search", "Close":"close", "AddCircleOutline":"plus"},
     "ReadestLibraryScreen.kt": {
         "Search":"search", "Close":"close", "AddCircleOutline":"plus", "CheckCircleOutline":"check",
         "Sort":"sort", "Check":"check", "MenuBook":"book", "Add":"plus", "DeleteOutline":"delete",
