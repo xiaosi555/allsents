@@ -854,6 +854,33 @@ fun ConversionTaskScreen(taskId: String, onBack: () -> Unit) {
                     savedOutputName = output.displayName
                     savedOutputSize = output.file.length()
                     savedOutputMime = output.mimeType
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(
+                            destination,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    runCatching {
+                        val historyPrefs = context.getSharedPreferences("conversion_search_history", android.content.Context.MODE_PRIVATE)
+                        val previous = org.json.JSONArray(historyPrefs.getString("items", "[]") ?: "[]")
+                        val next = org.json.JSONArray()
+                        val savedUri = destination.toString()
+                        next.put(org.json.JSONObject()
+                            .put("id", System.currentTimeMillis().toString() + "_" + savedUri.hashCode())
+                            .put("name", output.displayName)
+                            .put("task", task?.title ?: taskId)
+                            .put("input", selectedFile.orEmpty())
+                            .put("folder", savedFolderHint.orEmpty())
+                            .put("uri", savedUri)
+                            .put("mime", output.mimeType)
+                            .put("size", output.file.length())
+                            .put("savedAt", System.currentTimeMillis()))
+                        for (index in 0 until previous.length()) {
+                            val item = previous.optJSONObject(index) ?: continue
+                            if (item.optString("uri") != savedUri && next.length() < 100) next.put(item)
+                        }
+                        historyPrefs.edit().putString("items", next.toString()).apply()
+                    }
                     pendingOutput = null
                     runCatching { output.file.delete() }
                     message = "导出成功"
