@@ -55,15 +55,16 @@ patch("ReadestReaderScreen.kt", [
         "    LaunchedEffect(bookUri, scroll.maxValue, documentParsingComplete, initialPosition) {\n        val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)\n        val legacyPosition = ReadestLocalStore.progress(context, bookUri)\n        if (!restored && (initialPosition != null && documentParsingComplete || scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {\n            if (initialPosition != null && (!documentParsingComplete || (initialPosition > 0 && scroll.maxValue == 0))) return@LaunchedEffect\n            val fraction = if (initialPosition != null) 0f else savedFraction ?: if (scroll.maxValue > 0) {\n                (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)\n            } else 0f\n            if (initialPosition != null) scroll.scrollTo(initialPosition.coerceIn(0, scroll.maxValue))\n            else scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))"
     )
 ])
-def ensure_call(marker, old, new):
+def ensure_call(marker, old, new, alternatives=()):
     path = UI / "ReadestLibraryPage.kt"
     source = path.read_text(encoding="utf-8")
     if marker in source:
         return
-    count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"ReadestLibraryPage.kt: expected one call-site anchor or {marker!r}, found {count}")
-    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+    for candidate in (old, *alternatives):
+        if source.count(candidate) == 1:
+            path.write_text(source.replace(candidate, new, 1), encoding="utf-8")
+            return
+    raise SystemExit(f"ReadestLibraryPage.kt: expected one call-site anchor or {marker!r}")
 
 ensure_call(
     "initialPosition = requestedPosition",
@@ -84,7 +85,8 @@ patch("ReadestLibraryPage.kt", [
 ensure_call(
     "initialLine = requestedLine",
     "                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }",
-    "                initialPosition = requestedPosition,\n                initialLine = requestedLine,\n                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null; requestedLine = null }"
+    "                initialPosition = requestedPosition,\n                initialLine = requestedLine,\n                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null; requestedLine = null }",
+    alternatives=("                initialPosition = requestedPosition,\n                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null }",)
 )
 
 # A normal manual library selection must not inherit a previous search target.
