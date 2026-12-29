@@ -106,10 +106,11 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     val html = state.optString("html").take(200000)
     val plain = android.text.Html.fromHtml(html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
      .replace(Regex("\\s+")," ").trim()
-    val imageNames = Regex("""<img\\b[^>]*(?:alt=["']([^"']*)["'])?[^>]*src=["']([^"']+)["'][^>]*>""",RegexOption.IGNORE_CASE)
+    val imageNames = Regex("""<img\b[^>]*>""",RegexOption.IGNORE_CASE)
      .findAll(html).mapNotNull { match ->
-      val alt = match.groupValues.getOrNull(1).orEmpty().trim()
-      val src = match.groupValues.getOrNull(2).orEmpty().substringAfterLast('/').substringBefore('?')
+      val tag = match.value
+      val alt = Regex("""\balt=["']([^"']*)["']""",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.getOrNull(1).orEmpty().trim()
+      val src = Regex("""\bsrc=["']([^"']+)["']""",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.getOrNull(1).orEmpty().substringAfterLast('/').substringBefore('?')
       listOf(alt,src).filter { it.isNotBlank() }.joinToString(" ")
      }.toList().distinct()
     val searchable = listOf(plain,imageNames.joinToString(" "),state.optString("canvasWidth"),state.optString("canvasHeight"))
