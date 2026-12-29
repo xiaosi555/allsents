@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-internal data class RecordLibraryEntry(
+data class RecordLibraryEntry(
     val id: String,
     val title: String,
     val subtitle: String = "",
