@@ -123,7 +123,7 @@ if "import com.shiwanju.app.ui.HomeHubScreen" not in main:
         raise SystemExit("MainActivity MyScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.HomeHubScreen\n", 1)
 if "import com.shiwanju.app.ui.XingtuImageEditScreen" not in main:
-    anchor = "import com.shiwanju.app.ui.HomeHubScreen\n"
+    anchor = "import com.shiwanju.app.ui.MyScreen\n"
     if anchor not in main:
         raise SystemExit("MainActivity HomeHubScreen import anchor not found")
     main = main.replace(anchor, anchor + "import com.shiwanju.app.ui.XingtuImageEditScreen\n", 1)
