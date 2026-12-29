@@ -69,13 +69,28 @@ patch("ReadestLibraryPage.kt", [
 ensure_call(
     "initialLine = requestedLine",
     "                initialPosition = requestedPosition,\n                onBack = { selectedBook = null }",
-    "                initialPosition = requestedPosition,\n                initialLine = requestedLine,\n                onBack = { selectedBook = null }"
+    "                initialPosition = requestedPosition,\n                initialLine = requestedLine,\n                onBack = { selectedBook = null; requestedPosition = null; requestedPage = null; requestedLine = null }"
 )
+
+# A normal manual library selection must not inherit a previous search target.
+def ensure_manual_open_reset():
+    path = UI / "ReadestLibraryPage.kt"
+    source = path.read_text(encoding="utf-8")
+    marker = "onOpen = { book ->\\n                requestedPosition = null"
+    if marker in source:
+        return
+    old = "onOpen = { book ->\\n                selectedBook = book"
+    new = "onOpen = { book ->\\n                requestedPosition = null\\n                requestedPage = null\\n                requestedLine = null\\n                selectedBook = book"
+    if source.count(old) != 1:
+        raise SystemExit("ReadestLibraryPage.kt: manual book-open anchor missing")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+ensure_manual_open_reset()
 
 ensure_call(
     "initialPage = requestedPage",
     "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, onBack = { selectedBook = null })",
-    "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null })"
+    "            ReadestFixedLayoutScreen(title = currentBook.title, uri = currentBook.uri, format = currentBook.format, initialPage = requestedPage, onBack = { selectedBook = null; requestedPosition = null; requestedPage = null; requestedLine = null })"
 )
 
 patch("ReadestFixedLayoutScreen.kt", [
