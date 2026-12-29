@@ -90,6 +90,7 @@ internal fun ReadestReaderScreen(
     bookCoverPath: String = "",
     originalHtml: String? = null,
     originalFormat: String? = null,
+    initialPosition: Int? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -780,14 +781,16 @@ internal fun ReadestReaderScreen(
         if (timerChapterEnd && ttsStatus == "朗读完成") timerChapterEnd = false
     }
 
-    LaunchedEffect(bookUri, scroll.maxValue) {
+    LaunchedEffect(bookUri, scroll.maxValue, documentParsingComplete, initialPosition) {
         val savedFraction = ReadestLocalStore.progressFraction(context, bookUri)
         val legacyPosition = ReadestLocalStore.progress(context, bookUri)
-        if (!restored && (scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {
-            val fraction = savedFraction ?: if (scroll.maxValue > 0) {
+        if (!restored && (initialPosition != null && documentParsingComplete || scroll.maxValue > 0 || (savedFraction == null && legacyPosition == 0) || savedFraction == 0f)) {
+            if (initialPosition != null && (!documentParsingComplete || (initialPosition > 0 && scroll.maxValue == 0))) return@LaunchedEffect
+            val fraction = if (initialPosition != null) 0f else savedFraction ?: if (scroll.maxValue > 0) {
                 (legacyPosition.toFloat() / scroll.maxValue).coerceIn(0f, 1f)
             } else 0f
-            scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))
+            if (initialPosition != null) scroll.scrollTo(initialPosition.coerceIn(0, scroll.maxValue))
+            else scroll.scrollTo((fraction * scroll.maxValue).roundToInt().coerceIn(0, scroll.maxValue))
             restored = true
             if (positionHistory.isEmpty()) {
                 positionHistory = listOf(fraction)
