@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Image as ImageIcon
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -433,6 +434,6 @@ internal fun ImageRecordHomeScreen(tool: String, onBack: () -> Unit, onAdd: () -
     val entries = RecordLibraryStore.load(context, "image")
     RecordLibraryTheme {
         RecordLibraryHome("作图记录", "image", "搜索图片名称或编辑内容", "添加图片", "暂无作图记录",
-            "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.Image, entries, onBack, onAdd, onOpen)
+            "选择图片后开始编辑，退出时记录会保留", Icons.Outlined.ImageIcon, entries, onBack, onAdd, onOpen)
     }
 }
