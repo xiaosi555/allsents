@@ -431,10 +431,6 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  }.thenBy { it.title.length }) }
  fun save(q:String){ val clean=q.trim();if(clean.isBlank())return;history=(listOf(clean)+history.filter { it!=clean }).take(12);prefs.edit().putString("history",history.joinToString("\n")).apply() }
  Column(Modifier.fillMaxSize().background(AppColors.MyBg).statusBarsPadding().padding(horizontal=16.dp)){
-  Row(Modifier.fillMaxWidth().height(52.dp),verticalAlignment=Alignment.CenterVertically){
-   Text("‹",Modifier.clickable { onBack() }.padding(end=16.dp),color=AppColors.MyText,fontSize=28.sp)
-   Text("搜索",Modifier.weight(1f),color=AppColors.MyText,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
-  }
   OutlinedTextField(
    value=query,
    onValueChange={query=it},
