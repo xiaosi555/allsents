@@ -582,22 +582,38 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      val pinyinOnlyMatch=snippet.isBlank() && terms.any { pinyinMatches(hit.title,it) || pinyinMatches(hit.body,it) }
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
-      if(hit.type=="文案" && !hit.id.startsWith("style:")) { context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply(); onNavigate("quote_cards") }
-      if(hit.type=="文章") { context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply(); onNavigate(hit.route) }
-      else if(hit.type=="阅读") { val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE); val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id); if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position"); if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page"); edit.apply(); onNavigate(hit.route) }
-      else if(hit.id.startsWith("conversion:") && !hit.targetUri.isNullOrBlank()) {
-       runCatching {
-        val savedUri = Uri.parse(hit.targetUri)
-        val open = Intent(Intent.ACTION_VIEW).apply {
-         setDataAndType(savedUri,context.contentResolver.getType(savedUri) ?: "*/*")
-         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(open,"选择打开文件的软件"))
-       }.onFailure { onNavigate(hit.route) }
+      when {
+       hit.type=="文案" && !hit.id.startsWith("style:") -> {
+        context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
+        onNavigate("quote_cards")
+       }
+       hit.type=="文案" && hit.id.startsWith("style:") -> onNavigate("my:layouts")
+       hit.type=="文章" -> {
+        context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply()
+        onNavigate(hit.route)
+       }
+       hit.type=="阅读" -> {
+        val prefs=context.getSharedPreferences("readest_library",Context.MODE_PRIVATE)
+        val edit=prefs.edit().putString("open_book_uri",hit.targetUri ?: hit.id)
+        if(hit.targetPosition!=null) edit.putInt("open_book_position",hit.targetPosition) else edit.remove("open_book_position")
+        if(hit.targetPage!=null) edit.putInt("open_book_page",hit.targetPage) else edit.remove("open_book_page")
+        edit.apply()
+        onNavigate(hit.route)
+       }
+       hit.id.startsWith("conversion:") && !hit.targetUri.isNullOrBlank() -> {
+        runCatching {
+         val savedUri=Uri.parse(hit.targetUri)
+         val open=Intent(Intent.ACTION_VIEW).apply {
+          setDataAndType(savedUri,context.contentResolver.getType(savedUri) ?: "*/*")
+          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+         }
+         context.startActivity(Intent.createChooser(open,"选择打开文件的软件"))
+        }.onFailure { onNavigate(hit.route) }
+       }
+       hit.id.startsWith("official:") -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
+       hit.id.startsWith("backup:") -> selectedArticle=hit
+       else -> onNavigate(hit.route)
       }
-      else if(hit.id.startsWith("official:")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(hit.id.removePrefix("official:")))) }
-      else if(hit.id.startsWith("backup:")) selectedArticle=hit
-      else onNavigate(hit.route)
      }.padding(14.dp)){
       Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
       Text(highlightMatches(hit.title,terms),color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
