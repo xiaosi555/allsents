@@ -150,10 +150,7 @@ old_routes = '''                    LaunchedEffect(vm.message) { vm.message?.let
                         else -> MyScreen(vm)
                     }
 '''
-new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) {
-                        if (vm.screen == "layout") RecordLibraryStore.captureTextRecord(this@MainActivity, vm.ui.copyLines)
-                        vm.goBackLevel()
-                    }
+new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) { vm.goBackLevel() }
                     LaunchedEffect(vm.message) { vm.message?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.message = null } }
                     when {
                         vm.screen == "home" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
@@ -199,7 +196,12 @@ new_routes = '''                    BackHandler(enabled = vm.canGoBackLevel) {
                         vm.screen == "xiumi_article_layout" -> XiumiArticleLayoutScreen(vm) { vm.goBackLevel() }
                         vm.screen == "xingtu_article_editor" -> ArticleEditorScreen(vm) { vm.goBackLevel() }
                         vm.screen == "xingtu_article_editor_v4" -> XingtuEditorScreenV4(vm) { RecordLibraryStore.captureCanvasRecord(this@MainActivity, "article"); vm.goBackLevel() }
-                        vm.screen == "layout" -> LayoutScreen(vm)
+                        vm.screen == "layout" -> {
+                            DisposableEffect(vm) {
+                                onDispose { RecordLibraryStore.captureTextRecord(this@MainActivity, vm.ui.copyLines) }
+                            }
+                            LayoutScreen(vm)
+                        }
                         vm.screen == "my" -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         vm.screen.startsWith("my:") -> HomeHubScreen(vm) { vm.navigateScreen(it) }
                         else -> HomeHubScreen(vm) { vm.navigateScreen(it) }
