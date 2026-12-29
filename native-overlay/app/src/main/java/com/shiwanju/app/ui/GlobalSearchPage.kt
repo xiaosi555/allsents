@@ -108,6 +108,35 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
   globalTools+quotes+articles+readerBooks+officialArticles+officialAccountHit
  }
+ var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
+ var baseIndexing by remember { mutableStateOf(true) }
+ LaunchedEffect(all) {
+  baseIndexing=true
+  val records=withContext(Dispatchers.IO) {
+   val sources=listOf("tools","quotes","articles","books","official")
+   all.groupBy { hit ->
+    when(hit.type) {
+     "功能" -> "tools"
+     "文案" -> "quotes"
+     "文章" -> "articles"
+     "阅读" -> "books"
+     else -> "official"
+    }
+   }.let { grouped ->
+    sources.forEach { source ->
+     val items=grouped[source].orEmpty().map { hit ->
+      GlobalSearchIndex.SearchRecord(hit.id,hit.type,hit.title,hit.body,hit.route,hit.targetUri,hit.targetPosition,hit.targetPage)
+     }
+     GlobalSearchIndex.replaceSource(context,source,items)
+    }
+   }
+   GlobalSearchIndex.loadSearchRecords(context).map { record ->
+    GlobalHit(record.id,record.type,record.title,record.body,record.route,record.targetUri,record.targetPosition,record.targetPage)
+   }
+  }
+  indexedHits=records
+  baseIndexing=false
+ }
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
  var readerContentHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var readerIndexing by remember { mutableStateOf(false) }
@@ -180,7 +209,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    readerIndexing=false
   }
  }
- val hits=remember(all,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (all+readerContentHits).filter { hit ->
+ val hits=remember(all,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else (indexedHits+readerContentHits).filter { hit ->
   (hit.type!="阅读" || readerContentHits.none { it.id==hit.id } || hit in readerContentHits) &&
   (category=="全部" || hit.type==category ||
    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
@@ -215,9 +244,9 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    }
    history.forEach { h -> Text(h,Modifier.fillMaxWidth().clickable { query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp) }
   }else if(hits.isEmpty()){
-   Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(readerIndexing) "正在检索书籍正文…" else "没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
+   Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(baseIndexing) "正在建立本地索引…" else if(readerIndexing) "正在检索书籍正文…" else "没有找到相关内容",color=AppColors.MyDim,fontSize=14.sp)}
   }else{
-   Text("共找到 ${hits.size} 条" + if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
+   Text("共找到 ${hits.size} 条" + if(baseIndexing) " · 正在建立本地索引" else if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
     items(hits,key={it.type+":"+it.id}){hit ->
      val match=terms.map { hit.body.indexOf(it,ignoreCase=true) }.filter { it>=0 }.minOrNull()?:0
