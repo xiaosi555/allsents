@@ -81,6 +81,11 @@ if "RecordLibraryGrid(" not in source:
     if grid_start not in source:
         raise SystemExit("Readest shared three-column grid anchor not found")
     source = source.replace(grid_start, grid_replacement, 1)
+    source = source.replace(
+        "horizontalArrangement = Arrangement.spacedBy(18.dp),\\n                verticalArrangement = Arrangement.spacedBy(20.dp)",
+        "horizontalSpacing = 18.dp,\\n                verticalSpacing = 20.dp",
+        1
+    )
 
 source = source.replace(".aspectRatio(.69f)", ".aspectRatio(RECORD_LIBRARY_COVER_ASPECT_RATIO)")
 source = source.replace("coverAspectRatio = 0.69f", "coverAspectRatio = RECORD_LIBRARY_COVER_ASPECT_RATIO")
