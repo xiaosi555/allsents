@@ -434,9 +434,61 @@ internal fun RecordLibraryEntryCard(
 }
 
 @Composable
+internal fun RecordLibraryRenameDialog(
+    entry: RecordLibraryEntry,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Boolean
+) {
+    var value by remember(entry.id) { mutableStateOf(entry.title) }
+    var error by remember(entry.id) { mutableStateOf<String?>(null) }
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(18.dp),
+        containerColor = colors.surface,
+        tonalElevation = 0.dp,
+        title = { Text("重命名", color = colors.onSurface) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it; error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = error != null,
+                    label = { Text("名称") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        focusedContainerColor = colors.surfaceVariant,
+                        unfocusedContainerColor = colors.surfaceVariant,
+                        focusedBorderColor = colors.primary,
+                        unfocusedBorderColor = colors.outlineVariant
+                    )
+                )
+                error?.let { Text(it, color = colors.error, fontSize = 12.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val title = value.trim()
+                when {
+                    title.isEmpty() -> error = "请输入名称"
+                    !onSave(title) -> error = "名称已存在，请使用其他名称"
+                    else -> onDismiss()
+                }
+            }) { Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+}
+
+@Composable
 internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf<RecordLibraryEntry?>(null) }
+    var renaming by remember { mutableStateOf<RecordLibraryEntry?>(null) }
     val entries = RecordLibraryStore.load(context, "text")
     RecordLibraryTheme {
         RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
@@ -463,8 +515,18 @@ internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: (
                         onClick = { selected = null },
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface)
                     ) { Text("关闭") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renaming = entry }) { Text("重命名") }
                 }
             )
+        }
+        renaming?.let { entry ->
+            RecordLibraryRenameDialog(entry, onDismiss = { renaming = null }, onSave = { title ->
+                RecordLibraryStore.rename(context, "text", entry.id, title).also { saved ->
+                    if (saved) selected = RecordLibraryStore.load(context, "text").firstOrNull { it.id == entry.id }
+                }
+            })
         }
     }
 }
