@@ -144,19 +144,9 @@ replace_once(
     "semantic delete button"
 )
 replace_once(
-    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
-    '                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
-    '                        Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)); Text("移除")\n'
-    '                    }\n',
-    '                    if (recordKind != null) {\n'
-    '                        TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
-    '                            colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text("删除") }\n'
-    '                    } else {\n'
-    '                        TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
-    '                            colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
-    '                            Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)); Text("移除")\n'
-    '                        }\n'
-    '                    }\n',
+    '                        Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)); Text("移除")',
+    '                        if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }\n'
+    '                        Text(if (recordKind != null) "删除" else "移除")',
     "record delete toolbar label"
 )
 screen.write_text(source, encoding="utf-8")
