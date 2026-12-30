@@ -163,23 +163,27 @@ replace_once(
 toolbar_anchor = "TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },"
 toolbar_start = source.find(toolbar_anchor)
 if toolbar_start < 0:
-    raise SystemExit("Record delete toolbar click target missing. Source excerpt:\\n" + source[source.find("selectedBooks") - 500:source.find("selectedBooks") + 1600])
-open_brace = source.find(") {", toolbar_start)
-if open_brace < 0:
-    raise SystemExit("Record delete toolbar opening block missing.")
-body_start = open_brace + len(") {")
-block_end = source.find("\n                    }", body_start)
-if block_end < 0:
-    raise SystemExit("Record delete toolbar closing block missing.")
-body = source[body_start:block_end]
-icon_prefix = 'Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))'
-if 'if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }' in body:
-    body = body.replace('if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }', icon_prefix, 1)
-elif 'if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }' in body:
-    body = body.replace('if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }', 'Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp))', 1)
-elif 'Text(if (recordKind != null) "删除" else "移除")' not in body:
-    body = '\n                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))\n                        Text(if (recordKind != null) "删除" else "移除")'
-source = source[:body_start] + body + source[block_end:]
+    # The SVG action dock is installed by install_record_selection_toolbar.py
+    # and already owns the record delete action; skip the legacy TextButton patch.
+    if 'RecordManagementAction("delete", "删除"' not in source:
+        raise SystemExit("Record delete toolbar click target missing and SVG dock is absent.")
+else:
+    open_brace = source.find(") {", toolbar_start)
+    if open_brace < 0:
+        raise SystemExit("Record delete toolbar opening block missing.")
+    body_start = open_brace + len(") {")
+    block_end = source.find("\n                    }", body_start)
+    if block_end < 0:
+        raise SystemExit("Record delete toolbar closing block missing.")
+    body = source[body_start:block_end]
+    icon_prefix = 'Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))'
+    if 'if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }' in body:
+        body = body.replace('if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }', icon_prefix, 1)
+    elif 'if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }' in body:
+        body = body.replace('if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }', 'Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp))', 1)
+    elif 'Text(if (recordKind != null) "删除" else "移除")' not in body:
+        body = '\n                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))\n                        Text(if (recordKind != null) "删除" else "移除")'
+    source = source[:body_start] + body + source[block_end:]
 # Preserve the known-good Compose toolbar block structure; all actions remain in the shared selection row.
 screen.write_text(source, encoding="utf-8")
 print("Record selection toolbar rename and semantic delete dialogs installed.")
