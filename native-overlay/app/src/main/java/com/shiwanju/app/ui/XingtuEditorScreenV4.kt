@@ -1690,7 +1690,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     if (sharedPickerVisible) {
         SharedPhotoPickerScreen(
             onPick = ::handleSharedPickedImage,
-            onClose = { sharedPickerVisible = false }
+            onClose = {
+                sharedPickerVisible = false
+                // Cancelling a shortcut import must not open that stale tool on a later manual import.
+                if (pendingInitialTool != null && !hasShortcutImage(selectedImageFile)) pendingInitialTool = null
+            }
         )
     }
     }
