@@ -187,12 +187,14 @@ block_end = source.find("\n                    }", body_start)
 if block_end < 0:
     raise SystemExit("Record delete toolbar closing block missing.")
 body = source[body_start:block_end]
-if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
-    new_body = (
-         '\n                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))'
-        '\n                        Text(if (recordKind != null) "删除" else "移除")'
-    )
-    source = source[:body_start] + new_body + source[block_end:]
+icon_prefix = 'Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))'
+if 'if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }' in body:
+    body = body.replace('if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }', icon_prefix, 1)
+elif 'if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }' in body:
+    body = body.replace('if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }', 'Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp))', 1)
+elif 'Text(if (recordKind != null) "删除" else "移除")' not in body:
+    body = '\n                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))\n                        Text(if (recordKind != null) "删除" else "移除")'
+source = source[:body_start] + body + source[block_end:]
 # Keep the selection actions in the agreed semantic order: cover, pin, rename, delete, group.
 group_line = next((line for line in source.splitlines(keepends=True)
     if "onClick = { showGroupDialog = true }" in line), None)
