@@ -168,11 +168,14 @@ internal object RecordLibraryStore {
         }
         val id = store.getString("active_text_record_id", "").orEmpty().ifBlank { "text-" + System.currentTimeMillis() }
         val now = System.currentTimeMillis()
-        save(context, "text", RecordLibraryEntry(
-            id = id, title = body.lineSequence().firstOrNull()?.take(32).orEmpty().ifBlank { "未命名文案" },
-            subtitle = "文案页创建记录", preview = body.take(6000), payload = body, updatedAt = now,
-            coverPath = existingCover(context, "text", id)
-        ))
+        val title = body.lineSequence().firstOrNull()?.trim()?.take(32).orEmpty().ifBlank { "未命名文案" }
+        val existing = load(context, "text").firstOrNull { it.id == id }
+            ?: load(context, "text").firstOrNull { it.title.trim() == title }
+        if (existing?.payload != body) {
+            save(context, "text", (existing ?: RecordLibraryEntry(id = id, title = title)).copy(
+                preview = body.take(6000), payload = body, updatedAt = now
+            ))
+        }
         store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
     }
 
