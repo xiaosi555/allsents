@@ -170,4 +170,41 @@ if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
 screen.write_text(source, encoding="utf-8")
 print("Record selection toolbar rename and semantic delete dialogs installed.")
 
+
+# Connect the shared text-record ID to the actual text editor route.
+main_activity = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/MainActivity.kt")
+main_source = main_activity.read_text(encoding="utf-8")
+old_route = '''                        vm.screen == "copy_record_home" -> TextRecordHomeScreen(
+                            vm,
+                            onBack = { vm.goBackLevel() },
+                            onAdd = { RecordLibraryStore.beginTextRecord(this@MainActivity, vm.ui.copyLines); vm.navigateScreen("layout") }
+                        )'''
+new_route = '''                        vm.screen == "copy_record_home" -> TextRecordHomeScreen(
+                            vm,
+                            onBack = { vm.goBackLevel() },
+                            onAdd = { RecordLibraryStore.beginTextRecord(this@MainActivity, vm.ui.copyLines); vm.navigateScreen("layout") },
+                            onOpen = { entry ->
+                                RecordLibraryStore.openTextRecord(this@MainActivity, entry.id)?.let { lines ->
+                                    vm.loadCopyRecord(lines)
+                                    vm.navigateScreen("layout")
+                                }
+                            }
+                        )'''
+if old_route in main_source:
+    main_source = main_source.replace(old_route, new_route, 1)
+elif 'onOpen = { entry ->' not in main_source[main_source.find('vm.screen == "copy_record_home"'):main_source.find('vm.screen == "article_record_home"')]:
+    raise SystemExit("Text record home route anchor missing.")
+main_activity.write_text(main_source, encoding="utf-8")
+
+view_model = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui/AppViewModel.kt")
+vm_source = view_model.read_text(encoding="utf-8")
+vm_anchor = '    fun switchTab(tab: String) { updateUiQuiet { copy(tab = tab) } }'
+vm_method = '    fun loadCopyRecord(lines: List<String>) = updateUi { copy(copyLines = lines) }'
+if vm_method not in vm_source:
+    if vm_anchor not in vm_source:
+        raise SystemExit("AppViewModel text-record loading anchor missing.")
+    vm_source = vm_source.replace(vm_anchor, vm_method + "\\n" + vm_anchor, 1)
+view_model.write_text(vm_source, encoding="utf-8")
+print("Text record home now opens the same stored record ID in the text editor.")
+
 print("Original Readest bookshelf and shared record adapters verified.")
