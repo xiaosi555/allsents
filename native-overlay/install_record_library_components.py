@@ -59,9 +59,11 @@ source = screen.read_text(encoding="utf-8")
 
 def replace_once(old, new, label):
     global source
-    if new in source:
-        return
+    # Only treat the patch as already installed when its exact old anchor is
+    # absent. A similar fragment elsewhere in the screen must not suppress it.
     if old not in source:
+        if new in source:
+            return
         raise SystemExit("Readest record action patch anchor missing: " + label)
     source = source.replace(old, new, 1)
 
