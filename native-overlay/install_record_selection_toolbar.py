@@ -57,9 +57,9 @@ private fun RecordManagementAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(vector, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp))
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
+        Icon(vector, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp))
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp,
             maxLines = 1, softWrap = false)
     }
 }
