@@ -146,33 +146,27 @@ replace_once(
     '                }\n',
     "semantic delete button"
 )
-# Match the delete action by its semantic structure, not a whitespace-sensitive
-# full source snippet. Earlier failures came from the packaged Readest screen
-# differing slightly from the inspected artifact at this workflow step.
-delete_toolbar_pattern = re.compile(
-    r'(?P<prefix>TextButton\\(\\s*enabled\\s*=\\s*selectedBooks\\.isNotEmpty\\(\\)\\s*,'
-    r'\\s*onClick\\s*=\\s*\\{\\s*pendingRemoval\\s*=\\s*selectedBooks\\s*\\}\\s*,'
-    r'\\s*colors\\s*=\\s*ButtonDefaults\\.textButtonColors\\(contentColor\\s*=\\s*colors\\.error\\)\\s*\\)\\s*\\{)'
-    r'(?P<body>.*?)'
-    r'(?P<close>\\n\\s*\\})',
-    re.DOTALL,
-)
-match = delete_toolbar_pattern.search(source)
-if match:
-    body = match.group("body")
-    if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
-        indent = re.search(r'\\n(\\s*)\\S', body)
-        inner = (indent.group(1) if indent else "                        ")
-        new_body = (
-            "\\n" + inner + 'if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }'
-            + "\\n" + inner + 'Text(if (recordKind != null) "删除" else "移除")'
-        )
-        source = source[:match.start("body")] + new_body + source[match.end("body"):]
-elif 'Text(if (recordKind != null) "删除" else "移除")' not in source:
-    # Emit a focused excerpt to make any future mismatch diagnosable.
-    marker = source.find("pendingRemoval = selectedBooks")
-    excerpt = source[max(0, marker - 500):marker + 900] if marker >= 0 else source[-1800:]
-    raise SystemExit("Record delete toolbar structure not found. Actual source excerpt:\\n" + excerpt)
+# Match the action by its stable click target. The packaged source uses
+# Icons.Outlined.DeleteOutline (not appLineIconVector), so icon identity must
+# not be part of the match.
+toolbar_anchor = "TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },"
+toolbar_start = source.find(toolbar_anchor)
+if toolbar_start < 0:
+    raise SystemExit("Record delete toolbar click target missing. Source excerpt:\\n" + source[source.find("selectedBooks") - 500:source.find("selectedBooks") + 1600])
+open_brace = source.find(") {", toolbar_start)
+if open_brace < 0:
+    raise SystemExit("Record delete toolbar opening block missing.")
+body_start = open_brace + len(") {")
+block_end = source.find("\\n                    }", body_start)
+if block_end < 0:
+    raise SystemExit("Record delete toolbar closing block missing.")
+body = source[body_start:block_end]
+if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
+    new_body = (
+        "\\n                        if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }"
+        "\\n                        Text(if (recordKind != null) "删除" else "移除")"
+    )
+    source = source[:body_start] + new_body + source[block_end:]
 screen.write_text(source, encoding="utf-8")
 print("Record selection toolbar rename and semantic delete dialogs installed.")
 
