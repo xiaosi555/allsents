@@ -110,21 +110,6 @@ replace_once(
     "back handler branch"
 )
 replace_once(
-    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { showGroupDialog = true }) {\n'
-    '                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")\n'
-    '                    }\n',
-    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { showGroupDialog = true }) {\n'
-    '                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")\n'
-    '                    }\n'
-    '                    if (recordKind != null && selectedBooks.size == 1) {\n'
-    '                        TextButton(onClick = {\n'
-    '                            val id = selectedBooks.single().uri\n'
-    '                            renamingEntry = recordEntries.firstOrNull { it.id == id }\n'
-    '                        }) { Text("重命名") }\n'
-    '                    }\n',
-    "rename toolbar action"
-)
-replace_once(
     '    if (pendingRemoval.isNotEmpty()) {\n',
     '    renamingEntry?.let { entry ->\n'
     '        RecordLibraryRenameDialog(\n'
