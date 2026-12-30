@@ -206,7 +206,7 @@ if group_line is not None and rename_start >= 0 and delete_start >= 0:
         rename_block = source[rename_start:rename_end + len("\n                    }")]
         delete_block = source[delete_start:delete_end + len("\n                    }")]
         span_end = delete_end + len("\n                    }")
-        source = source[:group_start] + rename_block + delete_block + group_line.rstrip("\n") + source[span_end:]
+        source = source[:group_start] + rename_block + "\n" + delete_block + "\n" + group_line.rstrip("\n") + source[span_end:]
 screen.write_text(source, encoding="utf-8")
 print("Record selection toolbar rename and semantic delete dialogs installed.")
 
