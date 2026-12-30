@@ -93,7 +93,7 @@ private fun recordActionGlyph(key: String): RecordActionGlyph = when (key) {
 
 @Composable
 private fun RecordManagementAction(
-    icon: String, label: String, enabled: Boolean, onClick: () -> Unit, destructive: Boolean = false
+    icon: String, label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier
 ) {
     val glyph = remember(icon) { recordActionGlyph(icon) }
     val vector = remember(icon) {
@@ -113,13 +113,13 @@ private fun RecordManagementAction(
         }.build()
     }
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+        modifier.clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(vector, contentDescription = label, tint = if (destructive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+        Icon(vector, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(24.dp))
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
             maxLines = 1, softWrap = false)
@@ -588,7 +588,7 @@ internal fun ReadestLibraryScreen(
                 ) {
                     RecordManagementAction(
                         icon = "cover", label = "封面", enabled = selectedBooks.isNotEmpty(),
-                        onClick = { coverPicker.launch("image/*") }
+                        onClick = { coverPicker.launch("image/*") }, modifier = Modifier.weight(1f)
                     )
                     RecordManagementAction(
                         icon = "pin", label = if (selectedBooks.isNotEmpty() && selectedBooks.all { it.pinned }) "取消置顶" else "置顶",
@@ -597,20 +597,20 @@ internal fun ReadestLibraryScreen(
                             val pin = selectedBooks.any { !it.pinned }
                             onUpdateBooks(books.map { if (it.uri in selectedUris) it.copy(pinned = pin) else it })
                             selectedUris = emptySet()
-                        }
+                        }, modifier = Modifier.weight(1f)
                     )
                     RecordManagementAction(
                         icon = "group", label = "分组", enabled = selectedBooks.isNotEmpty(),
-                        onClick = { showGroupDialog = true }
+                        onClick = { showGroupDialog = true }, modifier = Modifier.weight(1f)
                     )
                     RecordManagementAction(
                         icon = "rename", label = "重命名", enabled = selectedBooks.size == 1,
-                        onClick = { renameTarget = selectedBooks.singleOrNull(); renameValue = renameTarget?.title.orEmpty(); renameError = null }
+                        onClick = { renameTarget = selectedBooks.singleOrNull(); renameValue = renameTarget?.title.orEmpty(); renameError = null },
+                        modifier = Modifier.weight(1f)
                     )
                     RecordManagementAction(
                         icon = "delete", label = "删除", enabled = selectedBooks.isNotEmpty(),
-                        onClick = { pendingRemoval = selectedBooks },
-                        destructive = true
+                        onClick = { pendingRemoval = selectedBooks }, modifier = Modifier.weight(1f)
                     )
                 }
             }
