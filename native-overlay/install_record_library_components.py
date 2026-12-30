@@ -105,6 +105,7 @@ replace_once(
     '    renamingEntry?.let { entry ->\n'
     '        RecordLibraryRenameDialog(\n'
     '            entry = entry,\n'
+    '            recordKind = recordKind,\n'
     '            onDismiss = { renamingEntry = null },\n'
     '            onSave = { title ->\n'
     '                val exists = books.any { it.uri == entry.id }\n'
