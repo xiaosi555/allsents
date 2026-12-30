@@ -180,8 +180,7 @@ internal object RecordLibraryStore {
     fun captureTextRecord(context: Context, lines: List<String>) {
         val body = lines.joinToString("\n").trim()
         val store = prefs(context)
-        val before = store.getString("active_text_record_before", "").orEmpty()
-        if (body.isBlank() || (before.isNotBlank() && before == body.hashCode().toString())) {
+        if (body.isBlank()) {
             store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
             return
         }
@@ -326,7 +325,10 @@ internal fun RecordLibraryHome(
                         RecordLibraryStore.moveToGroup(context, kind, entry.id, book.group)
                         if (book.group.isNotBlank()) RecordLibraryStore.addGroup(context, kind, book.group)
                     }
-                    entry.copy(group = book.group, pinned = book.pinned, coverPath = book.coverPath).also {
+                    val title = book.title.trim()
+                    val acceptedTitle = if (title.isNotBlank() && title != entry.title &&
+                        RecordLibraryStore.rename(context, kind, entry.id, title)) title else entry.title
+                    entry.copy(title = acceptedTitle, group = book.group, pinned = book.pinned, coverPath = book.coverPath).also {
                         RecordLibraryStore.save(context, kind, it)
                     }
                 }
