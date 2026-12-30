@@ -52,4 +52,98 @@ for marker in ("recordKind: String? = null", "recordEntries: List<RecordLibraryE
 for marker in ("ReadestLibraryScreen(", "recordKind = kind", "additionalGroups = RecordLibraryStore.groups(context, kind)"):
     if marker not in installed_pages:
         raise SystemExit("Record library not connected to Readest: " + marker)
+
+# Wire record-specific rename and delete actions into the shared selection toolbar.
+screen = UI / "ReadestLibraryScreen.kt"
+source = screen.read_text(encoding="utf-8")
+
+def replace_once(old, new, label):
+    global source
+    if new in source:
+        return
+    if old not in source:
+        raise SystemExit("Readest record action patch anchor missing: " + label)
+    source = source.replace(old, new, 1)
+
+replace_once(
+    '    var pendingRemoval by remember { mutableStateOf<List<ReadestBook>>(emptyList()) }\n',
+    '    var pendingRemoval by remember { mutableStateOf<List<ReadestBook>>(emptyList()) }\n'
+    '    var renamingEntry by remember { mutableStateOf<RecordLibraryEntry?>(null) }\n',
+    "rename state"
+)
+replace_once(
+    '            coverSource != null || selectionMode || activeGroup != null\n',
+    '            coverSource != null || renamingEntry != null || selectionMode || activeGroup != null\n',
+    "back handler enabled"
+)
+replace_once(
+    '            coverSource != null -> coverSource = null\n',
+    '            coverSource != null -> coverSource = null\n'
+    '            renamingEntry != null -> renamingEntry = null\n',
+    "back handler branch"
+)
+replace_once(
+    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { showGroupDialog = true }) {\n'
+    '                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")\n'
+    '                    }\n',
+    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { showGroupDialog = true }) {\n'
+    '                        Icon(Icons.Outlined.FolderOpen, null); Spacer(Modifier.width(4.dp)); Text("分组")\n'
+    '                    }\n'
+    '                    if (recordKind != null && selectedBooks.size == 1) {\n'
+    '                        TextButton(onClick = {\n'
+    '                            val id = selectedBooks.single().uri\n'
+    '                            renamingEntry = recordEntries.firstOrNull { it.id == id }\n'
+    '                        }) { Text("重命名") }\n'
+    '                    }\n',
+    "rename toolbar action"
+)
+replace_once(
+    '    if (pendingRemoval.isNotEmpty()) {\n',
+    '    renamingEntry?.let { entry ->\n'
+    '        RecordLibraryRenameDialog(\n'
+    '            entry = entry,\n'
+    '            onDismiss = { renamingEntry = null },\n'
+    '            onSave = { title ->\n'
+    '                val exists = books.any { it.uri == entry.id }\n'
+    '                if (!exists) false else {\n'
+    '                    onUpdateBooks(books.map { book -> if (book.uri == entry.id) book.copy(title = title) else book })\n'
+    '                    selectedUris = emptySet()\n'
+    '                    true\n'
+    '                }\n'
+    '            }\n'
+    '        )\n'
+    '    }\n'
+    '\n'
+    '    if (pendingRemoval.isNotEmpty()) {\n',
+    "rename dialog"
+)
+replace_once(
+    '            title = { Text(if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },\n'
+    '            text = {\n'
+    '                Text(if (pendingRemoval.size == 1) "“\${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"\n'
+    '                    else "将从阅读列表移除 \${pendingRemoval.size} 本书，原始文件不会删除。")\n'
+    '            },\n',
+    '            title = { Text(if (recordKind != null) RecordLibraryStore.deleteTitle(recordKind, pendingRemoval.size)\n'
+    '                else if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },\n'
+    '            text = {\n'
+    '                Text(if (recordKind != null) when (recordKind) {\n'
+    '                    "article" -> if (pendingRemoval.size == 1) "删除后，该文章将从文章记录中移除。" else "删除后，选中的文章将从文章记录中移除。"\n'
+    '                    "text" -> if (pendingRemoval.size == 1) "删除后，该文案将从文案记录中移除。" else "删除后，选中的文案将从文案记录中移除。"\n'
+    '                    "read" -> if (pendingRemoval.size == 1) "删除后，该阅读记录将被移除。" else "删除后，选中的阅读记录将被移除。"\n'
+    '                    else -> "删除后，选中的记录将被移除。"\n'
+    '                } else if (pendingRemoval.size == 1) "“\${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"\n'
+    '                    else "将从阅读列表移除 \${pendingRemoval.size} 本书，原始文件不会删除。")\n'
+    '            },\n',
+    "semantic delete copy"
+)
+replace_once(
+    '                }, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text("确认移除") }\n',
+    '                }, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
+    '                    Text(if (recordKind != null) "删除" else "确认移除")\n'
+    '                }\n',
+    "semantic delete button"
+)
+screen.write_text(source, encoding="utf-8")
+print("Record selection toolbar rename and semantic delete dialogs installed.")
+
 print("Original Readest bookshelf and shared record adapters verified.")
