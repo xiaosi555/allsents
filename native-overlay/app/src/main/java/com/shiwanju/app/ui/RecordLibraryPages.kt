@@ -154,7 +154,7 @@ internal object RecordLibraryStore {
     }
 
     fun beginTextRecord(context: Context, currentLines: List<String>, recordId: String? = null) {
-        val baseline = currentLines.joinToString("\n").trim()
+        val baseline = if (recordId.isNullOrBlank()) "" else currentLines.joinToString("\n").trim()
         val editor = prefs(context).edit().putString("active_text_record_before", baseline)
         if (recordId.isNullOrBlank()) editor.remove("active_text_record_id")
         else editor.putString("active_text_record_id", recordId)
