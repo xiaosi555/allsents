@@ -95,6 +95,25 @@ internal object RecordLibraryStore {
         prefs(context).edit().putString(recordsKey(kind), array.toString()).apply()
     }
 
+    /** Rename only the selected record; never merge or overwrite another record. */
+    fun rename(context: Context, kind: String, id: String, proposedTitle: String): Boolean {
+        val title = proposedTitle.trim()
+        if (title.isBlank()) return false
+        val entries = load(context, kind)
+        val entry = entries.firstOrNull { it.id == id } ?: return false
+        if (entries.any { it.id != id && it.title.trim() == title }) return false
+        if (entry.title != title) save(context, kind, entry.copy(title = title))
+        return true
+    }
+
+    /** Page-specific delete confirmation text; shared dialog styling stays unchanged. */
+    fun deleteTitle(kind: String, count: Int): String = when (kind) {
+        "article" -> if (count == 1) "删除文章？" else "删除选中的文章？"
+        "text" -> if (count == 1) "删除文案？" else "删除选中的文案？"
+        "read" -> if (count == 1) "删除阅读记录？" else "删除选中的阅读记录？"
+        else -> if (count == 1) "删除记录？" else "删除选中的记录？"
+    }
+
     fun delete(context: Context, kind: String, id: String) {
         val array = JSONArray()
         load(context, kind).filterNot { it.id == id }.forEach { item ->
