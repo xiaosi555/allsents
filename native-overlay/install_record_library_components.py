@@ -203,7 +203,7 @@ vm_method = '    fun loadCopyRecord(lines: List<String>) = updateUi { copy(copyL
 if vm_method not in vm_source:
     if vm_anchor not in vm_source:
         raise SystemExit("AppViewModel text-record loading anchor missing.")
-    vm_source = vm_source.replace(vm_anchor, vm_method + "\\n" + vm_anchor, 1)
+    vm_source = vm_source.replace(vm_anchor, vm_method + "\n" + vm_anchor, 1)
 view_model.write_text(vm_source, encoding="utf-8")
 print("Text record home now opens the same stored record ID in the text editor.")
 
