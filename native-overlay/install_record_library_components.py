@@ -54,6 +54,30 @@ for marker in ("ReadestLibraryScreen(", "recordKind = kind", "additionalGroups =
     if marker not in installed_pages:
         raise SystemExit("Record library not connected to Readest: " + marker)
 
+# Give the original Readest bookshelf page record-specific semantics without changing its import/open flow.
+readest_page = UI / "ReadestLibraryPage.kt"
+readest_page_source = readest_page.read_text(encoding="utf-8")
+old_readest_call = '''            onOpenOfficial = { showOfficialPage = true }
+        )'''
+new_readest_call = '''            onOpenOfficial = { showOfficialPage = true },
+            recordKind = "read",
+            recordEntries = books.map { book ->
+                RecordLibraryEntry(id = book.uri, title = book.title, subtitle = book.format, updatedAt = book.addedAt)
+            }
+        )'''
+if old_readest_call in readest_page_source:
+    readest_page_source = readest_page_source.replace(old_readest_call, new_readest_call, 1)
+elif 'recordKind = "read"' not in readest_page_source:
+    raise SystemExit("Readest homepage record adapter anchor missing.")
+readest_page.write_text(readest_page_source, encoding="utf-8")
+
+# Reading is an existing library, not a record-creation destination; keep its import card unchanged.
+add_card_anchor = 'if (recordKind != null && activeGroup == null)'
+if add_card_anchor in source:
+    source = source.replace(add_card_anchor, 'if (recordKind != null && recordKind != "read" && activeGroup == null)', 1)
+elif 'recordKind != "read" && activeGroup == null' not in source:
+    raise SystemExit("Readest add-card condition anchor missing.")
+
 # Wire record-specific rename and delete actions into the shared selection toolbar.
 screen = UI / "ReadestLibraryScreen.kt"
 source = screen.read_text(encoding="utf-8")
@@ -165,7 +189,7 @@ if block_end < 0:
 body = source[body_start:block_end]
 if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
     new_body = (
-         '\n                        if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }'
+         '\n                        Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp))'
         '\n                        Text(if (recordKind != null) "删除" else "移除")'
     )
     source = source[:body_start] + new_body + source[block_end:]
