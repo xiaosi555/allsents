@@ -162,7 +162,7 @@ internal object RecordLibraryStore {
     fun openTextRecord(context: Context, id: String): List<String>? {
         val entry = load(context, "text").firstOrNull { it.id == id } ?: return null
         prefs(context).edit().putString("active_text_record_id", entry.id).apply()
-        return entry.payload.split("\\n")
+        return entry.payload.split("\n")
     }
 
     private fun generatedCover(context: Context, id: String, kind: String, source: android.graphics.Bitmap): String {
