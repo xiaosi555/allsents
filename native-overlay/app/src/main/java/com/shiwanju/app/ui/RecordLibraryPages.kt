@@ -153,7 +153,8 @@ internal object RecordLibraryStore {
     }
 
     fun beginTextRecord(context: Context, currentLines: List<String>, recordId: String? = null) {
-        val editor = prefs(context).edit().remove("active_text_record_before")
+        val baseline = currentLines.joinToString("\n").trim()
+        val editor = prefs(context).edit().putString("active_text_record_before", baseline)
         if (recordId.isNullOrBlank()) editor.remove("active_text_record_id")
         else editor.putString("active_text_record_id", recordId)
         editor.apply()
@@ -161,7 +162,10 @@ internal object RecordLibraryStore {
 
     fun openTextRecord(context: Context, id: String): List<String>? {
         val entry = load(context, "text").firstOrNull { it.id == id } ?: return null
-        prefs(context).edit().putString("active_text_record_id", entry.id).apply()
+        prefs(context).edit()
+            .putString("active_text_record_id", entry.id)
+            .putString("active_text_record_before", entry.payload.trim())
+            .apply()
         return entry.payload.split("\n")
     }
 
@@ -187,7 +191,8 @@ internal object RecordLibraryStore {
         val body = lines.joinToString("\n").trim()
         val store = prefs(context)
         val activeId = store.getString("active_text_record_id", "").orEmpty()
-        if (body.isNotBlank()) {
+        val baseline = store.getString("active_text_record_before", "").orEmpty().trim()
+        if (body.isNotBlank() && body != baseline) {
             val records = load(context, "text")
             val active = records.firstOrNull { it.id == activeId }
             val title = body.lineSequence().firstOrNull()?.trim()?.take(32).orEmpty().ifBlank { "未命名文案" }
