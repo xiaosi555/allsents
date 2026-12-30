@@ -242,11 +242,16 @@ internal object RecordLibraryStore {
         val title = plain.take(32).ifBlank { "未命名文章" }
         val now = System.currentTimeMillis()
         val id = canvas.getString("active_record_id", "").orEmpty().ifBlank { "article-$now" }
-        save(context, kind, RecordLibraryEntry(
-            id = id, title = title, subtitle = "文章编辑记录",
-            preview = plain.take(6000).ifBlank { title }, payload = payload, updatedAt = now,
-            coverPath = existingCover(context, kind, id)
-        ))
+        val existing = load(context, kind).firstOrNull { it.id == id }
+        val saved = (existing ?: RecordLibraryEntry(id = id, title = title)).copy(
+            title = existing?.title ?: title,
+            subtitle = existing?.subtitle?.ifBlank { "文章编辑记录" } ?: "文章编辑记录",
+            preview = plain.take(6000).ifBlank { title },
+            payload = payload,
+            updatedAt = now,
+            coverPath = existing?.coverPath.orEmpty()
+        )
+        save(context, kind, saved)
         canvas.edit().putString("active_record_id", id).apply()
     }
 
