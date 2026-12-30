@@ -456,8 +456,11 @@ internal fun RecordLibraryEntryCard(
 internal fun RecordLibraryRenameDialog(
     entry: RecordLibraryEntry,
     onDismiss: () -> Unit,
-    onSave: (String) -> Boolean
+    onSave: (String) -> Boolean,
+    recordKind: String? = null
 ) {
+    val focusRequester = remember(entry.id) { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(entry.id) { focusRequester.requestFocus() }
     var value by remember(entry.id) { mutableStateOf(entry.title) }
     var error by remember(entry.id) { mutableStateOf<String?>(null) }
     val colors = MaterialTheme.colorScheme
@@ -466,17 +469,22 @@ internal fun RecordLibraryRenameDialog(
         shape = RoundedCornerShape(18.dp),
         containerColor = colors.surface,
         tonalElevation = 0.dp,
-        title = { Text(when {
-            entry.id.startsWith("text-") -> "重命名文案"
-            entry.id.startsWith("article-") -> "重命名文章"
-            else -> "重命名"
+        title = { Text(when (recordKind) {
+            "read" -> "重命名书籍"
+            "article" -> "重命名文章"
+            "text" -> "重命名文案"
+            else -> when {
+                entry.id.startsWith("text-") -> "重命名文案"
+                entry.id.startsWith("article-") -> "重命名文章"
+                else -> "重命名"
+            }
         }, color = colors.onSurface) },
         text = {
             Column {
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it; error = null },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     singleLine = true,
                     isError = error != null,
                     label = { Text("名称") },
