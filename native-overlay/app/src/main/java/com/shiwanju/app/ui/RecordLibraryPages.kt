@@ -152,11 +152,11 @@ internal object RecordLibraryStore {
         }
     }
 
-    fun beginTextRecord(context: Context, currentLines: List<String>) {
-        prefs(context).edit()
-            .remove("active_text_record_id")
-            .remove("active_text_record_before")
-            .apply()
+    fun beginTextRecord(context: Context, currentLines: List<String>, recordId: String? = null) {
+        val editor = prefs(context).edit().remove("active_text_record_before")
+        if (recordId.isNullOrBlank()) editor.remove("active_text_record_id")
+        else editor.putString("active_text_record_id", recordId)
+        editor.apply()
     }
 
     fun openTextRecord(context: Context, id: String): List<String>? {
@@ -186,20 +186,28 @@ internal object RecordLibraryStore {
     fun captureTextRecord(context: Context, lines: List<String>) {
         val body = lines.joinToString("\n").trim()
         val store = prefs(context)
-        if (body.isBlank()) {
-            store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
-            return
+        val activeId = store.getString("active_text_record_id", "").orEmpty()
+        if (body.isNotBlank()) {
+            val records = load(context, "text")
+            val active = records.firstOrNull { it.id == activeId }
+            val title = body.lineSequence().firstOrNull()?.trim()?.take(32).orEmpty().ifBlank { "未命名文案" }
+            // Prefer the active ID; only fall back to a trimmed-name match when this is a new editor session.
+            // Historical duplicates are deliberately retained and never deleted or merged automatically.
+            val existing = active ?: records.firstOrNull { it.title.trim() == title.trim() }
+            if (existing?.payload != body) {
+                val now = System.currentTimeMillis()
+                val saved = (existing ?: RecordLibraryEntry(
+                    id = activeId.ifBlank { "text-$now" }, title = title
+                )).copy(
+                    title = existing?.title ?: title,
+                    preview = body.take(6000),
+                    payload = body,
+                    updatedAt = now
+                )
+                save(context, "text", saved)
+            }
         }
-        val id = store.getString("active_text_record_id", "").orEmpty().ifBlank { "text-" + System.currentTimeMillis() }
-        val now = System.currentTimeMillis()
-        val title = body.lineSequence().firstOrNull()?.trim()?.take(32).orEmpty().ifBlank { "未命名文案" }
-        val existing = load(context, "text").firstOrNull { it.id == id }
-            ?: load(context, "text").firstOrNull { it.title.trim() == title }
-        if (existing?.payload != body) {
-            save(context, "text", (existing ?: RecordLibraryEntry(id = id, title = title)).copy(
-                preview = body.take(6000), payload = body, updatedAt = now
-            ))
-        }
+        // Empty new drafts never create records. Existing records are not erased by an empty editor exit.
         store.edit().remove("active_text_record_id").remove("active_text_record_before").apply()
     }
 
@@ -485,7 +493,7 @@ internal fun RecordLibraryRenameDialog(
                 val title = value.trim()
                 when {
                     title.isEmpty() -> error = "请输入名称"
-                    !onSave(title) -> error = "名称已存在，请使用其他名称"
+                    !onSave(title) -> error = if (entry.id.startsWith("text-")) "已存在同名文案" else "已存在同名记录"
                     else -> onDismiss()
                 }
             }) { Text("保存") }
@@ -495,7 +503,7 @@ internal fun RecordLibraryRenameDialog(
 }
 
 @Composable
-internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit) {
+internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (RecordLibraryEntry) -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf<RecordLibraryEntry?>(null) }
     var renaming by remember { mutableStateOf<RecordLibraryEntry?>(null) }
@@ -503,34 +511,7 @@ internal fun TextRecordHomeScreen(vm: AppViewModel, onBack: () -> Unit, onAdd: (
     RecordLibraryTheme {
         RecordLibraryHome("文案记录", "text", "搜索文案名称或内容", "新建文案", "暂无文案记录",
             "在文案页创建并退出后，记录会显示在这里", Icons.Outlined.Description, entries, onBack, onAdd,
-            onOpen = { selected = it })
-        selected?.let { entry ->
-            val colors = MaterialTheme.colorScheme
-            AlertDialog(
-                onDismissRequest = { selected = null },
-                containerColor = colors.surface,
-                titleContentColor = colors.onSurface,
-                textContentColor = colors.onSurface,
-                tonalElevation = 0.dp,
-                shape = RoundedCornerShape(18.dp),
-                title = { Text(entry.title) },
-                text = {
-                    val scroll = androidx.compose.foundation.rememberScrollState()
-                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll)) {
-                        Text(entry.payload, color = colors.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = { selected = null },
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface)
-                    ) { Text("关闭") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { renaming = entry }) { Text("重命名") }
-                }
-            )
-        }
+            onOpen = { onOpen(it) })
         renaming?.let { entry ->
             RecordLibraryRenameDialog(entry, onDismiss = { renaming = null }, onSave = { title ->
                 RecordLibraryStore.rename(context, "text", entry.id, title).also { saved ->
