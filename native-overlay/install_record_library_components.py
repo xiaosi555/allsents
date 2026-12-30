@@ -145,10 +145,17 @@ replace_once(
     '                }\n',
     "semantic delete button"
 )
+# Match the actual multiline selection-toolbar block from the packaged Readest source.
 replace_once(
-    '                        Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)); Text("移除")',
+    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
+    '                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
+    '                        Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)); Text("移除")\n'
+    '                    }\n',
+    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
+    '                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
     '                        if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }\n'
-    '                        Text(if (recordKind != null) "删除" else "移除")',
+    '                        Text(if (recordKind != null) "删除" else "移除")\n'
+    '                    }\n',
     "record delete toolbar label"
 )
 screen.write_text(source, encoding="utf-8")
