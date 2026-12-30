@@ -157,14 +157,14 @@ open_brace = source.find(") {", toolbar_start)
 if open_brace < 0:
     raise SystemExit("Record delete toolbar opening block missing.")
 body_start = open_brace + len(") {")
-block_end = source.find("\\n                    }", body_start)
+block_end = source.find("\n                    }", body_start)
 if block_end < 0:
     raise SystemExit("Record delete toolbar closing block missing.")
 body = source[body_start:block_end]
 if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
     new_body = (
-        "\\n                        if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }"
-        "\\n                        Text(if (recordKind != null) "删除" else "移除")"
+         '\n                        if (recordKind == null) { Icon(Icons.Outlined.DeleteOutline, null); Spacer(Modifier.width(4.dp)) }'
+        '\n                        Text(if (recordKind != null) "删除" else "移除")'
     )
     source = source[:body_start] + new_body + source[block_end:]
 screen.write_text(source, encoding="utf-8")
