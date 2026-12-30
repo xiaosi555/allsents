@@ -2,6 +2,7 @@
 """Install record-only shared components without rewriting the original Readest bookshelf."""
 from pathlib import Path
 import shutil
+import re
 
 UI = Path("source/ShiWanJu-Android/app/src/main/java/com/shiwanju/app/ui")
 OVERLAY = Path("native-overlay/app/src/main/java/com/shiwanju/app/ui")
@@ -145,19 +146,33 @@ replace_once(
     '                }\n',
     "semantic delete button"
 )
-# Match the actual multiline selection-toolbar block from the packaged Readest source.
-replace_once(
-    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
-    '                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
-    '                        Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)); Text("移除")\n'
-    '                    }\n',
-    '                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },\n'
-    '                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {\n'
-    '                        if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }\n'
-    '                        Text(if (recordKind != null) "删除" else "移除")\n'
-    '                    }\n',
-    "record delete toolbar label"
+# Match the delete action by its semantic structure, not a whitespace-sensitive
+# full source snippet. Earlier failures came from the packaged Readest screen
+# differing slightly from the inspected artifact at this workflow step.
+delete_toolbar_pattern = re.compile(
+    r'(?P<prefix>TextButton\\(\\s*enabled\\s*=\\s*selectedBooks\\.isNotEmpty\\(\\)\\s*,'
+    r'\\s*onClick\\s*=\\s*\\{\\s*pendingRemoval\\s*=\\s*selectedBooks\\s*\\}\\s*,'
+    r'\\s*colors\\s*=\\s*ButtonDefaults\\.textButtonColors\\(contentColor\\s*=\\s*colors\\.error\\)\\s*\\)\\s*\\{)'
+    r'(?P<body>.*?)'
+    r'(?P<close>\\n\\s*\\})',
+    re.DOTALL,
 )
+match = delete_toolbar_pattern.search(source)
+if match:
+    body = match.group("body")
+    if 'Text(if (recordKind != null) "删除" else "移除")' not in body:
+        indent = re.search(r'\\n(\\s*)\\S', body)
+        inner = (indent.group(1) if indent else "                        ")
+        new_body = (
+            "\\n" + inner + 'if (recordKind == null) { Icon(appLineIconVector("delete"), null); Spacer(Modifier.width(4.dp)) }'
+            + "\\n" + inner + 'Text(if (recordKind != null) "删除" else "移除")'
+        )
+        source = source[:match.start("body")] + new_body + source[match.end("body"):]
+elif 'Text(if (recordKind != null) "删除" else "移除")' not in source:
+    # Emit a focused excerpt to make any future mismatch diagnosable.
+    marker = source.find("pendingRemoval = selectedBooks")
+    excerpt = source[max(0, marker - 500):marker + 900] if marker >= 0 else source[-1800:]
+    raise SystemExit("Record delete toolbar structure not found. Actual source excerpt:\\n" + excerpt)
 screen.write_text(source, encoding="utf-8")
 print("Record selection toolbar rename and semantic delete dialogs installed.")
 
