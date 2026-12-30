@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Sort
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.ui.graphics.asImageBitmap
@@ -48,6 +47,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+
+private val userSuppliedPinnedStateIcon: ImageVector = ImageVector.Builder(
+    name = "UserSuppliedPinnedState",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 1024f,
+    viewportHeight = 1024f
+).apply {
+    addPath(
+        pathData = PathParser().parsePathString(
+            "M565.37088 212.224l341.0432 304.46592c17.99168 20.93056 21.93408 49.50016 10.45504 74.57792-11.4688 25.088-35.76832 40.6016-63.32416 40.6016H728.4736v212.48C728.4736 903.8336 679.9872 952.32 620.48256 952.32h-215.9616c-59.4944 0-107.9808-48.47616-107.9808-107.9808V631.87968H171.45856c-27.55584 0-51.85536-15.53408-63.32416-40.61184-11.4688-25.088-7.53664-53.6576 10.45504-74.57792l341.0432-304.46592a69.70368 69.70368 0 0 1 52.86912-24.29952c20.35712 0 39.59808 8.88832 52.86912 24.29952zM368.52736 559.88224v284.4672a36.096 36.096 0 0 0 35.9936 35.98336h215.9616a36.096 36.096 0 0 0 35.9936-35.9936V559.88224h192.12288L512.50176 261.15072 176.40448 559.88224H368.5376zM896.84992 143.6672H128.1536A35.95264 35.95264 0 0 1 92.16 107.6736 35.95264 35.95264 0 0 1 128.1536 71.68h768.69632a35.95264 35.95264 0 0 1 35.9936 35.9936 35.95264 35.95264 0 0 1-35.9936 35.9936z"
+        ).toNodes(),
+        fill = SolidColor(Color.Black)
+    )
+}.build()
 
 data class RecordLibraryEntry(
     val id: String,
@@ -444,7 +458,7 @@ internal fun RecordLibraryEntryCard(
             }
             if (entry.pinned && !selectionMode) Surface(Modifier.align(Alignment.TopEnd).padding(5.dp),
                 color = colors.surfaceVariant, shape = RoundedCornerShape(5.dp)) {
-                Icon(Icons.Outlined.PushPin, "已置顶", tint = colors.onSurfaceVariant, modifier = Modifier.padding(4.dp).size(12.dp))
+                Icon(userSuppliedPinnedStateIcon, "已置顶", tint = colors.onSurfaceVariant, modifier = Modifier.padding(4.dp).size(12.dp))
             }
             if (selected) Surface(Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp),
                 shape = RoundedCornerShape(50), color = colors.surfaceVariant) {
