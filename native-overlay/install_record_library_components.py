@@ -120,8 +120,8 @@ replace_once(
 replace_once(
     '            title = { Text(if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },\n'
     '            text = {\n'
-    '                Text(if (pendingRemoval.size == 1) "“\${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"\n'
-    '                    else "将从阅读列表移除 \${pendingRemoval.size} 本书，原始文件不会删除。")\n'
+    '                Text(if (pendingRemoval.size == 1) "“${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"\n'
+    '                    else "将从阅读列表移除 ${pendingRemoval.size} 本书，原始文件不会删除。")\n'
     '            },\n',
     '            title = { Text(if (recordKind != null) RecordLibraryStore.deleteTitle(recordKind, pendingRemoval.size)\n'
     '                else if (pendingRemoval.size == 1) "移除这本书？" else "批量移除书籍？") },\n'
@@ -131,8 +131,8 @@ replace_once(
     '                    "text" -> if (pendingRemoval.size == 1) "删除后，该文案将从文案记录中移除。" else "删除后，选中的文案将从文案记录中移除。"\n'
     '                    "read" -> if (pendingRemoval.size == 1) "删除后，该阅读记录将被移除。" else "删除后，选中的阅读记录将被移除。"\n'
     '                    else -> "删除后，选中的记录将被移除。"\n'
-    '                } else if (pendingRemoval.size == 1) "“\${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"\n'
-    '                    else "将从阅读列表移除 \${pendingRemoval.size} 本书，原始文件不会删除。")\n'
+    '                } else if (pendingRemoval.size == 1) "“${pendingRemoval.first().title}”将从阅读列表移除，原始文件不会删除。"\n'
+    '                    else "将从阅读列表移除 ${pendingRemoval.size} 本书，原始文件不会删除。")\n'
     '            },\n',
     "semantic delete copy"
 )
