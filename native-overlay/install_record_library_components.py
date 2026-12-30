@@ -200,13 +200,15 @@ rename_start = source.find("                    if (recordKind != null && select
 delete_start = source.find("                    TextButton(enabled = selectedBooks.isNotEmpty(), onClick = { pendingRemoval = selectedBooks },")
 if group_line is not None and rename_start >= 0 and delete_start >= 0:
     group_start = source.find(group_line)
+    group_end = source.find("\n                    }", group_start)
     rename_end = source.find("\n                    }", rename_start)
     delete_end = source.find("\n                    }", delete_start)
-    if group_start >= 0 and rename_end >= 0 and delete_end >= 0 and group_start < rename_start < delete_start:
+    if group_start >= 0 and group_end >= 0 and rename_end >= 0 and delete_end >= 0 and group_start < rename_start < delete_start:
+        group_block = source[group_start:group_end + len("\n                    }")]
         rename_block = source[rename_start:rename_end + len("\n                    }")]
         delete_block = source[delete_start:delete_end + len("\n                    }")]
         span_end = delete_end + len("\n                    }")
-        source = source[:group_start] + rename_block + "\n" + delete_block + "\n" + group_line.rstrip("\n") + source[span_end:]
+        source = source[:group_start] + rename_block + "\n" + delete_block + "\n" + group_block + source[span_end:]
 screen.write_text(source, encoding="utf-8")
 print("Record selection toolbar rename and semantic delete dialogs installed.")
 
