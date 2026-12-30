@@ -154,9 +154,15 @@ internal object RecordLibraryStore {
 
     fun beginTextRecord(context: Context, currentLines: List<String>) {
         prefs(context).edit()
-            .putString("active_text_record_id", "text-" + System.currentTimeMillis())
-            .putString("active_text_record_before", currentLines.joinToString("\\n").hashCode().toString())
+            .remove("active_text_record_id")
+            .remove("active_text_record_before")
             .apply()
+    }
+
+    fun openTextRecord(context: Context, id: String): List<String>? {
+        val entry = load(context, "text").firstOrNull { it.id == id } ?: return null
+        prefs(context).edit().putString("active_text_record_id", entry.id).apply()
+        return entry.payload.split("\\n")
     }
 
     private fun generatedCover(context: Context, id: String, kind: String, source: android.graphics.Bitmap): String {
@@ -447,7 +453,11 @@ internal fun RecordLibraryRenameDialog(
         shape = RoundedCornerShape(18.dp),
         containerColor = colors.surface,
         tonalElevation = 0.dp,
-        title = { Text("重命名", color = colors.onSurface) },
+        title = { Text(when {
+            entry.id.startsWith("text-") -> "重命名文案"
+            entry.id.startsWith("article-") -> "重命名文章"
+            else -> "重命名"
+        }, color = colors.onSurface) },
         text = {
             Column {
                 OutlinedTextField(
