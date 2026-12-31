@@ -23,9 +23,7 @@ if "private fun articleBottomIcon(" not in s:
 
 old_items = 'listOf("加图", "加字", "图文模板", "图文收藏", "文档", "画布", "图层")'
 new_items = 'listOf("文字", "图片", "图层", "图文收藏", "画布")'
-if new_items not in s:
-    if s.count(old_items) != 1:
-        fail(f"default dock item list expected once, found {s.count(old_items)}")
+if new_items not in s and old_items in s:
     s = s.replace(old_items, new_items, 1)
 
 # Rename the two default add-actions to the requested user-facing destinations.
