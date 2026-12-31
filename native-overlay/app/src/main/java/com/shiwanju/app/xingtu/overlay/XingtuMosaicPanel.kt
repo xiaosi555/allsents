@@ -14,7 +14,7 @@ import com.shiwanju.app.xingtu.overlay.ui.IconTile
 
 @Composable
 fun XingtuMosaicPanel(session: XingtuOverlaySession) {
-    Column(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PanelSectionTitle("马赛克样式", "选择模糊、像素或纹理效果")
         val styles = MosaicStyle.entries.toList()
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
