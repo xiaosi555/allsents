@@ -219,17 +219,17 @@ private fun Content(
         TextTab.PRESET -> Presets(s, item)
         TextTab.FONT -> FontPicker(s, item, category, onCategory, onImport)
         TextTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OverlayColorRow(item.color) { c -> if (c != null) s.change { it.copy(color = c) } }
+            OverlayColorRow(item.color, historySession = s) { c -> if (c != null) s.change { it.copy(color = c) } }
             MiniSlider("不透明度", item.opacity, 0.1f..1f, pad, labelWidth = 56.dp, historySession = s) { v -> s.change { it.copy(opacity = v) } }
         }
         TextTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true) { c ->
+            OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(strokeOn = true, strokeColor = c) else it.copy(strokeOn = false) }
             }
             MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
         TextTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true) { c ->
+            OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -242,7 +242,7 @@ private fun Content(
             }
         }
         TextTab.BOX -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OverlayColorRow(if (item.boxOn) item.boxColor else null, allowsNone = true) { c ->
+            OverlayColorRow(if (item.boxOn) item.boxColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(boxOn = true, boxColor = c) else it.copy(boxOn = false) }
             }
             EdgeRow {
@@ -261,7 +261,7 @@ private fun Content(
             }
         }
         TextTab.GLOW -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OverlayColorRow(if (item.glowOn) item.glowColor else null, allowsNone = true) { c ->
+            OverlayColorRow(if (item.glowOn) item.glowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(glowOn = true, glowColor = c) else it.copy(glowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
