@@ -221,7 +221,7 @@ fun XingtuV4TextEditorPanel(
     }
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (tab == "样式") {
