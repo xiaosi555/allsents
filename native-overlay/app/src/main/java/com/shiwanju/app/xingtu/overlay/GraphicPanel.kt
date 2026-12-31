@@ -184,7 +184,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             }
             if (g.kind == GraphicKind.POLYGON || g.kind == GraphicKind.STAR) {
                 val star = g.kind == GraphicKind.STAR
-                MiniSlider(if (star) "角数" else "边数", g.sides.toFloat(), if (star) 4f..12f else 3f..12f) { v ->
+                MiniSlider(if (star) "角数" else "边数", g.sides.toFloat(), if (star) 4f..12f else 3f..12f, historySession = s) { v ->
                     s.changeGraphic { it.copy(sides = v.roundToInt()) }
                 }
             }
