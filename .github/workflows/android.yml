@@ -708,6 +708,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/install_record_selection_toolbar.py
 
+      - name: Save live text editor content before every exit
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/fix_text_record_exit_autosave.py
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
