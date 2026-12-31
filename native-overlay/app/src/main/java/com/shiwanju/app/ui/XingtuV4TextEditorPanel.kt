@@ -492,7 +492,8 @@ fun XingtuV4TextEditorPanel(
                             val x = radius + (end - radius) * sliderValue / 100f
                             drawLine(XingtuV4FixedDark.line, androidx.compose.ui.geometry.Offset(radius, y), androidx.compose.ui.geometry.Offset(end, y), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                             if (x > radius) drawLine(XingtuV4FixedDark.subText, androidx.compose.ui.geometry.Offset(radius, y), androidx.compose.ui.geometry.Offset(x, y), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            drawCircle(XingtuV4FixedDark.subText, radius, androidx.compose.ui.geometry.Offset(x, y))
+                            drawCircle(XingtuV4FixedDark.field, radius, androidx.compose.ui.geometry.Offset(x, y))
+                            drawCircle(XingtuV4FixedDark.subText, radius - 0.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
                         }
                     }
                     spacingControl("内边距", "padding")
