@@ -33,7 +33,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
     ) {
         PanelSectionTitle("画布比例")
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -146,7 +146,7 @@ private fun BackdropColorRow(
                         .background(Color(color.r, color.g, color.b))
                         .border(
                             if (chosen) 2.dp else 1.dp,
-                            if (chosen) Theme.accent else Theme.dim.copy(alpha = 0.35f),
+                            if (chosen) Theme.text else Theme.dim.copy(alpha = 0.35f),
                             CircleShape,
                         )
                         .tap { onSelect(color) },
