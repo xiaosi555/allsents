@@ -169,7 +169,7 @@ fun TextPanel(s: XingtuOverlaySession) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -182,24 +182,24 @@ fun TextPanel(s: XingtuOverlaySession) {
                     for (item in TextTab.entries) {
                         val on = tab == item
                         Column(
-                            Modifier.clickable { tab = item },
+                            Modifier.height(44.dp).clickable { tab = item },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
                                 item.title,
-                                fontSize = 15.sp,
-                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 12.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (on) Theme.text else Theme.dim,
                                 maxLines = 1,
                             )
-                            Box(Modifier.size(16.dp, 3.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
+                            Box(Modifier.size(16.dp, 2.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
                         }
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(128.dp)) {
+        Box(Modifier.fillMaxWidth()) {
             if (selected != null) {
                 Content(s, tab, selected, fontCategory, { fontCategory = it }) {
                     importer.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
@@ -226,7 +226,7 @@ private fun Content(
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true) { c ->
                 s.change { if (c != null) it.copy(strokeOn = true, strokeColor = c) else it.copy(strokeOn = false) }
             }
-            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
         TextTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true) { c ->
@@ -234,7 +234,7 @@ private fun Content(
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
-                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
+                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
@@ -257,7 +257,7 @@ private fun Content(
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MiniSlider("浓度", item.boxOpacity, 0.1f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
-                MiniSlider("留白", item.boxPadding, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
+                MiniSlider("留白", item.boxPadding, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
             }
         }
         TextTab.GLOW -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -265,7 +265,7 @@ private fun Content(
                 s.change { if (c != null) it.copy(glowOn = true, glowColor = c) else it.copy(glowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("大小", item.glowSize, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
+                MiniSlider("大小", item.glowSize, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
                 MiniSlider("强度", item.glowStrength, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
             }
         }
