@@ -74,10 +74,10 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             Modifier.fillMaxWidth().padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MiniSlider("留白", p.scale, 0.3f..1f, Modifier.weight(1f)) {
+            MiniSlider("留白", p.scale, 0.3f..1f, Modifier.weight(1f), labelWidth = 40.dp) {
                 session.backdropParams = p.copy(scale = it)
             }
-            MiniSlider("圆角", p.radius, 0f..1f, Modifier.weight(1f)) {
+            MiniSlider("圆角", p.radius, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) {
                 session.backdropParams = p.copy(radius = it)
             }
         }
@@ -85,7 +85,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             Modifier.fillMaxWidth().padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MiniSlider("阴影", p.shadow, 0f..1f, Modifier.weight(1f)) {
+            MiniSlider("阴影", p.shadow, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) {
                 session.backdropParams = p.copy(shadow = it)
             }
             when (p.fill) {
@@ -104,10 +104,10 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                MiniSlider("方向", p.angle, 0f..360f, Modifier.weight(1f)) {
+                MiniSlider("方向", p.angle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp) {
                     session.backdropParams = p.copy(angle = it)
                 }
-                MiniSlider("压暗", p.dim, 0f..1f, Modifier.weight(1f)) {
+                MiniSlider("压暗", p.dim, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) {
                     session.backdropParams = p.copy(dim = it)
                 }
             }
@@ -142,7 +142,7 @@ private fun BackdropColorRow(
             colors.forEach { color ->
                 val chosen = color == selected
                 Box(
-                    Modifier.size(26.dp).clip(CircleShape)
+                    Modifier.size(28.dp).clip(CircleShape)
                         .background(Color(color.r, color.g, color.b))
                         .border(
                             if (chosen) 2.dp else 1.dp,
