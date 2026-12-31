@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,6 +52,12 @@ private fun XingtuV4Parameter(
     val display = if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.ROOT, "%.1f", value)
     var showInput by remember(label) { mutableStateOf(false) }
     var inputText by remember(label) { mutableStateOf(display) }
+    val inputFocusRequester = remember(label) { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(showInput) { if (showInput) inputFocusRequester.requestFocus() }
+    fun commitInput() {
+        inputText.toFloatOrNull()?.let { onValue(it.coerceIn(range.start, range.endInclusive)) }
+        showInput = false
+    }
     Column {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 40.dp),
@@ -71,38 +78,10 @@ private fun XingtuV4Parameter(
                 }
             }
             Box(
-                Modifier.width(44.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field)
-                    .clickable { inputText = display; showInput = true },
+                Modifier.width(44.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
                 contentAlignment = Alignment.Center
-            ) { Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1) }
-            if (showStepButtons) {
-                Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value+step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
-                    Text("+", color = XingtuV4FixedDark.text, fontSize = 16.sp)
-                }
-            }
-        }
-        if (showInput) {
-            AlertDialog(
-                onDismissRequest = { showInput = false },
-                title = { Text(label) },
-                text = {
-                    OutlinedTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
-                        singleLine = true,
-                        label = { Text("输入数值") }
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        inputText.toFloatOrNull()?.let { onValue(it.coerceIn(range.start, range.endInclusive)) }
-                        showInput = false
-                    }) { Text("确定") }
-                },
-                dismissButton = { TextButton(onClick = { showInput = false }) { Text("取消") }
-                }
-            )
-        }
+            ) {
+        
     }
 }
 
