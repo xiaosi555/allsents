@@ -95,7 +95,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
             busy=false
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top=6.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
             IconTile("photo.stack", "我的", selected = category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             IconTile("square.grid.2x2", "图形", selected = category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
