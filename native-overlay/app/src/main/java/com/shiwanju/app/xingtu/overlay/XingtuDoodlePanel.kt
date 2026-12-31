@@ -26,7 +26,7 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false) {
     if (markerOnly) {
         Column(
-            Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             PanelSectionTitle("标记类型")
@@ -89,7 +89,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     }
     val freehand = DoodleBrush.entries.filter { it.category == DoodleCategory.PEN }
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
-    Column(Modifier.fillMaxWidth().padding(top=5.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         PanelSectionTitle("工具类型", "先选择绘制方式，再调整对应参数")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val choices = if (markerOnly) DoodleBrush.shapes else freehand + patterns + DoodleBrush.ERASER
