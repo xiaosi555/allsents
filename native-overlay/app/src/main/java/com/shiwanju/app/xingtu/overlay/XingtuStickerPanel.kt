@@ -95,14 +95,13 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
             busy=false
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
-            IconTile("photo.stack", "我的", selected = category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
-            IconTile("square.grid.2x2", "图形", selected = category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
-            IconTile("tag", "标签", selected = category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
+    Column(Modifier.fillMaxWidth().padding(bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
+            StickerCategoryTab("我的", category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
+            StickerCategoryTab("图形", category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
+            StickerCategoryTab("标签", category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
             xingtuEmojiSets.forEachIndexed { i, set ->
-                val symbol = when (i) { 0 -> "face.smiling"; 1 -> "heart.fill"; 2 -> "hand.raised"; 3 -> "leaf"; 4 -> "cup.and.saucer.fill"; else -> "sparkles" }
-                IconTile(symbol, set.first, selected = category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
+                StickerCategoryTab(set.first, category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
         LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding=PaddingValues(horizontal=12.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -153,5 +152,24 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 Chip("阴影",item.shadowOn){session.update(item.id){it.copy(shadowOn=!it.shadowOn,shadowColor=OverlayColor.black,shadowOpacity=.4f,shadowBlur=.6f,shadowDistance=.25f,shadowAngle=90f)}}
             }
         }
+    }
+}
+
+
+@Composable
+private fun StickerCategoryTab(title: String, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.height(44.dp).tap(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            title,
+            fontSize = 12.sp,
+            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+            color = if (selected) Theme.text else Theme.dim,
+            maxLines = 1,
+        )
+        Box(Modifier.size(16.dp, 2.dp).clip(RoundedCornerShape(50)).background(if (selected) Theme.accent else Color.Transparent))
     }
 }
