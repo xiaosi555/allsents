@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -371,39 +372,49 @@ fun XingtuV4TextEditorPanel(
                         var linkVertical by rememberSaveable(prefix) { mutableStateOf(true) }
                         var linkHorizontal by rememberSaveable(prefix) { mutableStateOf(true) }
                         var linkAll by rememberSaveable(prefix) { mutableStateOf(false) }
-                        var values by remember(prefix) { mutableStateOf(listOf("0", "0", "0", "0")) }
+                        var values by rememberSaveable(prefix) { mutableStateOf(arrayListOf("0", "0", "0", "0")) }
+                        var activeIndex by rememberSaveable(prefix) { mutableIntStateOf(0) }
+                        val applyValue: (Int, String) -> Unit = { index, input ->
+                            val affected = when {
+                                linkAll -> labels.indices.toList()
+                                index < 2 && linkVertical -> listOf(0, 1)
+                                index >= 2 && linkHorizontal -> listOf(2, 3)
+                                else -> listOf(index)
+                            }
+                            values = ArrayList(values.toMutableList().also { updated -> affected.forEach { updated[it] = input } })
+                            input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
+                                affected.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
+                            }
+                        }
                         Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             labels.indices.forEach { index ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field).border(1.dp, XingtuV4FixedDark.line, RoundedCornerShape(7.dp)).padding(start = 10.dp, end = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
                                     androidx.compose.foundation.text.BasicTextField(
                                         value = values[index],
                                         onValueChange = { input ->
-                                            if (input.isNotEmpty() && !input.matches(Regex("""\d{1,3}(\.\d{0,2})?"""))) return@BasicTextField
-                                            val targets = when {
-                                                linkAll -> labels.indices.toList()
-                                                index < 2 && linkVertical -> listOf(0, 1)
-                                                index >= 2 && linkHorizontal -> listOf(2, 3)
-                                                else -> listOf(index)
-                                            }
-                                            values = values.toMutableList().also { updated -> targets.forEach { updated[it] = input } }
-                                            input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
-                                                targets.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
-                                            }
+                                            activeIndex = index
+                                            if (input.isEmpty() || (input.matches(Regex("""\\d{1,3}(\\.\\d{0,2})?""")) && (input.toFloatOrNull()?.let { it <= 100f } ?: true))) applyValue(index, input)
                                         },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.fillMaxWidth().height(36.dp).onFocusChanged { if (it.isFocused) activeIndex = index },
                                         textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Start),
                                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                                        singleLine = true
-                                        )
-                                        Text("px", color = XingtuV4FixedDark.subText.copy(alpha = 0.55f), fontSize = 10.sp, maxLines = 1)
-                                    }
+                                        singleLine = true,
+                                        decorationBox = { innerTextField ->
+                                            Row(
+                                                Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp))
+                                                    .background(XingtuV4FixedDark.field)
+                                                    .border(1.dp, if (activeIndex == index) XingtuV4FixedDark.subText.copy(alpha = .85f) else XingtuV4FixedDark.line, RoundedCornerShape(7.dp))
+                                                    .padding(start = 10.dp, end = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Box(Modifier.weight(1f)) { innerTextField() }
+                                                Text("px", color = XingtuV4FixedDark.subText.copy(alpha = .55f), fontSize = 10.sp, maxLines = 1)
+                                            }
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -444,6 +455,13 @@ fun XingtuV4TextEditorPanel(
                                 }
                             }
                         }
+                        Slider(
+                            value = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f),
+                            onValueChange = { applyValue(activeIndex, kotlin.math.round(it).toInt().toString()) },
+                            valueRange = 0f..100f,
+                            modifier = Modifier.fillMaxWidth().height(30.dp),
+                            colors = SliderDefaults.colors(thumbColor = XingtuV4FixedDark.subText, activeTrackColor = XingtuV4FixedDark.subText, inactiveTrackColor = XingtuV4FixedDark.line)
+                        )
                     }
                     spacingControl("内边距", "padding")
                     spacingControl("外边距", "margin")
