@@ -108,7 +108,7 @@ fun XingtuOverlayPanel(
             }
         }
         Column(
-            Modifier.fillMaxWidth().heightIn(max = contentMaxHeight).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().heightIn(max = contentMaxHeight).verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             AnimatedContent(
