@@ -149,7 +149,7 @@ private fun OverlayLayerPanel(
     onAdd: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // 图层快捷操作：保持 photo 的图层面板操作位置和顺序。
