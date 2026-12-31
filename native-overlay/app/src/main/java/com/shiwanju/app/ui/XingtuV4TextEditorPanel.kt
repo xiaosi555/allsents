@@ -378,9 +378,9 @@ fun XingtuV4TextEditorPanel(
                                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field).border(1.dp, XingtuV4FixedDark.line, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp),
+                                        modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field).border(1.dp, XingtuV4FixedDark.line, RoundedCornerShape(7.dp)).padding(start = 10.dp, end = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                     androidx.compose.foundation.text.BasicTextField(
                                         value = values[index],
@@ -397,7 +397,7 @@ fun XingtuV4TextEditorPanel(
                                             }
                                         },
                                         modifier = Modifier.weight(1f),
-                                        textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Center),
+                                        textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Start),
                                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
                                         singleLine = true
                                         )
@@ -408,20 +408,36 @@ fun XingtuV4TextEditorPanel(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             listOf("上下" to linkVertical, "左右" to linkHorizontal, "四边" to linkAll).forEachIndexed { index, item ->
-                                Row(modifier = Modifier.clickable {
-                                    when (index) {
-                                        0 -> linkVertical = !linkVertical
-                                        1 -> linkHorizontal = !linkHorizontal
-                                        else -> linkAll = !linkAll
-                                    }
-                                }.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(colors = CheckboxDefaults.colors(checkedColor = XingtuV4FixedDark.subText, uncheckedColor = XingtuV4FixedDark.subText.copy(alpha = 0.55f), checkmarkColor = XingtuV4FixedDark.field), checked = item.second, onCheckedChange = { checked ->
+                                Row(modifier = Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    val toggle: (Boolean) -> Unit = { checked ->
                                         when (index) {
                                             0 -> linkVertical = checked
                                             1 -> linkHorizontal = checked
                                             else -> linkAll = checked
                                         }
-                                    }, modifier = Modifier.size(24.dp))
+                                    }
+                                    Box(
+                                        modifier = Modifier.size(24.dp).toggleable(value = item.second, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = toggle),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Box(
+                                            Modifier.size(16.dp).clip(CircleShape)
+                                                .background(if (item.second) XingtuV4FixedDark.subText else Color.Transparent)
+                                                .border(1.dp, XingtuV4FixedDark.subText.copy(alpha = if (item.second) 0.85f else 0.55f), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (item.second) {
+                                                androidx.compose.foundation.Canvas(Modifier.size(10.dp)) {
+                                                    val mark = androidx.compose.ui.graphics.Path().apply {
+                                                        moveTo(size.width * 0.18f, size.height * 0.50f)
+                                                        lineTo(size.width * 0.42f, size.height * 0.74f)
+                                                        lineTo(size.width * 0.82f, size.height * 0.27f)
+                                                    }
+                                                    drawPath(mark, XingtuV4FixedDark.field, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.PathJoin.Round))
+                                                }
+                                            }
+                                        }
+                                    }
                                     Spacer(Modifier.width(3.dp))
                                     Text(item.first, color = XingtuV4FixedDark.subText.copy(alpha = if (item.second) 0.85f else 0.55f), fontSize = 11.sp, maxLines = 1)
                                 }
