@@ -2,6 +2,8 @@ package com.shiwanju.app.xingtu.overlay
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +28,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.XSlider
@@ -106,9 +113,26 @@ private fun ColorPickerDialog(initial: OverlayColor, onDismiss: () -> Unit, onPi
 
 /** 带名字的小滑块。两个并排放正好一行。 */
 @Composable
-fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier, labelWidth: Dp = 48.dp, onChange: (Float) -> Unit) {
+fun MiniSlider(
+    title: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    labelWidth: Dp = 48.dp,
+    editableValue: Boolean = false,
+    onChange: (Float) -> Unit,
+) {
     val shown = if (value % 1f == 0f) value.toInt().toString()
     else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
+    var editing by remember(title, editableValue) { mutableStateOf(false) }
+    var input by remember(title, editableValue) { mutableStateOf(shown) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val commit: () -> Unit = {
+        input.toFloatOrNull()?.let { onChange(it.coerceIn(range.start, range.endInclusive)) }
+        editing = false
+        keyboard?.hide()
+    }
+    LaunchedEffect(shown, editing) { if (!editing) input = shown }
     Row(
         modifier.fillMaxWidth().heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -128,14 +152,32 @@ fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Floa
             range,
             Modifier.weight(1f).height(30.dp),
         )
-        Text(
-            shown,
-            fontSize = 11.sp,
-            color = Theme.dim,
-            maxLines = 1,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            modifier = Modifier.width(38.dp),
-        )
+        if (editableValue && editing) {
+            BasicTextField(
+                value = input,
+                onValueChange = { input = it.filterIndexed { index, ch -> ch.isDigit() || ch == '.' || (ch == '-' && index == 0) } },
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontSize = 11.sp,
+                    color = Theme.text,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { commit() }),
+                modifier = Modifier.width(38.dp),
+            )
+        } else {
+            Text(
+                shown,
+                fontSize = 11.sp,
+                color = if (editableValue) Theme.text else Theme.dim,
+                maxLines = 1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.width(38.dp).then(
+                    if (editableValue) Modifier.clickable { input = shown; editing = true } else Modifier
+                ),
+            )
+        }
     }
 }
 
