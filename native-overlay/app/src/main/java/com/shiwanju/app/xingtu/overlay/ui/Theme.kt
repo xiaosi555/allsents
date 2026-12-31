@@ -8,6 +8,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -308,15 +309,16 @@ fun PillButton(title: String, modifier: Modifier = Modifier, color: Color = Them
 /** 统一样式的滑块：16dp 空心圆手柄、2dp 细轨道，不使用阴影或渐变。 */
 @Composable
 fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float> = 0f..1f, modifier: Modifier = Modifier, enabled: Boolean = true, onFinished: (() -> Unit)? = null) {
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = Color.Transparent,
-        activeTrackColor = Color(0xFFBDBDBD),
-        inactiveTrackColor = Color(0xFF555555),
-        activeTickColor = Color.Transparent,
-        inactiveTickColor = Color.Transparent,
-    )
+    val clamped = value.coerceIn(range.start, range.endInclusive)
+    val fraction = if (range.endInclusive > range.start) {
+        ((clamped - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    } else 0f
+    val active = Color(0xFFBDBDBD).copy(alpha = if (enabled) 1f else 0.4f)
+    val inactive = Color(0xFF555555).copy(alpha = if (enabled) 1f else 0.4f)
+    val thumbOutline = (if (enabled) Theme.text else Theme.dim)
+    val thumbFill = Theme.bg
     Slider(
-        value = value.coerceIn(range.start, range.endInclusive),
+        value = clamped,
         onValueChange = onChange,
         valueRange = range,
         enabled = enabled,
@@ -324,22 +326,24 @@ fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointR
         modifier = modifier.height(32.dp),
         thumb = {
             Box(
-                Modifier
-                    .size(16.dp)
-                    .border(1.dp, if (enabled) Theme.text else Theme.dim, CircleShape)
-                    .background(Theme.bg, CircleShape),
+                Modifier.size(16.dp)
+                    .background(thumbFill, CircleShape)
+                    .border(1.dp, thumbOutline, CircleShape),
             )
         },
-        track = { sliderState ->
-            SliderDefaults.Track(
-                sliderState = sliderState,
-                modifier = Modifier,
-                enabled = enabled,
-                colors = sliderColors,
-                trackHeight = 2.dp,
-            )
+        track = {
+            Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                val radius = size.height / 2f
+                drawRoundRect(inactive, cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius))
+                if (fraction > 0f) {
+                    drawRoundRect(
+                        active,
+                        size = androidx.compose.ui.geometry.Size(size.width * fraction, size.height),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                    )
+                }
+            }
         },
-        colors = sliderColors,
     )
 }
 
