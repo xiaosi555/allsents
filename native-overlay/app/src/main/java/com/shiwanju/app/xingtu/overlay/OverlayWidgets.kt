@@ -74,7 +74,7 @@ fun OverlayColorRow(selected: OverlayColor?, allowsNone: Boolean = false, onPick
         }
         for (c in OverlayColor.palette) {
             Box(
-                Modifier.size(28.dp).border(2.dp, if (selected == c) Theme.accent else Color.Transparent, CircleShape)
+                Modifier.size(28.dp).border(2.dp, if (selected == c) Theme.text else Color.Transparent, CircleShape)
                     .padding(3.dp).clip(CircleShape).background(c.compose())
                     .border(1.dp, Color(0.4f, 0.4f, 0.4f), CircleShape).tap { onPick(c) },
             )
