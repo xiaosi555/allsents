@@ -26,7 +26,7 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false) {
     if (markerOnly) {
         Column(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             PanelSectionTitle("标记类型")
@@ -71,8 +71,8 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MiniSlider("粗细", session.doodleWidth, 0.003f..0.12f, Modifier.weight(1f)) { session.doodleWidth = it }
-                MiniSlider("浓度", session.doodleOpacity, 0.1f..1f, Modifier.weight(1f)) { session.doodleOpacity = it }
+                MiniSlider("粗细", session.doodleWidth, 0.003f..0.12f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { session.doodleWidth = it }
+                MiniSlider("浓度", session.doodleOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp) { session.doodleOpacity = it }
             }
             PanelSectionTitle("标记操作")
             Row(
@@ -89,7 +89,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     }
     val freehand = DoodleBrush.entries.filter { it.category == DoodleCategory.PEN }
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
-    Column(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         PanelSectionTitle("工具类型", "先选择绘制方式，再调整对应参数")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val choices = if (markerOnly) DoodleBrush.shapes else freehand + patterns + DoodleBrush.ERASER
@@ -150,8 +150,8 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
         }
         PanelSectionTitle(if (markerOnly) "标记参数" else "笔刷参数", "拖动滑块可实时调整画布效果")
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f)){session.doodleWidth=it}
-            MiniSlider("浓度",session.doodleOpacity,0.1f..1f,Modifier.weight(1f)){session.doodleOpacity=it}
+            MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f),labelWidth=40.dp,editableValue=true){session.doodleWidth=it}
+            MiniSlider("浓度",session.doodleOpacity,0.1f..1f,Modifier.weight(1f),labelWidth=40.dp){session.doodleOpacity=it}
         }
         PanelSectionTitle("笔画操作")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
