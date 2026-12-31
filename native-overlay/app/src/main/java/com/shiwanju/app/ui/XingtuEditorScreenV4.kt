@@ -176,6 +176,7 @@ private fun XingtuV4ImageParameter(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     suffix: String = "%",
+    editable: Boolean = false,
     step: Float = 1f,
     onValue: (Float) -> Unit
 ) {
@@ -200,31 +201,35 @@ private fun XingtuV4ImageParameter(
             onValueChange = onValue,
             modifier = Modifier.weight(1f).height(30.dp)
         )
-        Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value - step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
-            Text("−", color = XingtuV4FixedDark.text, fontSize = 16.sp)
-        }
-        Box(
-            Modifier.width(44.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
-            contentAlignment = Alignment.Center
-        ) {
-            if (showInput) {
-                androidx.compose.foundation.text.BasicTextField(
-                    value = inputText,
-                    onValueChange = { inputText = it },
-                    singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commitInput() }),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).focusRequester(inputFocusRequester)
-                )
-            } else {
-                Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1,
-                    modifier = Modifier.fillMaxWidth().clickable { inputText = display; showInput = true },
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (editable) {
+            Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value - step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
+                Text("−", color = XingtuV4FixedDark.text, fontSize = 16.sp)
             }
-        }
-        Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value + step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
-            Text("+", color = XingtuV4FixedDark.text, fontSize = 16.sp)
+            Box(
+                Modifier.width(44.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
+                contentAlignment = Alignment.Center
+            ) {
+                if (showInput) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = inputText,
+                        onValueChange = { inputText = it },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { commitInput() }),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp).focusRequester(inputFocusRequester)
+                    )
+                } else {
+                    Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1,
+                        modifier = Modifier.fillMaxWidth().clickable { inputText = display; showInput = true },
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+            Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value + step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
+                Text("+", color = XingtuV4FixedDark.text, fontSize = 16.sp)
+            }
+        } else {
+            Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(36.dp))
         }
     }
 }
@@ -1527,7 +1532,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     imageOpacity = value
                     webView?.evaluateJavascript("xingtuApplyImageStyle('opacity',${value / 100f})", null)
                 }
-                XingtuV4ImageParameter("大小", imageWidth, 20f..100f) { value ->
+                XingtuV4ImageParameter("大小", imageWidth, 20f..100f, editable = true) { value ->
                     imageWidth = value
                     webView?.evaluateJavascript("xingtuApplyImageStyle('width','${value.toInt()}%')", null)
                 }
