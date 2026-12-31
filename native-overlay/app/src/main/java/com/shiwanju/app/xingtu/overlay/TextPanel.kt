@@ -52,7 +52,7 @@ import kotlin.math.roundToInt
 
 private enum class TextTab(val title: String, val symbol: String) {
     PRESET("花字", "sparkles"), FONT("字体", "textformat"), COLOR("颜色", "paintpalette"),
-    STROKE("描边", "pencil.tip"), SHADOW("阴影", "shadow"), BOX("底色", "square"),
+    STROKE("描边", "pencil.tip"), SHADOW("阴影", "shadow"), BOX("背景", "square"),
     GLOW("发光", "sun.max"), LAYOUT("排版", "text.alignleft"),
 }
 
@@ -233,12 +233,12 @@ private fun Content(
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
+                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
                 MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
-                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
+                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
+                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
             }
         }
         TextTab.BOX -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,7 +256,7 @@ private fun Content(
                 }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("浓度", item.boxOpacity, 0.1f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
+                MiniSlider("浓度", item.boxOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
                 MiniSlider("留白", item.boxPadding, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
             }
         }
@@ -266,7 +266,7 @@ private fun Content(
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MiniSlider("大小", item.glowSize, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
-                MiniSlider("强度", item.glowStrength, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
+                MiniSlider("强度", item.glowStrength, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
             }
         }
         TextTab.LAYOUT -> Column(pad, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -286,10 +286,10 @@ private fun Content(
                 Toggle("italic", item.italic) { s.change { it.copy(italic = !it.italic) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("字距", item.letterSpacing, -0.05f..0.8f, Modifier.weight(1f)) { v ->
+                MiniSlider("字距", item.letterSpacing, -0.05f..0.8f, Modifier.weight(1f), labelWidth = 40.dp) { v ->
                     s.change { it.copy(letterSpacing = if (abs(v) < 0.02f) 0f else v) }
                 }
-                MiniSlider("行距", item.lineSpacing, -0.2f..1f, Modifier.weight(1f)) { v ->
+                MiniSlider("行距", item.lineSpacing, -0.2f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v ->
                     s.change { it.copy(lineSpacing = if (abs(v) < 0.03f) 0f else v) }
                 }
             }
