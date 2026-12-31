@@ -381,8 +381,8 @@ fun XingtuV4TextEditorPanel(
                     val applyValue: (Int, String) -> Unit = { index, input ->
                         val affected = when {
                             linkAll -> labels.indices.toList()
-                            index < 2 && linkVertical -> listOf(0, 1)
-                            index >= 2 && linkHorizontal -> listOf(2, 3)
+                            linkVertical -> listOf(0, 1)
+                            linkHorizontal -> listOf(2, 3)
                             else -> listOf(index)
                         }
                         val updated = ArrayList(values.toMutableList().also { list -> affected.forEach { list[it] = input } })
@@ -416,9 +416,21 @@ fun XingtuV4TextEditorPanel(
                         listOf("上下" to linkVertical, "左右" to linkHorizontal, "全部" to linkAll).forEachIndexed { index, item ->
                             val toggle: (Boolean) -> Unit = { checked ->
                                 when (index) {
-                                    0 -> linkVertical = checked
-                                    1 -> linkHorizontal = checked
-                                    else -> linkAll = checked
+                                    0 -> {
+                                        linkVertical = checked
+                                        linkHorizontal = false
+                                        linkAll = false
+                                    }
+                                    1 -> {
+                                        linkVertical = false
+                                        linkHorizontal = checked
+                                        linkAll = false
+                                    }
+                                    else -> {
+                                        linkVertical = checked
+                                        linkHorizontal = checked
+                                        linkAll = checked
+                                    }
                                 }
                             }
                             Row(
