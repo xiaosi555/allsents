@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
@@ -38,7 +39,11 @@ internal fun AppStyledSlider(
     val ringColor = neutral
     val activeTrackColor = neutral
     val inactiveTrackColor = neutralTrack
-    val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val dark = surfaceColor.luminance() < 0.5f
+    val ringColor = if (dark) Color(0xFFB8B8B8) else Color(0xFF666666)
+    val activeTrackColor = ringColor
+    val inactiveTrackColor = if (dark) Color(0xFF3B4248) else Color(0xFFD8DDE4)
+    val disabledColor = ringColor.copy(alpha = 0.38f)
     val ring = if (enabled) ringColor else disabledColor
     val active = if (enabled) activeTrackColor else disabledColor
     val inactive = if (enabled) inactiveTrackColor else disabledColor.copy(alpha = 0.5f)
