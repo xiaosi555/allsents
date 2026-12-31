@@ -193,7 +193,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                                 color = if (on) Theme.text else Theme.dim,
                                 maxLines = 1,
                             )
-                            Box(Modifier.size(16.dp, 2.dp).clip(CircleShape).background(if (on) Theme.accent else Color.Transparent))
+                            Box(Modifier.size(16.dp, 2.dp).clip(CircleShape).background(if (on) Theme.text else Color.Transparent))
                         }
                     }
                 }
