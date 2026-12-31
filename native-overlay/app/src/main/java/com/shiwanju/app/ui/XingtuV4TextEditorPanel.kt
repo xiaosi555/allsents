@@ -368,33 +368,55 @@ fun XingtuV4TextEditorPanel(
                     fun spacingControl(title: String, prefix: String) {
                         val labels = listOf("上", "下", "左", "右")
                         val properties = listOf("top", "bottom", "left", "right")
-                        var selected by rememberSaveable(prefix) { mutableStateOf(listOf(true, true, true, true)) }
+                        var linkVertical by rememberSaveable(prefix) { mutableStateOf(false) }
+                        var linkHorizontal by rememberSaveable(prefix) { mutableStateOf(false) }
+                        var linkAll by rememberSaveable(prefix) { mutableStateOf(false) }
                         var values by remember(prefix) { mutableStateOf(listOf("0", "0", "0", "0")) }
                         Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                        labels.indices.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                pair.forEach { index ->
-                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(checked = selected[index], onCheckedChange = { checked ->
-                                            selected = selected.toMutableList().also { it[index] = checked }
-                                        }, modifier = Modifier.size(32.dp))
-                                        OutlinedTextField(
-                                            value = values[index],
-                                            onValueChange = { input ->
-                                                val targets = if (selected[index]) selected.indices.filter { selected[it] } else listOf(index)
-                                                values = values.toMutableList().also { updated -> targets.forEach { updated[it] = input } }
-                                                input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
-                                                    targets.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
-                                                }
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            label = { Text(labels[index], fontSize = 11.sp) },
-                                            suffix = { Text("px", fontSize = 10.sp) },
-                                            singleLine = true,
-                                            isError = values[index].isNotEmpty() && (values[index].toFloatOrNull()?.let { it in 0f..100f } != true),
-                                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
-                                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            labels.indices.forEach { index ->
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                                    androidx.compose.foundation.text.BasicTextField(
+                                        value = values[index],
+                                        onValueChange = { input ->
+                                            val targets = when {
+                                                linkAll -> labels.indices.toList()
+                                                index < 2 && linkVertical -> listOf(0, 1)
+                                                index >= 2 && linkHorizontal -> listOf(2, 3)
+                                                else -> listOf(index)
+                                            }
+                                            values = values.toMutableList().also { updated -> targets.forEach { updated[it] = input } }
+                                            input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
+                                                targets.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field).border(1.dp, XingtuV4FixedDark.line, RoundedCornerShape(7.dp)).padding(horizontal = 5.dp, vertical = 8.dp),
+                                        textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Center),
+                                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                                        singleLine = true
+                                    )
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            listOf("上下" to linkVertical, "左右" to linkHorizontal, "四边" to linkAll).forEachIndexed { index, item ->
+                                Row(modifier = Modifier.clickable {
+                                    when (index) {
+                                        0 -> linkVertical = !linkVertical
+                                        1 -> linkHorizontal = !linkHorizontal
+                                        else -> linkAll = !linkAll
                                     }
+                                }.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = item.second, onCheckedChange = { checked ->
+                                        when (index) {
+                                            0 -> linkVertical = checked
+                                            1 -> linkHorizontal = checked
+                                            else -> linkAll = checked
+                                        }
+                                    }, modifier = Modifier.size(24.dp))
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(item.first, color = XingtuV4FixedDark.subText, fontSize = 11.sp, maxLines = 1)
                                 }
                             }
                         }
