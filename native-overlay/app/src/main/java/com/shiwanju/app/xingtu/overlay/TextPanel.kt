@@ -184,7 +184,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                         Column(
                             Modifier.height(44.dp).clickable { tab = item },
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
                             Text(
                                 item.title,
@@ -379,7 +379,7 @@ private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayI
                     onLongClick = { if (choice.kind == FontChoice.Kind.CUSTOM) menu = true },
                     onClick = { pick(s, choice) },
                 )
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             val fg = if (on) Theme.onAccent else Theme.text
