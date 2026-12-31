@@ -282,7 +282,7 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 
         if (panelVisible) {
         Row(
-            Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 18.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp).height(30.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(Modifier.weight(1f))
