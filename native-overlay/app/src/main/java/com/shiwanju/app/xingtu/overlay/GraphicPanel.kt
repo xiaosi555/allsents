@@ -124,7 +124,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
         GraphicTab.KIND -> Unit
         GraphicTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // "关掉" = 不填充，只留描边。
-            OverlayColorRow(if (g.fill) item.color else null, allowsNone = true) { c ->
+            OverlayColorRow(if (g.fill) item.color else null, allowsNone = true, historySession = s) { c ->
                 s.change { i ->
                     val ig = i.graphic ?: return@change i
                     if (c != null) {
@@ -138,7 +138,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 56.dp, historySession = s) { v -> s.change { it.copy(opacity = v) } }
         }
         GraphicTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true) { c ->
+            OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { i ->
                     if (c != null) i.copy(strokeOn = true, strokeColor = c)
                     else i.copy(strokeOn = false, graphic = i.graphic?.copy(fill = true))
@@ -147,7 +147,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
         GraphicTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true) { c ->
+            OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
