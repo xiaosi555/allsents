@@ -712,6 +712,10 @@ jobs:
         if: steps.source.outputs.present == 'true'
         run: python3 native-overlay/fix_text_record_exit_autosave.py
 
+      - name: Unify same-name record reuse across record types
+        if: steps.source.outputs.present == 'true'
+        run: python3 native-overlay/install_record_name_reuse.py
+
       - name: Compile Kotlin sources only
         if: steps.source.outputs.present == 'true'
         shell: bash
