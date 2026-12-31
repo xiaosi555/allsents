@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -32,13 +31,7 @@ internal fun AppStyledSlider(
     onValueChangeFinished: (() -> Unit)? = null,
     surfaceColor: Color = MaterialTheme.colorScheme.surface
 ) {
-    // Match the neutral spacing controls in both light and dark surfaces.
-    val darkSurface = surfaceColor.luminance() < 0.5f
-    val neutral = if (darkSurface) Color(0xFFAAB2BD) else Color(0xFF59616B)
-    val neutralTrack = if (darkSurface) Color(0xFF3B4248) else Color(0xFFD8DDE4)
-    val ringColor = neutral
-    val activeTrackColor = neutral
-    val inactiveTrackColor = neutralTrack
+    // Neutral gray follows the existing spacing-slider palette.
     val dark = surfaceColor.luminance() < 0.5f
     val ringColor = if (dark) Color(0xFFB8B8B8) else Color(0xFF666666)
     val activeTrackColor = ringColor
