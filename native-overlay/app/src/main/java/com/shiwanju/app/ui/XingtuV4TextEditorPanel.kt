@@ -364,6 +364,40 @@ fun XingtuV4TextEditorPanel(
                     }
                 }
                 "排版" -> {
+                    @Composable
+                    fun spacingControl(title: String, prefix: String) {
+                        var mode by rememberSaveable(prefix) { mutableStateOf("全部") }
+                        var sides by rememberSaveable(prefix) { mutableStateOf(listOf(0f, 0f, 0f, 0f)) }
+                        val indices = when (mode) {
+                            "上" -> listOf(0); "下" -> listOf(1); "左" -> listOf(2); "右" -> listOf(3)
+                            "上下" -> listOf(0, 1); "左右" -> listOf(2, 3); else -> listOf(0, 1, 2, 3)
+                        }
+                        val value = sides[indices.first()]
+                        Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                        FlowRowCompat {
+                            listOf("上", "下", "左", "右", "上下", "左右", "全部").forEach { item ->
+                                val active = mode == item
+                                TextButton(onClick = { mode = item }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+                                    Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.subText, fontSize = 11.sp,
+                                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal)
+                                }
+                            }
+                        }
+                        XingtuV4Parameter(title, value, 0f..100f, "px", showStepButtons = true) { next ->
+                            val delta = next - value
+                            val updated = sides.toMutableList()
+                            indices.forEach { index ->
+                                updated[index] = (updated[index] + delta).coerceIn(0f, 100f)
+                            }
+                            sides = updated
+                            val properties = listOf("top", "bottom", "left", "right")
+                            indices.forEach { index ->
+                                onCss("$prefix-${properties[index]}", "${updated[index].toInt()}px")
+                            }
+                        }
+                    }
+                    spacingControl("内边距", "padding")
+                    spacingControl("外边距", "margin")
                     Text("段落对齐", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("左对齐" to ("≡" to "justifyLeft"), "居中" to ("☰" to "justifyCenter"), "右对齐" to ("≡" to "justifyRight"), "两端对齐" to ("☷" to "justifyFull")).forEach { (label, pair) ->
