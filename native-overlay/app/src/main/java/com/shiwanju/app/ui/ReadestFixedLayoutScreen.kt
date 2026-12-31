@@ -230,8 +230,7 @@ internal fun ReadestFixedLayoutScreen(
                         value = seekPage.coerceIn(0f, (pageCount - 1).toFloat()),
                         onValueChange = { seekPage = it },
                         onValueChangeFinished = { page = seekPage.roundToInt().coerceIn(0, pageCount - 1) },
-                        valueRange = 0f..(pageCount - 1).toFloat(),
-                        ringColor = pageForeground, activeTrackColor = pageForeground, inactiveTrackColor = pageForeground.copy(alpha = .24f)
+                        valueRange = 0f..(pageCount - 1).toFloat()
                     )
                 }
             }
