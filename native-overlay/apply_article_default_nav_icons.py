@@ -28,14 +28,19 @@ if new_items not in s:
         fail(f"default dock item list expected once, found {s.count(old_items)}")
     s = s.replace(old_items, new_items, 1)
 
-old_actions = '''"加图" -> imagePicker.launch(arrayOf("image/*"))
-                                            "加字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }'''
-new_actions = '''"图片" -> imagePicker.launch(arrayOf("image/*"))
-                                            "文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }'''
-if new_actions not in s:
-    if s.count(old_actions) != 1:
-        fail(f"default dock action mapping expected once, found {s.count(old_actions)}")
-    s = s.replace(old_actions, new_actions, 1)
+# Rename the two default add-actions to the requested user-facing destinations.
+if '"图片" -> imagePicker.launch(arrayOf("image/*"))' not in s:
+    s, n_image = __import__("re").subn(
+        r'(?m)^(\\s*)"加图" -> imagePicker\\.launch\\(arrayOf\\("image/\\*"\\)\\)$',
+        r'\\1"图片" -> imagePicker.launch(arrayOf("image/*"))', s, count=1)
+    if n_image != 1:
+        fail("default image action anchor missing")
+if '"文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }' not in s:
+    s, n_text = __import__("re").subn(
+        r'(?m)^(\\s*)"加字" -> \\{ runJs\\("enableSelectedTextEditing\\(\\)"\\); insert\\("<p><br></p>"\\) \\}$',
+        r'\\1"文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }', s, count=1)
+    if n_text != 1:
+        fail("default text action anchor missing")
 
 old_glyph = 'Text(editorToolGlyph(item), color = AppColors.MyDim, fontSize = 18.sp, lineHeight = 20.sp)'
 new_glyph = '''Icon(
