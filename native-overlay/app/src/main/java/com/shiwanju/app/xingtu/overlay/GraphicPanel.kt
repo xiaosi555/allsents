@@ -148,7 +148,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             }
         }
         GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            MiniSlider("宽", item.size * item.scale, 0.03f..1.4f) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
+            MiniSlider("宽", item.size * item.scale, 0.03f..1.4f, editableValue = true) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
             // 高按"高 / 宽"调，滑条用对数刻度：细长的字幕条和瘦高的竖条都好调。
             MiniSlider("高", log2(max(g.aspect, 0.05f)), -4.3f..2f) { v -> s.changeGraphic { it.copy(aspect = 2f.pow(v)) } }
         }
