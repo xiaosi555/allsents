@@ -401,10 +401,10 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
         OverlayColorRow(session.selected?.color ?: OverlayColor.white) { color ->
             if (color != null) session.change { it.copy(color = color) }
         }
-        MiniSlider("字号", session.selected?.size ?: 0.07f, 0.02f..0.2f) { v -> session.change { it.copy(size = v) } }
-        MiniSlider("字距", session.selected?.letterSpacing ?: 0f, -0.2f..2f) { v -> session.change { it.copy(letterSpacing = v) } }
-        MiniSlider("行距", session.selected?.lineSpacing ?: 0f, -0.3f..2f) { v -> session.change { it.copy(lineSpacing = v) } }
-        MiniSlider("文本框", session.selected?.wrap ?: 0f, 0f..30f) { v -> session.change { it.copy(wrap = v) } }
+        MiniSlider("字号", session.selected?.size ?: 0.07f, 0.02f..0.2f, historySession = session) { v -> session.change { it.copy(size = v) } }
+        MiniSlider("字距", session.selected?.letterSpacing ?: 0f, -0.2f..2f, historySession = session) { v -> session.change { it.copy(letterSpacing = v) } }
+        MiniSlider("行距", session.selected?.lineSpacing ?: 0f, -0.3f..2f, historySession = session) { v -> session.change { it.copy(lineSpacing = v) } }
+        MiniSlider("文本框", session.selected?.wrap ?: 0f, 0f..30f, historySession = session) { v -> session.change { it.copy(wrap = v) } }
     }
 }
 
@@ -456,8 +456,8 @@ private fun OverlayStyleControls(session: XingtuOverlaySession) {
             OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true) { color ->
                 session.change { if (color == null) it.copy(strokeOn = false) else it.copy(strokeOn = true, strokeColor = color) }
             }
-            MiniSlider("描边", selected.strokeWidth, 0f..1f, editableValue = true) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
-            MiniSlider("透明度", selected.opacity, 0.05f..1f) { v -> session.change { it.copy(opacity = v) } }
+            MiniSlider("描边", selected.strokeWidth, 0f..1f, editableValue = true, historySession = session) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("透明度", selected.opacity, 0.05f..1f, historySession = session) { v -> session.change { it.copy(opacity = v) } }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("阴影", selected.shadowOn) { session.change { it.copy(shadowOn = !it.shadowOn) } }
                 Chip("底色", selected.boxOn) { session.change { it.copy(boxOn = !it.boxOn) } }
