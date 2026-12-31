@@ -261,7 +261,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
       Text("旋转",color=XingtuV4FixedDark.subText,fontSize=12.sp)
       XingtuV4StyledSlider(value=state.straighten,onValueChange={ next -> if (cropGestureStart == null) beginCropGesture(); changeCrop(state.copy(straighten=next)) },onValueChangeFinished=::finishCropGesture,valueRange=-180f..180f,modifier=Modifier.weight(1f))
-      Text("${state.straighten.toInt()}°",color=XingtuV4FixedDark.text,fontSize=11.sp)
+      Text(state.straighten.toInt().toString(),color=XingtuV4FixedDark.subText.copy(alpha=.75f),fontSize=11.sp)
       TextButton(onClick={changeCrop(state.copy(straighten=0f,turns=0))}){Text("重置",color=AppColors.Theme,fontSize=11.sp)}
      }
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
