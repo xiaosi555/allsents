@@ -50,7 +50,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
 
         PanelSectionTitle("背景填充")
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -82,7 +82,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MiniSlider("阴影", p.shadow, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
@@ -101,7 +101,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
                 "压暗", p.dim, 0f..1f, Modifier.padding(horizontal = 16.dp), historySession = session,
             ) { session.backdropParams = p.copy(dim = it) }
             BackdropFill.GRADIENT -> Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 MiniSlider("方向", p.angle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
@@ -129,7 +129,7 @@ private fun BackdropColorRow(
     onSelect: (FrameColor) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
