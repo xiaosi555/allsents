@@ -43,7 +43,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(end = 16.dp),
@@ -89,7 +89,7 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
         modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 3.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -135,7 +135,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                     }
                 }
             }
-            MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 48.dp) { v -> s.change { it.copy(opacity = v) } }
+            MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 56.dp) { v -> s.change { it.copy(opacity = v) } }
         }
         GraphicTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true) { c ->
