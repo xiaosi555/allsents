@@ -58,7 +58,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
                             Text(item.title, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, color = if (active) Theme.text else Theme.dim, maxLines = 1)
-                            androidx.compose.foundation.layout.Box(Modifier.size(16.dp, 2.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (active) Theme.accent else androidx.compose.ui.graphics.Color.Transparent))
+                            androidx.compose.foundation.layout.Box(Modifier.size(16.dp, 2.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (active) Theme.text else androidx.compose.ui.graphics.Color.Transparent))
                         }
                     }
                 }
