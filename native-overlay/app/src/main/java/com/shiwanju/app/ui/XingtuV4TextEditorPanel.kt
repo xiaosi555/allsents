@@ -397,7 +397,7 @@ fun XingtuV4TextEditorPanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(7.dp))
+                            Modifier.width(116.dp).height(34.dp).clip(RoundedCornerShape(7.dp))
                                 .background(XingtuV4FixedDark.field).padding(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -454,24 +454,29 @@ fun XingtuV4TextEditorPanel(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         labels.indices.forEach { index ->
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                            val selected = activeIndex == index
+                            val shape = RoundedCornerShape(7.dp)
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight().clip(shape)
+                                    .background(if (selected) XingtuV4FixedDark.subText.copy(alpha = .20f) else XingtuV4FixedDark.field)
+                                    .border(1.dp, if (selected) XingtuV4FixedDark.subText.copy(alpha = .85f) else XingtuV4FixedDark.line, shape),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(labels[index], color = if (selected) XingtuV4FixedDark.text else XingtuV4FixedDark.subText, fontSize = 11.sp, maxLines = 1)
                                 androidx.compose.foundation.text.BasicTextField(
                                     value = values[index],
                                     onValueChange = { input ->
                                         activeIndex = index
                                         if (input.isEmpty() || (input.matches(Regex("""\d{1,3}(\.\d{0,2})?""")) && (input.toFloatOrNull()?.let { it <= 100f } ?: true))) applyValue(index, input)
                                     },
-                                    modifier = Modifier.fillMaxWidth().height(32.dp).onFocusChanged { if (it.isFocused) activeIndex = index },
+                                    modifier = Modifier.fillMaxWidth().height(24.dp).onFocusChanged { if (it.isFocused) activeIndex = index },
                                     textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Start),
                                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
                                     singleLine = true,
                                     decorationBox = { innerTextField ->
                                         Row(
-                                            Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp))
-                                                .background(XingtuV4FixedDark.field)
-                                                .border(1.dp, if (activeIndex == index) XingtuV4FixedDark.subText.copy(alpha = .85f) else XingtuV4FixedDark.line, RoundedCornerShape(7.dp))
-                                                .padding(start = 10.dp, end = 6.dp),
+                                            Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
