@@ -54,7 +54,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
             ) {
                 DoodleColor.palette.forEach { color ->
                     Box(
-                        Modifier.size(27.dp).clip(CircleShape)
+                        Modifier.size(28.dp).clip(CircleShape)
                             .background(Color(color.r, color.g, color.b))
                             .border(
                                 if (color == session.doodleColor) 2.dp else 1.dp,
