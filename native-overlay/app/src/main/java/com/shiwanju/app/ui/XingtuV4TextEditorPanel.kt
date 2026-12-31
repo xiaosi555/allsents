@@ -375,8 +375,8 @@ fun XingtuV4TextEditorPanel(
                     var marginValues by rememberSaveable { mutableStateOf(arrayListOf("0", "0", "0", "0")) }
                     var activeIndex by rememberSaveable { mutableIntStateOf(0) }
                     var linkVertical by rememberSaveable { mutableStateOf(true) }
-                    var linkHorizontal by rememberSaveable { mutableStateOf(true) }
-                    var linkAll by rememberSaveable { mutableStateOf(false) }
+                    var linkHorizontal by rememberSaveable { mutableStateOf(false) }
+                    val linkAll = linkVertical && linkHorizontal
                     val values = if (spacingPrefix == "padding") paddingValues else marginValues
                     val applyValue: (Int, String) -> Unit = { index, input ->
                         val affected = when {
@@ -417,19 +417,16 @@ fun XingtuV4TextEditorPanel(
                             val toggle: (Boolean) -> Unit = { checked ->
                                 when (index) {
                                     0 -> {
-                                        linkVertical = checked
+                                        linkVertical = if (linkAll) true else checked
                                         linkHorizontal = false
-                                        linkAll = false
                                     }
                                     1 -> {
+                                        linkHorizontal = if (linkAll) true else checked
                                         linkVertical = false
-                                        linkHorizontal = checked
-                                        linkAll = false
                                     }
                                     else -> {
                                         linkVertical = checked
                                         linkHorizontal = checked
-                                        linkAll = checked
                                     }
                                 }
                             }
