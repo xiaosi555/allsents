@@ -135,7 +135,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                     }
                 }
             }
-            MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 56.dp) { v -> s.change { it.copy(opacity = v) } }
+            MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 56.dp, historySession = s) { v -> s.change { it.copy(opacity = v) } }
         }
         GraphicTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true) { c ->
@@ -144,32 +144,32 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                     else i.copy(strokeOn = false, graphic = i.graphic?.copy(fill = true))
                 }
             }
-            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
         GraphicTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
-                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
+                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
+                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
-                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
+                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
+                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
             }
         }
         GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            MiniSlider("宽", item.size * item.scale, 0.03f..1.4f, editableValue = true, labelWidth = 40.dp) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
+            MiniSlider("宽", item.size * item.scale, 0.03f..1.4f, editableValue = true, labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
             // 高按"高 / 宽"调，滑条用对数刻度：细长的字幕条和瘦高的竖条都好调。
-            MiniSlider("高", log2(max(g.aspect, 0.05f)), -4.3f..2f, labelWidth = 40.dp) { v -> s.changeGraphic { it.copy(aspect = 2f.pow(v)) } }
+            MiniSlider("高", log2(max(g.aspect, 0.05f)), -4.3f..2f, labelWidth = 40.dp, historySession = s) { v -> s.changeGraphic { it.copy(aspect = 2f.pow(v)) } }
         }
         GraphicTab.CORNER -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (g.kind != GraphicKind.ELLIPSE && g.kind != GraphicKind.HEART) {
-                MiniSlider("圆角", g.corner, 0f..1f, editableValue = true) { v -> s.changeGraphic { it.copy(corner = v) } }
+                MiniSlider("圆角", g.corner, 0f..1f, editableValue = true, historySession = s) { v -> s.changeGraphic { it.copy(corner = v) } }
             }
             if (g.kind == GraphicKind.RECT) {
-                MiniSlider("切角", g.cut, 0f..0.5f) { v -> s.changeGraphic { it.copy(cut = v) } }
+                MiniSlider("切角", g.cut, 0f..0.5f, historySession = s) { v -> s.changeGraphic { it.copy(cut = v) } }
                 // 手机屏幕窄，四个角的开关单独放一行
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((bit, title) in listOf(1 to "左上", 2 to "右上", 8 to "左下", 4 to "右下")) {
