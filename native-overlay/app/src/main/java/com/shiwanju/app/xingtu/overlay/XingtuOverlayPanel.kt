@@ -398,7 +398,7 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
             Chip("居中", session.selected?.align == OverlayAlign.CENTER) { session.change { it.copy(align = OverlayAlign.CENTER) } }
             Chip("右对齐", session.selected?.align == OverlayAlign.RIGHT) { session.change { it.copy(align = OverlayAlign.RIGHT) } }
         }
-        OverlayColorRow(session.selected?.color ?: OverlayColor.white) { color ->
+        OverlayColorRow(session.selected?.color ?: OverlayColor.white, historySession = session) { color ->
             if (color != null) session.change { it.copy(color = color) }
         }
         MiniSlider("字号", session.selected?.size ?: 0.07f, 0.02f..0.2f, historySession = session) { v -> session.change { it.copy(size = v) } }
@@ -452,8 +452,8 @@ private fun OverlayStyleControls(session: XingtuOverlaySession) {
         if (selected == null) {
             Text("先在画布中选中一个装饰对象", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
         } else {
-            OverlayColorRow(selected.color) { color -> if (color != null) session.change { it.copy(color = color) } }
-            OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true) { color ->
+            OverlayColorRow(selected.color, historySession = session) { color -> if (color != null) session.change { it.copy(color = color) } }
+            OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true, historySession = session) { color ->
                 session.change { if (color == null) it.copy(strokeOn = false) else it.copy(strokeOn = true, strokeColor = color) }
             }
             MiniSlider("描边", selected.strokeWidth, 0f..1f, editableValue = true, historySession = session) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
