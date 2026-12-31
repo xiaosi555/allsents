@@ -20,6 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -56,22 +59,22 @@ fun OverlayColorRow(selected: OverlayColor?, allowsNone: Boolean = false, onPick
     var picking by remember { mutableStateOf(false) }
     EdgeRow(spacing = 10.dp) {
         if (allowsNone) {
-            Box(Modifier.size(34.dp).tap { onPick(null) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).tap { onPick(null) }, contentAlignment = Alignment.Center) {
                 Icon(sym("nosign"), "关掉", tint = if (selected == null) Theme.accent else Theme.dim, modifier = Modifier.size(24.dp))
             }
         }
         // 自定义颜色：彩虹圈
         Box(
-            Modifier.size(32.dp).clip(CircleShape)
+            Modifier.size(28.dp).clip(CircleShape)
                 .background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
                 .tap { picking = true },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(18.dp).clip(CircleShape).background((selected ?: OverlayColor.white).compose()))
+            Box(Modifier.size(16.dp).clip(CircleShape).background((selected ?: OverlayColor.white).compose()))
         }
         for (c in OverlayColor.palette) {
             Box(
-                Modifier.size(34.dp).border(2.dp, if (selected == c) Theme.accent else Color.Transparent, CircleShape)
+                Modifier.size(28.dp).border(2.dp, if (selected == c) Theme.accent else Color.Transparent, CircleShape)
                     .padding(3.dp).clip(CircleShape).background(c.compose())
                     .border(1.dp, Color(0.4f, 0.4f, 0.4f), CircleShape).tap { onPick(c) },
             )
@@ -126,6 +129,8 @@ fun MiniSlider(
     else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
     var editing by remember(title, editableValue) { mutableStateOf(false) }
     var input by remember(title, editableValue) { mutableStateOf(shown) }
+    var inputHadFocus by remember(title, editableValue) { mutableStateOf(false) }
+    val inputFocusRequester = remember(title, editableValue) { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val commit: () -> Unit = {
         input.toFloatOrNull()?.let { onChange(it.coerceIn(range.start, range.endInclusive)) }
@@ -133,6 +138,7 @@ fun MiniSlider(
         keyboard?.hide()
     }
     LaunchedEffect(shown, editing) { if (!editing) input = shown }
+    LaunchedEffect(editing) { if (editing) { inputFocusRequester.requestFocus(); keyboard?.show() } }
     Row(
         modifier.fillMaxWidth().heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +164,7 @@ fun MiniSlider(
                     .clip(RoundedCornerShape(6.dp))
                     .background(if (editing) Theme.chip else Theme.chip.copy(alpha = 0.72f))
                     .border(1.dp, if (editing) Theme.text.copy(alpha = 0.55f) else Theme.dim.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                    .clickable { if (!editing) { input = shown; editing = true } },
+                    .clickable { if (!editing) { input = shown; inputHadFocus = false; editing = true } },
                 contentAlignment = Alignment.Center,
             ) {
                 if (editing) {
@@ -173,7 +179,12 @@ fun MiniSlider(
                         ),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { commit() }),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                            .focusRequester(inputFocusRequester)
+                            .onFocusChanged { state ->
+                                if (state.isFocused) inputHadFocus = true
+                                else if (inputHadFocus && editing) commit()
+                            },
                     )
                 } else {
                     Text(shown, fontSize = 12.sp, color = Theme.text, maxLines = 1)
