@@ -138,7 +138,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                     else i.copy(strokeOn = false, graphic = i.graphic?.copy(fill = true))
                 }
             }
-            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
         GraphicTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
@@ -146,7 +146,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
-                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
+                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
@@ -160,7 +160,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
         }
         GraphicTab.CORNER -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (g.kind != GraphicKind.ELLIPSE && g.kind != GraphicKind.HEART) {
-                MiniSlider("圆角", g.corner, 0f..1f, editableValue = true, historySession = s) { v -> s.changeGraphic { it.copy(corner = v) } }
+                MiniSlider("圆角", g.corner, 0f..1f, historySession = s) { v -> s.changeGraphic { it.copy(corner = v) } }
             }
             if (g.kind == GraphicKind.RECT) {
                 MiniSlider("切角", g.cut, 0f..0.5f, historySession = s) { v -> s.changeGraphic { it.copy(cut = v) } }
