@@ -249,7 +249,8 @@ internal object RecordLibraryStore {
         captureCanvasRecord(context, "article")
         val id = "article-" + System.currentTimeMillis()
         context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE)
-            .edit().putString("active_record_id", id).putString("document_state", "").apply()
+            .edit().putString("active_record_id", id).putString("document_state", "")
+            .remove("active_record_source_name").apply()
     }
 
     fun openCanvasRecord(context: Context, entry: RecordLibraryEntry) {
@@ -293,11 +294,14 @@ internal object RecordLibraryStore {
             val source = editedBitmap ?: BitmapFactory.decodeFile(file.absolutePath) ?: return@runCatching ""
             try { generatedCover(context, id, "image", source) } finally { if (editedBitmap == null) source.recycle() }
         }.getOrDefault("")
-        save(context, "image", RecordLibraryEntry(
-            id = id, title = imageName.substringBeforeLast('.', imageName),
+        val originalTitle = context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE)
+            .getString("active_record_source_name", "").orEmpty().trim()
+            .ifBlank { imageName.substringBeforeLast('.', imageName) }
+        saveOrUpdateByName(context, "image", RecordLibraryEntry(
+            id = id, title = originalTitle,
             subtitle = tool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop", preview = imageName,
             payload = imageName, updatedAt = now, coverPath = cover
-        ))
+        ), id)
     }
 }
 
