@@ -368,107 +368,129 @@ fun XingtuV4TextEditorPanel(
                     }
                 }
                 "排版" -> {
-                    @Composable
-                    fun spacingControl(title: String, prefix: String) {
-                        val labels = listOf("上", "下", "左", "右")
-                        val properties = listOf("top", "bottom", "left", "right")
-                        var linkVertical by rememberSaveable(prefix) { mutableStateOf(true) }
-                        var linkHorizontal by rememberSaveable(prefix) { mutableStateOf(true) }
-                        var linkAll by rememberSaveable(prefix) { mutableStateOf(false) }
-                        var values by rememberSaveable(prefix) { mutableStateOf(arrayListOf("0", "0", "0", "0")) }
-                        var activeIndex by rememberSaveable(prefix) { mutableIntStateOf(0) }
-                        val applyValue: (Int, String) -> Unit = { index, input ->
-                            val affected = when {
-                                linkAll -> labels.indices.toList()
-                                index < 2 && linkVertical -> listOf(0, 1)
-                                index >= 2 && linkHorizontal -> listOf(2, 3)
-                                else -> listOf(index)
-                            }
-                            values = ArrayList(values.toMutableList().also { updated -> affected.forEach { updated[it] = input } })
-                            input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
-                                affected.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
-                            }
+                    val labels = listOf("上", "下", "左", "右")
+                    val properties = listOf("top", "bottom", "left", "right")
+                    var spacingPrefix by rememberSaveable { mutableStateOf("padding") }
+                    var paddingValues by rememberSaveable { mutableStateOf(arrayListOf("0", "0", "0", "0")) }
+                    var marginValues by rememberSaveable { mutableStateOf(arrayListOf("0", "0", "0", "0")) }
+                    var activeIndex by rememberSaveable { mutableIntStateOf(0) }
+                    var linkVertical by rememberSaveable { mutableStateOf(true) }
+                    var linkHorizontal by rememberSaveable { mutableStateOf(true) }
+                    var linkAll by rememberSaveable { mutableStateOf(false) }
+                    val values = if (spacingPrefix == "padding") paddingValues else marginValues
+                    val applyValue: (Int, String) -> Unit = { index, input ->
+                        val affected = when {
+                            linkAll -> labels.indices.toList()
+                            index < 2 && linkVertical -> listOf(0, 1)
+                            index >= 2 && linkHorizontal -> listOf(2, 3)
+                            else -> listOf(index)
                         }
-                        Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            labels.indices.forEach { index ->
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                                    androidx.compose.foundation.text.BasicTextField(
-                                        value = values[index],
-                                        onValueChange = { input ->
-                                            activeIndex = index
-                                            if (input.isEmpty() || (input.matches(Regex("""\\d{1,3}(\\.\\d{0,2})?""")) && (input.toFloatOrNull()?.let { it <= 100f } ?: true))) applyValue(index, input)
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(36.dp).onFocusChanged { if (it.isFocused) activeIndex = index },
-                                        textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Start),
-                                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                                        singleLine = true,
-                                        decorationBox = { innerTextField ->
-                                            Row(
-                                                Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp))
-                                                    .background(XingtuV4FixedDark.field)
-                                                    .border(1.dp, if (activeIndex == index) XingtuV4FixedDark.subText.copy(alpha = .85f) else XingtuV4FixedDark.line, RoundedCornerShape(7.dp))
-                                                    .padding(start = 10.dp, end = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Box(Modifier.weight(1f)) { innerTextField() }
-                                                Text("px", color = XingtuV4FixedDark.subText.copy(alpha = .55f), fontSize = 10.sp, maxLines = 1)
-                                            }
-                                        }
-                                    )
-                                }
-                            }
+                        val updated = ArrayList(values.toMutableList().also { list -> affected.forEach { list[it] = input } })
+                        if (spacingPrefix == "padding") paddingValues = updated else marginValues = updated
+                        input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
+                            affected.forEach { onCss("$spacingPrefix-${properties[it]}", "${next}px") }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            listOf("上下" to linkVertical, "左右" to linkHorizontal, "四边" to linkAll).forEachIndexed { index, item ->
-                                Row(modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { when (index) { 0 -> linkVertical = !linkVertical; 1 -> linkHorizontal = !linkHorizontal; else -> linkAll = !linkAll } }.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    val toggle: (Boolean) -> Unit = { checked ->
-                                        when (index) {
-                                            0 -> linkVertical = checked
-                                            1 -> linkHorizontal = checked
-                                            else -> linkAll = checked
-                                        }
-                                    }
-                                    Box(
-                                        modifier = Modifier.size(24.dp).toggleable(value = item.second, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = toggle),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Box(
-                                            Modifier.size(16.dp).clip(CircleShape)
-                                                .background(if (item.second) XingtuV4FixedDark.subText else Color.Transparent)
-                                                .border(1.dp, XingtuV4FixedDark.subText.copy(alpha = if (item.second) 0.85f else 0.55f), CircleShape),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (item.second) {
-                                                androidx.compose.foundation.Canvas(Modifier.size(10.dp)) {
-                                                    val mark = androidx.compose.ui.graphics.Path().apply {
-                                                        moveTo(size.width * 0.18f, size.height * 0.50f)
-                                                        lineTo(size.width * 0.42f, size.height * 0.74f)
-                                                        lineTo(size.width * 0.82f, size.height * 0.27f)
-                                                    }
-                                                    drawPath(mark, XingtuV4FixedDark.field, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(item.first, color = XingtuV4FixedDark.subText.copy(alpha = if (item.second) 0.85f else 0.55f), fontSize = 11.sp, maxLines = 1)
-                                }
-                            }
-                        }
-                        val sliderValue = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f)
-                        AppStyledSlider(
-                            value = sliderValue,
-                            onValueChange = { applyValue(activeIndex, it.toInt().toString()) },
-                            valueRange = 0f..100f,
-                            modifier = Modifier.fillMaxWidth().height(36.dp),
-                            surfaceColor = XingtuV4FixedDark.field
-                        )
                     }
-                    spacingControl("内边距", "padding")
-                    spacingControl("外边距", "margin")
+                    Row(
+                        Modifier.fillMaxWidth().height(36.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(7.dp))
+                                .background(XingtuV4FixedDark.field).padding(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf("内边距" to "padding", "外边距" to "margin").forEach { (label, prefix) ->
+                                val selected = spacingPrefix == prefix
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(5.dp))
+                                        .background(if (selected) XingtuV4FixedDark.subText.copy(alpha = .25f) else Color.Transparent)
+                                        .clickable { spacingPrefix = prefix },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(label, color = if (selected) XingtuV4FixedDark.text else XingtuV4FixedDark.subText.copy(alpha = .6f), fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                        listOf("上下" to linkVertical, "左右" to linkHorizontal, "全部" to linkAll).forEachIndexed { index, item ->
+                            val toggle: (Boolean) -> Unit = { checked ->
+                                when (index) {
+                                    0 -> linkVertical = checked
+                                    1 -> linkHorizontal = checked
+                                    else -> linkAll = checked
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.clip(RoundedCornerShape(5.dp))
+                                    .toggleable(value = item.second, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = toggle)
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Box(
+                                    Modifier.size(16.dp).clip(CircleShape)
+                                        .background(if (item.second) XingtuV4FixedDark.subText else Color.Transparent)
+                                        .border(1.dp, XingtuV4FixedDark.subText.copy(alpha = if (item.second) .85f else .55f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (item.second) {
+                                        androidx.compose.foundation.Canvas(Modifier.size(10.dp)) {
+                                            val mark = androidx.compose.ui.graphics.Path().apply {
+                                                moveTo(size.width * .18f, size.height * .50f)
+                                                lineTo(size.width * .42f, size.height * .74f)
+                                                lineTo(size.width * .82f, size.height * .27f)
+                                            }
+                                            drawPath(mark, XingtuV4FixedDark.field, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                                        }
+                                    }
+                                }
+                                Text(item.first, color = XingtuV4FixedDark.subText.copy(alpha = if (item.second) .85f else .55f), fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        labels.indices.forEach { index ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                                androidx.compose.foundation.text.BasicTextField(
+                                    value = values[index],
+                                    onValueChange = { input ->
+                                        activeIndex = index
+                                        if (input.isEmpty() || (input.matches(Regex("""\d{1,3}(\.\d{0,2})?""")) && (input.toFloatOrNull()?.let { it <= 100f } ?: true))) applyValue(index, input)
+                                    },
+                                    modifier = Modifier.fillMaxWidth().height(32.dp).onFocusChanged { if (it.isFocused) activeIndex = index },
+                                    textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Start),
+                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                                    singleLine = true,
+                                    decorationBox = { innerTextField ->
+                                        Row(
+                                            Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp))
+                                                .background(XingtuV4FixedDark.field)
+                                                .border(1.dp, if (activeIndex == index) XingtuV4FixedDark.subText.copy(alpha = .85f) else XingtuV4FixedDark.line, RoundedCornerShape(7.dp))
+                                                .padding(start = 10.dp, end = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Box(Modifier.weight(1f)) { innerTextField() }
+                                            Text("px", color = XingtuV4FixedDark.subText.copy(alpha = .55f), fontSize = 10.sp, maxLines = 1)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    val sliderValue = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f)
+                    AppStyledSlider(
+                        value = sliderValue,
+                        onValueChange = { applyValue(activeIndex, it.toInt().toString()) },
+                        valueRange = 0f..100f,
+                        modifier = Modifier.fillMaxWidth().height(36.dp),
+                        surfaceColor = XingtuV4FixedDark.field
+                    )
                     Text("段落对齐", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("左对齐" to ("≡" to "justifyLeft"), "居中" to ("☰" to "justifyCenter"), "右对齐" to ("≡" to "justifyRight"), "两端对齐" to ("☷" to "justifyFull")).forEach { (label, pair) ->
