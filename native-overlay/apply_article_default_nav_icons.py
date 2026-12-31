@@ -48,9 +48,12 @@ new_glyph = '''Icon(
                                         tint = AppColors.MyDim
                                     )'''
 if new_glyph not in s:
-    if s.count(old_glyph) != 1:
-        fail(f"default dock glyph anchor expected once, found {s.count(old_glyph)}")
-    s = s.replace(old_glyph, new_glyph, 1)
+    if old_glyph in s:
+        s = s.replace(old_glyph, new_glyph, 1)
+    elif "Text(editorToolGlyph(item)" in s:
+        s = s.replace("Text(editorToolGlyph(item), color = AppColors.MyDim, fontSize = 18.sp, lineHeight = 20.sp)", new_glyph, 1)
+    else:
+        fail("default dock icon renderer anchor missing")
 
 s = s.replace("Modifier.fillMaxWidth().height(50.dp).background(AppColors.MyCard)",
               "Modifier.fillMaxWidth().height(56.dp).background(AppColors.MyCard)", 1)
