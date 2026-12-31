@@ -392,7 +392,7 @@ fun XingtuV4TextEditorPanel(
                             sides = updated
                             val properties = listOf("top", "bottom", "left", "right")
                             indices.forEach { index ->
-                                onCss("$prefix-${properties[index]}", "${updated[index].toInt()}px")
+                                onCss("$prefix-${properties[index]}", "xingtu-delta:${delta.toInt()}")
                             }
                         }
                     }
