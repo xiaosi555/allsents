@@ -187,7 +187,7 @@ fun XingtuV4CropEditor(source:Bitmap,onCancel:()->Unit,onConfirm:(Bitmap)->Unit,
    XingtuEditorCanvasControls(Modifier.align(Alignment.BottomEnd).padding(14.dp),onCompareChange={comparing=it},onOpenLayers={layerPanelVisible=true})
   }
   if (panelVisible) {
-   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(horizontal=12.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+   Column(Modifier.fillMaxWidth().background(XingtuV4FixedDark.card).padding(start=16.dp,top=16.dp,end=16.dp,bottom=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
     if(cropSubTab=="裁剪") {
      Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
       ratioOptions.chunked(5).forEach { row ->
