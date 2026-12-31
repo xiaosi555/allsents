@@ -305,17 +305,41 @@ fun PillButton(title: String, modifier: Modifier = Modifier, color: Color = Them
     }
 }
 
-/** 统一样式的滑块。 */
+/** 统一样式的滑块：16dp 空心圆手柄、2dp 细轨道，不使用阴影或渐变。 */
 @Composable
 fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float> = 0f..1f, modifier: Modifier = Modifier, enabled: Boolean = true, onFinished: (() -> Unit)? = null) {
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = Color.Transparent,
+        activeTrackColor = Color(0xFFBDBDBD),
+        inactiveTrackColor = Color(0xFF555555),
+        activeTickColor = Color.Transparent,
+        inactiveTickColor = Color.Transparent,
+    )
     Slider(
-        value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range, enabled = enabled,
+        value = value.coerceIn(range.start, range.endInclusive),
+        onValueChange = onChange,
+        valueRange = range,
+        enabled = enabled,
         onValueChangeFinished = onFinished,
         modifier = modifier.height(32.dp),
-        colors = SliderDefaults.colors(
-            thumbColor = Theme.text, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.chip,
-            activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
-        ),
+        thumb = {
+            Box(
+                Modifier
+                    .size(16.dp)
+                    .border(1.dp, if (enabled) Theme.text else Theme.dim, CircleShape)
+                    .background(Theme.bg, CircleShape),
+            )
+        },
+        track = { sliderState ->
+            SliderDefaults.Track(
+                sliderState = sliderState,
+                modifier = Modifier,
+                enabled = enabled,
+                colors = sliderColors,
+                trackHeight = 2.dp,
+            )
+        },
+        colors = sliderColors,
     )
 }
 
