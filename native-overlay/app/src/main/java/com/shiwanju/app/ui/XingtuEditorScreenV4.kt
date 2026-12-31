@@ -900,6 +900,25 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     }
     var adjustPreviewFile by remember { mutableStateOf("") }
     val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
+    // Reopen the matching decoration editor immediately when a canvas object is tapped.
+    // Keep this at the editor owner so it also works after the bottom panel was closed.
+    LaunchedEffect(overlaySession.decorationReopenRequest) {
+        val id = overlaySession.decorationReopenItemId ?: return@LaunchedEffect
+        val item = overlaySession.items.firstOrNull { it.id == id }
+        if (item == null) {
+            overlaySession.consumeDecorationReopenRequest()
+            return@LaunchedEffect
+        }
+        panelTab = when {
+            item.isGraphic -> "形状"
+            item.isSticker || item.isImage -> "贴纸"
+            else -> "文字"
+        }
+        decorationTabHistory.clear()
+        selected = XingtuV4Selection.DECORATION
+        panelVisible = true
+        overlaySession.consumeDecorationReopenRequest()
+    }
     val overlayBitmap = remember(selectedImageFile) {
         if (selectedImageFile.isBlank()) null else BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$selectedImageFile").absolutePath)
     }
