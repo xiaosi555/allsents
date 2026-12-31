@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathJoin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -447,7 +446,7 @@ fun XingtuV4TextEditorPanel(
                                                         lineTo(size.width * 0.42f, size.height * 0.74f)
                                                         lineTo(size.width * 0.82f, size.height * 0.27f)
                                                     }
-                                                    drawPath(mark, XingtuV4FixedDark.field, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.PathJoin.Round))
+                                                    drawPath(mark, XingtuV4FixedDark.field, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
                                                 }
                                             }
                                         }
