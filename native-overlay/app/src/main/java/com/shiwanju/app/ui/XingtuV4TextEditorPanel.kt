@@ -413,6 +413,7 @@ fun XingtuV4TextEditorPanel(
                                 }
                             }
                         }
+                        Spacer(Modifier.weight(1f))
                         listOf("上下" to linkVertical, "左右" to linkHorizontal, "全部" to linkAll).forEachIndexed { index, item ->
                             val toggle: (Boolean) -> Unit = { checked ->
                                 when (index) {
