@@ -570,8 +570,8 @@ fun XingtuV4TextEditorPanel(
                         }
                     }
                     Text("段落间距", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                    XingtuV4Parameter("行间距", lineSpacing, 1f..3f, "x") { lineSpacing = it; onCss("line-height", it.toString()) }
-                    XingtuV4Parameter("字间距", letterSpacing, -2f..12f, "px") { letterSpacing = it; onCss("letter-spacing", "${it}px") }
+                    XingtuV4Parameter("行间距", lineSpacing, 1f..3f, "x", step = 0.1f) { lineSpacing = it; onCss("line-height", it.toString()) }
+                    XingtuV4Parameter("字间距", letterSpacing, -2f..12f, "px", step = 0.1f) { letterSpacing = it; onCss("letter-spacing", "${it}px") }
                     FlowRowCompat {
                         listOf("首行缩进" to "2em", "取消缩进" to "0", "段前12" to "12px", "段前24" to "24px", "段后12" to "12px", "段后24" to "24px").forEach { (label, value) ->
                             TextButton(onClick = {
