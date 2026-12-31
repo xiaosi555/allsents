@@ -144,7 +144,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             if(busy)Text("正在导入…",fontSize=12.sp,color=Color.White)
             issue?.let{Text(it,fontSize=12.sp,color=Color(1f,.45f,.4f),maxLines=1)}
             session.selected?.takeIf{it.isImage}?.let{item->
@@ -170,6 +170,6 @@ private fun StickerCategoryTab(title: String, selected: Boolean, onClick: () -> 
             color = if (selected) Theme.text else Theme.dim,
             maxLines = 1,
         )
-        Box(Modifier.size(16.dp, 2.dp).clip(RoundedCornerShape(2.dp)).background(if (selected) Theme.accent else Color.Transparent))
+        Box(Modifier.size(16.dp, 2.dp).clip(RoundedCornerShape(2.dp)).background(if (selected) Theme.text else Color.Transparent))
     }
 }
