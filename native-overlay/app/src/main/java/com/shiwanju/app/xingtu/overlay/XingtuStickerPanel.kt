@@ -96,7 +96,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
             StickerCategoryTab("我的", category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             StickerCategoryTab("图形", category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
             StickerCategoryTab("标签", category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
@@ -104,7 +104,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 StickerCategoryTab(set.first, category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
-        LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding=PaddingValues(horizontal=12.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding=PaddingValues(horizontal=16.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
@@ -170,6 +170,6 @@ private fun StickerCategoryTab(title: String, selected: Boolean, onClick: () -> 
             color = if (selected) Theme.text else Theme.dim,
             maxLines = 1,
         )
-        Box(Modifier.size(16.dp, 2.dp).clip(RoundedCornerShape(50)).background(if (selected) Theme.accent else Color.Transparent))
+        Box(Modifier.size(16.dp, 2.dp).clip(RoundedCornerShape(2.dp)).background(if (selected) Theme.accent else Color.Transparent))
     }
 }
