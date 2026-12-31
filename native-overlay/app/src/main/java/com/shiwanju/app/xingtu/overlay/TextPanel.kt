@@ -176,7 +176,7 @@ fun TextPanel(s: XingtuOverlaySession) {
         ) {
             Box(Modifier.weight(1f)) {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     for (item in TextTab.entries) {
