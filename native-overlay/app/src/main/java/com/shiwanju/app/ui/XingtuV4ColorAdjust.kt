@@ -480,19 +480,27 @@ fun XingtuV4ColorAdjustEditor(source: Bitmap, onCancel: () -> Unit, onPreview: (
 @Composable
 private fun XingtuAdjustSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onGestureStart: () -> Unit, onGestureFinish: () -> Unit, onChange: (Float) -> Unit) {
     var gestureStarted by remember(title) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = adjustText, fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(5.dp)).background(XingtuV4FixedDark.field)
-                    .padding(horizontal = 7.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("${(value * 100).roundToInt()}%", color = adjustText, fontSize = 10.sp)
-            }
-        }
-        XingtuV4StyledSlider(value = value.coerceIn(range), valueRange = range, onValueChange = { next -> if (!gestureStarted) { gestureStarted = true; onGestureStart() }; onChange(next) }, onValueChangeFinished = { if (gestureStarted) { gestureStarted = false; onGestureFinish() } }, modifier = Modifier.fillMaxWidth())
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(title, color = adjustText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
+        XingtuV4StyledSlider(
+            value = value.coerceIn(range),
+            valueRange = range,
+            onValueChange = { next -> if (!gestureStarted) { gestureStarted = true; onGestureStart() }; onChange(next) },
+            onValueChangeFinished = { if (gestureStarted) { gestureStarted = false; onGestureFinish() } },
+            modifier = Modifier.weight(1f).height(30.dp)
+        )
+        Text(
+            (value * 100).roundToInt().toString(),
+            color = adjustText.copy(alpha = .7f),
+            fontSize = 11.sp,
+            maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.width(36.dp)
+        )
     }
 }
 
