@@ -74,7 +74,8 @@ data class RecordLibraryEntry(
     val updatedAt: Long = 0L,
     val group: String = "",
     val pinned: Boolean = false,
-    val coverPath: String = ""
+    val coverPath: String = "",
+    val createdAt: Long = updatedAt
 )
 
 internal object RecordLibraryStore {
@@ -93,7 +94,8 @@ internal object RecordLibraryStore {
                 subtitle = item.optString("subtitle"), preview = item.optString("preview"),
                 payload = item.optString("payload"), updatedAt = item.optLong("updatedAt"),
                 group = item.optString("group"), pinned = item.optBoolean("pinned"),
-                coverPath = item.optString("coverPath")
+                coverPath = item.optString("coverPath"),
+                createdAt = item.optLong("createdAt", item.optLong("updatedAt"))
             )
         }
     }.getOrDefault(emptyList())
@@ -101,13 +103,19 @@ internal object RecordLibraryStore {
     fun save(context: Context, kind: String, entry: RecordLibraryEntry) {
         val current = load(context, kind).toMutableList()
         val index = current.indexOfFirst { it.id == entry.id }
-        if (index >= 0) current[index] = entry else current.add(0, entry)
+        val savedEntry = if (index >= 0) {
+            entry.copy(createdAt = current[index].createdAt)
+        } else {
+            entry.copy(createdAt = entry.createdAt.takeIf { it > 0L } ?: entry.updatedAt)
+        }
+        if (index >= 0) current[index] = savedEntry else current.add(0, savedEntry)
         val array = JSONArray()
         current.sortedByDescending { it.updatedAt }.take(40).forEach { item ->
             array.put(JSONObject().put("id", item.id).put("title", item.title)
                 .put("subtitle", item.subtitle).put("preview", item.preview)
                 .put("payload", item.payload).put("updatedAt", item.updatedAt)
-                .put("group", item.group).put("pinned", item.pinned).put("coverPath", item.coverPath))
+                .put("group", item.group).put("pinned", item.pinned).put("coverPath", item.coverPath)
+                .put("createdAt", item.createdAt))
         }
         prefs(context).edit().putString(recordsKey(kind), array.toString()).apply()
     }
@@ -137,7 +145,8 @@ internal object RecordLibraryStore {
             array.put(JSONObject().put("id", item.id).put("title", item.title)
                 .put("subtitle", item.subtitle).put("preview", item.preview)
                 .put("payload", item.payload).put("updatedAt", item.updatedAt)
-                .put("group", item.group).put("pinned", item.pinned).put("coverPath", item.coverPath))
+                .put("group", item.group).put("pinned", item.pinned).put("coverPath", item.coverPath)
+                .put("createdAt", item.createdAt))
         }
         prefs(context).edit().putString(recordsKey(kind), array.toString()).apply()
     }
@@ -338,7 +347,7 @@ internal fun RecordLibraryHome(
             uri = entry.id,
             title = entry.title,
             format = entry.subtitle,
-            addedAt = entry.updatedAt,
+            addedAt = entry.createdAt,
             lastOpenedAt = entry.updatedAt,
             author = entry.subtitle,
             coverPath = entry.coverPath,
