@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -456,13 +462,45 @@ fun XingtuV4TextEditorPanel(
                                 }
                             }
                         }
-                        Slider(
-                            value = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f),
-                            onValueChange = { applyValue(activeIndex, kotlin.math.round(it).toInt().toString()) },
-                            valueRange = 0f..100f,
-                            modifier = Modifier.fillMaxWidth().height(30.dp),
-                            colors = SliderDefaults.colors(thumbColor = XingtuV4FixedDark.subText, activeTrackColor = XingtuV4FixedDark.subText, inactiveTrackColor = XingtuV4FixedDark.line)
-                        )
+                        val sliderValue = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f)
+                        val updateSlider: (Float, Float) -> Unit = { x, width ->
+                            val inset = 6.dp // converted below from density-independent visual thumb radius
+                            val radius = sliderRadiusPx
+                            val usable = (width - radius * 2f).coerceAtLeast(1f)
+                            val next = (((x - radius) / usable).coerceIn(0f, 1f) * 100f).toInt()
+                            applyValue(activeIndex, next.toString())
+                        }
+                        androidx.compose.foundation.Canvas(
+                            modifier = Modifier.fillMaxWidth().height(36.dp)
+                                .semantics { progressBarRangeInfo = ProgressBarRangeInfo(sliderValue, 0f..100f, 99) }
+                                .pointerInput(activeIndex) {
+                                    val radius = 6.dp.toPx()
+                                    fun setAt(x: Float) {
+                                        val usable = (size.width - 2f * radius).coerceAtLeast(1f)
+                                        applyValue(activeIndex, (((x - radius) / usable).coerceIn(0f, 1f) * 100f).toInt().toString())
+                                    }
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val down = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: continue
+                                            setAt(down.position.x)
+                                            do {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                                if (change.pressed) setAt(change.position.x)
+                                                change.consume()
+                                            } while (change.pressed)
+                                        }
+                                    }
+                                }
+                        ) {
+                            val radius = 6.dp.toPx()
+                            val y = size.height / 2f
+                            val end = (size.width - radius).coerceAtLeast(radius)
+                            val x = radius + (end - radius) * sliderValue / 100f
+                            drawLine(XingtuV4FixedDark.line, androidx.compose.ui.geometry.Offset(radius, y), androidx.compose.ui.geometry.Offset(end, y), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            if (x > radius) drawLine(XingtuV4FixedDark.subText, androidx.compose.ui.geometry.Offset(radius, y), androidx.compose.ui.geometry.Offset(x, y), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawCircle(XingtuV4FixedDark.subText, radius, androidx.compose.ui.geometry.Offset(x, y))
+                        }
                     }
                     spacingControl("内边距", "padding")
                     spacingControl("外边距", "margin")
