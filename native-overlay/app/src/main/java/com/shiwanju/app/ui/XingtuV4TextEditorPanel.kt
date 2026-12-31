@@ -507,15 +507,33 @@ fun XingtuV4TextEditorPanel(
                         surfaceColor = XingtuV4FixedDark.field
                     )
                     Text("段落对齐", color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                    var paragraphAlignment by rememberSaveable { mutableStateOf("justifyLeft") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("左对齐" to ("≡" to "justifyLeft"), "居中" to ("☰" to "justifyCenter"), "右对齐" to ("≡" to "justifyRight"), "两端对齐" to ("☷" to "justifyFull")).forEach { (label, pair) ->
+                        listOf("左对齐" to "justifyLeft", "居中" to "justifyCenter", "右对齐" to "justifyRight", "两端对齐" to "justifyFull").forEachIndexed { index, (label, command) ->
+                            val selected = paragraphAlignment == command
+                            val contentColor = if (selected) XingtuV4FixedDark.text else XingtuV4FixedDark.subText
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(XingtuV4FixedDark.field).clickable { onCommand(pair.second, null) }.padding(vertical = 9.dp),
+                                Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(if (selected) XingtuV4FixedDark.subText.copy(alpha = .25f) else XingtuV4FixedDark.field)
+                                    .clickable { paragraphAlignment = command; onCommand(command, null) },
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text(pair.first, color = XingtuV4FixedDark.text, fontSize = 19.sp)
-                                Text(label, color = XingtuV4FixedDark.subText, fontSize = 10.sp, maxLines = 1)
+                                androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+                                    val lengths = if (index == 3) listOf(16f, 16f, 16f, 10f) else listOf(16f, 11f, 16f, 8f)
+                                    val scale = size.width / 24f
+                                    lengths.forEachIndexed { lineIndex, length ->
+                                        val start = when (index) {
+                                            1 -> (24f - length) / 2f
+                                            2 -> 20f - length
+                                            else -> 4f
+                                        }
+                                        val y = (5.25f + lineIndex * 4.5f) * scale
+                                        drawLine(contentColor, androidx.compose.ui.geometry.Offset(start * scale, y), androidx.compose.ui.geometry.Offset((start + length) * scale, y), strokeWidth = 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(label, color = contentColor, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
