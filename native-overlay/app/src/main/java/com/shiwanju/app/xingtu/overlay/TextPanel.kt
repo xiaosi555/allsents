@@ -286,10 +286,10 @@ private fun Content(
                 Toggle("italic", item.italic) { s.change { it.copy(italic = !it.italic) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("字距", item.letterSpacing, -0.05f..0.8f, Modifier.weight(1f), labelWidth = 40.dp) { v ->
+                MiniSlider("字距", item.letterSpacing, -0.05f..0.8f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v ->
                     s.change { it.copy(letterSpacing = if (abs(v) < 0.02f) 0f else v) }
                 }
-                MiniSlider("行距", item.lineSpacing, -0.2f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v ->
+                MiniSlider("行距", item.lineSpacing, -0.2f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v ->
                     s.change { it.copy(lineSpacing = if (abs(v) < 0.03f) 0f else v) }
                 }
             }
