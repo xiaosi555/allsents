@@ -366,44 +366,38 @@ fun XingtuV4TextEditorPanel(
                 "排版" -> {
                     @Composable
                     fun spacingControl(title: String, prefix: String) {
-                        var mode by rememberSaveable(prefix) { mutableStateOf("全部") }
-                        var sides by rememberSaveable(prefix) { mutableStateOf(listOf(0f, 0f, 0f, 0f)) }
-                        val indices = when (mode) {
-                            "上" -> listOf(0); "下" -> listOf(1); "左" -> listOf(2); "右" -> listOf(3)
-                            "上下" -> listOf(0, 1); "左右" -> listOf(2, 3); else -> listOf(0, 1, 2, 3)
-                        }
-                        var draft by remember(prefix, mode, sides) { mutableStateOf(
-                            if (indices.map { sides[it] }.distinct().size == 1) sides[indices.first()].let { if (it % 1f == 0f) it.toInt().toString() else it.toString() } else ""
-                        ) }
+                        val labels = listOf("上", "下", "左", "右")
+                        val properties = listOf("top", "bottom", "left", "right")
+                        var selected by rememberSaveable(prefix) { mutableStateOf(listOf(true, true, true, true)) }
+                        var values by remember(prefix) { mutableStateOf(listOf("0", "0", "0", "0")) }
                         Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
-                        FlowRowCompat {
-                            listOf("上", "下", "左", "右", "上下", "左右", "全部").forEach { item ->
-                                val active = mode == item
-                                TextButton(onClick = { mode = item }, contentPadding = PaddingValues(horizontal = 5.dp)) {
-                                    Text(item, color = if (active) AppColors.Theme else XingtuV4FixedDark.subText, fontSize = 11.sp,
-                                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal)
+                        labels.indices.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { index ->
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(checked = selected[index], onCheckedChange = { checked ->
+                                            selected = selected.toMutableList().also { it[index] = checked }
+                                        }, modifier = Modifier.size(32.dp))
+                                        OutlinedTextField(
+                                            value = values[index],
+                                            onValueChange = { input ->
+                                                val targets = if (selected[index]) selected.indices.filter { selected[it] } else listOf(index)
+                                                values = values.toMutableList().also { updated -> targets.forEach { updated[it] = input } }
+                                                input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
+                                                    targets.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            label = { Text(labels[index], fontSize = 11.sp) },
+                                            suffix = { Text("px", fontSize = 10.sp) },
+                                            singleLine = true,
+                                            isError = values[index].isNotEmpty() && (values[index].toFloatOrNull()?.let { it in 0f..100f } != true),
+                                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                                        )
+                                    }
                                 }
                             }
                         }
-                        OutlinedTextField(
-                            value = draft,
-                            onValueChange = { input ->
-                                draft = input
-                                input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
-                                    val updated = sides.toMutableList()
-                                    indices.forEach { updated[it] = next }
-                                    sides = updated
-                                    val properties = listOf("top", "bottom", "left", "right")
-                                    indices.forEach { index -> onCss("$prefix-${properties[index]}", "${next}px") }
-                                }
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("输入数值（px，0–100）") },
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
-                            )
-                        )
                     }
                     spacingControl("内边距", "padding")
                     spacingControl("外边距", "margin")
