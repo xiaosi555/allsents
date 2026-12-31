@@ -55,7 +55,7 @@ fun EdgeRow(spacing: Dp = 8.dp, verticalAlignment: Alignment.Vertical = Alignmen
 
 /** 一排颜色：最前面是"自定义颜色"，allowsNone 时再前面多一个"关掉"。 */
 @Composable
-fun OverlayColorRow(selected: OverlayColor?, allowsNone: Boolean = false, onPick: (OverlayColor?) -> Unit) {
+fun OverlayColorRow(selected: OverlayColor?, allowsNone: Boolean = false, historySession: XingtuOverlaySession? = null, onPick: (OverlayColor?) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     EdgeRow(spacing = 10.dp) {
         if (allowsNone) {
@@ -80,18 +80,21 @@ fun OverlayColorRow(selected: OverlayColor?, allowsNone: Boolean = false, onPick
             )
         }
     }
-    if (picking) ColorPickerDialog(selected ?: OverlayColor.white, onDismiss = { picking = false }) { onPick(it) }
+    if (picking) ColorPickerDialog(selected ?: OverlayColor.white, onDismiss = { picking = false }, historySession = historySession) { onPick(it) }
 }
 
 /** 自定义颜色：色相、饱和度、亮度三条滑块，边调边生效。 */
 @Composable
-private fun ColorPickerDialog(initial: OverlayColor, onDismiss: () -> Unit, onPick: (OverlayColor) -> Unit) {
+private fun ColorPickerDialog(initial: OverlayColor, onDismiss: () -> Unit, historySession: XingtuOverlaySession?, onPick: (OverlayColor) -> Unit) {
     val hsv = remember {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initial.argb(), it) }
     }
     var h by remember { mutableFloatStateOf(hsv[0]) }
     var sat by remember { mutableFloatStateOf(hsv[1]) }
     var v by remember { mutableFloatStateOf(hsv[2]) }
+    var hueGesture by remember { mutableStateOf(false) }
+    var saturationGesture by remember { mutableStateOf(false) }
+    var valueGesture by remember { mutableStateOf(false) }
     fun current(): OverlayColor {
         val c = android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v))
         return OverlayColor.of(android.graphics.Color.red(c) / 255f, android.graphics.Color.green(c) / 255f, android.graphics.Color.blue(c) / 255f)
@@ -106,9 +109,9 @@ private fun ColorPickerDialog(initial: OverlayColor, onDismiss: () -> Unit, onPi
                 Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Brush.horizontalGradient(
                     (0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) },
                 )))
-                XSlider(h, { h = it; onPick(current()) }, 0f..360f)
-                XSlider(sat, { sat = it; onPick(current()) }, 0f..1f)
-                XSlider(v, { v = it; onPick(current()) }, 0f..1f)
+                XSlider(h, { if (!hueGesture) { historySession?.beginItemGesture(); hueGesture = true }; h = it; onPick(current()) }, 0f..360f, onFinished = { if (hueGesture) { historySession?.finishItemGesture(); hueGesture = false } })
+                XSlider(sat, { if (!saturationGesture) { historySession?.beginItemGesture(); saturationGesture = true }; sat = it; onPick(current()) }, 0f..1f, onFinished = { if (saturationGesture) { historySession?.finishItemGesture(); saturationGesture = false } })
+                XSlider(v, { if (!valueGesture) { historySession?.beginItemGesture(); valueGesture = true }; v = it; onPick(current()) }, 0f..1f, onFinished = { if (valueGesture) { historySession?.finishItemGesture(); valueGesture = false } })
             }
         },
     )
