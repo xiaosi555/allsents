@@ -308,7 +308,7 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
             ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         )
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("添加文字", false) { session.addText(draft.ifBlank { "输入文字" }); draft = "" }
             Chip("加粗", session.selected?.bold == true) { session.change { it.copy(bold = !it.bold) } }
             Chip("斜体", session.selected?.italic == true) { session.change { it.copy(italic = !it.italic) } }
