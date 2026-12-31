@@ -23,8 +23,6 @@ internal fun XingtuV4StyledSlider(
         onValueChangeFinished = onValueChangeFinished,
         valueRange = valueRange,
         modifier = modifier.height(touchHeight),
-        ringColor = AppColors.Theme,
-        activeTrackColor = AppColors.Theme,
-        inactiveTrackColor = Color(0xFF3B4248)
+        surfaceColor = XingtuV4FixedDark.field
     )
 }
