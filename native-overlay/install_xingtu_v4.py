@@ -14,6 +14,7 @@ PANEL_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/Xin
 CROP_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4CropEditor.kt"
 COLOR_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4ColorAdjust.kt"
 SLIDER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4StyledSlider.kt"
+APP_SLIDER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/AppStyledSlider.kt"
 ICON_LIBRARY_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4IconLibrary.kt"
 PHOTO_PICKER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/SharedPhotoPicker.kt"
 IMAGE_EDIT_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuImageEditScreen.kt"
@@ -55,6 +56,7 @@ PANEL_TARGET = UI / "XingtuV4TextEditorPanel.kt"
 CROP_TARGET = UI / "XingtuV4CropEditor.kt"
 COLOR_TARGET = UI / "XingtuV4ColorAdjust.kt"
 SLIDER_TARGET = UI / "XingtuV4StyledSlider.kt"
+APP_SLIDER_TARGET = UI / "AppStyledSlider.kt"
 ICON_LIBRARY_TARGET = UI / "XingtuV4IconLibrary.kt"
 PHOTO_PICKER_TARGET = UI / "SharedPhotoPicker.kt"
 IMAGE_EDIT_TARGET = UI / "XingtuImageEditScreen.kt"
@@ -70,7 +72,7 @@ PHOTO_ENGINE_FILES = [
     "tools/adjust/AdjustRender.kt",
 ]
 
-for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, SLIDER_OVERLAY, ICON_LIBRARY_OVERLAY, PHOTO_PICKER_OVERLAY, IMAGE_EDIT_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, SLIDER_OVERLAY, APP_SLIDER_OVERLAY, ICON_LIBRARY_OVERLAY, PHOTO_PICKER_OVERLAY, IMAGE_EDIT_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
@@ -97,6 +99,7 @@ shutil.copy2(PANEL_OVERLAY, PANEL_TARGET)
 shutil.copy2(CROP_OVERLAY, CROP_TARGET)
 shutil.copy2(COLOR_OVERLAY, COLOR_TARGET)
 shutil.copy2(SLIDER_OVERLAY, SLIDER_TARGET)
+shutil.copy2(APP_SLIDER_OVERLAY, APP_SLIDER_TARGET)
 shutil.copy2(ICON_LIBRARY_OVERLAY, ICON_LIBRARY_TARGET)
 shutil.copy2(PHOTO_PICKER_OVERLAY, PHOTO_PICKER_TARGET)
 shutil.copy2(IMAGE_EDIT_OVERLAY, IMAGE_EDIT_TARGET)
