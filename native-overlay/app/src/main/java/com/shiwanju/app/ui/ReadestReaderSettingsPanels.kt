@@ -266,7 +266,7 @@ internal fun ReadestThemeSettingsPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("☼", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Slider(
+            AppStyledSlider(
                 value = brightness.coerceIn(0.05f, 1f),
                 onValueChange = onBrightnessChange,
                 valueRange = 0.05f..1f,
@@ -403,7 +403,7 @@ internal fun ReadestThemeSettingsPanel(
                 Text("${(paperTextureOpacity.coerceIn(0f, 1f) * 100).toInt()}%",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Slider(
+            AppStyledSlider(
                 value = paperTextureOpacity.coerceIn(0f, 1f),
                 onValueChange = onPaperTextureOpacityChange,
                 valueRange = 0f..1f
@@ -542,7 +542,7 @@ internal fun ReadestProgressSettingsPanel(
                 fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        Slider(value = previewProgress, onValueChange = { previewProgress = it },
+        AppStyledSlider(value = previewProgress, onValueChange = { previewProgress = it },
             onValueChangeFinished = { onSeek(previewProgress) }, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().padding(top = 13.dp), horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically) {
@@ -709,7 +709,7 @@ private fun ReadestSettingSlider(title: String, value: Float, range: ClosedFloat
             Text(title, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Slider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onValue, valueRange = range)
+        AppStyledSlider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onValue, valueRange = range)
     }
 }
 

@@ -593,7 +593,7 @@ fun ReaderReadingPage(
                                     Text("阅读进度", Modifier.weight(1f), fontSize = 12.sp, color = mutedText)
                                     Text("${pendingProgress.toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = pageText)
                                 }
-                                Slider(
+                                AppStyledSlider(
                                     value = pendingProgress.coerceIn(0f, 100f),
                                     onValueChange = { pendingProgress = it },
                                     onValueChangeFinished = {
@@ -632,11 +632,11 @@ fun ReaderReadingPage(
                             }
                             "字体" -> {
                                 Text("字号  ${fontSize.toInt()} sp", fontSize = 12.sp, color = pageText)
-                                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 13f..34f)
+                                AppStyledSlider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 13f..34f)
                                 Text("行距  ${lineSpacing} 倍", fontSize = 12.sp, color = pageText)
-                                Slider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.4f)
+                                AppStyledSlider(value = lineSpacing, onValueChange = { lineSpacing = it }, valueRange = 1.2f..2.4f)
                                 Text("页边距  ${pageMargin.toInt()} dp", fontSize = 12.sp, color = pageText)
-                                Slider(value = pageMargin, onValueChange = { pageMargin = it }, valueRange = 12f..44f)
+                                AppStyledSlider(value = pageMargin, onValueChange = { pageMargin = it }, valueRange = 12f..44f)
                                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     listOf("默认", "宋体", "无衬线", "等宽").forEach { family ->
                                         FilterChip(selected = fontFamilyName == family, onClick = { fontFamilyName = family }, label = { Text(family, fontSize = 11.sp) })
@@ -704,7 +704,7 @@ fun ReaderReadingPage(
                                         }
                                     }
                                     Text("语速  ${String.format(java.util.Locale.ROOT, "%.1f", ttsRate)}×", fontSize = 11.sp, color = pageText, modifier = Modifier.padding(top = 8.dp))
-                                    Slider(value = ttsRate, onValueChange = { ttsRate = it }, valueRange = .5f..2.5f)
+                                    AppStyledSlider(value = ttsRate, onValueChange = { ttsRate = it }, valueRange = .5f..2.5f)
                                     Text("进度  ${ttsProgress.first}/${ttsProgress.second} 段", fontSize = 11.sp, color = mutedText)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Button(onClick = {

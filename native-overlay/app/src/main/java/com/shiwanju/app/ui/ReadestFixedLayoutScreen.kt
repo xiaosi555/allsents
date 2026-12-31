@@ -226,16 +226,12 @@ internal fun ReadestFixedLayoutScreen(
                     }
                 }
                 if (pageCount > 1) {
-                    Slider(
+                    AppStyledSlider(
                         value = seekPage.coerceIn(0f, (pageCount - 1).toFloat()),
                         onValueChange = { seekPage = it },
                         onValueChangeFinished = { page = seekPage.roundToInt().coerceIn(0, pageCount - 1) },
                         valueRange = 0f..(pageCount - 1).toFloat(),
-                        colors = SliderDefaults.colors(
-                            thumbColor = pageForeground,
-                            activeTrackColor = pageForeground,
-                            inactiveTrackColor = pageForeground.copy(alpha = .24f)
-                        )
+                        ringColor = pageForeground, activeTrackColor = pageForeground, inactiveTrackColor = pageForeground.copy(alpha = .24f)
                     )
                 }
             }

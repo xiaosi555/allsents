@@ -136,18 +136,12 @@ private fun CompactEditorSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier
 ) {
-    Slider(
+    AppStyledSlider(
         value = value,
         onValueChange = onValueChange,
         valueRange = valueRange,
         modifier = modifier.height(12.dp),
-        colors = SliderDefaults.colors(
-            thumbColor = AppColors.MyText,
-            activeTrackColor = AppColors.Theme,
-            inactiveTrackColor = AppColors.MyLine,
-            activeTickColor = Color.Transparent,
-            inactiveTickColor = Color.Transparent
-        )
+        ringColor = AppColors.MyText, activeTrackColor = AppColors.Theme, inactiveTrackColor = AppColors.MyLine
     )
 }
 

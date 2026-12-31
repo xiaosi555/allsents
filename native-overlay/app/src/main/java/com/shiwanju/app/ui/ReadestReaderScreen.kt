@@ -2172,7 +2172,7 @@ private fun ReadestSetting(title: String, value: Float, range: ClosedFloatingPoi
             Text(title, fontWeight = FontWeight.Medium)
             Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Slider(value = value, onValueChange = onValue, valueRange = range)
+        AppStyledSlider(value = value, onValueChange = onValue, valueRange = range)
     }
 }
 

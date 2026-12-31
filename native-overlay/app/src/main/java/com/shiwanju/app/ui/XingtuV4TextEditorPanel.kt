@@ -55,16 +55,12 @@ private fun XingtuV4Parameter(
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
-        Slider(
+        AppStyledSlider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValue,
             valueRange = range,
             modifier = Modifier.weight(1f).height(30.dp),
-            colors = SliderDefaults.colors(
-                thumbColor = XingtuV4FixedDark.text,
-                activeTrackColor = AppColors.Theme,
-                inactiveTrackColor = XingtuV4FixedDark.line
-            )
+            ringColor = XingtuV4FixedDark.text, activeTrackColor = AppColors.Theme, inactiveTrackColor = XingtuV4FixedDark.line
         )
         if (showStepButtons) {
             Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value-step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
@@ -463,38 +459,16 @@ fun XingtuV4TextEditorPanel(
                             }
                         }
                         val sliderValue = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f)
-                        androidx.compose.foundation.Canvas(
-                            modifier = Modifier.fillMaxWidth().height(36.dp)
-                                .semantics { progressBarRangeInfo = ProgressBarRangeInfo(sliderValue, 0f..100f, 99) }
-                                .pointerInput(activeIndex) {
-                                    val radius = 8.dp.toPx()
-                                    fun setAt(x: Float) {
-                                        val usable = (size.width - 2f * radius).coerceAtLeast(1f)
-                                        applyValue(activeIndex, (((x - radius) / usable).coerceIn(0f, 1f) * 100f).toInt().toString())
-                                    }
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val down = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: continue
-                                            setAt(down.position.x)
-                                            do {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                                if (change.pressed) setAt(change.position.x)
-                                                change.consume()
-                                            } while (change.pressed)
-                                        }
-                                    }
-                                }
-                        ) {
-                            val radius = 8.dp.toPx()
-                            val y = size.height / 2f
-                            val end = (size.width - radius).coerceAtLeast(radius)
-                            val x = radius + (end - radius) * sliderValue / 100f
-                            drawLine(XingtuV4FixedDark.line, androidx.compose.ui.geometry.Offset(radius, y), androidx.compose.ui.geometry.Offset(end, y), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            if (x > radius) drawLine(XingtuV4FixedDark.subText, androidx.compose.ui.geometry.Offset(radius, y), androidx.compose.ui.geometry.Offset(x, y), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            drawCircle(XingtuV4FixedDark.field, radius, androidx.compose.ui.geometry.Offset(x, y))
-                            drawCircle(XingtuV4FixedDark.subText, radius - 0.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
-                        }
+                        AppStyledSlider(
+                            value = sliderValue,
+                            onValueChange = { applyValue(activeIndex, it.toInt().toString()) },
+                            valueRange = 0f..100f,
+                            modifier = Modifier.fillMaxWidth().height(36.dp),
+                            ringColor = XingtuV4FixedDark.subText,
+                            activeTrackColor = XingtuV4FixedDark.subText,
+                            inactiveTrackColor = XingtuV4FixedDark.line,
+                            surfaceColor = XingtuV4FixedDark.field
+                        )
                     }
                     spacingControl("内边距", "padding")
                     spacingControl("外边距", "margin")

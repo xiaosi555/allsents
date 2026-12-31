@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Slider
+import com.shiwanju.app.ui.AppStyledSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +80,7 @@ fun XingtuCropEditorDialog(
                     CropAction("垂直翻转") { onParamsChange(params.flipVertical()) }
                 }
                 Text("拉直 ${straight.toInt()}°", color = Color.White, fontSize = 12.sp)
-                Slider(value = straight, onValueChange = {
+                AppStyledSlider(value = straight, onValueChange = {
                     straight = it
                     onParamsChange(params.copy(straightenDegrees = it))
                 }, valueRange = -30f..30f)
