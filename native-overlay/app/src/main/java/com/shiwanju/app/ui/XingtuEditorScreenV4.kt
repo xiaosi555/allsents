@@ -437,7 +437,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  };
  window.xingtuApplyTextStyle=function(property,value){
   if(!selectedText||!root.contains(selectedText))return false;
-  selectedText.style.setProperty(property,String(value));selectedText.getBoundingClientRect();notifyChanged();return true;
+  if(/^(padding|margin)-(top|bottom|left|right)$/.test(property)&&String(value).startsWith('xingtu-delta:')){const current=parseFloat(getComputedStyle(selectedText).getPropertyValue(property))||0;const delta=parseFloat(String(value).substring(13))||0;selectedText.style.setProperty(property,Math.max(0,Math.min(100,current+delta))+'px');}else{selectedText.style.setProperty(property,String(value));}selectedText.getBoundingClientRect();notifyChanged();return true;
  };
  window.xingtuApplyTextCommand=function(command,value){
   if(!selectedText||!root.contains(selectedText))return false;
