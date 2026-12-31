@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +26,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.shiwanju.app.xingtu.overlay.ui.Theme
-import com.shiwanju.app.xingtu.overlay.ui.XSlider
 import com.shiwanju.app.xingtu.overlay.ui.tap
 
 /** Original photo-style HSV color well: rainbow ring and live hue/saturation/brightness picker. */
@@ -69,9 +69,9 @@ fun DoodleColorWell(color: DoodleColor, onPick: (DoodleColor) -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(9.dp)).background(Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, value)))))
-                    XSlider(value = h, onChange = { h = it; apply() }, range = 0f..360f)
-                    XSlider(value = sat, onChange = { sat = it; apply() }, range = 0f..1f)
-                    XSlider(value = value, onChange = { value = it; apply() }, range = 0f..1f)
+                    Slider(value = h, onValueChange = { h = it; apply() }, valueRange = 0f..360f)
+                    Slider(value = sat, onValueChange = { sat = it; apply() }, valueRange = 0f..1f)
+                    Slider(value = value, onValueChange = { value = it; apply() }, valueRange = 0f..1f)
                 }
             },
         )
