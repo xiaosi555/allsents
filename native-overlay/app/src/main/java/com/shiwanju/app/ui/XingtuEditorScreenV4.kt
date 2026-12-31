@@ -175,25 +175,50 @@ private fun XingtuV4ImageParameter(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     suffix: String = "%",
+    step: Float = 1f,
     onValue: (Float) -> Unit
 ) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 38.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
-        XingtuV4StyledSlider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            valueRange = range,
-            onValueChange = onValue,
-            modifier = Modifier.weight(1f)
-        )
-        Box(
-            Modifier.width(42.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field),
-            contentAlignment = Alignment.Center
+    val display = if (value % 1f == 0f) value.toInt().toString() else String.format(java.util.Locale.ROOT, "%.1f", value)
+    var showInput by remember(label) { mutableStateOf(false) }
+    var inputText by remember(label) { mutableStateOf(display) }
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("${value.toInt()}${suffix}", color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1)
+            Text(label, color = XingtuV4FixedDark.subText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
+            XingtuV4StyledSlider(
+                value = value.coerceIn(range.start, range.endInclusive),
+                valueRange = range,
+                onValueChange = onValue,
+                modifier = Modifier.weight(1f).height(30.dp)
+            )
+            Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value-step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
+                Text("−", color = XingtuV4FixedDark.text, fontSize = 16.sp)
+            }
+            Box(
+                Modifier.width(44.dp).height(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field)
+                    .clickable { inputText = display; showInput = true },
+                contentAlignment = Alignment.Center
+            ) { Text(display, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1) }
+            Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value+step).coerceAtMost(range.endInclusive)) }, contentAlignment = Alignment.Center) {
+                Text("+", color = XingtuV4FixedDark.text, fontSize = 16.sp)
+            }
+        }
+        if (showInput) {
+            AlertDialog(
+                onDismissRequest = { showInput = false },
+                title = { Text(label) },
+                text = { OutlinedTextField(value = inputText, onValueChange = { inputText = it }, singleLine = true, label = { Text("输入数值") }) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        inputText.toFloatOrNull()?.let { onValue(it.coerceIn(range.start, range.endInclusive)) }
+                        showInput = false
+                    }) { Text("确定") }
+                },
+                dismissButton = { TextButton(onClick = { showInput = false }) { Text("取消") } }
+            )
         }
     }
 }
