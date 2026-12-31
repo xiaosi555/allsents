@@ -169,7 +169,7 @@ fun TextPanel(s: XingtuOverlaySession) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

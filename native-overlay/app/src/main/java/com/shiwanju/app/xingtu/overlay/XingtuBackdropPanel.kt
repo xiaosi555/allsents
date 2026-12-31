@@ -28,7 +28,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
         FrameColor.hex(0xDCEBDD), FrameColor.hex(0xF4D7A1),
     )
     Column(
-        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PanelSectionTitle("画布比例")

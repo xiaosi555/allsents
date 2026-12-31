@@ -13,7 +13,7 @@ import com.shiwanju.app.xingtu.overlay.ui.IconTile
 
 @Composable
 fun XingtuMosaicPanel(session: XingtuOverlaySession) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val styles = MosaicStyle.entries.toList()
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             styles.chunked(3).forEach { rowStyles ->
