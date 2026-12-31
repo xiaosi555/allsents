@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -28,11 +29,15 @@ internal fun AppStyledSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    ringColor: Color = MaterialTheme.colorScheme.onSurface,
-    activeTrackColor: Color = MaterialTheme.colorScheme.primary,
-    inactiveTrackColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f),
     surfaceColor: Color = MaterialTheme.colorScheme.surface
 ) {
+    // Match the neutral spacing controls in both light and dark surfaces.
+    val darkSurface = surfaceColor.luminance() < 0.5f
+    val neutral = if (darkSurface) Color(0xFFAAB2BD) else Color(0xFF59616B)
+    val neutralTrack = if (darkSurface) Color(0xFF3B4248) else Color(0xFFD8DDE4)
+    val ringColor = neutral
+    val activeTrackColor = neutral
+    val inactiveTrackColor = neutralTrack
     val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     val ring = if (enabled) ringColor else disabledColor
     val active = if (enabled) activeTrackColor else disabledColor
