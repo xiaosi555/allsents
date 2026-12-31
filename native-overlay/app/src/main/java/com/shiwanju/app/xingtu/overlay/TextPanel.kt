@@ -293,7 +293,7 @@ private fun Content(
                     s.change { it.copy(lineSpacing = if (abs(v) < 0.03f) 0f else v) }
                 }
             }
-            MiniSlider("大小", item.scale, 0.3f..5f) { v -> s.change { it.copy(scale = v) } }
+            MiniSlider("大小", item.scale, 0.3f..5f, editableValue = true) { v -> s.change { it.copy(scale = v) } }
         }
     }
 }
