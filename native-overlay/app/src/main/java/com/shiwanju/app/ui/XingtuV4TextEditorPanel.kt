@@ -463,13 +463,6 @@ fun XingtuV4TextEditorPanel(
                             }
                         }
                         val sliderValue = (values[activeIndex].toFloatOrNull() ?: 0f).coerceIn(0f, 100f)
-                        val updateSlider: (Float, Float) -> Unit = { x, width ->
-                            val inset = 6.dp // converted below from density-independent visual thumb radius
-                            val radius = sliderRadiusPx
-                            val usable = (width - radius * 2f).coerceAtLeast(1f)
-                            val next = (((x - radius) / usable).coerceIn(0f, 1f) * 100f).toInt()
-                            applyValue(activeIndex, next.toString())
-                        }
                         androidx.compose.foundation.Canvas(
                             modifier = Modifier.fillMaxWidth().height(36.dp)
                                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo(sliderValue, 0f..100f, 99) }
