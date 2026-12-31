@@ -118,7 +118,7 @@ fun MiniSlider(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier,
-    labelWidth: Dp = 48.dp,
+    labelWidth: Dp = 56.dp,
     editableValue: Boolean = false,
     onChange: (Float) -> Unit,
 ) {
@@ -140,11 +140,11 @@ fun MiniSlider(
     ) {
         Text(
             title,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             color = Theme.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(labelWidth.coerceAtLeast(52.dp)),
+            modifier = Modifier.width(labelWidth),
         )
         XSlider(
             value.coerceIn(range.start, range.endInclusive),
@@ -152,30 +152,41 @@ fun MiniSlider(
             range,
             Modifier.weight(1f).height(30.dp),
         )
-        if (editableValue && editing) {
-            BasicTextField(
-                value = input,
-                onValueChange = { input = it.filterIndexed { index, ch -> ch.isDigit() || ch == '.' || (ch == '-' && index == 0) } },
-                singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = 11.sp,
-                    color = Theme.text,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { commit() }),
-                modifier = Modifier.width(38.dp),
-            )
+        if (editableValue) {
+            Box(
+                Modifier.width(44.dp).height(32.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (editing) Theme.chip else Theme.chip.copy(alpha = 0.72f))
+                    .border(1.dp, if (editing) Theme.text.copy(alpha = 0.55f) else Theme.dim.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                    .clickable { if (!editing) { input = shown; editing = true } },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (editing) {
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it.filterIndexed { index, ch -> ch.isDigit() || ch == '.' || (ch == '-' && index == 0) } },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 12.sp,
+                            color = Theme.text,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { commit() }),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    )
+                } else {
+                    Text(shown, fontSize = 12.sp, color = Theme.text, maxLines = 1)
+                }
+            }
         } else {
             Text(
                 shown,
-                fontSize = 11.sp,
-                color = if (editableValue) Theme.text else Theme.dim,
+                fontSize = 12.sp,
+                color = Theme.dim,
                 maxLines = 1,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                modifier = Modifier.width(38.dp).then(
-                    if (editableValue) Modifier.clickable { input = shown; editing = true } else Modifier
-                ),
+                modifier = Modifier.width(44.dp),
             )
         }
     }
