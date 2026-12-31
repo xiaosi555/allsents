@@ -60,7 +60,7 @@ fun OverlayColorRow(selected: OverlayColor?, allowsNone: Boolean = false, histor
     EdgeRow(spacing = 10.dp) {
         if (allowsNone) {
             Box(Modifier.size(28.dp).tap { onPick(null) }, contentAlignment = Alignment.Center) {
-                Icon(sym("nosign"), "关掉", tint = if (selected == null) Theme.accent else Theme.dim, modifier = Modifier.size(24.dp))
+                Icon(sym("nosign"), "关掉", tint = if (selected == null) Theme.text else Theme.dim, modifier = Modifier.size(24.dp))
             }
         }
         // 自定义颜色：彩虹圈
