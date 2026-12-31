@@ -157,14 +157,14 @@ fun IconTile(
 /** 二级面板的属性分组标题：沿用醒图黑底与强调色，只强化信息层级。 */
 @Composable
 fun PanelSectionTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.width(3.dp).height(15.dp).clip(CircleShape).background(Theme.accent))
-        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Theme.text, maxLines = 1)
-    }
+    Text(
+        title,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = Theme.text,
+        maxLines = 1,
+    )
 }
 
 /** 功能按钮：圆角方块里放图标，名字在下面。 */
