@@ -123,6 +123,7 @@ fun MiniSlider(
     modifier: Modifier = Modifier,
     labelWidth: Dp = 56.dp,
     editableValue: Boolean = false,
+    historySession: XingtuOverlaySession? = null,
     onChange: (Float) -> Unit,
 ) {
     val shown = if (value % 1f == 0f) value.toInt().toString()
@@ -130,12 +131,26 @@ fun MiniSlider(
     var editing by remember(title, editableValue) { mutableStateOf(false) }
     var input by remember(title, editableValue) { mutableStateOf(shown) }
     var inputHadFocus by remember(title, editableValue) { mutableStateOf(false) }
+    var sliderGestureStarted by remember(title) { mutableStateOf(false) }
     val inputFocusRequester = remember(title, editableValue) { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val commit: () -> Unit = {
         input.toFloatOrNull()?.let { onChange(it.coerceIn(range.start, range.endInclusive)) }
         editing = false
         keyboard?.hide()
+    }
+    val sliderChange: (Float) -> Unit = { next ->
+        if (!sliderGestureStarted) {
+            historySession?.beginItemGesture()
+            sliderGestureStarted = true
+        }
+        onChange(next)
+    }
+    val sliderFinished: () -> Unit = {
+        if (sliderGestureStarted) {
+            historySession?.finishItemGesture()
+            sliderGestureStarted = false
+        }
     }
     LaunchedEffect(shown, editing) { if (!editing) input = shown }
     LaunchedEffect(editing) { if (editing) { inputFocusRequester.requestFocus(); keyboard?.show() } }
@@ -154,9 +169,10 @@ fun MiniSlider(
         )
         XSlider(
             value.coerceIn(range.start, range.endInclusive),
-            onChange,
+            sliderChange,
             range,
             Modifier.weight(1f).height(30.dp),
+            onFinished = sliderFinished,
         )
         if (editableValue) {
             Box(
