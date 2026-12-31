@@ -28,7 +28,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
         FrameColor.hex(0xDCEBDD), FrameColor.hex(0xF4D7A1),
     )
     Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PanelSectionTitle("画布比例")
@@ -89,7 +89,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
                 session.backdropParams = p.copy(shadow = it)
             }
             when (p.fill) {
-                BackdropFill.BLUR -> MiniSlider("模糊", p.blur, 0f..1f, Modifier.weight(1f)) {
+                BackdropFill.BLUR -> MiniSlider("模糊", p.blur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) {
                     session.backdropParams = p.copy(blur = it)
                 }
                 else -> Spacer(Modifier.weight(1f))
