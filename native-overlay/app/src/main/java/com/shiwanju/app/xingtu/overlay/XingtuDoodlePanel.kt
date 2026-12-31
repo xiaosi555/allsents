@@ -27,12 +27,12 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     if (markerOnly) {
         Column(
             Modifier.fillMaxWidth().padding(bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             PanelSectionTitle("标记类型")
             DoodleBrush.shapes.chunked(4).forEach { rowBrushes ->
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -48,7 +48,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
             }
             PanelSectionTitle("标记颜色")
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -58,7 +58,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                             .background(Color(color.r, color.g, color.b))
                             .border(
                                 if (color == session.doodleColor) 2.dp else 1.dp,
-                                if (color == session.doodleColor) Theme.accent else Theme.dim.copy(alpha = 0.35f),
+                                if (color == session.doodleColor) Theme.text else Theme.dim.copy(alpha = 0.35f),
                                 CircleShape,
                             )
                             .tap { session.doodleColor = color }
@@ -91,7 +91,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
     Column(Modifier.fillMaxWidth().padding(bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         PanelSectionTitle("工具类型", "先选择绘制方式，再调整对应参数")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val choices = if (markerOnly) DoodleBrush.shapes else freehand + patterns + DoodleBrush.ERASER
             choices.forEach { brush ->
                 val symbol = when (brush) {
