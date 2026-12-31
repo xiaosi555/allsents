@@ -36,12 +36,12 @@ fun XingtuMosaicPanel(session: XingtuOverlaySession) {
             }
         }
         PanelSectionTitle("笔刷参数", "调整涂抹范围与遮挡强度")
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniSlider("笔刷大小", session.mosaicBrushSize, 0.008f..0.12f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { session.mosaicBrushSize = it }
             MiniSlider("强度", session.mosaicStrength, 0.05f..1f, Modifier.weight(1f), labelWidth = 40.dp) { session.mosaicStrength = it }
         }
         PanelSectionTitle("笔画操作")
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Chip("撤销", false, symbol = "arrow.uturn.backward") { session.undoMosaic() }
             Chip("重做", false, symbol = "arrow.uturn.forward") { session.redoMosaic() }
             Chip("清空", false, symbol = "trash") { session.clearMosaic() }
