@@ -1263,7 +1263,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         AnimatedVisibility(visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight).padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1357,7 +1357,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(visible = panelVisible && panelTab == "画布" && selected == XingtuV4Selection.NONE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight)) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                 if (canvasSubTab == "画布") {
@@ -1428,7 +1428,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             val categoryCounts = categories.associateWith { category -> favoriteItems.count { categoryOf(it) == category } }
             Column(Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight)) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1489,7 +1489,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(visible = panelVisible && panelTab != "图层" && selected == XingtuV4Selection.IMAGE, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight)) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                 XingtuV4ImageParameter("透明度", imageOpacity, 0f..100f) { value ->
