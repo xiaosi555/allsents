@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.ui.AppColors
+import com.shiwanju.app.ui.AppStyledSlider
 import com.shiwanju.app.ui.XingtuV4FixedDark
 
 object Theme {
@@ -305,17 +306,17 @@ fun PillButton(title: String, modifier: Modifier = Modifier, color: Color = Them
     }
 }
 
-/** 统一样式的滑块。 */
+/** 装饰面板复用醒图统一的 16dp 空心圆滑块，保留原参数与触摸高度。 */
 @Composable
 fun XSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float> = 0f..1f, modifier: Modifier = Modifier, enabled: Boolean = true, onFinished: (() -> Unit)? = null) {
-    Slider(
-        value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range, enabled = enabled,
-        onValueChangeFinished = onFinished,
+    AppStyledSlider(
+        value = value.coerceIn(range.start, range.endInclusive),
+        onValueChange = onChange,
+        valueRange = range,
         modifier = modifier.height(32.dp),
-        colors = SliderDefaults.colors(
-            thumbColor = Theme.text, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.chip,
-            activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent,
-        ),
+        enabled = enabled,
+        onValueChangeFinished = onFinished,
+        surfaceColor = Theme.chip,
     )
 }
 
