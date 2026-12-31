@@ -385,6 +385,7 @@ fun XingtuV4TextEditorPanel(
                                     androidx.compose.foundation.text.BasicTextField(
                                         value = values[index],
                                         onValueChange = { input ->
+                                            if (input.isNotEmpty() && !input.matches(Regex("""\d{1,3}(\.\d{0,2})?"""))) return@BasicTextField
                                             val targets = when {
                                                 linkAll -> labels.indices.toList()
                                                 index < 2 && linkVertical -> listOf(0, 1)
@@ -408,7 +409,7 @@ fun XingtuV4TextEditorPanel(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             listOf("上下" to linkVertical, "左右" to linkHorizontal, "四边" to linkAll).forEachIndexed { index, item ->
-                                Row(modifier = Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { when (index) { 0 -> linkVertical = !linkVertical; 1 -> linkHorizontal = !linkHorizontal; else -> linkAll = !linkAll } }.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     val toggle: (Boolean) -> Unit = { checked ->
                                         when (index) {
                                             0 -> linkVertical = checked
