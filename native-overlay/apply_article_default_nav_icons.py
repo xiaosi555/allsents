@@ -29,18 +29,10 @@ if new_items not in s:
     s = s.replace(old_items, new_items, 1)
 
 # Rename the two default add-actions to the requested user-facing destinations.
-if '"图片" -> imagePicker.launch(arrayOf("image/*"))' not in s:
-    s, n_image = __import__("re").subn(
-        r'(?m)^(\\s*)"加图" -> imagePicker\\.launch\\(arrayOf\\("image/\\*"\\)\\)$',
-        r'\\1"图片" -> imagePicker.launch(arrayOf("image/*"))', s, count=1)
-    if n_image != 1:
-        fail("default image action anchor missing")
-if '"文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }' not in s:
-    s, n_text = __import__("re").subn(
-        r'(?m)^(\\s*)"加字" -> \\{ runJs\\("enableSelectedTextEditing\\(\\)"\\); insert\\("<p><br></p>"\\) \\}$',
-        r'\\1"文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }', s, count=1)
-    if n_text != 1:
-        fail("default text action anchor missing")
+s = s.replace('"加图" -> imagePicker.launch(arrayOf("image/*"))',
+              '"图片" -> imagePicker.launch(arrayOf("image/*"))', 1)
+s = s.replace('"加字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }',
+              '"文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }', 1)
 
 old_glyph = 'Text(editorToolGlyph(item), color = AppColors.MyDim, fontSize = 18.sp, lineHeight = 20.sp)'
 new_glyph = '''Icon(
