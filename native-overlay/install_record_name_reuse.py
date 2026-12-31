@@ -84,19 +84,22 @@ once(
 )
 
 # Image records use the same title rule, not only a filename-derived ID.
-once(
-'''        save(context, "image", RecordLibraryEntry(
+# The overlay may already supply the name-aware call so that it can use the
+# original first-import filename; in that case do not rewrite it a second time.
+if 'saveOrUpdateByName(context, "image", RecordLibraryEntry(' not in source:
+    once(
+    '''        save(context, "image", RecordLibraryEntry(
             id = id, title = imageName.substringBeforeLast('.', imageName),
             subtitle = tool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop", preview = imageName,
             payload = imageName, updatedAt = now, coverPath = cover
         ))''',
-'''        saveOrUpdateByName(context, "image", RecordLibraryEntry(
+    '''        saveOrUpdateByName(context, "image", RecordLibraryEntry(
             id = id, title = imageName.substringBeforeLast('.', imageName),
             subtitle = tool.takeIf { it in setOf("crop", "color", "decoration") } ?: "crop", preview = imageName,
             payload = imageName, updatedAt = now, coverPath = cover
         ), id)''',
-"route image capture through shared matcher"
-)
+    "route image capture through shared matcher"
+    )
 
 required = (
     "fun saveOrUpdateByName(",
