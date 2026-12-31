@@ -842,6 +842,23 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             if (!mime.startsWith("image/")) error("请选择图片文件")
+            // Keep the original display name of the first image imported into this
+            // editing session; generated crop/color files must not replace it.
+            if (sharedPickerMode != "background") {
+                val recordPrefs = context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE)
+                if (recordPrefs.getString("active_record_source_name", "").isNullOrBlank()) {
+                    val originalName = runCatching {
+                        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                    }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment.orEmpty()
+                    val title = originalName.substringAfterLast('/').let { name ->
+                        val dot = name.lastIndexOf('.')
+                        if (dot > 0) name.substring(0, dot) else name
+                    }.trim()
+                    if (title.isNotBlank()) recordPrefs.edit().putString("active_record_source_name", title).apply()
+                }
+            }
             val ext = when (mime.lowercase(Locale.ROOT)) {
                 "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"
                 "image/heic" -> "heic"; else -> "jpg"
