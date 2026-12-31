@@ -50,7 +50,6 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             }
             Chip("内框",session.frameParams.inside){session.frameParams=session.frameParams.copy(inside=!session.frameParams.inside)}
         }
-        PanelSectionTitle("边框参数")
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             MiniSlider("粗细",session.frameParams.width,0f..1f,Modifier.weight(1f),labelWidth=40.dp,editableValue=true,historySession=session){session.frameParams=session.frameParams.copy(width=it)}
             MiniSlider("圆角",session.frameParams.radius,0f..1f,Modifier.weight(1f),labelWidth=40.dp,historySession=session){session.frameParams=session.frameParams.copy(radius=it)}

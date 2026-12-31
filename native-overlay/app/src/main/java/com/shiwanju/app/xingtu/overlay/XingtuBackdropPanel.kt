@@ -69,7 +69,6 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             }
         }
 
-        PanelSectionTitle("布局参数")
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

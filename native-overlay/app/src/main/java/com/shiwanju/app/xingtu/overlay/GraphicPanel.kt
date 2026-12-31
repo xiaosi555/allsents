@@ -1,6 +1,5 @@
 package com.shiwanju.app.xingtu.overlay
 
-import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -64,7 +63,6 @@ fun GraphicPanel(s: XingtuOverlaySession) {
                 }
             }
         }
-        PanelSectionTitle(tab.title)
         Box(Modifier.fillMaxWidth()) {
             if (tab == GraphicTab.KIND) Kinds(s, selected)
             else if (selected != null) Content(s, tab, selected)

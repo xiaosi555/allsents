@@ -1,6 +1,5 @@
 package com.shiwanju.app.xingtu.overlay
 
-import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +14,6 @@ import com.shiwanju.app.xingtu.overlay.ui.IconTile
 @Composable
 fun XingtuMosaicPanel(session: XingtuOverlaySession) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PanelSectionTitle("马赛克样式", "选择模糊、像素或纹理效果")
         val styles = MosaicStyle.entries.toList()
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             styles.chunked(3).forEach { rowStyles ->
@@ -35,12 +33,10 @@ fun XingtuMosaicPanel(session: XingtuOverlaySession) {
                 IconTile("eraser", "橡皮", selected = session.mosaicErasing) { session.mosaicErasing = !session.mosaicErasing }
             }
         }
-        PanelSectionTitle("笔刷参数", "调整涂抹范围与遮挡强度")
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniSlider("笔刷大小", session.mosaicBrushSize, 0.008f..0.12f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { session.mosaicBrushSize = it }
             MiniSlider("强度", session.mosaicStrength, 0.05f..1f, Modifier.weight(1f), labelWidth = 40.dp) { session.mosaicStrength = it }
         }
-        PanelSectionTitle("笔画操作")
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Chip("撤销", false, symbol = "arrow.uturn.backward") { session.undoMosaic() }
             Chip("重做", false, symbol = "arrow.uturn.forward") { session.redoMosaic() }
