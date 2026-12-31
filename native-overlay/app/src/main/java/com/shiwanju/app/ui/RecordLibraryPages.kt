@@ -213,8 +213,11 @@ internal object RecordLibraryStore {
     private fun existingCover(context: Context, kind: String, id: String): String =
         load(context, kind).firstOrNull { it.id == id }?.coverPath.orEmpty()
 
-    fun captureTextRecord(context: Context, lines: List<String>) {
-        val body = lines.joinToString("\n").trim()
+    fun captureTextRecord(context: Context, lines: List<String>) =
+        captureTextRecord(context, lines.joinToString("\n"))
+
+    fun captureTextRecord(context: Context, bodyText: String) {
+        val body = bodyText.replace("\r\n", "\n").replace('\r', '\n').trim()
         val store = prefs(context)
         val activeId = store.getString("active_text_record_id", "").orEmpty()
         val baseline = store.getString("active_text_record_before", "").orEmpty().trim()
