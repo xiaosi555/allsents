@@ -158,7 +158,7 @@ fun IconTile(
 @Composable
 fun PanelSectionTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 0.dp),
+        modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
