@@ -110,9 +110,9 @@ fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Floa
     val shown = if (value % 1f == 0f) value.toInt().toString()
     else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
     Row(
-        modifier.fillMaxWidth().heightIn(min = 38.dp),
+        modifier.fillMaxWidth().heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             title,
@@ -120,7 +120,7 @@ fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Floa
             color = Theme.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(labelWidth),
+            modifier = Modifier.width(labelWidth.coerceAtLeast(52.dp)),
         )
         XSlider(
             value.coerceIn(range.start, range.endInclusive),
@@ -134,7 +134,7 @@ fun MiniSlider(title: String, value: Float, range: ClosedFloatingPointRange<Floa
             color = Theme.dim,
             maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            modifier = Modifier.width(34.dp),
+            modifier = Modifier.width(38.dp),
         )
     }
 }
