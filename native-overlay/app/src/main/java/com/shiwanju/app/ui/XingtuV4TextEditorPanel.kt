@@ -368,8 +368,8 @@ fun XingtuV4TextEditorPanel(
                     fun spacingControl(title: String, prefix: String) {
                         val labels = listOf("上", "下", "左", "右")
                         val properties = listOf("top", "bottom", "left", "right")
-                        var linkVertical by rememberSaveable(prefix) { mutableStateOf(false) }
-                        var linkHorizontal by rememberSaveable(prefix) { mutableStateOf(false) }
+                        var linkVertical by rememberSaveable(prefix) { mutableStateOf(true) }
+                        var linkHorizontal by rememberSaveable(prefix) { mutableStateOf(true) }
                         var linkAll by rememberSaveable(prefix) { mutableStateOf(false) }
                         var values by remember(prefix) { mutableStateOf(listOf("0", "0", "0", "0")) }
                         Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
@@ -377,6 +377,11 @@ fun XingtuV4TextEditorPanel(
                             labels.indices.forEach { index ->
                                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(labels[index], color = XingtuV4FixedDark.subText, fontSize = 11.sp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field).border(1.dp, XingtuV4FixedDark.line, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
                                     androidx.compose.foundation.text.BasicTextField(
                                         value = values[index],
                                         onValueChange = { input ->
@@ -391,11 +396,13 @@ fun XingtuV4TextEditorPanel(
                                                 targets.forEach { onCss("$prefix-${properties[it]}", "${next}px") }
                                             }
                                         },
-                                        modifier = Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(7.dp)).background(XingtuV4FixedDark.field).border(1.dp, XingtuV4FixedDark.line, RoundedCornerShape(7.dp)).padding(horizontal = 5.dp, vertical = 8.dp),
+                                        modifier = Modifier.weight(1f),
                                         textStyle = androidx.compose.ui.text.TextStyle(color = XingtuV4FixedDark.text, fontSize = 13.sp, textAlign = TextAlign.Center),
                                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
                                         singleLine = true
-                                    )
+                                        )
+                                        Text("px", color = XingtuV4FixedDark.subText.copy(alpha = 0.55f), fontSize = 10.sp, maxLines = 1)
+                                    }
                                 }
                             }
                         }
@@ -408,7 +415,7 @@ fun XingtuV4TextEditorPanel(
                                         else -> linkAll = !linkAll
                                     }
                                 }.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(checked = item.second, onCheckedChange = { checked ->
+                                    Checkbox(colors = CheckboxDefaults.colors(checkedColor = XingtuV4FixedDark.subText, uncheckedColor = XingtuV4FixedDark.subText.copy(alpha = 0.55f), checkmarkColor = XingtuV4FixedDark.field), checked = item.second, onCheckedChange = { checked ->
                                         when (index) {
                                             0 -> linkVertical = checked
                                             1 -> linkHorizontal = checked
@@ -416,7 +423,7 @@ fun XingtuV4TextEditorPanel(
                                         }
                                     }, modifier = Modifier.size(24.dp))
                                     Spacer(Modifier.width(3.dp))
-                                    Text(item.first, color = XingtuV4FixedDark.subText, fontSize = 11.sp, maxLines = 1)
+                                    Text(item.first, color = XingtuV4FixedDark.subText.copy(alpha = if (item.second) 0.85f else 0.55f), fontSize = 11.sp, maxLines = 1)
                                 }
                             }
                         }
