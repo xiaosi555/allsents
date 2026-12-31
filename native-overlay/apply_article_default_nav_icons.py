@@ -34,7 +34,7 @@ s = s.replace('"加图" -> imagePicker.launch(arrayOf("image/*"))',
 s = s.replace('"加字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }',
               '"文字" -> { runJs("enableSelectedTextEditing()"); insert("<p><br></p>") }', 1)
 
-old_glyph = 'Text(editorToolGlyph(item), color = AppColors.MyDim, fontSize = 18.sp, lineHeight = 20.sp)'
+old_glyph = 'EditorVectorIcon(item, AppColors.MyDim, Modifier.size(20.dp))'
 new_glyph = '''Icon(
                                         imageVector = when (item) {
                                             "文字" -> articleTextNavIcon
