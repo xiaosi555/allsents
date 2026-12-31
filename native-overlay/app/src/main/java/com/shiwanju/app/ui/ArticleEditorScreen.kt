@@ -140,8 +140,7 @@ private fun CompactEditorSlider(
         value = value,
         onValueChange = onValueChange,
         valueRange = valueRange,
-        modifier = modifier.height(12.dp),
-        ringColor = AppColors.MyText, activeTrackColor = AppColors.Theme, inactiveTrackColor = AppColors.MyLine
+        modifier = modifier.height(12.dp)
     )
 }
 
