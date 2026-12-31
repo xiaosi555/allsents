@@ -153,7 +153,21 @@ internal fun ReadestLibraryScreen(
     ).compositeOver(palette.background)
     val importSurface = if (systemDark) Color(0xFF242424) else palette.accent.copy(alpha = .15f).compositeOver(palette.background)
     var query by remember { mutableStateOf("") }
-    var sortMode by remember { mutableStateOf("最近阅读") }
+    val sortOptions = when (recordKind) {
+        "article" -> listOf("最近修改", "最近添加", "文章 A–Z")
+        "text" -> listOf("最近修改", "最近添加", "文案 A–Z")
+        "image" -> listOf("最近修改", "最近添加", "作图 A–Z")
+        else -> listOf("最近阅读", "最近添加", "书名 A–Z")
+    }
+    val defaultSortMode = if (recordKind == null || recordKind == "read") "最近阅读" else "最近修改"
+    val sortPreferenceKey = "library_sort_mode_${recordKind ?: "readest"}"
+    var sortMode by remember(recordKind) {
+        mutableStateOf(
+            context.getSharedPreferences("readest_library", Context.MODE_PRIVATE)
+                .getString(sortPreferenceKey, defaultSortMode)
+                ?.takeIf { it in sortOptions } ?: defaultSortMode
+        )
+    }
     var sortMenu by remember { mutableStateOf(false) }
     var activeGroup by remember { mutableStateOf<String?>(null) }
     var selectedUris by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -253,7 +267,8 @@ internal fun ReadestLibraryScreen(
         }.let { matching ->
             when (sortMode) {
                 "最近添加" -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenByDescending { it.addedAt })
-                "书名 A–Z" -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenBy { it.title.trim().lowercase() })
+                "书名 A–Z", "文章 A–Z", "文案 A–Z", "作图 A–Z" ->
+                    matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenBy { it.title.trim().lowercase() })
                 else -> matching.sortedWith(compareByDescending<ReadestBook> { it.pinned }.thenByDescending {
                     it.lastOpenedAt.takeIf { time -> time > 0L } ?: it.addedAt
                 })
@@ -405,13 +420,18 @@ internal fun ReadestLibraryScreen(
                         tonalElevation = 3.dp,
                         shadowElevation = 8.dp
                     ) {
-                        listOf("最近阅读", "最近添加", "书名 A–Z").forEach { option ->
+                        sortOptions.forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(option) },
                                 leadingIcon = {
                                     if (sortMode == option) Icon(Icons.Outlined.Check, null, tint = colors.primary)
                                 },
-                                onClick = { sortMode = option; sortMenu = false }
+                                onClick = {
+                                    sortMode = option
+                                    context.getSharedPreferences("readest_library", Context.MODE_PRIVATE)
+                                        .edit().putString(sortPreferenceKey, option).apply()
+                                    sortMenu = false
+                                }
                             )
                         }
                     }
