@@ -72,7 +72,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
             GraphicTab.SIZE -> "精确调整形状宽度与高度"
             GraphicTab.CORNER -> "调整圆角、切角或多边形边数"
         })
-        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp)) {
+        Box(Modifier.fillMaxWidth()) {
             if (tab == GraphicTab.KIND) Kinds(s, selected)
             else if (selected != null) Content(s, tab, selected)
         }
@@ -151,12 +151,12 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
+                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
                 MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             }
             Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
-                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f)) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
+                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
+                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
             }
         }
         GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
