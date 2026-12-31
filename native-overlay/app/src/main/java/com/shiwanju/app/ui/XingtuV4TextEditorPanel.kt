@@ -467,7 +467,7 @@ fun XingtuV4TextEditorPanel(
                             modifier = Modifier.fillMaxWidth().height(36.dp)
                                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo(sliderValue, 0f..100f, 99) }
                                 .pointerInput(activeIndex) {
-                                    val radius = 6.dp.toPx()
+                                    val radius = 8.dp.toPx()
                                     fun setAt(x: Float) {
                                         val usable = (size.width - 2f * radius).coerceAtLeast(1f)
                                         applyValue(activeIndex, (((x - radius) / usable).coerceIn(0f, 1f) * 100f).toInt().toString())
@@ -486,7 +486,7 @@ fun XingtuV4TextEditorPanel(
                                     }
                                 }
                         ) {
-                            val radius = 6.dp.toPx()
+                            val radius = 8.dp.toPx()
                             val y = size.height / 2f
                             val end = (size.width - radius).coerceAtLeast(radius)
                             val x = radius + (end - radius) * sliderValue / 100f
