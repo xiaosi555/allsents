@@ -372,7 +372,9 @@ fun XingtuV4TextEditorPanel(
                             "上" -> listOf(0); "下" -> listOf(1); "左" -> listOf(2); "右" -> listOf(3)
                             "上下" -> listOf(0, 1); "左右" -> listOf(2, 3); else -> listOf(0, 1, 2, 3)
                         }
-                        val value = sides[indices.first()]
+                        var draft by remember(prefix, mode, sides) { mutableStateOf(
+                            if (indices.map { sides[it] }.distinct().size == 1) sides[indices.first()].let { if (it % 1f == 0f) it.toInt().toString() else it.toString() } else ""
+                        ) }
                         Text(title, color = XingtuV4FixedDark.subText, fontSize = 11.sp)
                         FlowRowCompat {
                             listOf("上", "下", "左", "右", "上下", "左右", "全部").forEach { item ->
@@ -383,18 +385,25 @@ fun XingtuV4TextEditorPanel(
                                 }
                             }
                         }
-                        XingtuV4Parameter(title, value, 0f..100f, "px", showStepButtons = true) { next ->
-                            val delta = next - value
-                            val updated = sides.toMutableList()
-                            indices.forEach { index ->
-                                updated[index] = (updated[index] + delta).coerceIn(0f, 100f)
-                            }
-                            sides = updated
-                            val properties = listOf("top", "bottom", "left", "right")
-                            indices.forEach { index ->
-                                onCss("$prefix-${properties[index]}", "xingtu-delta:$delta")
-                            }
-                        }
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { input ->
+                                draft = input
+                                input.toFloatOrNull()?.takeIf { it in 0f..100f }?.let { next ->
+                                    val updated = sides.toMutableList()
+                                    indices.forEach { updated[it] = next }
+                                    sides = updated
+                                    val properties = listOf("top", "bottom", "left", "right")
+                                    indices.forEach { index -> onCss("$prefix-${properties[index]}", "${next}px") }
+                                }
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("输入数值（px，0–100）") },
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
+                            )
+                        )
                     }
                     spacingControl("内边距", "padding")
                     spacingControl("外边距", "margin")
