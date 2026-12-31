@@ -135,7 +135,9 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val sw = 1.5.dp.toPx()
+        // 描边随图标实际绘制尺寸等比例缩放，避免 13–23dp 的小图标仍使用固定 1.5dp 线宽而显得忽粗忽细。
+        val iconSide = minOf(w, h)
+        val sw = (1.5f * iconSide / 24f).coerceIn(0.9f, 1.5f).dp.toPx()
         val stroke = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
             drawLine(tint, Offset(w*x1,h*y1), Offset(w*x2,h*y2), sw, cap = androidx.compose.ui.graphics.StrokeCap.Round)
