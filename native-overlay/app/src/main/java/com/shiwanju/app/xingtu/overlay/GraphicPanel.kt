@@ -42,7 +42,7 @@ private enum class GraphicTab(val title: String, val symbol: String) {
 fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
@@ -64,14 +64,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
                 }
             }
         }
-        PanelSectionTitle(tab.title, when (tab) {
-            GraphicTab.KIND -> "选择形状类型，点击即可添加到画布"
-            GraphicTab.COLOR -> "设置填充颜色与透明度"
-            GraphicTab.STROKE -> "设置轮廓颜色与粗细"
-            GraphicTab.SHADOW -> "调整阴影虚实、距离和方向"
-            GraphicTab.SIZE -> "精确调整形状宽度与高度"
-            GraphicTab.CORNER -> "调整圆角、切角或多边形边数"
-        })
+        PanelSectionTitle(tab.title)
         Box(Modifier.fillMaxWidth()) {
             if (tab == GraphicTab.KIND) Kinds(s, selected)
             else if (selected != null) Content(s, tab, selected)
@@ -87,8 +80,8 @@ private fun XingtuOverlaySession.changeGraphic(body: (GraphicStyle) -> GraphicSt
 @Composable
 private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp, max = 168.dp),
+        columns = GridCells.Fixed(6),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 156.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -96,10 +89,12 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
         items(GraphicKind.entries, key = { it.name }) { kind ->
             val on = s.graphicKindSelection == kind
             Column(
-                Modifier.fillMaxWidth().press {
-                    s.graphicKindSelection = kind
-                    s.addGraphic(kind)
-                }.padding(vertical = 3.dp),
+                Modifier.fillMaxWidth().height(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .background(if (on) Theme.chip else androidx.compose.ui.graphics.Color.Transparent)
+                    .press {
+                        s.graphicKindSelection = kind
+                        s.addGraphic(kind)
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
@@ -108,9 +103,8 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
                     sym(kind.symbol),
                     contentDescription = kind.title,
                     tint = fg,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                 )
-                Text(kind.title, fontSize = 11.sp, color = fg, maxLines = 1)
             }
         }
     }

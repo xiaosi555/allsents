@@ -25,7 +25,7 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 @Composable
 fun XingtuFramePanel(session: XingtuOverlaySession) {
     val colors=listOf(FrameColor.white,FrameColor.black,FrameColor.hex(0xECEDEF),FrameColor.hex(0xFBFAF6),FrameColor.hex(0xF6F2EA),FrameColor.hex(0x252525),FrameColor.hex(0xD8B7A6))
-    Column(Modifier.fillMaxWidth().padding(bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top=16.dp,bottom=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         PanelSectionTitle("边框模板", "先选择样式，再调整边框细节")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
             FramePreset.all.forEachIndexed { index, preset ->
