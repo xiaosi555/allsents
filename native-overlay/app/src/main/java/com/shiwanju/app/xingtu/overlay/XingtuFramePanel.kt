@@ -34,7 +34,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             }
         }
         PanelSectionTitle("边框外观", "设置边框颜色与内框效果")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             colors.forEach { color ->
                 val selected = color == session.frameParams.color
                 Box(
@@ -51,7 +51,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             Chip("内框",session.frameParams.inside){session.frameParams=session.frameParams.copy(inside=!session.frameParams.inside)}
         }
         PanelSectionTitle("边框参数")
-        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             MiniSlider("粗细",session.frameParams.width,0f..1f,Modifier.weight(1f),labelWidth=40.dp,editableValue=true,historySession=session){session.frameParams=session.frameParams.copy(width=it)}
             MiniSlider("圆角",session.frameParams.radius,0f..1f,Modifier.weight(1f),labelWidth=40.dp,historySession=session){session.frameParams=session.frameParams.copy(radius=it)}
         }
@@ -61,7 +61,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
                 value=session.frameParams.caption,onValueChange={session.frameParams=session.frameParams.copy(caption=it)},
                 placeholder={Text("输入边框文字",color=Theme.dim)},singleLine=true,
                 colors=TextFieldDefaults.colors(focusedContainerColor=Theme.chip,unfocusedContainerColor=Theme.chip,focusedTextColor=Theme.text,unfocusedTextColor=Theme.text,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent),
-                modifier=Modifier.fillMaxWidth().padding(horizontal=14.dp),
+                modifier=Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
         }
     }
