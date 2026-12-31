@@ -456,7 +456,7 @@ private fun OverlayStyleControls(session: XingtuOverlaySession) {
             OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true) { color ->
                 session.change { if (color == null) it.copy(strokeOn = false) else it.copy(strokeOn = true, strokeColor = color) }
             }
-            MiniSlider("描边", selected.strokeWidth, 0f..1f) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("描边", selected.strokeWidth, 0f..1f, editableValue = true) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
             MiniSlider("透明度", selected.opacity, 0.05f..1f) { v -> session.change { it.copy(opacity = v) } }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("阴影", selected.shadowOn) { session.change { it.copy(shadowOn = !it.shadowOn) } }
