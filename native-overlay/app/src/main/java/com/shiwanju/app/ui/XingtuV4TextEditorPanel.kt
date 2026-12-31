@@ -60,7 +60,7 @@ private fun XingtuV4Parameter(
             onValueChange = onValue,
             valueRange = range,
             modifier = Modifier.weight(1f).height(30.dp),
-            ringColor = XingtuV4FixedDark.text, activeTrackColor = AppColors.Theme, inactiveTrackColor = XingtuV4FixedDark.line
+        surfaceColor = XingtuV4FixedDark.field
         )
         if (showStepButtons) {
             Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(XingtuV4FixedDark.field).clickable { onValue((value-step).coerceAtLeast(range.start)) }, contentAlignment = Alignment.Center) {
@@ -464,9 +464,6 @@ fun XingtuV4TextEditorPanel(
                             onValueChange = { applyValue(activeIndex, it.toInt().toString()) },
                             valueRange = 0f..100f,
                             modifier = Modifier.fillMaxWidth().height(36.dp),
-                            ringColor = XingtuV4FixedDark.subText,
-                            activeTrackColor = XingtuV4FixedDark.subText,
-                            inactiveTrackColor = XingtuV4FixedDark.line,
                             surfaceColor = XingtuV4FixedDark.field
                         )
                     }
