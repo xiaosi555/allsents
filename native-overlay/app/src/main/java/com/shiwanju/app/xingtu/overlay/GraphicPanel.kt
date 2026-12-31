@@ -1,6 +1,8 @@
 package com.shiwanju.app.xingtu.overlay
 
 import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -12,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,11 +46,20 @@ fun GraphicPanel(s: XingtuOverlaySession) {
         Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     for (item in GraphicTab.entries) {
-                        IconTile(item.symbol, item.title, selected = tab == item) { tab = item }
+                        val active = tab == item
+                        Column(
+                            Modifier.height(44.dp).clickable { tab = item },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                        ) {
+                            Text(item.title, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, color = if (active) Theme.text else Theme.dim, maxLines = 1)
+                            androidx.compose.foundation.layout.Box(Modifier.size(16.dp, 2.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (active) Theme.accent else androidx.compose.ui.graphics.Color.Transparent))
+                        }
                     }
                 }
             }
