@@ -456,11 +456,36 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});
  }
+ function preserveImageFrameDisplayWidth(img,frame){
+  if(!img||!frame)return;
+  const parent=frame.parentElement;
+  const parentWidth=parent?parent.getBoundingClientRect().width:0;
+  const frameWidth=frame.getBoundingClientRect().width;
+  const imageWidth=img.getBoundingClientRect().width;
+  if(!(parentWidth>0&&frameWidth>0&&imageWidth>0))return;
+  const frameDisplay=getComputedStyle(frame).display;
+  if(frameDisplay==='flex'){
+   // Keep full-width alignment containers intact; constrain only the image
+   // inside them so a larger exported bitmap cannot suddenly fill the row.
+   img.style.width=Math.max(1,Math.min(100,imageWidth/frameWidth*100))+'%';
+   img.style.maxWidth='100%';
+  }else{
+   // A fit-content frame otherwise grows when the replacement bitmap has
+   // larger intrinsic dimensions (e.g. backdrop/frame expansion).
+   const widthPercent=Math.max(1,Math.min(100,imageWidth/parentWidth*100));
+   frame.style.width=widthPercent+'%';
+   frame.style.maxWidth='100%';
+   img.style.width='100%';
+   img.style.maxWidth='100%';
+  }
+ }
  window.xingtuReplaceSelectedImage=function(url,alt,notify){
   let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
   if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
   if(!target)return false;
-  target.src=url;target.alt=alt||target.alt||'图片';selectedImage=target;selectedImageFrame=ensureImageFrame(target);
+  const frame=ensureImageFrame(target);
+  preserveImageFrameDisplayWidth(target,frame);
+  target.src=url;target.alt=alt||target.alt||'图片';selectedImage=target;selectedImageFrame=frame;
   if(notify!==false)notifySelection('image');
   notifyChanged();return true;
  };
