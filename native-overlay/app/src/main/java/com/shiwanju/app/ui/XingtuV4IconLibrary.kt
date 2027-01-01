@@ -105,7 +105,7 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "颜色" -> "Color"
     "删除", "删除多选", "移除", "移除图片" -> "Trash2"
     "替换" -> "Replace"
-    "图片" -> "Image"
+    "图片" -> "ImagePlus"
     "图层", "层级" -> "Layers"
     "图文收藏", "收藏" -> "Star"
     "画布" -> "LayoutGridCircles"
@@ -142,7 +142,7 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
 @Composable
 internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
     val lucideKey = when (kind) {
-        "LetterT" -> "text-cursor-input"
+        "LetterT" -> "text-initial"
         "Type" -> "type"
         "Bold" -> "letter-b"
         "Shapes", "Style" -> "shapes"
