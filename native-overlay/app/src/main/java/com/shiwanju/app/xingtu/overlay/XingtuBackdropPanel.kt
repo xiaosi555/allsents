@@ -210,15 +210,19 @@ private fun BackdropColorRow(
             colors.forEach { color ->
                 val chosen = color == selected
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .background(Color(color.r, color.g, color.b))
-                        .border(
-                            if (chosen) 2.dp else 1.dp,
-                            if (chosen) Theme.text else Theme.dim.copy(alpha = 0.35f),
-                            CircleShape,
-                        )
-                        .tap { onSelect(color) },
-                )
+                    Modifier.size(44.dp).tap { onSelect(color) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape)
+                            .background(Color(color.r, color.g, color.b))
+                            .border(
+                                if (chosen) 2.dp else 1.dp,
+                                if (chosen) Theme.text else Theme.dim.copy(alpha = 0.35f),
+                                CircleShape,
+                            ),
+                    )
+                }
             }
         }
     }
