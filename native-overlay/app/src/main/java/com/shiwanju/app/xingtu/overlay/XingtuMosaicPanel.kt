@@ -27,7 +27,7 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
 fun XingtuMosaicPanel(session: XingtuOverlaySession) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
