@@ -1,5 +1,7 @@
 package com.shiwanju.app.ui
 
+import androidx.activity.compose.BackHandler
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material.icons.Icons
@@ -386,6 +389,16 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
  val keyboardController=LocalSoftwareKeyboardController.current
  val focusManager=LocalFocusManager.current
+ val density=LocalDensity.current
+ val imeVisible=WindowInsets.ime.getBottom(density)>0
+ BackHandler(enabled=searchFocused) {
+  if(imeVisible) {
+   keyboardController?.hide()
+  } else {
+   focusManager.clearFocus(force=true)
+   searchFocused=false
+  }
+ }
  val hapticFeedback=LocalHapticFeedback.current
  var searchFocused by remember { mutableStateOf(false) }
  val searchBorderProgress by animateFloatAsState(
