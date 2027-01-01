@@ -232,14 +232,10 @@ private fun Content(
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
-                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
-            }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
-                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
-            }
+            MiniSlider("虚实", item.shadowBlur, 0f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
+            MiniSlider("距离", item.shadowDistance, 0f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
+            MiniSlider("角度", item.shadowAngle, 0f..360f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
+            MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
         }
         TextTab.BOX -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.boxOn) item.boxColor else null, allowsNone = true, historySession = s) { c ->
@@ -255,19 +251,15 @@ private fun Content(
                     }
                 }
             }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("浓度", item.boxOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
-                MiniSlider("留白", item.boxPadding, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
-            }
+            MiniSlider("浓度", item.boxOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
+            MiniSlider("留白", item.boxPadding, 0f..1f, historySession = s) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
         }
         TextTab.GLOW -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OverlayColorRow(if (item.glowOn) item.glowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(glowOn = true, glowColor = c) else it.copy(glowOn = false) }
             }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("大小", item.glowSize, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
-                MiniSlider("强度", item.glowStrength, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
-            }
+            MiniSlider("大小", item.glowSize, 0f..1f, historySession = s) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
+            MiniSlider("强度", item.glowStrength, 0f..1f, historySession = s) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
         }
         TextTab.LAYOUT -> Column(pad, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -285,13 +277,11 @@ private fun Content(
                 Toggle("bold", item.bold) { s.change { it.copy(bold = !it.bold) } }
                 Toggle("italic", item.italic) { s.change { it.copy(italic = !it.italic) } }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("字距", item.letterSpacing, -0.05f..0.8f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v ->
-                    s.change { it.copy(letterSpacing = if (abs(v) < 0.02f) 0f else v) }
-                }
-                MiniSlider("行距", item.lineSpacing, -0.2f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v ->
-                    s.change { it.copy(lineSpacing = if (abs(v) < 0.03f) 0f else v) }
-                }
+            MiniSlider("字距", item.letterSpacing, -0.05f..0.8f, historySession = s) { v ->
+                s.change { it.copy(letterSpacing = if (abs(v) < 0.02f) 0f else v) }
+            }
+            MiniSlider("行距", item.lineSpacing, -0.2f..1f, historySession = s) { v ->
+                s.change { it.copy(lineSpacing = if (abs(v) < 0.03f) 0f else v) }
             }
             MiniSlider("大小", item.scale, 0.3f..5f, editableValue = true, historySession = s) { v -> s.change { it.copy(scale = v) } }
         }
