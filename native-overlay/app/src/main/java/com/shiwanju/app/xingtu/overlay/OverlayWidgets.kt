@@ -194,11 +194,11 @@ fun MiniSlider(
                         textStyle = androidx.compose.ui.text.TextStyle(
                             fontSize = 12.sp,
                             color = Theme.text,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                         ),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { commit() }),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(start = 7.dp, end = 3.dp)
                             .focusRequester(inputFocusRequester)
                             .onFocusChanged { state ->
                                 if (state.isFocused) inputHadFocus = true
