@@ -60,12 +60,12 @@ my_card_light = original_light_surface("MyCard", "0xFFFFFFFF")
 start = s.index('    // 排版页（深色）')
 end = s.index('\n}\n\n@Composable\nfun ShiWanJuTheme', start)
 palette = '''    // 排版画布使用独立的深色语义色；「我的」保留自己的亮/暗模式表面色。
-    val Bg: Color get() = if (darkAppearance) Color(0xFF191919) else Color(0xFFF7F8F9)
-    val Panel: Color get() = if (darkAppearance) Color(0xFF1F1F1F) else Color(0xFFFFFFFF)
-    val Field: Color get() = if (darkAppearance) Color(0xFF252A2E) else Color(0xFFF1F3F5)
-    val Line: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE2E6E9)
-    val TextMain: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF17191B)
-    val TextDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF737B82)
+    val Bg = Color(0xFF121212)
+    val Panel = Color(0xFF1B1B1B)
+    val Field = Color(0xFF222222)
+    val Line = Color(0xFF333333)
+    val TextMain = Color(0xFFDDDDDD)
+    val TextDim = Color(0xFF888888)
     val MyBg: Color get() = if (darkAppearance) Color(0xFF191919) else Color(MY_BG_LIGHT)
     val MyCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F) else Color(MY_CARD_LIGHT)
     val MyText: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF111827)
@@ -343,9 +343,9 @@ if 'val MyBg: Color get() = if (darkAppearance) Color(0xFF191919)' not in s:
     raise SystemExit("My page background must remain independently adaptive")
 if 'val MyCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F)' not in s:
     raise SystemExit("My page card must remain independently adaptive")
-if 'val Bg: Color get() = if (darkAppearance) Color(0xFF191919)' not in s:
-    raise SystemExit("Editorial background palette verification failed")
-if 'val Panel: Color get() = if (darkAppearance) Color(0xFF1F1F1F)' not in s:
-    raise SystemExit("Editorial panel palette verification failed")
+if 'val Bg = Color(0xFF121212)' not in s:
+    raise SystemExit("Editorial canvas must retain its original fixed dark background")
+if 'val Panel = Color(0xFF1B1B1B)' not in s:
+    raise SystemExit("Editorial panel must retain its original fixed dark surface")
 
 print('UI refinements passed: page-scoped adaptive My surfaces, preserved original light surfaces, unified dark base/card palette and existing UI refinements.')
