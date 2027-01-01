@@ -178,12 +178,12 @@ fun TextPanel(s: XingtuOverlaySession) {
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     for (item in TextTab.entries) {
                         val on = tab == item
                         Column(
-                            Modifier.height(44.dp).clickable { tab = item },
+                            Modifier.height(44.dp).widthIn(min = 44.dp).clickable { tab = item }.padding(horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
@@ -223,7 +223,7 @@ private fun Content(
             OverlayColorRow(item.color, historySession = s) { c -> if (c != null) s.change { it.copy(color = c) } }
             MiniSlider("不透明度", item.opacity, 0.1f..1f, pad, labelWidth = 56.dp, historySession = s) { v -> s.change { it.copy(opacity = v) } }
         }
-        TextTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(strokeOn = true, strokeColor = c) else it.copy(strokeOn = false) }
             }
@@ -245,7 +245,10 @@ private fun Content(
             EdgeRow {
                 for (shape in OverlayShape.entries) {
                     val on = item.boxOn && item.boxShape == shape
-                    Box(Modifier.press { s.change { it.copy(boxOn = true, boxShape = shape) } }) {
+                    Box(
+                        Modifier.size(54.dp, 44.dp).tap { s.change { it.copy(boxOn = true, boxShape = shape) } },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         OverlayThumb("shape-${shape.name}", 54.dp, 36.dp, selected = on, fontSize = 15f) {
                             OverlayItem(text = "字", color = OverlayColor.black, boxOn = true, boxColor = OverlayColor.white, boxShape = shape)
                         }
@@ -255,14 +258,14 @@ private fun Content(
             MiniSlider("浓度", item.boxOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
             MiniSlider("留白", item.boxPadding, 0f..1f, historySession = s) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
         }
-        TextTab.GLOW -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextTab.GLOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.glowOn) item.glowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(glowOn = true, glowColor = c) else it.copy(glowOn = false) }
             }
             MiniSlider("大小", item.glowSize, 0f..1f, historySession = s) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
             MiniSlider("强度", item.glowStrength, 0f..1f, historySession = s) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
         }
-        TextTab.LAYOUT -> Column(pad, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextTab.LAYOUT -> Column(pad, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextToggle("竖排", item.vertical) {
                     s.change {
@@ -316,7 +319,7 @@ private fun Toggle(symbol: String, on: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun Presets(s: XingtuOverlaySession, item: OverlayItem) {
-    EdgeRow(spacing = 10.dp, verticalAlignment = Alignment.Top) {
+    EdgeRow(spacing = 8.dp, verticalAlignment = Alignment.Top) {
         for (preset in OverlayPreset.all) {
             Column(
                 Modifier.press { s.change { preset.applied(it) } },
@@ -336,11 +339,11 @@ private fun Presets(s: XingtuOverlaySession, item: OverlayItem) {
 @Composable
 private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in FontCategory.entries) {
                 val on = category == c
                 Column(
-                    Modifier.height(44.dp).tap { onCategory(c) },
+                    Modifier.height(44.dp).widthIn(min = 44.dp).tap { onCategory(c) }.padding(horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 ) {
@@ -352,8 +355,12 @@ private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: Fon
                 }
             }
         }
-        EdgeRow {
-            if (category == FontCategory.MINE) Chip("导入字体", false, symbol = "square.and.arrow.down", onClick = onImport)
+        EdgeRow(spacing = 8.dp) {
+            if (category == FontCategory.MINE) {
+                Box(Modifier.height(68.dp), contentAlignment = Alignment.Center) {
+                    Chip("导入字体", false, symbol = "square.and.arrow.down", onClick = onImport)
+                }
+            }
             for (choice in FontStore.fonts(category)) FontChip(s, choice, item)
         }
         // 只在出错时显示一行原因（导入失败、下载失败）
@@ -374,24 +381,33 @@ private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayI
         if (ready) FontFamily(androidx.compose.ui.text.font.Typeface(OverlayFonts.resolve(choice.id).typeface)) else null
     }
     Box {
-        Row(
-            Modifier.height(44.dp).clip(CircleShape).background(Theme.chip)
-                .border(1.dp, if (on) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, CircleShape)
+        Column(
+            Modifier.width(84.dp).height(68.dp).clip(RoundedCornerShape(8.dp))
+                .background(Theme.chip)
+                .border(1.dp, if (on) Theme.text.copy(alpha = 0.7f) else Theme.dim.copy(alpha = 0.28f), RoundedCornerShape(8.dp))
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null,
                     onLongClick = { if (choice.kind == FontChoice.Kind.CUSTOM) menu = true },
                     onClick = { pick(s, choice) },
                 )
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                .padding(horizontal = 5.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            val fg = if (on) Theme.accent else Theme.text
-            Text(choice.title, fontSize = if (ready) 15.sp else 14.sp, fontFamily = family, color = fg, maxLines = 1)
-            if (progress != null) {
-                Text("${(progress * 100).roundToInt()}%", fontSize = 11.sp, color = fg)
-            } else if (!ready) {
-                Icon(sym("arrow.down.circle"), null, tint = fg, modifier = Modifier.size(13.dp))
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("拾万句 Aa", fontSize = 16.sp, fontFamily = family, color = if (on) Theme.accent else Theme.text, maxLines = 1)
+                if (progress != null) {
+                    Text(
+                        "${(progress * 100).roundToInt()}%",
+                        fontSize = 9.sp,
+                        color = if (on) Theme.accent else Theme.dim,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                } else if (!ready) {
+                    Icon(sym("arrow.down.circle"), null, tint = if (on) Theme.accent else Theme.dim, modifier = Modifier.size(12.dp).align(Alignment.TopEnd))
+                }
             }
+            Text(choice.title, fontSize = 10.sp, color = if (on) Theme.accent else Theme.text, maxLines = 1)
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Theme.panel) {
             DropdownMenuItem(text = { Text("删除这款字体", color = Theme.red) }, onClick = { menu = false; FontStore.delete(choice) })
