@@ -194,16 +194,36 @@ fun XingtuOverlayCanvas(
                                                         val cur = current
                                                         val c = cos(cur.rotation)
                                                         val s = sin(cur.rotation)
-                                                        // Convert the pointer delta from the rotated local axes back to
-                                                        // the image axes before applying it to the item's center.
-                                                        val localX = (pan.x * c - pan.y * s) * cur.scale
-                                                        val localY = (pan.x * s + pan.y * c) * cur.scale
+                                                        // Pointer positions are local to the transformed overlay. Convert
+                                                        // the centroid-to-center vector back into image coordinates, then
+                                                        // apply zoom/rotation around the two-finger centroid rather than
+                                                        // around the overlay's own center.
+                                                        val centroid = Offset(
+                                                            activePointers.sumOf { it.position.x.toDouble() }.toFloat() / activePointers.size,
+                                                            activePointers.sumOf { it.position.y.toDouble() }.toFloat() / activePointers.size,
+                                                        )
+                                                        val localCenterX = wPx / 2f
+                                                        val localCenterY = hPx / 2f
+                                                        val vectorLocalX = (localCenterX - centroid.x) * cur.scale
+                                                        val vectorLocalY = (localCenterY - centroid.y) * cur.scale
+                                                        val vectorX = vectorLocalX * c - vectorLocalY * s
+                                                        val vectorY = vectorLocalX * s + vectorLocalY * c
+                                                        val angleDelta = Math.toRadians(rotation.toDouble()).toFloat()
+                                                        val dc = cos(angleDelta)
+                                                        val ds = sin(angleDelta)
+                                                        val transformedX = (vectorX * dc - vectorY * ds) * zoom
+                                                        val transformedY = (vectorX * ds + vectorY * dc) * zoom
+                                                        // The centroid's own movement is the ordinary pan component.
+                                                        val panX = (pan.x * c - pan.y * s) * cur.scale
+                                                        val panY = (pan.x * s + pan.y * c) * cur.scale
+                                                        val centerDeltaX = panX + transformedX - vectorX
+                                                        val centerDeltaY = panY + transformedY - vectorY
                                                         session.update(item.id) {
                                                             it.copy(
-                                                                cx = it.cx + localX / imageWidthPx,
-                                                                cy = it.cy + localY / imageHeightPx,
+                                                                cx = it.cx + centerDeltaX / imageWidthPx,
+                                                                cy = it.cy + centerDeltaY / imageHeightPx,
                                                                 scale = (it.scale * zoom).coerceIn(0.2f, 10f),
-                                                                rotation = it.rotation + Math.toRadians(rotation.toDouble()).toFloat(),
+                                                                rotation = it.rotation + angleDelta,
                                                             )
                                                         }
                                                     }
