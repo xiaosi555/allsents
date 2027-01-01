@@ -142,21 +142,21 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
 @Composable
 internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
     val lucideKey = when (kind) {
-        "LetterT" -> "text-initial"
-        "Type" -> "type"
-        "Bold" -> "letter-b"
-        "Shapes", "Style" -> "shapes"
-        "AlignLeft" -> "text-align-start"
-        "CircleHalf", "Contrast" -> "contrast"
-        "ImagePlus" -> "image-plus"
-        "Layers" -> "layers"
-        "Star" -> "star"
-        "LayoutGridCircles" -> "layout-grid"
-        "Replace" -> "replace"
-        "SlidersHorizontal" -> "sliders-horizontal"
-        "Crop" -> "crop"
-        "Download" -> "download"
-        "Trash2" -> "trash-2"
+        "LetterT", "文字", "文本", "Aa" -> "text-initial"
+        "Type", "字体" -> "type"
+        "Bold", "字形" -> "letter-b"
+        "Shapes", "Style", "样式", "装饰", "组件" -> "shapes"
+        "AlignLeft", "排版", "对齐", "左对齐", "居中", "右对齐" -> "text-align-start"
+        "CircleHalf", "Contrast", "透明度", "调色" -> "contrast"
+        "ImagePlus", "图片" -> "image-plus"
+        "Layers", "图层", "层级" -> "layers"
+        "Star", "图文收藏", "收藏" -> "star"
+        "LayoutGridCircles", "画布", "版式" -> "layout-grid"
+        "Replace", "替换" -> "replace"
+        "SlidersHorizontal", "调整" -> "sliders-horizontal"
+        "Crop", "裁剪" -> "crop"
+        "Download", "导出" -> "download"
+        "Trash2", "删除", "删除多选", "移除", "移除图片" -> "trash-2"
         else -> null
     }
     if (lucideKey != null) {
