@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,8 +29,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shiwanju.app.xingtu.overlay.ui.Chip
-import com.shiwanju.app.xingtu.overlay.ui.IconTile
 import com.shiwanju.app.xingtu.overlay.ui.Theme
 import com.shiwanju.app.xingtu.overlay.ui.press
 import com.shiwanju.app.xingtu.overlay.ui.sym
@@ -95,7 +94,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
             StickerCategoryTab("我的", category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             StickerCategoryTab("图形", category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
             StickerCategoryTab("标签", category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
@@ -103,7 +102,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 StickerCategoryTab(set.first, category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
-        LazyVerticalGrid(columns=GridCells.Adaptive(48.dp),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        LazyVerticalGrid(columns=GridCells.Adaptive(48.dp),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
@@ -143,12 +142,21 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(28.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-            if(busy)Text("正在导入…",fontSize=12.sp,color=Color.White)
-            issue?.let{Text(it,fontSize=12.sp,color=Color(1f,.45f,.4f),maxLines=1)}
-            session.selected?.takeIf{it.isImage}?.let{item->
-                Chip("白边",item.strokeOn){session.update(item.id){it.copy(strokeOn=!it.strokeOn,strokeColor=OverlayColor.white)}}
-                Chip("阴影",item.shadowOn){session.update(item.id){it.copy(shadowOn=!it.shadowOn,shadowColor=OverlayColor.black,shadowOpacity=.4f,shadowBlur=.6f,shadowDistance=.25f,shadowAngle=90f)}}
+        val selectedImage = session.selected?.takeIf { it.isImage }
+        if (busy || issue != null || selectedImage != null) {
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (busy) Text("正在导入…", fontSize = 12.sp, color = Theme.text, maxLines = 1, modifier = Modifier.weight(1f))
+                issue?.let { Text(it, fontSize = 12.sp, color = Color(1f, .45f, .4f), maxLines = 1, modifier = Modifier.weight(1f)) }
+                selectedImage?.let { item ->
+                    StickerQuickOption("白边", item.strokeOn, Modifier.weight(1f)) {
+                        session.update(item.id) { it.copy(strokeOn = !it.strokeOn, strokeColor = OverlayColor.white) }
+                    }
+                    StickerQuickOption("阴影", item.shadowOn, Modifier.weight(1f)) {
+                        session.update(item.id) {
+                            it.copy(shadowOn = !it.shadowOn, shadowColor = OverlayColor.black, shadowOpacity = .4f, shadowBlur = .6f, shadowDistance = .25f, shadowAngle = 90f)
+                        }
+                    }
+                }
             }
         }
     }
@@ -156,9 +164,22 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
 
 
 @Composable
+private fun StickerQuickOption(title: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(8.dp))
+            .background(Theme.chip)
+            .border(1.dp, if (selected) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(8.dp))
+            .tap(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, fontSize = 12.sp, color = if (selected) Theme.accent else Theme.text, maxLines = 1)
+    }
+}
+
+@Composable
 private fun StickerCategoryTab(title: String, selected: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.height(44.dp).tap(onClick = onClick),
+        Modifier.height(44.dp).widthIn(min = 44.dp).tap(onClick = onClick).padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
