@@ -273,8 +273,14 @@ fun XingtuOverlayCanvas(
                                                 onDragEnd = { session.finishItemGesture() },
                                                 onDragCancel = { session.cancelItemGesture() },
                                             ) { change, _ ->
-                                                // Pointer coordinates are local to the unscaled layout slot.
-                                                val center = Offset(size.width / 2f, size.height / 2f)
+                                                // This handle sits at the overlay's bottom-right corner.
+                                                // Measure the pointer angle around the overlay center, not
+                                                // around the small handle itself; otherwise tiny finger
+                                                // movements near the handle center produce large angle jumps.
+                                                val center = Offset(
+                                                    size.width - wPx / 2f,
+                                                    size.height - hPx / 2f,
+                                                )
                                                 val before = change.previousPosition - center
                                                 val now = change.position - center
                                                 val oldLength = before.getDistance().coerceAtLeast(1f)
