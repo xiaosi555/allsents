@@ -72,7 +72,7 @@ palette = '''    // 排版画布使用独立的深色语义色；「我的」保
     val MyDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF6B7280)
     val MySubText: Color get() = if (darkAppearance) Color(0xFFB7BEC4) else Color(0xFF737B82)
     val MyHint: Color get() = if (darkAppearance) Color(0xFF929AA1) else Color(0xFF92999F)
-    val MyLine: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE5E7EB)'''.replace("MY_BG_LIGHT", my_bg_light).replace("MY_CARD_LIGHT", my_card_light)'''
+    val MyLine: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE5E7EB)'''.replace("MY_BG_LIGHT", my_bg_light).replace("MY_CARD_LIGHT", my_card_light)
 s = s[:start] + palette + s[end:]
 s = replace_once(s,
 '''fun ShiWanJuTheme(dark: Boolean, content: @Composable () -> Unit) {
