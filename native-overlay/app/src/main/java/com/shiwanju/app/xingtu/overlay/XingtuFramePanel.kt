@@ -31,7 +31,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
     val colors=listOf(FrameColor.white,FrameColor.black,FrameColor.hex(0xECEDEF),FrameColor.hex(0xFBFAF6),FrameColor.hex(0xF6F2EA),FrameColor.hex(0x252525),FrameColor.hex(0xD8B7A6))
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         PanelSectionTitle("边框模板")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             FramePreset.all.forEach { preset ->
                 FramePresetPreview(
                     preset = preset,
@@ -41,7 +41,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             }
         }
         PanelSectionTitle("边框外观")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             colors.forEach { color ->
                 val selected = color == session.frameParams.color
                 Box(
@@ -57,7 +57,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             }
             Chip("内框",session.frameParams.inside){session.frameParams=session.frameParams.copy(inside=!session.frameParams.inside)}
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             MiniSlider("粗细",session.frameParams.width,0f..1f,Modifier.weight(1f),labelWidth=40.dp,editableValue=true,historySession=session){session.frameParams=session.frameParams.copy(width=it)}
             MiniSlider("圆角",session.frameParams.radius,0f..1f,Modifier.weight(1f),labelWidth=40.dp,historySession=session){session.frameParams=session.frameParams.copy(radius=it)}
         }
@@ -67,7 +67,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
                 value=session.frameParams.caption,onValueChange={session.frameParams=session.frameParams.copy(caption=it)},
                 placeholder={Text("输入边框文字",color=Theme.dim)},singleLine=true,
                 colors=TextFieldDefaults.colors(focusedContainerColor=Theme.chip,unfocusedContainerColor=Theme.chip,focusedTextColor=Theme.text,unfocusedTextColor=Theme.text,focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent),
-                modifier=Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier=Modifier.fillMaxWidth(),
             )
         }
     }
