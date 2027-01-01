@@ -4,6 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -58,10 +62,21 @@ private val themeOptions = listOf(
 )
 
 @Composable
-fun ThemeSettingsPage(vm: AppViewModel) {
+fun ThemeSettingsPage(vm: AppViewModel, initialSection: String? = null) {
+    val themeRequester = remember { BringIntoViewRequester() }
+    val appearanceRequester = remember { BringIntoViewRequester() }
+    val iconsRequester = remember { BringIntoViewRequester() }
     val systemDark = isSystemInDarkTheme()
     val context = LocalContext.current
     LaunchedEffect(Unit) { HomeGradientStyle.load(context) }
+    LaunchedEffect(initialSection) {
+        delay(120)
+        when (initialSection) {
+            "theme" -> themeRequester.bringIntoView()
+            "appearance" -> appearanceRequester.bringIntoView()
+            "icons" -> iconsRequester.bringIntoView()
+        }
+    }
     LaunchedEffect(vm.appearanceMode, systemDark) {
         AppColors.setAppearanceMode(vm.appearanceMode, systemDark)
     }
@@ -69,7 +84,7 @@ fun ThemeSettingsPage(vm: AppViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Column(Modifier.bringIntoViewRequester(themeRequester), verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionIcon(Icons.Default.Palette)
                 Text("主题色", color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -106,7 +121,7 @@ fun ThemeSettingsPage(vm: AppViewModel) {
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Column(Modifier.bringIntoViewRequester(appearanceRequester), verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionIcon(Icons.Default.Contrast)
                 Text("外观模式", color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -127,7 +142,7 @@ fun ThemeSettingsPage(vm: AppViewModel) {
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Column(Modifier.bringIntoViewRequester(iconsRequester), verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionIcon(Icons.Default.Widgets)
                 Text("图标", color = AppColors.MyText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
