@@ -95,7 +95,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             StickerCategoryTab("我的", category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             StickerCategoryTab("图形", category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
             StickerCategoryTab("标签", category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
@@ -103,7 +103,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 StickerCategoryTab(set.first, category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
-        LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding=PaddingValues(horizontal=16.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
