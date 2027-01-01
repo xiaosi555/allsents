@@ -67,12 +67,9 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                 DoodleColorWell(session.doodleColor) { session.doodleColor = it }
             }
             PanelSectionTitle("标记参数")
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MiniSlider("粗细", session.doodleWidth, 0.003f..0.12f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { session.doodleWidth = it }
-                MiniSlider("浓度", session.doodleOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp) { session.doodleOpacity = it }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniSlider("粗细", session.doodleWidth, 0.003f..0.12f, editableValue = true) { session.doodleWidth = it }
+                MiniSlider("浓度", session.doodleOpacity, 0.1f..1f) { session.doodleOpacity = it }
             }
             PanelSectionTitle("标记操作")
             Row(
