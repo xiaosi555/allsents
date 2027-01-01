@@ -1272,8 +1272,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             listOf("前移" to "↑", "后移" to "↓", "置顶" to "⇈", "置底" to "⇊").forEach { (label, symbol) ->
                                 TextButton(onClick = {
                                     if (id.isNotBlank()) webView?.evaluateJavascript(
-                                        if (label == "前移") "xingtuMoveLayer(${JSONObject.quote(id)},-1)"
-                                        else if (label == "后移") "xingtuMoveLayer(${JSONObject.quote(id)},1)"
+                                        if (label == "前移") "xingtuMoveLayer(${JSONObject.quote(id)},1)"
+                                        else if (label == "后移") "xingtuMoveLayer(${JSONObject.quote(id)},-1)"
                                         else "xingtuMoveLayerToEnd(${JSONObject.quote(id)},${label == "置顶"})", null
                                     ) else vm.toast("请先选择图层")
                                 }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
