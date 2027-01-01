@@ -1255,7 +1255,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     .heightIn(min = 44.dp).padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                XingtuV4DockIcon(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "间距" else "文字", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
+                                XingtuV4DockIcon(if (item.type == "image") "Image" else if (item.type == "decoration") "Shapes" else if (item.type == "spacer") "MoveVertical" else "LetterT", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
                                 XingtuV4DockIcon("确认", if (item.selected) accent else XingtuV4FixedDark.hint, Modifier.size(16.dp).clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) })
                                 Spacer(Modifier.width(8.dp))
                                 Text(item.name, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
@@ -1481,7 +1481,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }, enabled = webReady, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp), modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        XingtuV4DockIcon("文字", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(23.dp))
+                        XingtuV4DockIcon("LetterT", if(selected == XingtuV4Selection.TEXT) accent else Color.White, Modifier.size(23.dp))
                         Text("文字", color = if(selected == XingtuV4Selection.TEXT) accent else Color.White, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
@@ -1490,7 +1490,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     else openSharedPhotoPicker("insert")
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        XingtuV4DockIcon("图片", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(23.dp))
+                        XingtuV4DockIcon("ImagePlus", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(23.dp))
                         Text("图片", color = if(selected == XingtuV4Selection.IMAGE) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -1500,7 +1500,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     webView?.evaluateJavascript("xingtuRefreshLayers()", null)
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        XingtuV4DockIcon("图层", if(panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(23.dp))
+                        XingtuV4DockIcon("Layers", if(panelTab == "图层" && panelVisible) accent else Color.White, Modifier.size(23.dp))
                         Text("图层", color = if(panelTab == "图层" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -1508,7 +1508,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     selected = XingtuV4Selection.NONE; panelTab = "图文收藏"; panelVisible = true
                 }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp), modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        XingtuV4DockIcon("图文收藏", if(panelTab == "图文收藏" && panelVisible) accent else Color.White, Modifier.size(23.dp))
+                        XingtuV4DockIcon("Star", if(panelTab == "图文收藏" && panelVisible) accent else Color.White, Modifier.size(23.dp))
                         Text("图文收藏", color = if(panelTab == "图文收藏" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -1517,7 +1517,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     panelTab = "画布"; canvasSubTab = "画布"; panelVisible = true
                 }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp), modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        XingtuV4DockIcon("画布", if(panelTab == "画布" && panelVisible) accent else Color.White, Modifier.size(23.dp))
+                        XingtuV4DockIcon("LayoutGridCircles", if(panelTab == "画布" && panelVisible) accent else Color.White, Modifier.size(23.dp))
                         Text("画布", color = if(panelTab == "画布" && panelVisible) accent else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
