@@ -47,7 +47,7 @@ s = replace_once(s,
 # rebuilding the shared palette. The My page must not inherit the editorial canvas palette.
 def original_light_surface(name, fallback):
     m = re.search(
-        rf'(?m)^\\s*val {name}: Color get\\(\\) = if \\(darkAppearance\\) Color\\(0x[0-9A-Fa-f]+\\) else Color\\((0x[0-9A-Fa-f]+)\\)',
+        rf'(?m)^\s*val {name}: Color get\(\) = if \(darkAppearance\) Color\(0x[0-9A-Fa-f]+\) else Color\((0x[0-9A-Fa-f]+)\)',
         s
     )
     if not m:
@@ -58,7 +58,7 @@ my_bg_light = original_light_surface("MyBg", "0xFFF7F8F9")
 my_card_light = original_light_surface("MyCard", "0xFFFFFFFF")
 
 start = s.index('    // 排版页（深色）')
-end = s.index('\\n}\\n\\n@Composable\\nfun ShiWanJuTheme', start)
+end = s.index('\n}\n\n@Composable\nfun ShiWanJuTheme', start)
 palette = '''    // 排版画布使用独立的深色语义色；「我的」保留自己的亮/暗模式表面色。
     val Bg: Color get() = if (darkAppearance) Color(0xFF191919) else Color(0xFFF7F8F9)
     val Panel: Color get() = if (darkAppearance) Color(0xFF1F1F1F) else Color(0xFFFFFFFF)
