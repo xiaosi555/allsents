@@ -29,9 +29,9 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 @Composable
 fun XingtuFramePanel(session: XingtuOverlaySession) {
     val colors=listOf(FrameColor.white,FrameColor.black,FrameColor.hex(0xECEDEF),FrameColor.hex(0xFBFAF6),FrameColor.hex(0xF6F2EA),FrameColor.hex(0x252525),FrameColor.hex(0xD8B7A6))
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         PanelSectionTitle("边框模板")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
             FramePreset.all.forEach { preset ->
                 FramePresetPreview(
                     preset = preset,
@@ -45,8 +45,9 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             colors.forEach { color ->
                 val selected = color == session.frameParams.color
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape)
-                        .background(Color(color.r, color.g, color.b))
+                    Modifier.size(44.dp).clip(CircleShape)
+                        .background(Color.Transparent)
+                        .then(Modifier)
                         .border(
                             if (selected) 2.dp else 1.dp,
                             if (selected) Theme.text else Theme.dim.copy(alpha = 0.35f),
@@ -100,7 +101,7 @@ private fun FramePresetPreview(
         }
     }
     Box(
-        Modifier.size(62.dp).clip(RoundedCornerShape(9.dp))
+        Modifier.width(72.dp).height(82.dp).clip(RoundedCornerShape(9.dp))
             .background(Theme.chip)
             .border(
                 if (selected) 1.5.dp else 1.dp,
@@ -110,6 +111,9 @@ private fun FramePresetPreview(
             .tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BitmapImage(preview, Modifier.fillMaxSize().padding(4.dp))
+        Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            BitmapImage(preview, Modifier.fillMaxWidth().weight(1f))
+            Text(preset.title, color = if (selected) Theme.text else Theme.dim, fontSize = 10.sp, maxLines = 1)
+        }
     }
 }
