@@ -136,22 +136,18 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
         }
         if (!markerOnly && session.doodleBrush.category == DoodleCategory.PATTERN) {
             PanelSectionTitle("图案参数", "控制图案分布、间距和方向")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniSlider("间距", session.doodleJitter.spacing, 0.2f..4f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(spacing = it) }
-                MiniSlider("散布", session.doodleJitter.scatter, 0f..3f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(scatter = it) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniSlider("大小抖动", session.doodleJitter.size, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(size = it) }
-                MiniSlider("角度", session.doodleJitter.angle, 0f..1f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(angle = it) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniSlider("数量", session.doodleJitter.count, 1f..8f, Modifier.weight(1f)) { session.doodleJitter = session.doodleJitter.copy(count = it) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniSlider("间距", session.doodleJitter.spacing, 0.2f..4f) { session.doodleJitter = session.doodleJitter.copy(spacing = it) }
+                MiniSlider("散布", session.doodleJitter.scatter, 0f..3f) { session.doodleJitter = session.doodleJitter.copy(scatter = it) }
+                MiniSlider("大小抖动", session.doodleJitter.size, 0f..1f) { session.doodleJitter = session.doodleJitter.copy(size = it) }
+                MiniSlider("角度", session.doodleJitter.angle, 0f..1f) { session.doodleJitter = session.doodleJitter.copy(angle = it) }
+                MiniSlider("数量", session.doodleJitter.count, 1f..8f) { session.doodleJitter = session.doodleJitter.copy(count = it) }
             }
         }
         PanelSectionTitle(if (markerOnly) "标记参数" else "笔刷参数", "拖动滑块可实时调整画布效果")
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            MiniSlider("粗细",session.doodleWidth,0.003f..0.12f,Modifier.weight(1f),labelWidth=40.dp,editableValue=true){session.doodleWidth=it}
-            MiniSlider("浓度",session.doodleOpacity,0.1f..1f,Modifier.weight(1f),labelWidth=40.dp){session.doodleOpacity=it}
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniSlider("粗细", session.doodleWidth, 0.003f..0.12f, editableValue = true) { session.doodleWidth = it }
+            MiniSlider("浓度", session.doodleOpacity, 0.1f..1f) { session.doodleOpacity = it }
         }
         PanelSectionTitle("笔画操作")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
