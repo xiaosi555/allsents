@@ -293,9 +293,12 @@ private fun Content(
 @Composable
 private fun TextToggle(title: String, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(50.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Theme.accent else Theme.chip).tap(onClick = onClick),
+        Modifier.size(50.dp, 44.dp).clip(RoundedCornerShape(8.dp))
+            .background(Theme.chip)
+            .border(1.dp, if (on) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(8.dp))
+            .tap(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Theme.onAccent else Theme.text, maxLines = 1) }
+    ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) Theme.accent else Theme.text, maxLines = 1) }
 }
 
 @Composable
