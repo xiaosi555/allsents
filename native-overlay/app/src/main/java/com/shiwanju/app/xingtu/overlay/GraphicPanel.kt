@@ -41,7 +41,7 @@ private enum class GraphicTab(val title: String, val symbol: String) {
 fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
