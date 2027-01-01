@@ -103,11 +103,11 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 StickerCategoryTab(set.first, category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
-        LazyVerticalGrid(columns=GridCells.Adaptive(46.dp),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        LazyVerticalGrid(columns=GridCells.Adaptive(48.dp),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
-                        Column(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{picker.launch(arrayOf("image/*"))},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                        Column(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{picker.launch(arrayOf("image/*"))},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                             Icon(sym("plus"),null,tint=Theme.accent,modifier=Modifier.size(18.dp))
                             Text("相册",fontSize=10.sp,color=Theme.accent)
                         }
@@ -116,7 +116,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                         var menu by remember { mutableStateOf(false) }
                         val bitmap=remember(entry.id){XingtuStickerStore.load(entry)}
                         Box {
-                            Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).combinedClickable(interactionSource=remember{MutableInteractionSource()},indication=null,onClick={bitmap?.let{session.addImageSticker(it)}},onLongClick={menu=true}),contentAlignment=Alignment.Center) {
+                            Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).combinedClickable(interactionSource=remember{MutableInteractionSource()},indication=null,onClick={bitmap?.let{session.addImageSticker(it)}},onLongClick={menu=true}),contentAlignment=Alignment.Center) {
                                 if(bitmap!=null) Image(bitmap.asImageBitmap(),null,Modifier.fillMaxSize().padding(4.dp))
                             }
                             DropdownMenu(menu,{menu=false}) {
@@ -127,19 +127,19 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 }
                 XingtuStickerCategory.Shapes -> items(StickerArt.all,key={it.id}) { piece ->
                     val thumb=remember(piece.id){StickerArt.image(piece,128)}
-                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).press{
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).press{
                         scope.launch{val full=withContext(Dispatchers.Default){StickerArt.image(piece,1024)};if(full!=null)session.addImageSticker(full,dieCut=true)}
                     },contentAlignment=Alignment.Center){if(thumb!=null)BitmapImage(thumb,Modifier.fillMaxSize().padding(4.dp))}
                 }
                 XingtuStickerCategory.Labels -> items(xingtuStickerLabels.size) { i ->
                     val item=xingtuStickerLabels[i]
-                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).press{
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).press{
                         val id=session.addText(item.text)
                         session.update(id){item.copy(id=id)}
                     },contentAlignment=Alignment.Center){Text(item.text,color=item.color.compose(),fontSize=10.sp,maxLines=1)}
                 }
                 is XingtuStickerCategory.Emoji -> items(xingtuEmojiSets[current.index].second) { emoji ->
-                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{session.addSticker(emoji)},contentAlignment=Alignment.Center){Text(emoji,fontSize=25.sp)}
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip).tap{session.addSticker(emoji)},contentAlignment=Alignment.Center){Text(emoji,fontSize=25.sp)}
                 }
             }
         }
