@@ -43,7 +43,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                             session.doodleOpacity = brush.defaultOpacity
                         }
                     }
-                    repeat(4 - rowBrushes.size) { Spacer(Modifier.width(54.dp)) }
+                    repeat(4 - rowBrushes.size) { Spacer(Modifier.width(48.dp)) }
                 }
             }
             PanelSectionTitle("标记颜色")
