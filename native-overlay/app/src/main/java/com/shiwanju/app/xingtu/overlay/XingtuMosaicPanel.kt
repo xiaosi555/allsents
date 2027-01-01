@@ -2,6 +2,7 @@ package com.shiwanju.app.xingtu.overlay
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,6 +76,11 @@ private fun MosaicStyleTile(
     Column(
         Modifier.size(56.dp, 62.dp).clip(RoundedCornerShape(8.dp))
             .background(if (selected) Theme.chip else Color.Transparent)
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) Theme.text else Theme.dim.copy(alpha = 0.22f),
+                RoundedCornerShape(8.dp),
+            )
             .tap(onClick = onClick),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
