@@ -108,7 +108,7 @@ fun XingtuOverlayPanel(
             }
         }
         Column(
-            Modifier.fillMaxWidth().heightIn(max = contentMaxHeight).verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().heightIn(max = contentMaxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             AnimatedContent(
@@ -149,7 +149,7 @@ private fun OverlayLayerPanel(
     onAdd: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // 图层快捷操作：保持 photo 的图层面板操作位置和顺序。
@@ -306,22 +306,22 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
                 focusedTextColor = Theme.text, unfocusedTextColor = Theme.text,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
             ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("添加文字", false) { session.addText(draft.ifBlank { "输入文字" }); draft = "" }
             Chip("加粗", session.selected?.bold == true) { session.change { it.copy(bold = !it.bold) } }
             Chip("斜体", session.selected?.italic == true) { session.change { it.copy(italic = !it.italic) } }
             Chip("竖排", session.selected?.vertical == true) { session.change { it.copy(vertical = !it.vertical) } }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FontCategory.entries.forEach { item -> Chip(item.title, category == item) { category = item } }
             Chip("导入字体", false) { fontPicker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
         }
         // Font choices use a wrapping vertical grid so the user browses by scrolling
         // the panel vertically, rather than swiping a long horizontal chip strip.
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -369,7 +369,7 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
         }
         // Preset styles follow the same vertical browsing pattern as the font list.
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -393,7 +393,7 @@ private fun OverlayTextControls(session: XingtuOverlaySession) {
                 }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("左对齐", session.selected?.align == OverlayAlign.LEFT) { session.change { it.copy(align = OverlayAlign.LEFT) } }
             Chip("居中", session.selected?.align == OverlayAlign.CENTER) { session.change { it.copy(align = OverlayAlign.CENTER) } }
             Chip("右对齐", session.selected?.align == OverlayAlign.RIGHT) { session.change { it.copy(align = OverlayAlign.RIGHT) } }
@@ -418,12 +418,12 @@ private fun OverlayStickerControls(session: XingtuOverlaySession) {
     }
     val stickers = listOf("✨", "❤️", "🌸", "⭐", "🎀", "☁️", "🌈", "📍", "🏷️", "☀️", "🌙", "💎", "👑", "⚡")
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             stickers.forEach { sticker ->
                 TextButton(onClick = { session.addSticker(sticker) }) { Text(sticker, fontSize = 26.sp) }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             StickerArt.all.forEach { piece ->
                 val image = remember(piece.id) { StickerArt.image(piece, 144) }
                 Column(
@@ -438,7 +438,7 @@ private fun OverlayStickerControls(session: XingtuOverlaySession) {
             }
             TextButton(onClick = { picker.launch(arrayOf("image/*")) }) { Text("相册导入", color = Theme.accent, fontSize = 12.sp) }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("复制", false) { session.selectedId?.let { session.duplicate(it) } }
             Chip("删除", false) { session.selectedId?.let { session.remove(it) } }
         }
@@ -450,7 +450,7 @@ private fun OverlayStyleControls(session: XingtuOverlaySession) {
     val selected = session.selected
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         if (selected == null) {
-            Text("先在画布中选中一个装饰对象", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("先在画布中选中一个装饰对象", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier)
         } else {
             OverlayColorRow(selected.color, historySession = session) { color -> if (color != null) session.change { it.copy(color = color) } }
             OverlayColorRow(if (selected.strokeOn) selected.strokeColor else null, allowsNone = true, historySession = session) { color ->
@@ -458,7 +458,7 @@ private fun OverlayStyleControls(session: XingtuOverlaySession) {
             }
             MiniSlider("描边", selected.strokeWidth, 0f..1f, editableValue = true, historySession = session) { v -> session.change { it.copy(strokeOn = true, strokeWidth = v) } }
             MiniSlider("透明度", selected.opacity, 0.05f..1f, historySession = session) { v -> session.change { it.copy(opacity = v) } }
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("阴影", selected.shadowOn) { session.change { it.copy(shadowOn = !it.shadowOn) } }
                 Chip("底色", selected.boxOn) { session.change { it.copy(boxOn = !it.boxOn) } }
                 Chip("发光", selected.glowOn) { session.change { it.copy(glowOn = !it.glowOn) } }
