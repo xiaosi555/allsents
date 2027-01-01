@@ -43,22 +43,36 @@ s = replace_once(s,
             else -> systemDark
         }
     }''', 'appearance mode state')
+# Capture the original light-mode My surfaces produced by apply_theme_colors.py before
+# rebuilding the shared palette. The My page must not inherit the editorial canvas palette.
+def original_light_surface(name, fallback):
+    m = re.search(
+        rf'(?m)^\\s*val {name}: Color get\\(\\) = if \\(darkAppearance\\) Color\\(0x[0-9A-Fa-f]+\\) else Color\\((0x[0-9A-Fa-f]+)\\)',
+        s
+    )
+    if not m:
+        raise SystemExit("Unable to preserve original light surface for " + name)
+    return m.group(1)
+
+my_bg_light = original_light_surface("MyBg", "0xFFF7F8F9")
+my_card_light = original_light_surface("MyCard", "0xFFFFFFFF")
+
 start = s.index('    // 排版页（深色）')
-end = s.index('\n}\n\n@Composable\nfun ShiWanJuTheme', start)
-palette = '''    // 全局外观调色板：排版、我的、公众号、表单和弹窗共用语义色。
-    val Bg: Color get() = if (darkAppearance) Color(0xFF111315) else Color(0xFFF7F8F9)
-    val Panel: Color get() = if (darkAppearance) Color(0xFF1C2023) else Color(0xFFFFFFFF)
+end = s.index('\\n}\\n\\n@Composable\\nfun ShiWanJuTheme', start)
+palette = '''    // 排版画布使用独立的深色语义色；「我的」保留自己的亮/暗模式表面色。
+    val Bg: Color get() = if (darkAppearance) Color(0xFF191919) else Color(0xFFF7F8F9)
+    val Panel: Color get() = if (darkAppearance) Color(0xFF1F1F1F) else Color(0xFFFFFFFF)
     val Field: Color get() = if (darkAppearance) Color(0xFF252A2E) else Color(0xFFF1F3F5)
     val Line: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE2E6E9)
     val TextMain: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF17191B)
     val TextDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF737B82)
-    val MyBg: Color get() = Bg
-    val MyCard: Color get() = Panel
-    val MyText: Color get() = TextMain
-    val MyDim: Color get() = TextDim
-    val MySubText: Color get() = TextDim
+    val MyBg: Color get() = if (darkAppearance) Color(0xFF191919) else Color(MY_BG_LIGHT)
+    val MyCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F) else Color(MY_CARD_LIGHT)
+    val MyText: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF111827)
+    val MyDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF6B7280)
+    val MySubText: Color get() = if (darkAppearance) Color(0xFFB7BEC4) else Color(0xFF737B82)
     val MyHint: Color get() = if (darkAppearance) Color(0xFF929AA1) else Color(0xFF92999F)
-    val MyLine: Color get() = Line'''
+    val MyLine: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE5E7EB)'''.replace("MY_BG_LIGHT", my_bg_light).replace("MY_CARD_LIGHT", my_card_light)'''
 s = s[:start] + palette + s[end:]
 s = replace_once(s,
 '''fun ShiWanJuTheme(dark: Boolean, content: @Composable () -> Unit) {
@@ -318,12 +332,20 @@ s = s.replace('val TextMain: Color get() = if (darkAppearance) Color(0xFFF1F3F4)
               'val TextMain = Color(0xFFDDDDDD)')
 s = s.replace('val TextDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF737B82)',
               'val TextDim = Color(0xFF888888)')
-s = s.replace('val MyBg: Color get() = Bg', 'val MyBg: Color get() = if (darkAppearance) Color(0xFF111315) else Color(0xFFF7F7F7)')
-s = s.replace('val MyCard: Color get() = Panel', 'val MyCard: Color get() = if (darkAppearance) Color(0xFF1C2023) else Color(0xFFFFFFFF)')
+# MyBg/MyCard are page-scoped adaptive surfaces; never replace them with the
+# fixed editorial Bg/Panel colors here.
 s = s.replace('val MyText: Color get() = TextMain', 'val MyText: Color get() = if (darkAppearance) Color(0xFFF1F3F4) else Color(0xFF111827)')
 s = s.replace('val MyDim: Color get() = TextDim', 'val MyDim: Color get() = if (darkAppearance) Color(0xFFA8B0B6) else Color(0xFF6B7280)')
 s = s.replace('val MySubText: Color get() = TextDim', 'val MySubText: Color get() = MyDim')
 s = s.replace('val MyLine: Color get() = Line', 'val MyLine: Color get() = if (darkAppearance) Color(0xFF353B40) else Color(0xFFE5E7EB)')
 write(p, s)
+if 'val MyBg: Color get() = if (darkAppearance) Color(0xFF191919)' not in s:
+    raise SystemExit("My page background must remain independently adaptive")
+if 'val MyCard: Color get() = if (darkAppearance) Color(0xFF1F1F1F)' not in s:
+    raise SystemExit("My page card must remain independently adaptive")
+if 'val Bg: Color get() = if (darkAppearance) Color(0xFF191919)' not in s:
+    raise SystemExit("Editorial background palette verification failed")
+if 'val Panel: Color get() = if (darkAppearance) Color(0xFF1F1F1F)' not in s:
+    raise SystemExit("Editorial panel palette verification failed")
 
-print('UI refinements passed: global dark palette, right-aligned hints, shared back icon, official dialogs, ordered image selection and directional folder label.')
+print('UI refinements passed: page-scoped adaptive My surfaces, preserved original light surfaces, unified dark base/card palette and existing UI refinements.')
