@@ -142,14 +142,10 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniSlider("虚实", item.shadowBlur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
-                MiniSlider("距离", item.shadowDistance, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
-            }
-            Row(pad, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MiniSlider("角度", item.shadowAngle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
-                MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
-            }
+            MiniSlider("虚实", item.shadowBlur, 0f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
+            MiniSlider("距离", item.shadowDistance, 0f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
+            MiniSlider("角度", item.shadowAngle, 0f..360f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
+            MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
         }
         GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             MiniSlider("宽", item.size * item.scale, 0.03f..1.4f, editableValue = true, labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
