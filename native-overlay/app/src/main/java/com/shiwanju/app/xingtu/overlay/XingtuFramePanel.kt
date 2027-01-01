@@ -45,16 +45,19 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             colors.forEach { color ->
                 val selected = color == session.frameParams.color
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape)
-                        .background(Color.Transparent)
-                        .then(Modifier)
-                        .border(
-                            if (selected) 2.dp else 1.dp,
-                            if (selected) Theme.text else Theme.dim.copy(alpha = 0.35f),
-                            CircleShape,
-                        )
-                        .tap { session.frameParams = session.frameParams.copy(color = color) },
-                )
+                    Modifier.size(44.dp).tap { session.frameParams = session.frameParams.copy(color = color) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape)
+                            .background(Color(color.r, color.g, color.b))
+                            .border(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) Theme.text else Theme.dim.copy(alpha = 0.35f),
+                                CircleShape,
+                            ),
+                    )
+                }
             }
             Chip("内框",session.frameParams.inside){session.frameParams=session.frameParams.copy(inside=!session.frameParams.inside)}
         }
