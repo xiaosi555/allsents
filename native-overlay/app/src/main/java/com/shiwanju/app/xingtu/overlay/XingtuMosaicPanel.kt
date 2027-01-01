@@ -74,7 +74,7 @@ private fun MosaicStyleTile(
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.size(56.dp, 62.dp).clip(RoundedCornerShape(8.dp))
+        Modifier.size(60.dp, 72.dp).clip(RoundedCornerShape(8.dp))
             .background(if (selected) Theme.chip else Color.Transparent)
             .border(
                 if (selected) 1.5.dp else 1.dp,
@@ -139,6 +139,6 @@ private fun MosaicStyleTile(
                 }
             }
         }
-        Text(style.title, color = if (selected) Theme.text else Theme.dim, fontSize = 10.sp, maxLines = 1)
+        Text(style.title, color = if (selected) Theme.text else Theme.dim, fontSize = 11.sp, maxLines = 1)
     }
 }
