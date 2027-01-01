@@ -44,7 +44,7 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 
 fun OverlayColor.compose(): Color = Color(r, g, b)
 
-/** 横向滚动的一排，两边留 16 的内边距（内容可以滚到屏幕边缘）。 */
+/** 横向滚动的一排；左右 16dp 内边距由装饰面板根容器统一负责。 */
 @Composable
 fun EdgeRow(spacing: Dp = 8.dp, verticalAlignment: Alignment.Vertical = Alignment.CenterVertically, content: @Composable RowScope.() -> Unit) {
     Row(
