@@ -678,7 +678,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   Spacer(Modifier.height(16.dp))
   OutlinedTextField(
    value=query,
-   onValueChange={query=it},
+   onValueChange={ value ->
+    if(value != query) category="全部"
+    query=value
+   },
    modifier=Modifier.fillMaxWidth()
     .onFocusChanged { state ->
      searchFocused=state.isFocused
@@ -693,6 +696,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    trailingIcon={
     if(query.isNotEmpty()) IconButton(onClick={
      query=""
+     category="全部"
      searchFocused=false
      keyboardController?.hide()
      focusManager.clearFocus(force=true)
@@ -726,7 +730,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    }
    history.forEach { h ->
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-     Text(h,Modifier.weight(1f).clickable { query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp,maxLines=1)
+     Text(h,Modifier.weight(1f).clickable { category="全部"; query=h }.padding(vertical=10.dp),color=AppColors.MyDim,fontSize=14.sp,maxLines=1)
      IconButton(onClick={
       history=history.filterNot { it==h }
       prefs.edit().putString("history",history.joinToString("\n")).apply()
