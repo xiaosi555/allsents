@@ -33,12 +33,12 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
     )
     Column(
         Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         PanelSectionTitle("画布比例")
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BackdropRatio.entries.forEachIndexed { index, ratio ->
@@ -126,7 +126,7 @@ private fun BackdropFillTile(
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.width(68.dp).clip(RoundedCornerShape(9.dp))
+        Modifier.width(76.dp).height(76.dp).clip(RoundedCornerShape(9.dp))
             .background(if (selected) Theme.chip else Color.Transparent)
             .border(
                 if (selected) 1.5.dp else 1.dp,
@@ -138,7 +138,7 @@ private fun BackdropFillTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Canvas(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(6.dp))) {
+        Canvas(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(6.dp))) {
             val a = Color(colorA.r, colorA.g, colorA.b)
             val b = Color(colorB.r, colorB.g, colorB.b)
             drawRect(Theme.panel)
@@ -210,7 +210,7 @@ private fun BackdropColorRow(
             colors.forEach { color ->
                 val chosen = color == selected
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape)
+                    Modifier.size(44.dp).clip(CircleShape)
                         .background(Color(color.r, color.g, color.b))
                         .border(
                             if (chosen) 2.dp else 1.dp,
