@@ -369,7 +369,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  DisposableEffect(context) {
   val preferenceNames = listOf(
    "quote_card_interactions", "readest_library", "xingtu_v4_canvas_prefs",
-   "conversion_search_history", "official_account", "backup_ui"
+   "conversion_search_history", "official_account", "backup_ui", "record_library_v1"
   )
   val observed = preferenceNames.map { context.getSharedPreferences(it,Context.MODE_PRIVATE) }
   val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -404,21 +404,21 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
   val savedStyles=vm.data.styles.map { style ->
    val body=android.text.Html.fromHtml(style.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-   GlobalHit("style:"+style.id,"版式",style.name,
+   GlobalHit("style:"+style.id,"文案",style.name,
     listOf("自定义版式 已保存",style.category,style.tags.joinToString(" "),style.type,body,style.updatedAt)
      .filter { it.isNotBlank() }.joinToString(" · "),"layout")
   }
   val articleRecords=RecordLibraryStore.load(context,"article").map { entry ->
    GlobalHit("record:article:"+entry.id,"文章",entry.title,
-    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"文章记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"xiumi_article_layout")
+    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"文章记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"article_record_home")
   }
   val textRecords=RecordLibraryStore.load(context,"text").map { entry ->
    GlobalHit("record:text:"+entry.id,"文案",entry.title,
-    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"文案记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"my:texts")
+    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"文案记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"copy_record_home")
   }
   val drawingRecords=RecordLibraryStore.load(context,"image").map { entry ->
    GlobalHit("record:image:"+entry.id,"作图",entry.title,
-    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"作图记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"my:images")
+    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"作图记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"image_record_home")
   }
   val readerBooks=ReadestLocalStore.loadBooks(context).map { book ->
    val fileName=runCatching { android.net.Uri.parse(book.uri).lastPathSegment.orEmpty() }.getOrDefault("")
@@ -641,7 +641,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   )
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   listOf("全部","文案","文章","阅读","其他","作图","拾万句","版式").forEach { tab ->
+   listOf("全部","文案","文章","阅读","其他","作图","拾万句").forEach { tab ->
     Text(tab,Modifier.background(if(category==tab) AppColors.MyText.copy(alpha=.12f) else AppColors.MyCard,RoundedCornerShape(8.dp)).clickable { category=tab }.padding(horizontal=10.dp,vertical=7.dp),color=if(category==tab) AppColors.MyText else AppColors.MyDim,fontSize=13.sp)
    }
   }
@@ -672,22 +672,22 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
       save(query)
       when {
        hit.id.startsWith("record:article:") -> {
-        context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id.removePrefix("record:article:")).apply()
-        onNavigate(hit.route)
-       }
-       hit.id.startsWith("record:text:") -> {
-        context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_text_record_id",hit.id.removePrefix("record:text:")).apply()
+        context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_article_record_id",hit.id.removePrefix("record:article:")).apply()
         onNavigate(hit.route)
        }
        hit.id.startsWith("record:image:") -> {
         context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_image_record_id",hit.id.removePrefix("record:image:")).apply()
         onNavigate(hit.route)
        }
+       hit.type=="文案" && hit.id.startsWith("record:text:") -> {
+        context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_text_record_id",hit.id.removePrefix("record:text:")).apply()
+        onNavigate(hit.route)
+       }
        hit.type=="文案" && !hit.id.startsWith("style:") -> {
         context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
         onNavigate("quote_cards")
        }
-       (hit.type=="文案" || hit.type=="版式") && hit.id.startsWith("style:") -> onNavigate(hit.route)
+       hit.type=="文案" && hit.id.startsWith("style:") -> onNavigate(hit.route)
        hit.type=="文章" -> {
         context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply()
         onNavigate(hit.route)
