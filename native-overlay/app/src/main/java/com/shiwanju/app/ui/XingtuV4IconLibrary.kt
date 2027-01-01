@@ -102,7 +102,7 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "描边", "边框" -> "Outline"
     "阴影" -> "Shadow"
     "发光" -> "Glow"
-    "背景", "背景图片" -> "Background"
+    "背景图片" -> "Background"
     "排版", "对齐", "左对齐", "居中", "右对齐" -> "AlignLeft"
     "透明度" -> "CircleHalf"
     "颜色" -> "Color"
