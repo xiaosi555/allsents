@@ -20,26 +20,42 @@ if "private val ProfilePageBg" not in s:
         raise SystemExit("MyScreen anchor not found")
     s = s.replace(anchor, palette + anchor, 1)
 
-old = 'PageSystemBarAppearance(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg)'
-new = 'PageSystemBarAppearance(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg })'
-if old in s:
-    s = s.replace(old, new, 1)
+new = 'PageSystemBarAppearance(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MySectionBg })'
+old_status_candidates = [
+    'PageSystemBarAppearance(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg)',
+    'PageSystemBarAppearance(if (route == "official") Color(0xFFF0F0F0) else AppColors.MySectionBg)',
+    'PageSystemBarAppearance(if (route == "official" && !AppColors.IsDark) Color(0xFFF0F0F0) else AppColors.MySectionBg)',
+    'PageSystemBarAppearance(AppColors.MySectionBg)',
+    'PageSystemBarAppearance(AppColors.MyBg)',
+]
+status_match = next((item for item in old_status_candidates if item in s), None)
+if status_match:
+    s = s.replace(status_match, new, 1)
 elif new not in s:
-    raise SystemExit("System-bar route anchor not found")
+    raise SystemExit("System-bar route anchor not found after profile header patch")
 
-old = 'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding())'
-new = 'Column(Modifier.fillMaxSize().background(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MyBg }).systemBarsPadding())'
-if old in s:
-    s = s.replace(old, new, 1)
+new = 'Column(Modifier.fillMaxSize().background(when (route) { "official" -> Color(0xFFF0F0F0); "profile" -> ProfilePageBg; else -> AppColors.MySectionBg }).systemBarsPadding())'
+old_root_candidates = [
+    'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MyBg).systemBarsPadding())',
+    'Column(Modifier.fillMaxSize().background(if (route == "official") Color(0xFFF0F0F0) else AppColors.MySectionBg).systemBarsPadding())',
+    'Column(Modifier.fillMaxSize().background(AppColors.MySectionBg).systemBarsPadding())',
+    'Column(Modifier.fillMaxSize().background(AppColors.MyBg).systemBarsPadding())',
+]
+root_match = next((item for item in old_root_candidates if item in s), None)
+if root_match:
+    s = s.replace(root_match, new, 1)
 elif new not in s:
-    raise SystemExit("Root background route anchor not found")
+    raise SystemExit("Root background route anchor not found after profile header patch")
 
 old = '.background(colors.surface).padding(horizontal = 16.dp)) {\n            Row(Modifier.fillMaxWidth().height(108.dp)'
+scoped = '.background(AppColors.MySectionCard).padding(horizontal = 16.dp)) {\n            Row(Modifier.fillMaxWidth().height(108.dp)'
 new = '.background(ProfileCardBg).padding(horizontal = 16.dp)) {\n            Row(Modifier.fillMaxWidth().height(108.dp)'
 if old in s:
     s = s.replace(old, new, 1)
+elif scoped in s:
+    s = s.replace(scoped, new, 1)
 elif new not in s:
-    raise SystemExit("Profile card anchor not found")
+    raise SystemExit("Profile card anchor not found after profile header patch")
 
 s = s.replace(
 '''        AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },
@@ -97,6 +113,7 @@ required = ['private val ProfilePageBg', 'Color(0xFF191919)', 'Color(0xFF1F1F1F)
 for token in required:
     if token not in s:
         raise SystemExit("Profile palette verification failed: " + token)
+s = s.replace('containerColor = AppColors.MySectionCard', 'containerColor = ProfileCardBg')
 if s.count('containerColor = ProfileCardBg') != 2:
     raise SystemExit("Expected exactly two profile dialogs to use #1F1F1F")
 source.write_text(s, encoding="utf-8")
