@@ -81,6 +81,7 @@ object AppLineIcons {
         "bookmark" to listOf("M6 4H18V20L12 16L6 20Z"),
         "bookmark-outline" to listOf("M6 4H18V20L12 16L6 20Z"),
         "list" to listOf("M9 5H20", "M9 12H20", "M9 19H20", "M4 5H4.1", "M4 12H4.1", "M4 19H4.1"),
+        "list-ordered" to listOf("M10 6H21", "M10 12H21", "M10 18H21", "M4 6H5V3.5", "M4 3.5H5", "M4 14H5V11.5", "M4 11.5H5", "M4 21H5V18.5", "M4 18.5H5"),
         "note" to listOf("M5 4H19V16L14 20H5Z", "M14 20V16H19", "M8 9H16", "M8 12H15"),
         "palette" to listOf("M12 4A8 8 0 1 0 20 12H16A2 2 0 0 1 14 10V9A5 5 0 0 0 12 4Z", "M8 10A1 1 0 1 0 8 10.1Z", "M12 7A1 1 0 1 0 12 7.1Z"),
         "tune" to listOf("M4 6H20", "M4 12H20", "M4 18H20", "M8 4V8", "M15 10V14", "M10 16V20"),
