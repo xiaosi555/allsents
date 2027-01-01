@@ -77,6 +77,13 @@ private fun XingtuOverlaySession.changeGraphic(body: (GraphicStyle) -> GraphicSt
 /** 点击任意形状都新建对象，不覆盖画布上已有的形状。 */
 @Composable
 private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 2.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(s.graphicKindSelection.title, fontSize = 12.sp, color = Theme.dim, maxLines = 1)
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(6),
         modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 156.dp),
@@ -129,7 +136,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             }
             MiniSlider("不透明度", item.opacity, 0.05f..1f, pad, labelWidth = 56.dp, historySession = s) { v -> s.change { it.copy(opacity = v) } }
         }
-        GraphicTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GraphicTab.STROKE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { i ->
                     if (c != null) i.copy(strokeOn = true, strokeColor = c)
@@ -147,7 +154,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             MiniSlider("角度", item.shadowAngle, 0f..360f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
             MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
         }
-        GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniSlider("宽", item.size * item.scale, 0.03f..1.4f, editableValue = true, labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
             // 高按"高 / 宽"调，滑条用对数刻度：细长的字幕条和瘦高的竖条都好调。
             MiniSlider("高", log2(max(g.aspect, 0.05f)), -4.3f..2f, labelWidth = 40.dp, historySession = s) { v -> s.changeGraphic { it.copy(aspect = 2f.pow(v)) } }
