@@ -102,6 +102,10 @@ object AppLineIcons {
         "star" to listOf("M12 4L14.5 9.2L20 10L16 14L17 20L12 17.2L7 20L8 14L4 10L9.5 9.2Z"),
         // 醒图装饰：简洁直线型工具图标
         "paintbrush" to listOf("M5 19L8 13L16 5L19 8L11 16Z", "M8 13L11 16", "M16 5L19 8"),
+        "paintbrush-vertical" to listOf("M9 4H15V13L12 16L9 13Z", "M12 16V21", "M9 7H15"),
+        "pen-line" to listOf("M5 19L8 18L19 7L16 4L5 15Z", "M14 6L18 10", "M4 20H10"),
+        "crayon" to listOf("M7 4H17V20H7Z", "M7 8H17", "M7 16H17"),
+        "lightbulb" to listOf("M9 18H15", "M10 21H14", "M8 14A6 6 0 1 1 16 14L15 17H9Z", "M12 6V10"),
         "highlighter" to listOf("M4 16L14 6L18 10L8 20H4Z", "M14 6L18 10", "M4 20H20"),
         "pencil" to listOf("M4 20L8 19L19 8L16 5L5 16Z", "M14 7L17 10"),
         "brush" to listOf("M5 19L9 15L16 5L19 8L12 17L8 20Z", "M5 19L4 21"),
