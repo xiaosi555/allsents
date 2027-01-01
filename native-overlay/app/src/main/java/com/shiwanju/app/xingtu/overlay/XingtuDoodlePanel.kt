@@ -86,7 +86,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     }
     val freehand = DoodleBrush.entries.filter { it.category == DoodleCategory.PEN }
     val patterns = DoodleBrush.entries.filter { it.category == DoodleCategory.PATTERN }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         PanelSectionTitle("工具类型", "先选择绘制方式，再调整对应参数")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val choices = if (markerOnly) DoodleBrush.shapes else freehand + patterns + DoodleBrush.ERASER
