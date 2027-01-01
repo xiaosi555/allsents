@@ -389,18 +389,17 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  val context=LocalContext.current
  val keyboardController=LocalSoftwareKeyboardController.current
  val focusManager=LocalFocusManager.current
+ val hapticFeedback=LocalHapticFeedback.current
+ var searchFocused by remember { mutableStateOf(false) }
  val density=LocalDensity.current
  val imeVisible=WindowInsets.ime.getBottom(density)>0
  BackHandler(enabled=searchFocused) {
-  if(imeVisible) {
-   keyboardController?.hide()
-  } else {
+  if(imeVisible) keyboardController?.hide()
+  else {
    focusManager.clearFocus(force=true)
    searchFocused=false
   }
  }
- val hapticFeedback=LocalHapticFeedback.current
- var searchFocused by remember { mutableStateOf(false) }
  val searchBorderProgress by animateFloatAsState(
   targetValue=if(searchFocused) 1f else 0f,
   animationSpec=tween(durationMillis=2000),
