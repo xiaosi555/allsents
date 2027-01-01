@@ -137,20 +137,21 @@ fun IconTile(
 ) {
     val fg = if (selected) Theme.accent else Theme.text
     Column(
-        Modifier.widthIn(min = 54.dp).clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Theme.accent.copy(alpha = 0.16f) else Color.Transparent)
-            .border(1.dp, if (selected) Theme.accent.copy(alpha = 0.72f) else Color.Transparent, RoundedCornerShape(10.dp))
+        Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) Theme.chip else Color.Transparent)
+            .border(1.dp, if (selected) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(8.dp))
             .alpha(if (enabled) 1f else 0.35f).tap(enabled) { onClick() }
-            .padding(horizontal = 7.dp, vertical = 7.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(Modifier.size(width = 38.dp, height = 26.dp), contentAlignment = Alignment.Center) {
-            Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(23.dp))
+        Box(Modifier.size(width = 24.dp, height = 22.dp), contentAlignment = Alignment.Center) {
+            Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(20.dp))
             if (badge != null) CornerBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp))
             else if (modified) Box(Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 2.dp).size(6.dp).background(Theme.accent, CircleShape))
         }
-        Text(title, fontSize = 11.5.sp, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontSize = 11.sp, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -159,8 +160,8 @@ fun IconTile(
 fun PanelSectionTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Text(
         title,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        fontSize = 13.sp,
+        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
         color = Theme.text,
         maxLines = 1,
