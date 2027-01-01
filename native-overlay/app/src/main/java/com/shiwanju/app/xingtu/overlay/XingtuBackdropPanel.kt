@@ -1,18 +1,22 @@
 package com.shiwanju.app.xingtu.overlay
 
 import com.shiwanju.app.xingtu.overlay.ui.PanelSectionTitle
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shiwanju.app.xingtu.overlay.ui.Theme
@@ -51,11 +55,16 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
         PanelSectionTitle("背景填充")
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BackdropFill.entries.forEach { fill ->
-                IconTile(fill.symbol, fill.title, selected = p.fill == fill) {
+                BackdropFillTile(
+                    fill = fill,
+                    colorA = p.colorA,
+                    colorB = p.colorB,
+                    selected = p.fill == fill,
+                ) {
                     session.backdropParams = p.copy(fill = fill)
                 }
             }
@@ -117,6 +126,78 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BackdropFillTile(
+    fill: BackdropFill,
+    colorA: FrameColor,
+    colorB: FrameColor,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        Modifier.width(68.dp).clip(RoundedCornerShape(9.dp))
+            .background(if (selected) Theme.chip else Color.Transparent)
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) Theme.text else Color.Transparent,
+                RoundedCornerShape(9.dp),
+            )
+            .tap(onClick = onClick)
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Canvas(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(6.dp))) {
+            val a = Color(colorA.r, colorA.g, colorA.b)
+            val b = Color(colorB.r, colorB.g, colorB.b)
+            drawRect(Theme.panel)
+            when (fill) {
+                BackdropFill.BLUR -> {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            listOf(Color(0xFF486A75), Color(0xFFB4A18A), Color(0xFF6C8268)),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height),
+                        ),
+                    )
+                    drawCircle(Color(0x66F4D8A8), size.minDimension * 0.42f, Offset(size.width * 0.28f, size.height * 0.35f))
+                    drawCircle(Color(0x777DA8A0), size.minDimension * 0.5f, Offset(size.width * 0.76f, size.height * 0.65f))
+                    drawRect(Color.Black.copy(alpha = 0.16f))
+                }
+                BackdropFill.SOLID -> drawRect(a)
+                BackdropFill.GRADIENT -> drawRect(
+                    brush = Brush.linearGradient(listOf(a, b), start = Offset.Zero, end = Offset(size.width, size.height)),
+                )
+                BackdropFill.CHECKS -> {
+                    drawRect(a)
+                    val cell = size.width / 6f
+                    for (row in 0..4) for (col in 0..6) {
+                        if ((row + col) % 2 == 0) {
+                            drawRect(b, topLeft = Offset(col * cell, row * cell), size = androidx.compose.ui.geometry.Size(cell, cell))
+                        }
+                    }
+                }
+                BackdropFill.DOTS -> {
+                    drawRect(a)
+                    val step = size.width / 5f
+                    for (row in 0..4) for (col in 0..5) {
+                        drawCircle(b, step * 0.16f, Offset(col * step + step / 2f, row * step + step / 2f))
+                    }
+                }
+                BackdropFill.STRIPES -> {
+                    drawRect(a)
+                    val step = size.width / 5f
+                    for (i in -5..10) {
+                        val x = i * step
+                        drawLine(b, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = step * 0.42f)
+                    }
+                }
+            }
+        }
+        Text(fill.title, fontSize = 11.sp, color = if (selected) Theme.text else Theme.dim, maxLines = 1)
     }
 }
 
