@@ -20,9 +20,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** 画布比例。value = 宽 / 高，原比例没有固定值。 */
-enum class BackdropRatio(val title: String, val value: Float?) {
-    ORIGINAL("原比例", null), R1X1("1:1", 1f), R3X4("3:4", 3f / 4), R4X3("4:3", 4f / 3), R4X5("4:5", 4f / 5),
-    R9X16("9:16", 9f / 16), R16X9("16:9", 16f / 9), R2X3("2:3", 2f / 3), R3X2("3:2", 3f / 2),
+enum class BackdropRatio(val title: String, val value: Float?, val symbol: String) {
+    ORIGINAL("原比例", null, "ratio-original"), R1X1("1:1", 1f, "ratio-square"),
+    R3X4("3:4", 3f / 4, "ratio-portrait"), R4X3("4:3", 4f / 3, "ratio-landscape"),
+    R4X5("4:5", 4f / 5, "ratio-portrait"), R9X16("9:16", 9f / 16, "ratio-portrait"),
+    R16X9("16:9", 16f / 9, "ratio-landscape"), R2X3("2:3", 2f / 3, "ratio-portrait"),
+    R3X2("3:2", 3f / 2, "ratio-landscape"),
 }
 
 enum class BackdropFill(val title: String, val symbol: String) {
