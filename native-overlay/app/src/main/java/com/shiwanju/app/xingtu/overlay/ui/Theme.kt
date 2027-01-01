@@ -134,11 +134,12 @@ fun IconTile(
     badge: String? = null,
     modified: Boolean = false,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val fg = if (selected) Theme.accent else Theme.text
     Column(
-        Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
+        modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) Theme.chip else Color.Transparent)
             .border(1.dp, if (selected) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(8.dp))
