@@ -584,20 +584,21 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    // Search, pinyin matching and ranking run off the Compose/UI thread.
    val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
    val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits
-   mergedHits.asSequence().filter { hit ->
-    (category=="全部" || hit.type==category ||
-     (category=="文案" && hit.type=="版式") ||
-     (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
-     (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
+    mergedHits.asSequence().filter { hit ->
+     (category=="全部" || hit.type==category ||
+      (category=="文案" && hit.type=="版式") ||
+      (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
+      (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
      normalizedTerms.all { term ->
       hit.title.lowercase(java.util.Locale.ROOT).contains(term) ||
        hit.body.lowercase(java.util.Locale.ROOT).contains(term) ||
        pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
      }
-    .map { it to searchRelevanceScore(it,terms) }
-    .sortedWith(compareByDescending<Pair<GlobalHit,Int>> { it.second }
-     .thenBy { it.first.title.length }.thenBy { it.first.id })
-    .map { it.first }.toList()
+    }.distinctBy { it.type + ":" + it.id }
+     .map { it to searchRelevanceScore(it,terms) }
+     .sortedWith(compareByDescending<Pair<GlobalHit,Int>> { it.second }
+      .thenBy { it.first.title.length }.thenBy { it.first.id })
+     .map { it.first }.toList()
   }
  }
  LaunchedEffect(query,category) {
