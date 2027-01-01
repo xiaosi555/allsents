@@ -61,11 +61,15 @@ private data class GlobalHit(val id:String,val type:String,val title:String,val 
 private val globalSearchCategories = listOf("全部", "内容", "功能", "记录", "素材", "账号", "设置")
 
 private fun globalSearchCategory(hit: GlobalHit): String = when {
+ // Saved work and drawing records are historical records, not reusable content.
  hit.id.startsWith("record:") || hit.type == "作图" -> "记录"
  hit.id.startsWith("more:") || hit.route.startsWith("my:more") || hit.type == "更多" -> "素材"
  hit.id.startsWith("account:") || hit.id == "official_account" || hit.route.startsWith("my:accounts") || hit.type == "账号" -> "账号"
- hit.route.startsWith("my:settings") -> "设置"
- hit.id.startsWith("style:") || hit.id.startsWith("layout:") || hit.type in setOf("文案", "文章", "阅读", "版式", "拾万句") -> "内容"
+ // Backup and settings are both account-management/configuration destinations.
+ hit.route.startsWith("my:settings") || hit.route == "my:backup" -> "设置"
+ // Current canvas text/OCR and saved layouts/styles are searchable content.
+ hit.id.startsWith("canvas:") || hit.id.startsWith("style:") || hit.id.startsWith("layout:") ||
+  hit.type in setOf("文案", "文章", "阅读", "版式", "拾万句") -> "内容"
  else -> "功能"
 }
 private val globalTools = listOf(
@@ -750,8 +754,19 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    Text("共找到 ${hits.size} 条" + if(baseIndexing) " · 正在建立本地索引" else if(readerIndexing) " · 正在检索书籍正文" else "",Modifier.fillMaxWidth().padding(bottom=8.dp),color=AppColors.MyDim,fontSize=12.sp)
    LazyColumn(state=resultsListState,verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)){
     items(hits,key={it.type+":"+it.id}){hit ->
-     val snippet=buildSearchSnippet(hit.body,terms)
-     val pinyinOnlyMatch=snippet.isBlank() && terms.any { pinyinMatches(hit.title,it) || pinyinMatches(hit.body,it) }
+     val bodySnippet=buildSearchSnippet(hit.body,terms)
+     // If only the title matched, still show a useful preview instead of an empty card.
+     val titleMatched=terms.any { hit.title.contains(it,true) }
+     val snippet=bodySnippet.ifBlank {
+      if(titleMatched) hit.body.replace(Regex("\\s+")," ").trim().take(120) else ""
+     }
+     val pinyinOnlyMatch=terms.all { term ->
+      hit.title.contains(term,true) || hit.body.contains(term,true) ||
+       pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
+     } && terms.any { term ->
+      !hit.title.contains(term,true) && !hit.body.contains(term,true) &&
+       (pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term))
+     }
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
       when {
