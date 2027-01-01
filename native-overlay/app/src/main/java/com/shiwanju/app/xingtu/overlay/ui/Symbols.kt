@@ -188,9 +188,16 @@ private val SYMBOLS: Map<String, ImageVector> = mapOf(
     // 醒图4 装饰内部专用图标，避免修改全局图标别名。
     "graphic.star" to Icons.Filled.Star,
     "graphic.heart" to Icons.Filled.Favorite,
+    // 标记面板专用图标：每种标记使用独立、易辨认的面形符号。
+    "marker.arrow" to Icons.Filled.ArrowForward,
+    "marker.line" to Icons.Filled.HorizontalRule,
+    "marker.rectangle" to Icons.Filled.CropSquare,
+    "marker.circle" to Icons.Filled.Circle,
+    "marker.highlighter" to Icons.Filled.Highlight,
+    "marker.number" to appLineIconVector("list-ordered"),
     "doodle.pen" to appLineIconVector("pen-line"),
     "doodle.arrow-pen" to appLineIconVector("pen-line"),
-    "doodle.marker" to appLineIconVector("pen-line"),
+    "doodle.marker" to appLineIconVector("highlighter"),
     "doodle.highlighter" to appLineIconVector("highlighter"),
     "doodle.pencil" to appLineIconVector("pencil-line"),
     "doodle.crayon" to appLineIconVector("pencil-ruler"),
