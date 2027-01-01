@@ -141,6 +141,32 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
 
 @Composable
 internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Modifier) {
+    val lucideKey = when (kind) {
+        "LetterT" -> "text-cursor-input"
+        "Type" -> "type"
+        "Bold" -> "letter-b"
+        "Shapes", "Style" -> "shapes"
+        "AlignLeft" -> "text-align-start"
+        "CircleHalf", "Contrast" -> "contrast"
+        "ImagePlus" -> "image-plus"
+        "Layers" -> "layers"
+        "Star" -> "star"
+        "LayoutGridCircles" -> "layout-grid"
+        "Replace" -> "replace"
+        "SlidersHorizontal" -> "sliders-horizontal"
+        "Crop" -> "crop"
+        "Download" -> "download"
+        "Trash2" -> "trash-2"
+        else -> null
+    }
+    if (lucideKey != null) {
+        Icon(
+            imageVector = AppLineIcons.vector(lucideKey),
+            contentDescription = kind,
+            tint = tint,
+            modifier = modifier
+        )
+    } else {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -286,8 +312,8 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             else -> { rect(.16f,.16f,.68f,.68f,.03f); line(.30f,.50f,.70f,.50f) }
         }
     }
+    }
 }
-
 @Composable
 fun XingtuV4IconLibraryScreen(onBack: () -> Unit = {}) {
     val ink = AppColors.MyText
