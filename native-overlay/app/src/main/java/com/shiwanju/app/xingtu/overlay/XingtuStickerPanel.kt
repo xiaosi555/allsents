@@ -103,7 +103,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 StickerCategoryTab(set.first, category == XingtuStickerCategory.Emoji(i)) { category = XingtuStickerCategory.Emoji(i) }
             }
         }
-        LazyVerticalGrid(columns=GridCells.Fixed(4),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        LazyVerticalGrid(columns=GridCells.Adaptive(46.dp),modifier=Modifier.fillMaxWidth().heightIn(min=92.dp,max=156.dp),contentPadding = PaddingValues(horizontal = 0.dp,vertical=2.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             when(val current=category) {
                 XingtuStickerCategory.Mine -> {
                     item {
@@ -164,7 +164,7 @@ private fun StickerCategoryTab(title: String, selected: Boolean, onClick: () -> 
     ) {
         Text(
             title,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
             color = if (selected) Theme.text else Theme.dim,
             maxLines = 1,
