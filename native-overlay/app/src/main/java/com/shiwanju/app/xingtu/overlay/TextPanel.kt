@@ -171,7 +171,7 @@ fun TextPanel(s: XingtuOverlaySession) {
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
@@ -214,7 +214,7 @@ private fun Content(
     s: XingtuOverlaySession, tab: TextTab, item: OverlayItem,
     category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit,
 ) {
-    val pad = Modifier.padding(horizontal = 16.dp)
+    val pad = Modifier
     when (tab) {
         TextTab.PRESET -> Presets(s, item)
         TextTab.FONT -> FontPicker(s, item, category, onCategory, onImport)
@@ -339,7 +339,7 @@ private fun Presets(s: XingtuOverlaySession, item: OverlayItem) {
 @Composable
 private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (c in FontCategory.entries) {
                 val on = category == c
                 Text(
@@ -356,7 +356,7 @@ private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: Fon
         }
         // 只在出错时显示一行原因（导入失败、下载失败）
         FontStore.note?.let {
-            Text(it, fontSize = 11.sp, color = problemColor, maxLines = 2, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+            Text(it, fontSize = 11.sp, color = problemColor, maxLines = 2, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -379,7 +379,7 @@ private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayI
                     onLongClick = { if (choice.kind == FontChoice.Kind.CUSTOM) menu = true },
                     onClick = { pick(s, choice) },
                 )
-                .padding(horizontal = 16.dp),
+                ,
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             val fg = if (on) Theme.onAccent else Theme.text
