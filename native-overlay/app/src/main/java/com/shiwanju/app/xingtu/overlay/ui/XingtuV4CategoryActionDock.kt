@@ -58,7 +58,11 @@ fun XingtuV4CategoryActionDock(
 
         if (tabs.isNotEmpty()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val tabWidths = tabs.map { maxOf(50, it.length * 14 + 8) }
+                val textEditorTabLabels = setOf("字体", "字形", "样式", "排版", "透明度")
+                val tabWidths = tabs.map { label ->
+                    if (label in textEditorTabLabels) maxOf(40, label.length * 10 + 8)
+                    else maxOf(50, label.length * 14 + 8)
+                }
                 val requiredWidth = (tabWidths.sum() + (tabs.size - 1).coerceAtLeast(0) * 12).dp
                 val needsScroll = requiredWidth > maxWidth
                 Row(
@@ -71,7 +75,7 @@ fun XingtuV4CategoryActionDock(
                 ) {
                     tabs.forEachIndexed { index, label ->
                         val active = selectedTab == label
-                        val textEditorTabs = label in setOf("字体", "字形", "样式", "排版", "透明度")
+                        val textEditorTabs = label in textEditorTabLabels
                         Column(
                             Modifier.widthIn(min = tabWidths[index].dp).fillMaxHeight()
                                 .clickable { onTab(label) }.padding(horizontal = 3.dp),
