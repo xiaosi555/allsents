@@ -82,7 +82,7 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(s.graphicKindSelection.title, fontSize = 12.sp, color = Theme.dim, maxLines = 1)
+        Text(selected?.graphic?.kind?.title ?: s.graphicKindSelection.title, fontSize = 12.sp, color = Theme.dim, maxLines = 1)
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(6),
