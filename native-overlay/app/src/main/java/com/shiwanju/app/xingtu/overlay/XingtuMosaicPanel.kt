@@ -75,7 +75,7 @@ private fun MosaicStyleTile(
     Column(
         Modifier.size(56.dp, 62.dp).clip(RoundedCornerShape(8.dp))
             .background(if (selected) Theme.chip else Color.Transparent)
-            .tap(onClick),
+            .tap(onClick = onClick),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
