@@ -214,16 +214,6 @@ private val SYMBOLS: Map<String, ImageVector> = mapOf(
     "doodle.number" to appLineIconVector("number"),
     "doodle.focus" to appLineIconVector("focus"),
     "doodle.eraser" to appLineIconVector("eraser"),
-    // 画布比例专用图标。
-    "ratio-original" to appLineIconVector("ratio-original"),
-    "ratio-1x1" to appLineIconVector("ratio-1x1"),
-    "ratio-3x4" to appLineIconVector("ratio-3x4"),
-    "ratio-4x3" to appLineIconVector("ratio-4x3"),
-    "ratio-4x5" to appLineIconVector("ratio-4x5"),
-    "ratio-9x16" to appLineIconVector("ratio-9x16"),
-    "ratio-16x9" to appLineIconVector("ratio-16x9"),
-    "ratio-2x3" to appLineIconVector("ratio-2x3"),
-    "ratio-3x2" to appLineIconVector("ratio-3x2"),
     // 调色 / 滤镜
     // 醒图4 调色专用图标：每个调节项独立映射，避免多个项目共用同一图形。
     "adjust.brightness" to Icons.Filled.LightMode,
