@@ -93,8 +93,8 @@ enum class DoodleBrush(val title: String) {
             RECT -> "rectangle"
             ELLIPSE -> "circle"
             BAR -> "highlighter"
-            NUMBER -> "1.circle"
-            SPOT -> "circle.dashed"
+            NUMBER -> "number"
+            SPOT -> "focus"
             else -> "scribble.variable"
         }
 
