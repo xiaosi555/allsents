@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -33,7 +34,7 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             FramePreset.all.forEach { preset ->
                 FramePresetPreview(
                     preset = preset,
-                    selected = session.frameParams.style == preset.params.style,
+                    selected = session.frameParams.style == preset.params.style && session.frameParams.color == preset.params.color,
                     onClick = { session.frameParams = preset.params },
                 )
             }
