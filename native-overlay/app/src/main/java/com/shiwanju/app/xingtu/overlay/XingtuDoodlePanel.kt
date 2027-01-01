@@ -37,13 +37,13 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     rowBrushes.forEach { brush ->
-                        IconTile(brush.symbol, brush.title, selected = session.doodleBrush == brush) {
+                        IconTile(brush.symbol, brush.title, selected = session.doodleBrush == brush, modifier = Modifier.weight(1f)) {
                             session.doodleBrush = brush
                             brush.defaultColor?.let { session.doodleColor = it }
                             session.doodleOpacity = brush.defaultOpacity
                         }
                     }
-                    repeat(4 - rowBrushes.size) { Spacer(Modifier.width(48.dp)) }
+                    repeat(4 - rowBrushes.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             PanelSectionTitle("标记颜色")
