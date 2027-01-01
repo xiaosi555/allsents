@@ -167,7 +167,8 @@ private data class XingtuV4Layer(
     val selected: Boolean = false,
     val active: Boolean = false,
     val visible: Boolean = true,
-    val locked: Boolean = false
+    val locked: Boolean = false,
+    val preview: String = ""
 )
 
 private class XingtuV4Bridge(
@@ -276,11 +277,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
    const isSpacer=node.dataset.emptySpacer==='1';
    const active=!selectedDecorationId&&(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node));
-   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),type:isSpacer?'spacer':kind,depth:0,active,selected:multiSelected.has(id)||active,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
+   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),preview:img?(img.getAttribute('src')||img.src):'',type:isSpacer?'spacer':kind,depth:0,active,selected:multiSelected.has(id)||active,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
    const frame=node.querySelector('.xingtu-image-frame');
    if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>{
     if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);
-    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),type:'decoration',depth:1,active:decoActive,selected:multiSelected.has(el.dataset.decoId)||decoActive,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
+    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:multiSelected.has(el.dataset.decoId)||decoActive,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
    });
   });
   XingtuBridge.layersChanged(JSON.stringify(items));
@@ -1061,7 +1062,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 val array = org.json.JSONArray(json)
                                 List(array.length()) { index ->
                                     val item = array.getJSONObject(index)
-                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false))
+                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false), item.optString("preview"))
                                 }
                             }.getOrDefault(emptyList())
                             layerItems = updated
@@ -1239,7 +1240,18 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                             .heightIn(min = 48.dp).padding(start = (10 + item.depth * 18).dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        XingtuV4DockIcon(if (item.type == "image") "Image" else if (item.type == "decoration") "Shapes" else if (item.type == "spacer") "MoveVertical" else "LetterT", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(19.dp))
+                                        val previewBitmap = remember(item.preview) {
+                                            val fileName = item.preview.substringAfterLast('/').substringBefore('?')
+                                            if (fileName.isBlank()) null else runCatching { BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$fileName").absolutePath) }.getOrNull()
+                                        }
+                                        if (previewBitmap != null) {
+                                            Image(previewBitmap.asImageBitmap(), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(5.dp)))
+                                        } else {
+                                            Box(Modifier.size(38.dp).clip(RoundedCornerShape(5.dp)).background(XingtuV4FixedDark.card), contentAlignment = Alignment.Center) {
+                                                if (item.type == "text") Text(item.name.take(5), color = if (item.selected || selectedLayerId == item.id) accent else XingtuV4FixedDark.text, fontSize = 9.sp, maxLines = 2)
+                                                else XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else "LetterT", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(19.dp))
+                                            }
+                                        }
                                         Spacer(Modifier.width(8.dp))
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(item.name.ifBlank { if (item.type == "image") "图片图层" else if (item.type == "spacer") "空行" else "文字图层" }, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 2)
