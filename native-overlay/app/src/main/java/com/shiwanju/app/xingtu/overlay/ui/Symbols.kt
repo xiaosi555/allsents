@@ -188,7 +188,7 @@ private val SYMBOLS: Map<String, ImageVector> = mapOf(
     // 醒图4 装饰内部专用图标：独立命名，避免覆盖全局工具和导航图标。
     "doodle.pen" to appLineIconVector("paintbrush"),
     "doodle.arrow-pen" to appLineIconVector("pen-line"),
-    "doodle.marker" to appLineIconVector("highlighter"),
+    "doodle.marker" to appLineIconVector("marker"),
     "doodle.highlighter" to appLineIconVector("highlighter"),
     "doodle.pencil" to appLineIconVector("pencil"),
     "doodle.crayon" to appLineIconVector("crayon"),
