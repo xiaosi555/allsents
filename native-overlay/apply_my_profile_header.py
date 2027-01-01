@@ -163,9 +163,9 @@ def profile_once(old, new, expected=1):
 profile_once(".background(colors.surface).padding(horizontal = 16.dp)",
              ".background(AppColors.MySectionCard).padding(horizontal = 16.dp)")
 profile_once('AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },',
-             'AlertDialog(onDismissRequest = { editing = null }, containerColor = AppColors.MySectionCard, title = { Text("性别") },')
+             'AlertDialog(onDismissRequest = { editing = null }, title = { Text("性别") },')
 profile_once('AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },',
-             'AlertDialog(onDismissRequest = { editing = null }, containerColor = AppColors.MySectionCard, title = { Text(editing ?: "") },')
+             'AlertDialog(onDismissRequest = { editing = null }, title = { Text(editing ?: "") },')
 s = s[:start] + profile + s[end:]
 source.write_text(s, encoding="utf-8")
 print("Personal information profile card and edit dialogs use scoped dark card color.")
