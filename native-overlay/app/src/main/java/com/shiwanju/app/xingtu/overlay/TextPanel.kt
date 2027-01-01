@@ -300,9 +300,12 @@ private fun TextToggle(title: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Toggle(symbol: String, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp, 34.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Theme.accent else Theme.chip).tap(onClick = onClick),
+        Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+            .background(Theme.chip)
+            .border(1.dp, if (on) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(8.dp))
+            .tap(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(sym(symbol), null, tint = if (on) Theme.onAccent else Theme.text, modifier = Modifier.size(18.dp)) }
+    ) { Icon(sym(symbol), null, tint = if (on) Theme.accent else Theme.text, modifier = Modifier.size(20.dp)) }
 }
 
 // MARK: 花字
@@ -329,15 +332,20 @@ private fun Presets(s: XingtuOverlaySession, item: OverlayItem) {
 @Composable
 private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: FontCategory, onCategory: (FontCategory) -> Unit, onImport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for (c in FontCategory.entries) {
                 val on = category == c
-                Text(
-                    c.title, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) Theme.accent else Theme.text,
-                    modifier = Modifier.clip(CircleShape).background(if (on) Theme.chip else Color.Transparent)
-                        .tap { onCategory(c) }.padding(horizontal = 10.dp, vertical = 5.dp),
-                )
+                Column(
+                    Modifier.height(44.dp).tap { onCategory(c) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                ) {
+                    Text(
+                        c.title, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (on) Theme.text else Theme.dim, maxLines = 1,
+                    )
+                    Box(Modifier.size(16.dp, 2.dp).clip(CircleShape).background(if (on) Theme.text else Color.Transparent))
+                }
             }
         }
         EdgeRow {
@@ -363,16 +371,17 @@ private fun FontChip(s: XingtuOverlaySession, choice: FontChoice, item: OverlayI
     }
     Box {
         Row(
-            Modifier.height(36.dp).clip(CircleShape).background(if (on) Theme.accent else Theme.chip)
+            Modifier.height(44.dp).clip(CircleShape).background(Theme.chip)
+                .border(1.dp, if (on) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, CircleShape)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null,
                     onLongClick = { if (choice.kind == FontChoice.Kind.CUSTOM) menu = true },
                     onClick = { pick(s, choice) },
                 )
-                ,
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            val fg = if (on) Theme.onAccent else Theme.text
+            val fg = if (on) Theme.accent else Theme.text
             Text(choice.title, fontSize = if (ready) 15.sp else 14.sp, fontFamily = family, color = fg, maxLines = 1)
             if (progress != null) {
                 Text("${(progress * 100).roundToInt()}%", fontSize = 11.sp, color = fg)
