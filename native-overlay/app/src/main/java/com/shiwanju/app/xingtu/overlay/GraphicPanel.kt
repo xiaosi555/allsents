@@ -46,13 +46,13 @@ fun GraphicPanel(s: XingtuOverlaySession) {
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     for (item in GraphicTab.entries) {
                         val active = tab == item
                         Column(
-                            Modifier.height(44.dp).clickable { tab = item },
+                            Modifier.height(44.dp).widthIn(min = 44.dp).clickable { tab = item }.padding(horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
@@ -78,30 +78,29 @@ private fun XingtuOverlaySession.changeGraphic(body: (GraphicStyle) -> GraphicSt
 @Composable
 private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 2.dp),
+        Modifier.fillMaxWidth().height(24.dp),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(selected?.graphic?.kind?.title ?: s.graphicKindSelection.title, fontSize = 12.sp, color = Theme.dim, maxLines = 1)
+        Text(s.graphicKindSelection.title, fontSize = 12.sp, color = Theme.dim, maxLines = 1)
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(6),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 156.dp),
+        modifier = Modifier.fillMaxWidth().height(102.dp),
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(GraphicKind.entries, key = { it.name }) { kind ->
             val on = s.graphicKindSelection == kind
-            Column(
+            Box(
                 Modifier.fillMaxWidth().height(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                     .background(if (on) Theme.chip else androidx.compose.ui.graphics.Color.Transparent)
                     .press {
                         s.graphicKindSelection = kind
                         s.addGraphic(kind)
                     },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 val fg = if (on) Theme.accent else Theme.text
                 Icon(
@@ -154,21 +153,22 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
             MiniSlider("角度", item.shadowAngle, 0f..360f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
             MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
         }
-        GraphicTab.SIZE -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GraphicTab.SIZE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniSlider("宽", item.size * item.scale, 0.03f..1.4f, editableValue = true, labelWidth = 40.dp, historySession = s) { v -> s.change { it.copy(size = v / max(it.scale, 0.01f)) } }
             // 高按"高 / 宽"调，滑条用对数刻度：细长的字幕条和瘦高的竖条都好调。
             MiniSlider("高", log2(max(g.aspect, 0.05f)), -4.3f..2f, labelWidth = 40.dp, historySession = s) { v -> s.changeGraphic { it.copy(aspect = 2f.pow(v)) } }
         }
-        GraphicTab.CORNER -> Column(pad.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GraphicTab.CORNER -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (g.kind != GraphicKind.ELLIPSE && g.kind != GraphicKind.HEART) {
                 MiniSlider("圆角", g.corner, 0f..1f, historySession = s) { v -> s.changeGraphic { it.copy(corner = v) } }
             }
             if (g.kind == GraphicKind.RECT) {
                 MiniSlider("切角", g.cut, 0f..0.5f, historySession = s) { v -> s.changeGraphic { it.copy(cut = v) } }
                 // 手机屏幕窄，四个角的开关单独放一行
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((bit, title) in listOf(1 to "左上", 2 to "右上", 8 to "左下", 4 to "右下")) {
-                        Chip(title, g.cutCorners and bit != 0) {
+                        Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
+                            Chip(title, g.cutCorners and bit != 0) {
                             s.changeGraphic { st ->
                                 val corners = st.cutCorners xor bit
                                 st.copy(cutCorners = corners, cut = if (st.cut == 0f && corners and bit != 0) 0.25f else st.cut)
