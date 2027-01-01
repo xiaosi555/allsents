@@ -808,6 +808,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
+    var layerPanelSection by remember { mutableStateOf("图层内容") }
     var selectedImageFile by remember { mutableStateOf(returnImageOnResume) }
     val initialTool = remember(vm.screen) {
         vm.screen.substringAfter(":", "").takeIf { it == "crop" || it == "color" || it == "decoration" }
@@ -1184,89 +1185,155 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         AnimatedVisibility(visible = panelVisible && panelTab == "图层" && selected != XingtuV4Selection.DECORATION, enter = fadeIn(animationSpec = androidx.compose.animation.core.tween(160)), exit = androidx.compose.animation.ExitTransition.None) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = panelAvailableHeight).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("全选" to "☑", "收藏" to "☆").forEach { (label, symbol) ->
-                        TextButton(onClick = {
-                            if (label == "全选") {
+                // 图层导航采用与其他编辑导航一致的“功能分类 -> 详细面板”结构。
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("图层内容", "图层顺序", "图层样式", "图层操作", "图层选择", "图层管理").forEach { section ->
+                        val active = layerPanelSection == section
+                        TextButton(
+                            onClick = { layerPanelSection = section },
+                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Text(section, color = if (active) accent else XingtuV4FixedDark.dim, fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                    }
+                }
+                when (layerPanelSection) {
+                    "图层内容" -> {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(onClick = {
                                 webView?.evaluateJavascript("xingtuSelectAllLayers()", null)
                                 vm.toast("已全选画布图层")
+                            }, modifier = Modifier.weight(1f)) { Text("全选", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
+                            TextButton(onClick = {
+                                webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
+                                selectedLayerId = ""
+                            }, modifier = Modifier.weight(1f)) { Text("取消多选", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
+                        }
+                        Column(Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (layerItems.isEmpty()) {
+                                Text("画布中还没有可管理的图层", color = XingtuV4FixedDark.dim, fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
                             } else {
-                                webView?.evaluateJavascript("xingtuSelectedLayersHtml()") { raw ->
-                                    val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
-                                    if (html.isBlank()) vm.toast("请先选择要收藏的图层")
-                                    else {
-                                        val chosen = layerItems.filter { it.selected }
-                                        val rootCount = chosen.count { it.depth == 0 }
-                                        val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
-                                        vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
-                                        vm.toast("已收藏 ${rootCount.coerceAtLeast(1)} 个图层")
-                                        webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
+                                layerItems.forEach { item ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                            .background(if (selectedLayerId == item.id || item.selected) AppColors.Theme.copy(alpha = .18f) else XingtuV4FixedDark.field)
+                                            .clickable {
+                                                selectedLayerId = item.id
+                                                webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                            }
+                                            .heightIn(min = 48.dp).padding(start = (10 + item.depth * 18).dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        XingtuV4DockIcon(if (item.type == "image") "Image" else if (item.type == "decoration") "Shapes" else if (item.type == "spacer") "MoveVertical" else "LetterT", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(19.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(item.name.ifBlank { if (item.type == "image") "图片图层" else if (item.type == "spacer") "空行" else "文字图层" }, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 2)
+                                            Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = XingtuV4FixedDark.dim, fontSize = 9.sp)
+                                        }
+                                        TextButton(onClick = { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) }, contentPadding = PaddingValues(horizontal = 3.dp)) {
+                                            Text(if (item.selected) "已选" else "多选", color = if (item.selected) accent else XingtuV4FixedDark.dim, fontSize = 9.sp)
+                                        }
                                     }
                                 }
                             }
-                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                XingtuV4DockIcon(xingtuV4IconForLabel(label), if (label == "收藏") accent else Color.White, Modifier.size(20.dp))
-                                Text(label, color = XingtuV4FixedDark.dim, fontSize = 9.sp)
-                            }
                         }
                     }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("上移" to "↑", "下移" to "↓", "复制" to "⧉", "粘贴" to "▣", "创建副本" to "＋", "格式刷" to "▤", "应用格式" to "✓", "删除多选" to "⌫").forEach { (label, symbol) ->
-                        TextButton(
-                            onClick = {
-                                val id = selectedLayerId
-                                when (label) {
-                                    "上移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
-                                    "下移" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
-                                    "复制" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null)
-                                    "粘贴" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
-                                    "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null)
-                                    "格式刷" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(id)})", null)
-                                    "应用格式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
-                                    "删除多选" -> webView?.evaluateJavascript("xingtuDeleteMulti()", null)
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 1.dp, vertical = 2.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                XingtuV4DockIcon(xingtuV4IconForLabel(label), if (selectedLayerId.isNotBlank()) Color.White else XingtuV4FixedDark.hint, Modifier.size(19.dp))
-                                Text(label, color = XingtuV4FixedDark.dim, fontSize = 9.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-                Column(Modifier.fillMaxWidth().heightIn(max = panelContentMaxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    if (layerItems.isEmpty()) {
-                        Text("画布中还没有可管理的图层", color = XingtuV4FixedDark.dim, fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
-                    } else {
-                        layerItems.forEach { item ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                    .background(if (selectedLayerId == item.id || item.selected) AppColors.Theme.copy(alpha = .18f) else XingtuV4FixedDark.field)
-                                    .clickable {
-                                        selectedLayerId = item.id
-                                        webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                    "图层顺序" -> {
+                        Text("调整当前选中图层的前后顺序，也可以在内容前后插入空行。", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
+                        val id = selectedLayerId
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("前移" to "↑", "后移" to "↓", "置顶" to "⇈", "置底" to "⇊").forEach { (label, symbol) ->
+                                TextButton(onClick = {
+                                    if (id.isNotBlank()) webView?.evaluateJavascript(
+                                        if (label == "前移") "xingtuMoveLayer(${JSONObject.quote(id)},-1)"
+                                        else if (label == "后移") "xingtuMoveLayer(${JSONObject.quote(id)},1)"
+                                        else "xingtuMoveLayerToEnd(${JSONObject.quote(id)},${label == "置顶"})", null
+                                    ) else vm.toast("请先选择图层")
+                                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(symbol, color = if (id.isBlank()) XingtuV4FixedDark.hint else accent, fontSize = 18.sp)
+                                        Text(label, color = XingtuV4FixedDark.text, fontSize = 10.sp)
                                     }
-                                    .heightIn(min = 44.dp).padding(start = (10 + item.depth * 18).dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                XingtuV4DockIcon(if (item.type == "image") "Image" else if (item.type == "decoration") "Shapes" else if (item.type == "spacer") "MoveVertical" else "LetterT", if (item.selected || selectedLayerId == item.id) accent else Color(0xFFBBBBBB), Modifier.size(18.dp))
-                                XingtuV4DockIcon("确认", if (item.selected) accent else XingtuV4FixedDark.hint, Modifier.size(16.dp).clickable { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) })
-                                Spacer(Modifier.width(8.dp))
-                                Text(item.name, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = XingtuV4FixedDark.dim, fontSize = 9.sp)
-                                if (item.depth == 0 && item.type != "spacer") {
-                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'before')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("前插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
-                                    TextButton(onClick = { webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(item.id)},'after')", null) }, contentPadding = PaddingValues(0.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("添加", Color(0xFFB7C7DA), Modifier.size(13.dp)); Text("后插空行", color = Color(0xFFB7C7DA), fontSize = 8.sp) } }
                                 }
-                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.visible) "隐藏" else "显示", if (item.visible) accent else XingtuV4FixedDark.dim, Modifier.size(16.dp)); Text(if (item.visible) "隐藏" else "显示", color = if (item.visible) accent else XingtuV4FixedDark.dim, fontSize = 9.sp) } }
-                                TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon(if (item.locked) "解锁" else "锁定", if (item.locked) Color(0xFFE0A45A) else XingtuV4FixedDark.dim, Modifier.size(16.dp)); Text(if (item.locked) "解锁" else "锁定", color = if (item.locked) Color(0xFFE0A45A) else XingtuV4FixedDark.dim, fontSize = 9.sp) } }
-                                TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(item.id)})", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { XingtuV4DockIcon("删除", Color(0xFFE07B7B), Modifier.size(16.dp)); Text("删除", color = Color(0xFFE07B7B), fontSize = 9.sp) } }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("前插空行" to "before", "后插空行" to "after").forEach { (label, where) ->
+                                TextButton(onClick = {
+                                    if (id.isNotBlank()) webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(id)},${JSONObject.quote(where)})", null)
+                                    else vm.toast("请先选择图层")
+                                }, modifier = Modifier.weight(1f)) { Text(label, color = XingtuV4FixedDark.text, fontSize = 11.sp) }
+                            }
+                        }
+                    }
+                    "图层样式" -> {
+                        Text("复制当前图层样式，再选择目标图层应用；也可以收藏选中的图层内容。", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("复制样式", "应用样式", "收藏").forEach { label ->
+                                TextButton(onClick = {
+                                    when (label) {
+                                        "复制样式" -> if (selectedLayerId.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(selectedLayerId)})", null) else vm.toast("请先选择要复制样式的图层")
+                                        "应用样式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
+                                        "收藏" -> webView?.evaluateJavascript("xingtuSelectedLayersHtml()") { raw ->
+                                            val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
+                                            if (html.isBlank()) vm.toast("请先选择要收藏的图层")
+                                            else {
+                                                val chosen = layerItems.filter { it.selected || it.id == selectedLayerId }
+                                                val rootCount = chosen.count { it.depth == 0 }
+                                                val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
+                                                vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
+                                                vm.toast("已收藏图层内容")
+                                                webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
+                                            }
+                                        }
+                                    }
+                                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        XingtuV4DockIcon(if (label == "复制样式") "复制" else if (label == "应用样式") "确认" else "Star", accent, Modifier.size(19.dp))
+                                        Text(label, color = XingtuV4FixedDark.text, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "图层操作" -> {
+                        val id = selectedLayerId
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("复制图层", "粘贴图层", "创建副本", "删除图层").forEach { label ->
+                                TextButton(onClick = {
+                                    when (label) {
+                                        "复制图层" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
+                                        "粘贴图层" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
+                                        "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
+                                        "删除图层" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
+                                    }
+                                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(1.dp)) {
+                                    Text(label, color = XingtuV4FixedDark.text, fontSize = 9.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                    "图层选择" -> {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuSelectAllLayers()", null) }, modifier = Modifier.weight(1f)) { Text("全选", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuClearMultiSelection()", null) }, modifier = Modifier.weight(1f)) { Text("取消选择", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteMulti()", null) }, modifier = Modifier.weight(1f)) { Text("删除所选", color = Color(0xFFE07B7B), fontSize = 11.sp) }
+                        }
+                    }
+                    "图层管理" -> {
+                        val item = layerItems.firstOrNull { it.id == selectedLayerId }
+                        if (item == null) Text("先在「图层内容」中选择一个图层。", color = XingtuV4FixedDark.dim, fontSize = 11.sp)
+                        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null) }, modifier = Modifier.weight(1f)) {
+                                Text(if (item.visible) "隐藏图层" else "显示图层", color = XingtuV4FixedDark.text, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null) }, modifier = Modifier.weight(1f)) {
+                                Text(if (item.locked) "解锁图层" else "锁定图层", color = XingtuV4FixedDark.text, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(item.id)})", null) }, modifier = Modifier.weight(1f)) {
+                                Text("删除", color = Color(0xFFE07B7B), fontSize = 11.sp)
                             }
                         }
                     }
