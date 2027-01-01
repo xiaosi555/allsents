@@ -164,8 +164,8 @@ data class OverlayItem(
     val isImage: Boolean get() = image != null
     val isGraphic: Boolean get() = graphic != null
 
-    /** 只保留会影响"画出来长什么样"的部分：位置和角度清零。用来判断要不要重新渲染。 */
-    val appearance: OverlayItem get() = copy(cx = 0f, cy = 0f, rotation = 0f)
+    /** 只保留位图外观；位置、缩放和旋转由画布变换处理，不应触发位图重新栅格化。 */
+    val appearance: OverlayItem get() = copy(cx = 0f, cy = 0f, scale = 1f, rotation = 0f)
 
     companion object {
         const val DEFAULT_FONT_ID = "sys.semibold"
