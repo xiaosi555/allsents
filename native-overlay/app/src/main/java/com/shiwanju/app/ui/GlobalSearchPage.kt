@@ -57,6 +57,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private data class GlobalHit(val id:String,val type:String,val title:String,val body:String,val route:String,val targetUri:String?=null,val targetPosition:Int?=null,val targetPage:Int?=null,val targetLine:Int?=null)
+
+private val globalSearchCategories = listOf("全部", "内容", "功能", "记录", "素材", "账号", "设置")
+
+private fun globalSearchCategory(hit: GlobalHit): String = when {
+ hit.id.startsWith("record:") || hit.type == "作图" -> "记录"
+ hit.id.startsWith("more:") || hit.route.startsWith("my:more") || hit.type == "更多" -> "素材"
+ hit.id.startsWith("account:") || hit.id == "official_account" || hit.route.startsWith("my:accounts") || hit.type == "账号" -> "账号"
+ hit.route.startsWith("my:settings") -> "设置"
+ hit.id.startsWith("style:") || hit.id.startsWith("layout:") || hit.type in setOf("文案", "文章", "阅读", "版式", "拾万句") -> "内容"
+ else -> "功能"
+}
 private val globalTools = listOf(
  GlobalHit("home","功能","首页","拾万句","home"),
  GlobalHit("quote","功能","文案页","排版 文案","layout"),
@@ -573,7 +584,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  var readerIndexing by remember { mutableStateOf(false) }
  LaunchedEffect(terms, category, sourceRevision) {
   readerContentHits=emptyList()
-  if (terms.isEmpty() || (category!="全部" && category!="阅读")) {
+  if (terms.isEmpty() || (category!="全部" && category!="内容")) {
    readerIndexing=false
   } else {
    // Wait for a short pause in typing so a fast query edit does not trigger
@@ -650,10 +661,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    val liveDrawingRecords = all.filter { it.type == "作图" }
    val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits + liveDrawingRecords
     mergedHits.asSequence().filter { hit ->
-     (category=="全部" || hit.type==category ||
-      (category=="文案" && hit.type=="版式") ||
-      (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
-      (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
+     (category=="全部" || globalSearchCategory(hit)==category) &&
      normalizedTerms.all { term ->
       hit.title.lowercase(java.util.Locale.ROOT).contains(term) ||
        hit.body.lowercase(java.util.Locale.ROOT).contains(term) ||
@@ -712,10 +720,9 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    )
   )
   Spacer(Modifier.height(12.dp))
-   if(terms.isNotEmpty() && hits.isNotEmpty()) {
-    val visibleCategories = listOf("全部") + hits.map { it.type }.distinct()
+   if(terms.isNotEmpty()) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-     visibleCategories.forEach { tab ->
+     globalSearchCategories.forEach { tab ->
       Text(tab,Modifier.clickable { category=tab }.padding(vertical=7.dp),
        color=if(category==tab) AppColors.MyText else AppColors.MyDim,
        fontSize=13.sp,fontWeight=if(category==tab) FontWeight.SemiBold else FontWeight.Normal)
@@ -801,7 +808,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
        else -> onNavigate(hit.route)
       }
      }.padding(14.dp)){
-      Text(hit.type,color=AppColors.MyDim,fontSize=12.sp)
+      Text(globalSearchCategory(hit),color=AppColors.MyDim,fontSize=12.sp)
       Text(highlightMatches(hit.title,terms),color=AppColors.MyText,fontSize=15.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
       if(snippet.isNotBlank()) Text(highlightMatches(snippet,terms),Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
       else if(pinyinOnlyMatch) Text("拼音匹配",Modifier.padding(top=5.dp),color=AppColors.MyDim,fontSize=12.sp)
