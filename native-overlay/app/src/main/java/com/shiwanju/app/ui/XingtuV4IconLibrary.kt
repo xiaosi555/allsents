@@ -72,14 +72,14 @@ object XingtuV4IconCatalog {
             XingtuV4IconEntry("警告","warning","数据与状态"), XingtuV4IconEntry("提示","info","数据与状态")
         ),
         "醒图4编辑工具" to listOf(
-            XingtuV4IconEntry("文字","text-tool","醒图4编辑工具"), XingtuV4IconEntry("图片","image-tool","醒图4编辑工具"),
+            XingtuV4IconEntry("文字","letter-t","醒图4编辑工具"), XingtuV4IconEntry("图片","image","醒图4编辑工具"),
             XingtuV4IconEntry("图层","layers","醒图4编辑工具"), XingtuV4IconEntry("图文收藏","favorites","醒图4编辑工具"),
             XingtuV4IconEntry("画布","canvas","醒图4编辑工具"), XingtuV4IconEntry("背景","background","醒图4编辑工具"),
-            XingtuV4IconEntry("字体","font","醒图4编辑工具"), XingtuV4IconEntry("样式","style","醒图4编辑工具"),
+            XingtuV4IconEntry("字体","type","醒图4编辑工具"), XingtuV4IconEntry("字形","bold","醒图4编辑工具"), XingtuV4IconEntry("样式","square","醒图4编辑工具"),
             XingtuV4IconEntry("排版","format","醒图4编辑工具"), XingtuV4IconEntry("透明度","opacity","醒图4编辑工具"),
-            XingtuV4IconEntry("裁剪","crop","醒图4编辑工具"), XingtuV4IconEntry("调色","color-adjust","醒图4编辑工具"),
-            XingtuV4IconEntry("装饰","decoration","醒图4编辑工具"), XingtuV4IconEntry("边框","border","醒图4编辑工具"),
-            XingtuV4IconEntry("圆角","corner","醒图4编辑工具"), XingtuV4IconEntry("阴影","shadow","醒图4编辑工具"),
+            XingtuV4IconEntry("裁剪","crop","醒图4编辑工具"), XingtuV4IconEntry("调色","contrast","醒图4编辑工具"),
+            XingtuV4IconEntry("装饰","shapes","醒图4编辑工具"), XingtuV4IconEntry("边框","outline","醒图4编辑工具"),
+            XingtuV4IconEntry("圆角","corner","醒图4编辑工具"), XingtuV4IconEntry("阴影","shadow","醒图4编辑工具"), XingtuV4IconEntry("透明度","circle-half","醒图4编辑工具"),
             XingtuV4IconEntry("对齐","align","醒图4编辑工具"), XingtuV4IconEntry("顺序","order","醒图4编辑工具"),
             XingtuV4IconEntry("锁定","lock","醒图4编辑工具"), XingtuV4IconEntry("解锁","unlock","醒图4编辑工具"),
             XingtuV4IconEntry("撤销","undo","醒图4编辑工具"), XingtuV4IconEntry("重做","redo","醒图4编辑工具"),
@@ -91,43 +91,51 @@ object XingtuV4IconCatalog {
 }
 
 internal fun xingtuV4IconForLabel(label: String): String = when (label) {
-    "Aa", "编辑", "文字" -> "文字A"
-    "字体" -> "字体"
-    "样式" -> "样式"
-    "排版" -> "排版"
-    "透明度" -> "透明度"
-    "删除", "删除多选", "移除", "移除图片" -> "删除"
-    "替换" -> "替换"
-    "图片" -> "图片"
-    "调色" -> "调色"
-    "裁剪" -> "裁剪"
-    "调整" -> "调整"
-    "装饰" -> "装饰"
-    "导出" -> "导出"
-    "上移", "前插空行" -> "上移"
-    "下移", "后插空行" -> "下移"
-    "复制", "创建副本" -> "复制"
-    "粘贴", "应用格式", "完成", "确认" -> "确认"
-    "格式刷" -> "格式刷"
-    "全选" -> "全选"
-    "收藏", "图文收藏" -> "收藏"
-    "显示" -> "显示"
-    "隐藏" -> "隐藏"
-    "锁定" -> "锁定"
-    "解锁" -> "解锁"
-    "对齐", "左对齐", "居中", "右对齐" -> "对齐"
-    "圆角" -> "圆角"
-    "边框" -> "边框"
-    "阴影" -> "阴影"
-    "背景", "背景图片" -> "背景"
-    "画布" -> "画布"
-    "收起", "关闭" -> "关闭"
-    "添加", "添加图片" -> "添加"
-    "重置", "恢复默认" -> "刷新"
-    "原始", "95％", "全宽", "尺寸", "大小" -> "尺寸"
-    "颜色", "画布颜色", "背景颜色" -> "颜色"
-    "搜索" -> "搜索"
-    else -> "编辑"
+    "Aa", "编辑", "文字", "文本" -> "LetterT"
+    "字体" -> "Type"
+    "字形" -> "Bold"
+    "样式" -> "Style"
+    "描边", "边框" -> "Outline"
+    "阴影" -> "Shadow"
+    "发光" -> "Glow"
+    "背景", "背景图片" -> "Background"
+    "排版", "对齐", "左对齐", "居中", "右对齐" -> "AlignLeft"
+    "透明度" -> "CircleHalf"
+    "颜色" -> "Color"
+    "删除", "删除多选", "移除", "移除图片" -> "Trash2"
+    "替换" -> "Replace"
+    "图片" -> "Image"
+    "图层", "层级" -> "Layers"
+    "图文收藏", "收藏" -> "Star"
+    "画布" -> "LayoutGridCircles"
+    "调色" -> "Contrast"
+    "裁剪" -> "Crop"
+    "调整" -> "SlidersHorizontal"
+    "装饰" -> "Shapes"
+    "导出" -> "Download"
+    "上移", "前插空行" -> "ArrowUp"
+    "下移", "后插空行" -> "ArrowDown"
+    "置顶" -> "ArrowUpToLine"
+    "置底" -> "ArrowDownToLine"
+    "复制" -> "Copy"
+    "粘贴" -> "Clipboard"
+    "创建副本" -> "Duplicate"
+    "格式刷" -> "FormatPaint"
+    "应用格式", "完成", "确认" -> "Check"
+    "全选" -> "CheckSquare"
+    "显示" -> "Eye"
+    "隐藏" -> "EyeOff"
+    "锁定" -> "Lock"
+    "解锁" -> "LockOpen"
+    "圆角" -> "Corner"
+    "顺序" -> "ArrowUp"
+    "收起", "关闭" -> "Close"
+    "添加", "添加图片" -> "Plus"
+    "重置", "恢复默认" -> "Refresh"
+    "原始", "95％", "全宽", "尺寸", "大小" -> "Square"
+    "搜索" -> "Search"
+    "间距", "空行", "透明度间距" -> "MoveVertical"
+    else -> "Square"
 }
 
 @Composable
@@ -151,73 +159,50 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             }
         }
         when (kind) {
-            "文字A" -> { path(.28f,.78f,.50f,.22f,.72f,.78f); line(.38f,.58f,.62f,.58f) }
-            "样式" -> { path(.18f,.28f,.30f,.18f,.70f,.18f,.82f,.28f); path(.18f,.50f,.30f,.40f,.70f,.40f,.82f,.50f); path(.18f,.72f,.30f,.62f,.70f,.62f,.82f,.72f); line(.50f,.18f,.50f,.82f) }
-            "排版" -> { line(.18f,.22f,.82f,.22f); line(.18f,.40f,.72f,.40f); line(.18f,.58f,.82f,.58f); line(.18f,.76f,.62f,.76f) }
-            "替换" -> { path(.18f,.34f,.34f,.18f,.50f,.34f); line(.34f,.18f,.34f,.58f); path(.82f,.66f,.66f,.82f,.50f,.66f); line(.66f,.82f,.66f,.42f) }
-            "调整" -> { line(.18f,.24f,.82f,.24f); line(.18f,.50f,.82f,.50f); line(.18f,.76f,.82f,.76f); drawCircle(tint,w*.09f,Offset(w*.34f,h*.24f),style=stroke); drawCircle(tint,w*.09f,Offset(w*.66f,h*.50f),style=stroke); drawCircle(tint,w*.09f,Offset(w*.46f,h*.76f),style=stroke) }
-            "格式刷" -> { path(.18f,.68f,.48f,.38f,.70f,.60f,.40f,.88f,.18f,.68f); path(.48f,.38f,.62f,.24f,.82f,.44f,.70f,.60f); line(.14f,.88f,.58f,.88f) }
-            "全选" -> { rect(.18f,.18f,.64f,.64f,.06f); path(.30f,.50f,.44f,.64f,.72f,.34f) }
-            "上移" -> { line(.50f,.84f,.50f,.20f); path(.28f,.42f,.50f,.18f,.72f,.42f); line(.22f,.84f,.78f,.84f) }
-            "下移" -> { line(.50f,.16f,.50f,.80f); path(.28f,.58f,.50f,.82f,.72f,.58f); line(.22f,.16f,.78f,.16f) }
-            "画布" -> { rect(.12f,.12f,.76f,.76f,.12f); rect(.27f,.27f,.46f,.46f,.10f) }
-            "文字","字体","标题" -> { path(.28f,.78f,.50f,.22f,.72f,.78f); line(.38f,.58f,.62f,.58f) }
-            "图片","相册" -> { rect(.16f,.18f,.68f,.64f,.08f); drawCircle(tint,w*.055f,Offset(w*.67f,h*.36f),style=stroke); path(.22f,.72f,.40f,.52f,.53f,.63f,.66f,.48f,.80f,.72f) }
-            "图层","层级" -> { path(.50f,.14f,.84f,.34f,.50f,.54f,.16f,.34f,.50f,.14f); path(.16f,.50f,.50f,.70f,.84f,.50f); path(.16f,.66f,.50f,.86f,.84f,.66f) }
-            "图文收藏","收藏" -> { path(.28f,.14f,.72f,.14f,.72f,.86f,.50f,.70f,.28f,.86f,.28f,.14f) }
-            "返回","后退" -> path(.62f,.16f,.30f,.50f,.62f,.84f)
-            "撤销" -> { path(.38f,.25f,.16f,.25f,.16f,.48f); path(.16f,.25f,.48f,.25f,.68f,.32f,.80f,.52f,.76f,.72f,.60f,.82f) }
-            "重做" -> { path(.62f,.25f,.84f,.25f,.84f,.48f); path(.84f,.25f,.52f,.25f,.32f,.32f,.20f,.52f,.24f,.72f,.40f,.82f) }
-            "编辑" -> { path(.18f,.72f,.22f,.52f,.65f,.09f,.86f,.30f,.43f,.73f,.18f,.78f); line(.58f,.17f,.80f,.39f) }
-            "关闭" -> { line(.22f,.22f,.78f,.78f); line(.78f,.22f,.22f,.78f) }
-            "删除" -> { path(.18f,.28f,.82f,.28f); path(.34f,.20f,.34f,.12f,.66f,.12f,.66f,.20f); path(.28f,.30f,.32f,.84f,.68f,.84f,.72f,.30f); line(.43f,.40f,.43f,.72f); line(.57f,.40f,.57f,.72f) }
-            "添加","新增" -> { line(.5f,.16f,.5f,.84f); line(.16f,.5f,.84f,.5f) }
-            "复制" -> { rect(.28f,.28f,.58f,.58f); path(.18f,.62f,.12f,.62f,.12f,.12f,.62f,.12f,.62f,.18f) }
-            "随机" -> { path(.16f,.28f,.36f,.28f,.64f,.72f,.84f,.72f); path(.66f,.54f,.84f,.72f,.66f,.88f); path(.16f,.72f,.36f,.72f,.64f,.28f,.84f,.28f); path(.66f,.12f,.84f,.28f,.66f,.46f) }
-            "切换" -> { path(.16f,.34f,.82f,.34f,.66f,.18f); path(.84f,.66f,.18f,.66f,.34f,.82f) }
-            "刷新" -> { path(.78f,.34f,.76f,.18f,.58f,.12f,.34f,.16f,.18f,.34f,.16f,.58f,.28f,.76f,.5f,.82f,.72f,.72f,.82f,.56f); path(.78f,.14f,.78f,.36f,.56f,.36f) }
-            "确认","成功" -> path(.16f,.52f,.40f,.76f,.84f,.24f)
-            "预览","显示" -> { path(.10f,.5f,.28f,.28f,.5f,.20f,.72f,.28f,.90f,.5f,.72f,.72f,.5f,.80f,.28f,.72f,.10f,.5f); drawCircle(tint,w*.10f,Offset(w*.5f,h*.5f),style=stroke) }
-            "隐藏" -> { path(.12f,.5f,.30f,.30f,.50f,.24f,.70f,.30f,.88f,.5f); line(.18f,.18f,.82f,.82f) }
-            "搜索" -> { drawCircle(tint,w*.25f,Offset(w*.42f,h*.42f),style=stroke); line(.60f,.60f,.86f,.86f) }
-            "设置","调节" -> { line(.16f,.30f,.84f,.30f); line(.16f,.70f,.84f,.70f); drawCircle(tint,w*.10f,Offset(w*.38f,h*.30f),style=stroke); drawCircle(tint,w*.10f,Offset(w*.66f,h*.70f),style=stroke) }
-            "导出" -> { path(.50f,.12f,.50f,.62f,.30f,.42f); path(.50f,.62f,.70f,.42f); path(.18f,.62f,.18f,.86f,.82f,.86f,.82f,.62f) }
-            "导入" -> { path(.50f,.82f,.50f,.32f,.30f,.52f); path(.50f,.32f,.70f,.52f); path(.18f,.38f,.18f,.14f,.82f,.14f,.82f,.38f) }
-            "锁定" -> { rect(.20f,.42f,.60f,.44f); path(.32f,.42f,.32f,.28f,.40f,.16f,.60f,.16f,.68f,.28f,.68f,.42f) }
-            "解锁" -> { rect(.20f,.42f,.60f,.44f); path(.32f,.42f,.32f,.28f,.40f,.16f,.58f,.16f) }
-            "对齐" -> { line(.5f,.12f,.5f,.88f); line(.18f,.28f,.42f,.28f); line(.58f,.48f,.82f,.48f); line(.18f,.70f,.42f,.70f) }
-            "顺序" -> { line(.18f,.22f,.82f,.22f); line(.18f,.50f,.68f,.50f); line(.18f,.78f,.52f,.78f); path(.68f,.40f,.82f,.50f,.68f,.60f) }
-            "透明度" -> { drawCircle(tint,w*.34f,Offset(w*.50f,h*.50f),style=stroke); line(.50f,.18f,.50f,.82f); path(.50f,.18f,.68f,.25f,.80f,.40f,.84f,.56f,.76f,.72f,.62f,.82f) }
-            "颜色","调色" -> { drawCircle(tint,w*.34f,Offset(w*.48f,h*.48f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.36f,h*.34f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.60f,h*.34f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.38f,h*.60f),style=stroke) }
-            "裁剪" -> { path(.22f,.40f,.22f,.22f,.40f,.22f); path(.60f,.22f,.78f,.22f,.78f,.40f); path(.22f,.60f,.22f,.78f,.40f,.78f); path(.60f,.78f,.78f,.78f,.78f,.60f); line(.22f,.22f,.78f,.78f) }
-            "装饰" -> { path(.50f,.12f,.60f,.38f,.86f,.50f,.60f,.62f,.50f,.88f,.40f,.62f,.14f,.50f,.40f,.38f,.50f,.12f); drawCircle(tint,w*.045f,Offset(w*.78f,h*.20f),style=stroke) }
-            "边框" -> rect(.12f,.12f,.76f,.76f,.05f)
-            "圆角" -> { path(.18f,.82f,.18f,.38f,.38f,.18f,.82f,.18f); path(.18f,.82f,.82f,.82f,.82f,.18f) }
-            "阴影" -> { rect(.12f,.12f,.62f,.62f); path(.28f,.28f,.88f,.28f,.88f,.88f,.28f,.88f) }
-            "背景" -> { rect(.12f,.12f,.76f,.76f); path(.20f,.70f,.40f,.48f,.54f,.60f,.70f,.42f,.82f,.70f) }
-            "尺寸","缩放" -> { path(.16f,.38f,.16f,.16f,.38f,.16f); path(.62f,.16f,.84f,.16f,.84f,.38f); path(.16f,.62f,.16f,.84f,.38f,.84f); path(.62f,.84f,.84f,.84f,.84f,.62f) }
-            "移动","拖动" -> { path(.50f,.08f,.50f,.92f); path(.34f,.24f,.50f,.08f,.66f,.24f); path(.34f,.76f,.50f,.92f,.66f,.76f); path(.08f,.50f,.92f,.50f); path(.24f,.34f,.08f,.50f,.24f,.66f); path(.76f,.34f,.92f,.50f,.76f,.66f) }
-            "间距","空行" -> { line(.18f,.28f,.82f,.28f); line(.18f,.72f,.82f,.72f); path(.50f,.08f,.38f,.20f,.50f,.32f); path(.50f,.68f,.62f,.80f,.50f,.92f) }
-            "组件" -> { rect(.12f,.12f,.32f,.32f); rect(.56f,.12f,.32f,.32f); rect(.12f,.56f,.32f,.32f); rect(.56f,.56f,.32f,.32f) }
-            "列表" -> { line(.36f,.24f,.84f,.24f); line(.36f,.50f,.84f,.50f); line(.36f,.76f,.84f,.76f); drawCircle(tint,w*.045f,Offset(w*.18f,h*.24f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.50f)); drawCircle(tint,w*.045f,Offset(w*.18f,h*.76f)) }
-            "更多" -> { drawCircle(tint,w*.055f,Offset(w*.20f,h*.5f)); drawCircle(tint,w*.055f,Offset(w*.50f,h*.5f)); drawCircle(tint,w*.055f,Offset(w*.80f,h*.5f)) }
-            "我的","公众号账号" -> { drawCircle(tint,w*.16f,Offset(w*.5f,h*.30f),style=stroke); path(.18f,.86f,.18f,.76f,.28f,.62f,.50f,.58f,.72f,.62f,.82f,.76f,.82f,.86f) }
-            "悬浮窗" -> { rect(.12f,.18f,.62f,.62f); rect(.30f,.34f,.58f,.50f) }
-            "边距" -> { path(.18f,.38f,.18f,.18f,.38f,.18f); path(.62f,.18f,.82f,.18f,.82f,.38f); path(.18f,.62f,.18f,.82f,.38f,.82f); path(.62f,.82f,.82f,.82f,.82f,.62f); line(.5f,.28f,.5f,.72f) }
-            "文案" -> { line(.18f,.22f,.82f,.22f); line(.18f,.42f,.82f,.42f); line(.18f,.62f,.68f,.62f); line(.18f,.82f,.74f,.82f) }
-            "版式" -> { rect(.12f,.14f,.76f,.72f); line(.12f,.40f,.88f,.40f); line(.48f,.40f,.48f,.86f) }
-            "emoji" -> { drawCircle(tint,w*.36f,Offset(w*.5f,h*.5f),style=stroke); drawCircle(tint,w*.035f,Offset(w*.38f,h*.42f)); drawCircle(tint,w*.035f,Offset(w*.62f,h*.42f)); path(.34f,.60f,.42f,.68f,.58f,.68f,.66f,.60f) }
-            "动图" -> { rect(.12f,.18f,.76f,.64f); path(.44f,.34f,.44f,.66f,.68f,.50f,.44f,.34f) }
-            "往期","历史" -> { drawCircle(tint,w*.36f,Offset(w*.5f,h*.5f),style=stroke); path(.50f,.27f,.50f,.50f,.68f,.60f); path(.18f,.30f,.18f,.12f,.36f,.12f) }
-            "朋友圈版" -> { drawCircle(tint,w*.36f,Offset(w*.5f,h*.5f),style=stroke); drawCircle(tint,w*.13f,Offset(w*.5f,h*.5f),style=stroke) }
-            "卡片版" -> { rect(.14f,.12f,.72f,.76f,.08f); line(.14f,.36f,.86f,.36f); line(.25f,.52f,.75f,.52f); line(.25f,.68f,.62f,.68f) }
-            "抖音版" -> { path(.58f,.16f,.58f,.66f,.52f,.78f,.38f,.82f,.26f,.74f,.26f,.62f,.38f,.54f,.50f,.58f); path(.58f,.16f,.72f,.30f,.84f,.34f) }
-            "备份" -> { rect(.16f,.20f,.68f,.68f,.08f); path(.30f,.42f,.30f,.32f,.42f,.24f,.62f,.24f,.74f,.32f); path(.66f,.24f,.74f,.32f,.66f,.40f) }
-            "JSON" -> { path(.38f,.18f,.24f,.18f,.24f,.82f,.38f,.82f); path(.62f,.18f,.76f,.18f,.76f,.82f,.62f,.82f) }
-            "本地保存" -> { rect(.24f,.10f,.52f,.80f,.08f); line(.38f,.24f,.62f,.24f); line(.40f,.76f,.60f,.76f) }
-            "警告" -> { path(.50f,.12f,.90f,.84f,.10f,.84f,.50f,.12f); line(.50f,.38f,.50f,.60f); drawCircle(tint,w*.035f,Offset(w*.5f,h*.72f)) }
-            "提示" -> { drawCircle(tint,w*.38f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.44f,.50f,.68f); drawCircle(tint,w*.035f,Offset(w*.5f,h*.30f)) }
-            else -> { rect(.14f,.14f,.72f,.72f,.08f); line(.28f,.5f,.72f,.5f) }
+            "LetterT", "Type" -> { line(.22f,.25f,.78f,.25f); line(.50f,.25f,.50f,.80f) }
+            "Bold" -> { line(.30f,.18f,.30f,.82f); line(.30f,.20f,.62f,.20f); line(.30f,.50f,.66f,.50f); line(.30f,.80f,.62f,.80f); line(.62f,.20f,.72f,.30f); line(.72f,.30f,.72f,.40f); line(.72f,.40f,.64f,.50f); line(.64f,.50f,.74f,.60f); line(.74f,.60f,.74f,.70f); line(.74f,.70f,.64f,.80f) }
+            "Style" -> { rect(.18f,.18f,.64f,.64f,.04f); line(.30f,.40f,.70f,.40f); line(.30f,.60f,.60f,.60f) }
+            "Outline" -> { rect(.18f,.18f,.64f,.64f,.04f); line(.34f,.48f,.66f,.48f); line(.50f,.34f,.50f,.70f) }
+            "Shadow" -> { rect(.14f,.14f,.52f,.52f,.02f); rect(.34f,.34f,.52f,.52f,.02f) }
+            "Glow" -> { drawCircle(tint,w*.27f,Offset(w*.5f,h*.5f),style=stroke); drawCircle(tint,w*.06f,Offset(w*.5f,h*.5f)) }
+            "Background" -> { rect(.16f,.16f,.68f,.68f,.03f); line(.16f,.62f,.84f,.62f) }
+            "AlignLeft" -> { line(.20f,.24f,.80f,.24f); line(.20f,.43f,.62f,.43f); line(.20f,.62f,.76f,.62f); line(.20f,.81f,.52f,.81f) }
+            "CircleHalf" -> { drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.16f,.50f,.84f) }
+            "Color" -> { drawCircle(tint,w*.30f,Offset(w*.5f,h*.5f),style=stroke); drawCircle(tint,w*.055f,Offset(w*.5f,h*.5f)) }
+            "ImagePlus" -> { rect(.10f,.18f,.62f,.64f,.03f); path(.18f,.68f,.34f,.50f,.46f,.62f); line(.76f,.48f,.76f,.82f); line(.59f,.65f,.93f,.65f) }
+            "Image" -> { rect(.12f,.18f,.76f,.64f,.03f); path(.20f,.68f,.38f,.48f,.52f,.62f,.66f,.46f,.80f,.68f); drawCircle(tint,w*.045f,Offset(w*.68f,h*.34f),style=stroke) }
+            "Layers" -> { path(.50f,.18f,.84f,.36f,.50f,.54f,.16f,.36f,.50f,.18f); path(.18f,.52f,.50f,.69f,.82f,.52f); path(.18f,.68f,.50f,.85f,.82f,.68f) }
+            "Star" -> path(.50f,.14f,.61f,.40f,.88f,.42f,.67f,.60f,.74f,.86f,.50f,.72f,.26f,.86f,.33f,.60f,.12f,.42f,.39f,.40f,.50f,.14f)
+            "LayoutGridCircles" -> { drawCircle(tint,w*.105f,Offset(w*.32f,h*.32f),style=stroke); drawCircle(tint,w*.105f,Offset(w*.68f,h*.32f),style=stroke); drawCircle(tint,w*.105f,Offset(w*.32f,h*.68f),style=stroke); drawCircle(tint,w*.105f,Offset(w*.68f,h*.68f),style=stroke) }
+            "Replace" -> { line(.18f,.34f,.80f,.34f); path(.66f,.20f,.82f,.34f,.66f,.48f); line(.82f,.66f,.20f,.66f); path(.34f,.52f,.18f,.66f,.34f,.80f) }
+            "SlidersHorizontal" -> { line(.16f,.26f,.84f,.26f); line(.16f,.50f,.84f,.50f); line(.16f,.74f,.84f,.74f); rect(.32f,.17f,.12f,.18f,.05f); rect(.62f,.41f,.12f,.18f,.05f); rect(.42f,.65f,.12f,.18f,.05f) }
+            "Contrast" -> { drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.16f,.50f,.84f) }
+            "Shapes" -> { rect(.14f,.20f,.34f,.34f,.02f); drawCircle(tint,w*.16f,Offset(w*.68f,h*.36f),style=stroke); path(.48f,.82f,.68f,.52f,.88f,.82f,.48f,.82f) }
+            "Crop" -> { path(.24f,.42f,.24f,.24f,.42f,.24f); path(.58f,.24f,.76f,.24f,.76f,.42f); path(.24f,.58f,.24f,.76f,.42f,.76f); path(.58f,.76f,.76f,.76f,.76f,.58f) }
+            "Download" -> { line(.50f,.14f,.50f,.68f); path(.28f,.48f,.50f,.70f,.72f,.48f); line(.18f,.82f,.82f,.82f) }
+            "Trash2" -> { line(.18f,.28f,.82f,.28f); line(.34f,.20f,.34f,.12f); line(.34f,.12f,.66f,.12f); line(.66f,.12f,.66f,.20f); path(.26f,.32f,.30f,.84f,.70f,.84f,.74f,.32f); line(.43f,.42f,.43f,.72f); line(.57f,.42f,.57f,.72f) }
+            "ArrowUp" -> { line(.50f,.82f,.50f,.20f); path(.28f,.42f,.50f,.18f,.72f,.42f) }
+            "ArrowDown" -> { line(.50f,.18f,.50f,.80f); path(.28f,.58f,.50f,.82f,.72f,.58f) }
+            "ArrowUpToLine" -> { line(.50f,.76f,.50f,.30f); path(.30f,.48f,.50f,.28f,.70f,.48f); line(.18f,.16f,.82f,.16f) }
+            "ArrowDownToLine" -> { line(.50f,.22f,.50f,.68f); path(.30f,.50f,.50f,.70f,.70f,.50f); line(.18f,.84f,.82f,.84f) }
+            "Copy", "Duplicate" -> { rect(.28f,.28f,.54f,.54f,.02f); path(.18f,.62f,.18f,.14f,.64f,.14f) }
+            "Clipboard" -> { rect(.22f,.18f,.56f,.68f,.03f); rect(.38f,.12f,.24f,.14f,.03f); line(.34f,.46f,.66f,.46f); line(.34f,.62f,.60f,.62f) }
+            "FormatPaint" -> { rect(.20f,.18f,.60f,.48f,.02f); line(.32f,.38f,.68f,.38f); line(.32f,.52f,.58f,.52f); line(.50f,.66f,.50f,.86f) }
+            "CheckSquare" -> { rect(.16f,.16f,.68f,.68f,.03f); path(.30f,.50f,.44f,.64f,.72f,.34f) }
+            "Check", "确认", "成功" -> path(.18f,.52f,.40f,.74f,.82f,.26f)
+            "Eye" -> { path(.12f,.50f,.30f,.32f,.50f,.26f,.70f,.32f,.88f,.50f,.70f,.68f,.50f,.74f,.30f,.68f,.12f,.50f); drawCircle(tint,w*.09f,Offset(w*.5f,h*.5f),style=stroke) }
+            "EyeOff" -> { path(.14f,.50f,.30f,.34f,.50f,.28f,.70f,.34f,.86f,.50f); line(.18f,.18f,.82f,.82f) }
+            "Lock" -> { rect(.22f,.42f,.56f,.42f,.03f); path(.34f,.42f,.34f,.30f,.42f,.18f,.58f,.18f,.66f,.30f,.66f,.42f) }
+            "LockOpen" -> { rect(.22f,.42f,.56f,.42f,.03f); path(.34f,.42f,.34f,.30f,.42f,.18f,.58f,.18f) }
+            "MoveVertical" -> { line(.50f,.18f,.50f,.82f); path(.32f,.36f,.50f,.18f,.68f,.36f); path(.32f,.64f,.50f,.82f,.68f,.64f) }
+            "Corner" -> { path(.20f,.80f,.20f,.36f,.36f,.20f,.80f,.20f) }
+            "Plus", "添加", "新增" -> { line(.50f,.16f,.50f,.84f); line(.16f,.50f,.84f,.50f) }
+            "Close" -> { line(.24f,.24f,.76f,.76f); line(.76f,.24f,.24f,.76f) }
+            "Refresh" -> { path(.78f,.34f,.76f,.18f,.58f,.12f,.34f,.16f,.18f,.34f,.16f,.58f,.28f,.76f,.50f,.82f,.72f,.72f); path(.78f,.14f,.78f,.36f,.56f,.36f) }
+            "Square" -> rect(.16f,.16f,.68f,.68f,.03f)
+            "Search" -> { drawCircle(tint,w*.25f,Offset(w*.42f,h*.42f),style=stroke); line(.60f,.60f,.86f,.86f) }
+            "LetterT" -> { line(.22f,.25f,.78f,.25f); line(.50f,.25f,.50f,.80f) }
+            else -> { rect(.16f,.16f,.68f,.68f,.03f); line(.30f,.50f,.70f,.50f) }
         }
     }
 }
