@@ -125,7 +125,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
         PanelSectionTitle("颜色", "选择预设颜色，或打开自定义取色")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
             DoodleColor.palette.forEach { color ->
-                Box(Modifier.size(27.dp).clip(CircleShape).background(Color(color.r,color.g,color.b))
+                Box(Modifier.size(28.dp).clip(CircleShape).background(Color(color.r,color.g,color.b))
                     .border(if (color == session.doodleColor) 2.dp else 1.dp, if (color == session.doodleColor) Theme.accent else Theme.dim.copy(alpha = 0.35f), CircleShape)
                     .tap { session.doodleColor=color })
             }
