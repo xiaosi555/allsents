@@ -197,7 +197,7 @@ private val SYMBOLS: Map<String, ImageVector> = mapOf(
     "doodle.calligraphy" to appLineIconVector("paintbrush-vertical"),
     "doodle.cloud" to appLineIconVector("cloud"),
     "doodle.spray" to appLineIconVector("spray-can"),
-    "doodle.dashed" to appLineIconVector("dashed"),
+    "doodle.dashed" to appLineIconVector("minus"),
     "doodle.line" to appLineIconVector("minus"),
     "doodle.rainbow" to appLineIconVector("rainbow"),
     "doodle.neon" to appLineIconVector("lightbulb"),
