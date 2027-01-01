@@ -28,10 +28,10 @@ import com.shiwanju.app.xingtu.overlay.ui.tap
 
 @Composable
 fun XingtuMosaicPanel(session: XingtuOverlaySession) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             MosaicStyle.entries.forEach { style ->
@@ -45,21 +45,21 @@ fun XingtuMosaicPanel(session: XingtuOverlaySession) {
                 )
             }
             Column(
-                Modifier.size(56.dp, 62.dp).clip(RoundedCornerShape(8.dp))
+                Modifier.size(60.dp, 72.dp).clip(RoundedCornerShape(8.dp))
                     .background(if (session.mosaicErasing) Theme.chip else Color.Transparent)
                     .tap { session.mosaicErasing = !session.mosaicErasing },
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Icon(sym("eraser"), null, tint = if (session.mosaicErasing) Theme.accent else Theme.text, modifier = Modifier.size(21.dp))
-                Text("橡皮", color = Theme.text, fontSize = 10.sp, maxLines = 1)
+                Text("橡皮", color = Theme.text, fontSize = 11.sp, maxLines = 1)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniSlider("笔刷大小", session.mosaicBrushSize, 0.008f..0.12f, editableValue = true) { session.mosaicBrushSize = it }
             MiniSlider("强度", session.mosaicStrength, 0.05f..1f) { session.mosaicStrength = it }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("撤销", false, symbol = "arrow.uturn.backward") { session.undoMosaic() }
             Chip("重做", false, symbol = "arrow.uturn.forward") { session.redoMosaic() }
             Chip("清空", false, symbol = "trash") { session.clearMosaic() }
@@ -85,7 +85,7 @@ private fun MosaicStyleTile(
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Canvas(Modifier.size(44.dp, 32.dp).clip(RoundedCornerShape(5.dp))) {
+        Canvas(Modifier.size(48.dp, 38.dp).clip(RoundedCornerShape(5.dp))) {
             val colors = listOf(
                 Color(0xFF5C8792), Color(0xFFD7A36A), Color(0xFF78966C),
                 Color(0xFFB86F68), Color(0xFF8C7AA8), Color(0xFFE0C58A),
