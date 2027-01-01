@@ -1,7 +1,5 @@
 package com.shiwanju.app.ui
 
-import androidx.activity.compose.BackHandler
-
 import kotlinx.coroutines.withContext
 
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +25,6 @@ import android.content.Intent
 import android.net.Uri
 import android.content.ContextWrapper
 import android.app.Activity
-import android.widget.Toast
 
 import com.shiwanju.app.R
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -339,16 +336,6 @@ fun HomeHubScreen(vm: AppViewModel, onNavigate: (String) -> Unit) {
     // MyScreen owns its nested route stack; mirror that state so every nested page hides the shared TabBar.
     val isMyChildPage = remember(vm.screen) { mutableStateOf(vm.screen.startsWith("my:")) }
     val context = LocalContext.current
-    var lastHomeBackPress by remember { mutableStateOf(0L) }
-    BackHandler(enabled = vm.screen == "layout") {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (now - lastHomeBackPress in 1..2000) {
-            context.findHomeActivity()?.finish()
-        } else {
-            lastHomeBackPress = now
-            Toast.makeText(context, "再按一次退出拾万句", Toast.LENGTH_SHORT).show()
-        }
-    }
     val homeOfficialArticles = remember(context) { loadOfficialArticlesForHome(context) }
     val homeScrollPrefs = remember(context) {
         context.getSharedPreferences("home_scroll_state", Context.MODE_PRIVATE)
