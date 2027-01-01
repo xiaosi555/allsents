@@ -33,7 +33,7 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
     )
     Column(
         Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PanelSectionTitle("画布比例")
         Row(
