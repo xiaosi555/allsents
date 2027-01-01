@@ -158,7 +158,71 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
                 drawPath(shape,tint,style=stroke)
             }
         }
-        when (kind) {
+        val iconKind = when (kind) {
+            "文字", "文字A", "文本", "标题" -> "LetterT"
+            "字体" -> "Type"
+            "字形" -> "Bold"
+            "样式" -> "Style"
+            "描边", "边框" -> "Outline"
+            "阴影" -> "Shadow"
+            "发光" -> "Glow"
+            "背景", "背景图片" -> "Background"
+            "排版", "对齐", "左对齐", "居中", "右对齐", "文案", "列表" -> "AlignLeft"
+            "透明度" -> "CircleHalf"
+            "颜色" -> "Color"
+            "调色" -> "Contrast"
+            "图片", "相册", "动图" -> "Image"
+            "图层", "层级" -> "Layers"
+            "图文收藏", "收藏" -> "Star"
+            "画布" -> "LayoutGridCircles"
+            "替换", "切换" -> "Replace"
+            "调整", "设置", "调节" -> "SlidersHorizontal"
+            "裁剪" -> "Crop"
+            "装饰", "组件" -> "Shapes"
+            "导出" -> "Download"
+            "导入" -> "Upload"
+            "删除", "删除多选", "移除", "移除图片" -> "Trash2"
+            "上移", "前插空行" -> "ArrowUp"
+            "下移", "后插空行" -> "ArrowDown"
+            "置顶" -> "ArrowUpToLine"
+            "置底" -> "ArrowDownToLine"
+            "复制", "创建副本", "备份" -> "Copy"
+            "粘贴" -> "Clipboard"
+            "格式刷" -> "FormatPaint"
+            "应用格式", "确认", "完成", "成功" -> "Check"
+            "全选" -> "CheckSquare"
+            "显示", "预览" -> "Eye"
+            "隐藏" -> "EyeOff"
+            "锁定" -> "Lock"
+            "解锁" -> "LockOpen"
+            "圆角" -> "Corner"
+            "顺序" -> "ArrowUp"
+            "关闭" -> "Close"
+            "返回", "后退" -> "Back"
+            "添加", "添加图片", "新增" -> "Plus"
+            "重置", "恢复默认", "刷新" -> "Refresh"
+            "原始", "95％", "全宽", "尺寸", "大小", "缩放", "悬浮窗", "边距", "卡片版" -> "Square"
+            "间距", "空行" -> "MoveVertical"
+            "搜索" -> "Search"
+            "撤销" -> "Undo"
+            "重做" -> "Redo"
+            "编辑" -> "Edit"
+            "随机" -> "Shuffle"
+            "移动", "拖动" -> "Move"
+            "更多" -> "More"
+            "我的", "公众号账号" -> "User"
+            "版式", "朋友圈版" -> "LayoutGridCircles"
+            "emoji" -> "Circle"
+            "往期", "历史" -> "Clock"
+            "抖音版" -> "Music"
+            "JSON" -> "Code"
+            "本地保存" -> "Save"
+            "警告" -> "Alert"
+            "提示" -> "Info"
+            "确认" -> "Check"
+            else -> kind
+        }
+        when (iconKind) {
             "LetterT", "Type" -> { line(.22f,.25f,.78f,.25f); line(.50f,.25f,.50f,.80f) }
             "Bold" -> { line(.30f,.18f,.30f,.82f); line(.30f,.20f,.62f,.20f); line(.30f,.50f,.66f,.50f); line(.30f,.80f,.62f,.80f); line(.62f,.20f,.72f,.30f); line(.72f,.30f,.72f,.40f); line(.72f,.40f,.64f,.50f); line(.64f,.50f,.74f,.60f); line(.74f,.60f,.74f,.70f); line(.74f,.70f,.64f,.80f) }
             "Style" -> { rect(.18f,.18f,.64f,.64f,.04f); line(.30f,.40f,.70f,.40f); line(.30f,.60f,.60f,.60f) }
@@ -199,9 +263,24 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "Plus", "添加", "新增" -> { line(.50f,.16f,.50f,.84f); line(.16f,.50f,.84f,.50f) }
             "Close" -> { line(.24f,.24f,.76f,.76f); line(.76f,.24f,.24f,.76f) }
             "Refresh" -> { path(.78f,.34f,.76f,.18f,.58f,.12f,.34f,.16f,.18f,.34f,.16f,.58f,.28f,.76f,.50f,.82f,.72f,.72f); path(.78f,.14f,.78f,.36f,.56f,.36f) }
+            "Back" -> path(.66f,.18f,.34f,.50f,.66f,.82f)
+            "Undo" -> { path(.38f,.28f,.18f,.28f,.18f,.48f); path(.18f,.28f,.48f,.28f,.72f,.38f,.82f,.58f) }
+            "Redo" -> { path(.62f,.28f,.82f,.28f,.82f,.48f); path(.82f,.28f,.52f,.28f,.28f,.38f,.18f,.58f) }
+            "Edit" -> { line(.24f,.76f,.66f,.34f); line(.58f,.26f,.74f,.42f); line(.18f,.84f,.42f,.80f) }
+            "Shuffle" -> { line(.20f,.30f,.80f,.70f); line(.20f,.70f,.80f,.30f); path(.66f,.18f,.82f,.30f,.66f,.42f) }
+            "Move" -> { line(.50f,.18f,.50f,.82f); line(.18f,.50f,.82f,.50f); path(.38f,.30f,.50f,.18f,.62f,.30f); path(.38f,.70f,.50f,.82f,.62f,.70f) }
+            "More" -> { drawCircle(tint,w*.05f,Offset(w*.22f,h*.5f)); drawCircle(tint,w*.05f,Offset(w*.50f,h*.5f)); drawCircle(tint,w*.05f,Offset(w*.78f,h*.5f)) }
+            "User" -> { drawCircle(tint,w*.14f,Offset(w*.5f,h*.30f),style=stroke); path(.20f,.84f,.20f,.72f,.32f,.60f,.68f,.60f,.80f,.72f,.80f,.84f) }
+            "Clock" -> { drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.28f,.50f,.50f); line(.50f,.50f,.68f,.60f) }
+            "Music" -> { line(.62f,.16f,.62f,.66f); line(.62f,.16f,.82f,.22f); drawCircle(tint,w*.12f,Offset(w*.42f,h*.72f),style=stroke) }
+            "Code" -> { path(.40f,.28f,.22f,.50f,.40f,.72f); path(.60f,.28f,.78f,.50f,.60f,.72f) }
+            "Save" -> { rect(.18f,.14f,.64f,.72f,.03f); line(.32f,.14f,.32f,.40f); line(.68f,.14f,.68f,.40f); rect(.32f,.56f,.36f,.22f,.02f) }
+            "Alert" -> { path(.50f,.14f,.86f,.82f,.14f,.82f,.50f,.14f); line(.50f,.38f,.50f,.60f); drawCircle(tint,w*.035f,Offset(w*.5f,h*.72f)) }
+            "Info" -> { drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.44f,.50f,.68f); drawCircle(tint,w*.035f,Offset(w*.5f,h*.30f)) }
+            "Upload" -> { line(.50f,.72f,.50f,.18f); path(.28f,.40f,.50f,.18f,.72f,.40f); line(.18f,.82f,.82f,.82f) }
+            "Circle" -> drawCircle(tint,w*.32f,Offset(w*.5f,h*.5f),style=stroke)
             "Square" -> rect(.16f,.16f,.68f,.68f,.03f)
             "Search" -> { drawCircle(tint,w*.25f,Offset(w*.42f,h*.42f),style=stroke); line(.60f,.60f,.86f,.86f) }
-            "LetterT" -> { line(.22f,.25f,.78f,.25f); line(.50f,.25f,.50f,.80f) }
             else -> { rect(.16f,.16f,.68f,.68f,.03f); line(.30f,.50f,.70f,.50f) }
         }
     }
