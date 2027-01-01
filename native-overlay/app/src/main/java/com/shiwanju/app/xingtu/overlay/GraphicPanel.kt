@@ -173,6 +173,7 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                                 val corners = st.cutCorners xor bit
                                 st.copy(cutCorners = corners, cut = if (st.cut == 0f && corners and bit != 0) 0.25f else st.cut)
                             }
+                            }
                         }
                     }
                 }
