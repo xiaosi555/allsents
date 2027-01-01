@@ -78,29 +78,20 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            MiniSlider("留白", p.scale, 0.3f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniSlider("留白", p.scale, 0.3f..1f, historySession = session) {
                 session.backdropParams = p.copy(scale = it)
             }
-            MiniSlider("圆角", p.radius, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
+            MiniSlider("圆角", p.radius, 0f..1f, historySession = session) {
                 session.backdropParams = p.copy(radius = it)
             }
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            MiniSlider("阴影", p.shadow, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
+            MiniSlider("阴影", p.shadow, 0f..1f, historySession = session) {
                 session.backdropParams = p.copy(shadow = it)
             }
-            when (p.fill) {
-                BackdropFill.BLUR -> MiniSlider("模糊", p.blur, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true, historySession = session) {
+            if (p.fill == BackdropFill.BLUR) {
+                MiniSlider("模糊", p.blur, 0f..1f, editableValue = true, historySession = session) {
                     session.backdropParams = p.copy(blur = it)
                 }
-                else -> Spacer(Modifier.weight(1f))
             }
         }
 
@@ -108,14 +99,11 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             BackdropFill.BLUR -> MiniSlider(
                 "压暗", p.dim, 0f..1f, Modifier, historySession = session,
             ) { session.backdropParams = p.copy(dim = it) }
-            BackdropFill.GRADIENT -> Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                MiniSlider("方向", p.angle, 0f..360f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
+            BackdropFill.GRADIENT -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniSlider("方向", p.angle, 0f..360f, historySession = session) {
                     session.backdropParams = p.copy(angle = it)
                 }
-                MiniSlider("压暗", p.dim, 0f..1f, Modifier.weight(1f), labelWidth = 40.dp, historySession = session) {
+                MiniSlider("压暗", p.dim, 0f..1f, historySession = session) {
                     session.backdropParams = p.copy(dim = it)
                 }
             }
