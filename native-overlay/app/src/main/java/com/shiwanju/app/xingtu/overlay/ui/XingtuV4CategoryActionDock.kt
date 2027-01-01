@@ -58,7 +58,7 @@ fun XingtuV4CategoryActionDock(
 
         if (tabs.isNotEmpty()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val iconTabLabels = setOf("字体", "字形", "样式", "排版", "透明度", "形状", "涂鸦", "标记", "背景")
+                val iconTabLabels = setOf("字体", "字形", "样式", "排版", "透明度")
                 val tabWidths = tabs.map { label ->
                     if (label in iconTabLabels) maxOf(40, label.length * 10 + 8)
                     else maxOf(50, label.length * 14 + 8)
