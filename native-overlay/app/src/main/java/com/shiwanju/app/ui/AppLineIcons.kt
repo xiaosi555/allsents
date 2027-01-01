@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
  * 24x24 viewport; visible geometry stays inside 3..21; 1.5dp round stroke.
  * Geometry uses only move/line/horizontal/vertical/arc/close commands.
  * Color is supplied by the caller so selected states only change tint.
+ * Keep fixed Xingtu navigation symbols and decoration-only aliases as dedicated keys;
+ * do not repurpose shared keys to avoid changing other editor surfaces.
  */
 object AppLineIcons {
     private val paths = mapOf(
