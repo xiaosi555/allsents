@@ -107,13 +107,14 @@ tail = tail.replace('tint = colors.onSurfaceVariant', 'tint = ProfileMuted', 1)
 tail = tail.replace('HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f))', 'HorizontalDivider(color = ProfileLine)', 1)
 s = s[:profile_start] + tail
 
+s = s.replace('containerColor = AppColors.MySectionCard', 'containerColor = ProfileCardBg')
+
 required = ['private val ProfilePageBg', 'Color(0xFF191919)', 'Color(0xFF1F1F1F)',
             '"profile" -> ProfilePageBg', 'containerColor = ProfileCardBg',
             'focusedContainerColor = ProfileCardBg', 'HorizontalDivider(color = ProfileLine)']
 for token in required:
     if token not in s:
         raise SystemExit("Profile palette verification failed: " + token)
-s = s.replace('containerColor = AppColors.MySectionCard', 'containerColor = ProfileCardBg')
 if s.count('containerColor = ProfileCardBg') != 2:
     raise SystemExit("Expected exactly two profile dialogs to use #1F1F1F")
 source.write_text(s, encoding="utf-8")
