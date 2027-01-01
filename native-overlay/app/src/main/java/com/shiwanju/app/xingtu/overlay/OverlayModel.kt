@@ -55,13 +55,13 @@ enum class OverlayAlign(val symbol: String) {
 
 /** 形状的种类。 */
 enum class GraphicKind(val title: String, val symbol: String) {
-    RECT("矩形", "rectangle.fill"),
-    ELLIPSE("圆形", "circle.fill"),
-    POLYGON("多边形", "hexagon.fill"),
+    RECT("矩形", "graphic.rectangle"),
+    ELLIPSE("圆形", "graphic.ellipse"),
+    POLYGON("多边形", "graphic.polygon"),
     STAR("星形", "graphic.star"),
     HEART("心形", "graphic.heart"),
-    ARROW("箭头", "arrowshape.right.fill"),
-    BUBBLE("气泡", "bubble.left.fill"),
+    ARROW("箭头", "graphic.arrow"),
+    BUBBLE("气泡", "graphic.bubble"),
 }
 
 /** 一个形状（方块、圆、多边形……）：画在自己的位图里，和文字、贴纸一样可以拖动、缩放、旋转。 */
