@@ -475,13 +475,14 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
-   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "official", "backup")
+   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "drawings", "official", "backup")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
      "文案" -> "quotes"
      "文章" -> "articles"
      "阅读" -> "books"
+     "作图" -> "drawings"
      else -> when(hit.route) {
       "xingtu_article_editor_v4" -> "canvas"
       "conversion" -> "conversion"
@@ -505,6 +506,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   baseIndexing=false
  }
  val terms=remember(query){query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }}
+  val normalizedTerms=remember(terms){terms.map { it.lowercase(java.util.Locale.ROOT) }}
  var readerContentHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var readerIndexing by remember { mutableStateOf(false) }
  LaunchedEffect(terms, category, sourceRevision) {
@@ -577,7 +579,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
  }
  var hits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
- LaunchedEffect(indexedHits,terms,category,readerContentHits) {
+ LaunchedEffect(indexedHits,terms,normalizedTerms,category,readerContentHits) {
   hits = if(terms.isEmpty()) emptyList() else withContext(Dispatchers.Default) {
    // Search, pinyin matching and ranking run off the Compose/UI thread.
    val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
@@ -587,11 +589,11 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      (category=="文案" && hit.type=="版式") ||
      (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
      (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
-    terms.all { term ->
-     hit.title.contains(term,true) || hit.body.contains(term,true) ||
-      pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
-    }
-   }.distinctBy { it.type + ":" + it.id }
+     normalizedTerms.all { term ->
+      hit.title.lowercase(java.util.Locale.ROOT).contains(term) ||
+       hit.body.lowercase(java.util.Locale.ROOT).contains(term) ||
+       pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
+     }
     .map { it to searchRelevanceScore(it,terms) }
     .sortedWith(compareByDescending<Pair<GlobalHit,Int>> { it.second }
      .thenBy { it.first.title.length }.thenBy { it.first.id })
@@ -640,12 +642,17 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    )
   )
   Spacer(Modifier.height(12.dp))
-  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   listOf("全部","文案","文章","阅读","其他","作图","拾万句").forEach { tab ->
-    Text(tab,Modifier.background(if(category==tab) AppColors.MyText.copy(alpha=.12f) else AppColors.MyCard,RoundedCornerShape(8.dp)).clickable { category=tab }.padding(horizontal=10.dp,vertical=7.dp),color=if(category==tab) AppColors.MyText else AppColors.MyDim,fontSize=13.sp)
+   if(terms.isNotEmpty() && hits.isNotEmpty()) {
+    val visibleCategories = listOf("全部") + hits.map { it.type }.distinct()
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+     visibleCategories.forEach { tab ->
+      Text(tab,Modifier.clickable { category=tab }.padding(vertical=7.dp),
+       color=if(category==tab) AppColors.MyText else AppColors.MyDim,
+       fontSize=13.sp,fontWeight=if(category==tab) FontWeight.SemiBold else FontWeight.Normal)
+     }
+    }
+    Spacer(Modifier.height(8.dp))
    }
-  }
-  Spacer(Modifier.height(12.dp))
   if(terms.isEmpty()){
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     Text("搜索历史",Modifier.weight(1f),color=AppColors.MyText,fontSize=14.sp,fontWeight=FontWeight.Medium)
