@@ -42,10 +42,10 @@ fun GraphicPanel(s: XingtuOverlaySession) {
     var tab by remember { mutableStateOf(GraphicTab.KIND) }
     val selected = s.selected?.takeIf { it.isGraphic }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
-                    Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(end = 16.dp),
+                    Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -111,7 +111,7 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
 @Composable
 private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem) {
     val g = item.graphic ?: GraphicStyle()
-    val pad = Modifier.padding(horizontal = 16.dp)
+    val pad = Modifier
     when (tab) {
         GraphicTab.KIND -> Unit
         GraphicTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
