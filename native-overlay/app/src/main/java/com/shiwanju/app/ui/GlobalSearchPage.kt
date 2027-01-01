@@ -645,7 +645,10 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   hits = if(terms.isEmpty()) emptyList() else withContext(Dispatchers.Default) {
    // Search, pinyin matching and ranking run off the Compose/UI thread.
    val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
-   val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits
+   // Keep drawing record titles live from the local source snapshot as well as
+   // SQLite so a newly saved or renamed record is searchable immediately.
+   val liveDrawingRecords = all.filter { it.type == "作图" }
+   val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits + liveDrawingRecords
     mergedHits.asSequence().filter { hit ->
      (category=="全部" || hit.type==category ||
       (category=="文案" && hit.type=="版式") ||
