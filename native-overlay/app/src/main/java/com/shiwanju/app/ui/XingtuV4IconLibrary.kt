@@ -75,7 +75,7 @@ object XingtuV4IconCatalog {
             XingtuV4IconEntry("文字","letter-t","醒图4编辑工具"), XingtuV4IconEntry("图片","image","醒图4编辑工具"),
             XingtuV4IconEntry("图层","layers","醒图4编辑工具"), XingtuV4IconEntry("图文收藏","favorites","醒图4编辑工具"),
             XingtuV4IconEntry("画布","canvas","醒图4编辑工具"), XingtuV4IconEntry("背景","background","醒图4编辑工具"),
-            XingtuV4IconEntry("字体","type","醒图4编辑工具"), XingtuV4IconEntry("字形","bold","醒图4编辑工具"), XingtuV4IconEntry("样式","square","醒图4编辑工具"),
+            XingtuV4IconEntry("字体","type","醒图4编辑工具"), XingtuV4IconEntry("字形","bold","醒图4编辑工具"), XingtuV4IconEntry("样式","shapes","醒图4编辑工具"),
             XingtuV4IconEntry("排版","format","醒图4编辑工具"), XingtuV4IconEntry("透明度","opacity","醒图4编辑工具"),
             XingtuV4IconEntry("裁剪","crop","醒图4编辑工具"), XingtuV4IconEntry("调色","contrast","醒图4编辑工具"),
             XingtuV4IconEntry("装饰","shapes","醒图4编辑工具"), XingtuV4IconEntry("边框","outline","醒图4编辑工具"),
@@ -144,14 +144,15 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
     val lucideKey = when (kind) {
         "LetterT", "文字", "文本", "Aa" -> "text-initial"
         "Type", "字体" -> "type"
-        "Bold", "字形" -> "letter-b"
+        "Bold", "字形" -> "bold"
         "Shapes", "Style", "样式", "装饰", "组件" -> "shapes"
         "AlignLeft", "排版", "对齐", "左对齐", "居中", "右对齐" -> "text-align-start"
-        "CircleHalf", "Contrast", "透明度", "调色" -> "contrast"
+        "CircleHalf", "透明度" -> "circle-half"
+        "Contrast", "调色" -> "contrast"
         "ImagePlus", "图片" -> "image-plus"
         "Layers", "图层", "层级" -> "layers"
         "Star", "图文收藏", "收藏" -> "star"
-        "LayoutGridCircles", "画布", "版式" -> "layout-grid"
+        "LayoutGridCircles", "画布", "版式" -> "layout-grid-circles"
         "Replace", "替换" -> "replace"
         "SlidersHorizontal", "调整" -> "sliders-horizontal"
         "Crop", "裁剪" -> "crop"
