@@ -1,6 +1,7 @@
 package com.shiwanju.app.xingtu.overlay
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -8,12 +9,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -167,13 +170,20 @@ private fun Content(s: XingtuOverlaySession, tab: GraphicTab, item: OverlayItem)
                 // 手机屏幕窄，四个角的开关单独放一行
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((bit, title) in listOf(1 to "左上", 2 to "右上", 8 to "左下", 4 to "右下")) {
-                        Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
-                            Chip(title, g.cutCorners and bit != 0) {
-                            s.changeGraphic { st ->
-                                val corners = st.cutCorners xor bit
-                                st.copy(cutCorners = corners, cut = if (st.cut == 0f && corners and bit != 0) 0.25f else st.cut)
-                            }
-                            }
+                        val cornerSelected = g.cutCorners and bit != 0
+                        Box(
+                            Modifier.weight(1f).height(44.dp).clip(CircleShape)
+                                .background(Theme.chip)
+                                .border(1.dp, if (cornerSelected) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, CircleShape)
+                                .tap {
+                                    s.changeGraphic { st ->
+                                        val corners = st.cutCorners xor bit
+                                        st.copy(cutCorners = corners, cut = if (st.cut == 0f && corners and bit != 0) 0.25f else st.cut)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(title, fontSize = 13.sp, fontWeight = if (cornerSelected) FontWeight.Medium else FontWeight.Normal, color = if (cornerSelected) Theme.accent else Theme.text, maxLines = 1)
                         }
                     }
                 }
