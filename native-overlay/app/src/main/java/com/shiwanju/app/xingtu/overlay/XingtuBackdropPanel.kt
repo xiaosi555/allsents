@@ -37,12 +37,8 @@ fun XingtuBackdropPanel(session: XingtuOverlaySession) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BackdropRatio.entries.forEachIndexed { index, ratio ->
-                val symbol = when (index % 5) {
-                    0 -> "crop"; 1 -> "rectangle.portrait"; 2 -> "rectangle"
-                    3 -> "aspectratio"; else -> "square"
-                }
-                IconTile(symbol, ratio.title, selected = p.ratio == ratio) {
+            BackdropRatio.entries.forEach { ratio ->
+                IconTile(ratio.symbol, ratio.title, selected = p.ratio == ratio) {
                     session.backdropParams = p.copy(ratio = ratio)
                 }
             }
