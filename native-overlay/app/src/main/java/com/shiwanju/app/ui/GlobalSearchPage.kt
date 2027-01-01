@@ -68,7 +68,9 @@ private val globalTools = listOf(
  GlobalHit("account","功能","账号","个人账号","my:accounts"),
  GlobalHit("texts","功能","文案记录","我的文案","my:texts"),
  GlobalHit("layouts","功能","版式","版式管理","my:layouts"),
- GlobalHit("more","功能","更多","设置","my:more"),
+ GlobalHit("more","功能","更多","Emoji 动图 往期 配图 素材管理","my:more"),
+ GlobalHit("backup","功能","备份","数据备份 导出 导入 恢复","my:backup"),
+ GlobalHit("settings","功能","设置","主题色 外观模式 图标风格 深色模式 亮色模式","my:settings"),
  GlobalHit("image_crop","功能","裁剪","图片编辑 图片工具 裁切 尺寸 比例 构图 自由裁剪","xingtu_image_editor:crop"),
  GlobalHit("image_rotate","功能","旋转与翻转","图片编辑 裁剪 向左 向右90度 水平翻转 垂直翻转 镜像","xingtu_image_editor:crop"),
  GlobalHit("image_color","功能","调色","图片编辑 图片工具 配色 色彩 颜色 色调 调整","xingtu_image_editor:color"),
@@ -381,7 +383,7 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
  LaunchedEffect(sourceRevision) {
   backupSearchHits = withContext(Dispatchers.IO) { loadBackupSearchHits(context) }
  }
- val all=remember(vm.data.files.text,vm.data.articles,vm.data.articleRevisions,vm.data.styles,backupSearchHits,sourceRevision,canvasOcrText){
+ val all=remember(vm.data.files.text,vm.data.articles,vm.data.articleRevisions,vm.data.styles,vm.data.layout,vm.data.accounts,vm.data.emoji,vm.data.history,vm.data.files.gif,vm.data.files.image,backupSearchHits,sourceRevision,canvasOcrText){
   val favoriteQuoteIds=context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).getStringSet("favorite_ids",emptySet())?.toSet().orEmpty()
   val quotes=vm.data.files.text.flatMap { module ->
    val tags=listOf(module.category,module.name).filter { it.isNotBlank() }.distinct()
@@ -407,6 +409,31 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    GlobalHit("style:"+style.id,"文案",style.name,
     listOf("自定义版式 已保存",style.category,style.tags.joinToString(" "),style.type,body,style.updatedAt)
      .filter { it.isNotBlank() }.joinToString(" · "),"layout")
+  }
+  val savedLayouts=vm.data.layout.map { layout ->
+   GlobalHit("layout:"+layout.id,"版式",layout.name,
+    listOf("版式 自定义版式",layout.content).filter { it.isNotBlank() }.joinToString(" · "),"layout")
+  }
+  val accountEntries=vm.data.accounts.map { account ->
+   GlobalHit("account:"+account.id,"账号",account.name,
+    listOf("公众号账号",account.author).filter { it.isNotBlank() }.joinToString(" · "),"my:accounts")
+  }
+  val emojiEntries=vm.data.emoji.map { item ->
+   GlobalHit("more:emoji:"+item.id,"更多",item.name.ifBlank { "Emoji" },
+    listOf("Emoji 表情",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+  }
+  val gifEntries=vm.data.files.gif.map { item ->
+   GlobalHit("more:gif:"+item.id,"更多",item.name.ifBlank { "动图" },
+    listOf("动图 GIF",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+  }
+  val imageModuleEntries=vm.data.files.image.map { item ->
+   GlobalHit("more:image:"+item.id,"更多",item.name.ifBlank { "配图" },
+    listOf("配图 图片素材",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+  }
+  val historyEntries=vm.data.history.map { item ->
+   GlobalHit("more:history:"+item.id,"更多",item.name.ifBlank { item.title.ifBlank { "往期" } },
+    listOf("往期 历史内容",item.title,item.titles,item.links,item.images,item.link,item.image,item.content)
+     .filter { it.isNotBlank() }.joinToString(" · "),"my:more")
   }
   val articleRecords=RecordLibraryStore.load(context,"article").map { entry ->
    GlobalHit("record:article:"+entry.id,"文章",entry.title,
@@ -468,14 +495,14 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
     "official")
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
-  globalTools+quotes+articles+savedStyles+articleRecords+textRecords+drawingRecords+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
+  globalTools+quotes+articles+savedStyles+savedLayouts+accountEntries+emojiEntries+gifEntries+imageModuleEntries+historyEntries+articleRecords+textRecords+drawingRecords+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
  LaunchedEffect(all) {
   baseIndexing=true
   val records=withContext(Dispatchers.IO) {
-   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "drawings", "official", "backup")
+   val sources = listOf("tools", "quotes", "articles", "books", "canvas", "conversion", "drawings", "official", "backup", "layouts", "accounts", "more")
    all.groupBy { hit ->
     when(hit.type) {
      "功能" -> "tools"
@@ -483,6 +510,9 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      "文章" -> "articles"
      "阅读" -> "books"
      "作图" -> "drawings"
+     "版式" -> "layouts"
+     "账号" -> "accounts"
+     "更多" -> "more"
      else -> when(hit.route) {
       "xingtu_article_editor_v4" -> "canvas"
       "conversion" -> "conversion"
@@ -684,8 +714,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
         onNavigate(hit.route)
        }
        hit.id.startsWith("record:image:") -> {
-        context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_image_record_id",hit.id.removePrefix("record:image:")).apply()
-        onNavigate(hit.route)
+        val recordId=hit.id.removePrefix("record:image:")
+        onNavigate("image_record_home:crop:"+recordId)
+       }
+       hit.id.startsWith("layout:") -> {
+        vm.selectLayout(hit.id.removePrefix("layout:"))
+        onNavigate("layout")
        }
        hit.type=="文案" && hit.id.startsWith("record:text:") -> {
         context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_text_record_id",hit.id.removePrefix("record:text:")).apply()
