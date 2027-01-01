@@ -169,7 +169,7 @@ private fun StickerQuickOption(title: String, selected: Boolean, modifier: Modif
         modifier.height(44.dp).clip(RoundedCornerShape(8.dp))
             .background(Theme.chip)
             .border(1.dp, if (selected) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(8.dp))
-            .tap(onClick),
+            .tap(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(title, fontSize = 12.sp, color = if (selected) Theme.accent else Theme.text, maxLines = 1)
