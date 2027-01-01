@@ -95,7 +95,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
             StickerCategoryTab("我的", category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             StickerCategoryTab("图形", category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
             StickerCategoryTab("标签", category == XingtuStickerCategory.Labels) { category = XingtuStickerCategory.Labels }
@@ -143,7 +143,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth().height(28.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
             if(busy)Text("正在导入…",fontSize=12.sp,color=Color.White)
             issue?.let{Text(it,fontSize=12.sp,color=Color(1f,.45f,.4f),maxLines=1)}
             session.selected?.takeIf{it.isImage}?.let{item->
