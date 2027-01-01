@@ -27,7 +27,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
     if (markerOnly) {
         Column(
             Modifier.fillMaxWidth().padding(bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PanelSectionTitle("标记类型")
             DoodleBrush.shapes.chunked(4).forEach { rowBrushes ->
