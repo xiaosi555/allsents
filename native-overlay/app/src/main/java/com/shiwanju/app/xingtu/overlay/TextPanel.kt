@@ -169,7 +169,7 @@ fun TextPanel(s: XingtuOverlaySession) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +188,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                         ) {
                             Text(
                                 item.title,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (on) Theme.text else Theme.dim,
                                 maxLines = 1,
@@ -218,7 +218,7 @@ private fun Content(
     when (tab) {
         TextTab.PRESET -> Presets(s, item)
         TextTab.FONT -> FontPicker(s, item, category, onCategory, onImport)
-        TextTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextTab.COLOR -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(item.color, historySession = s) { c -> if (c != null) s.change { it.copy(color = c) } }
             MiniSlider("不透明度", item.opacity, 0.1f..1f, pad, labelWidth = 56.dp, historySession = s) { v -> s.change { it.copy(opacity = v) } }
         }
@@ -228,7 +228,7 @@ private fun Content(
             }
             MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
-        TextTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
