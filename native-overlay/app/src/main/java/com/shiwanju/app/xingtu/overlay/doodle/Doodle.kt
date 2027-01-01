@@ -88,12 +88,12 @@ enum class DoodleBrush(val title: String) {
     /** 标记面板上的图标。 */
     val symbol: String
         get() = when (this) {
-            ARROW -> "doodle.arrow"
-            LINE -> "doodle.line"
-            RECT -> "doodle.rectangle"
-            ELLIPSE -> "doodle.circle"
-            BAR -> "doodle.highlighter"
-            NUMBER -> "doodle.number"
+            ARROW -> "marker.arrow"
+            LINE -> "marker.line"
+            RECT -> "marker.rectangle"
+            ELLIPSE -> "marker.circle"
+            BAR -> "marker.highlighter"
+            NUMBER -> "marker.number"
             SPOT -> "doodle.focus"
             else -> "scribble.variable"
         }
