@@ -110,13 +110,14 @@ fun Chip(title: String, selected: Boolean, symbol: String? = null, badge: String
         Row(
             Modifier
                 .clip(CircleShape)
-                .background(if (selected) Theme.accent else Theme.chip)
+                .background(Theme.chip)
+                .border(1.dp, if (selected) Theme.dim.copy(alpha = 0.45f) else Color.Transparent, CircleShape)
                 .tap(onClick = onClick)
                 .padding(horizontal = 11.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            val fg = if (selected) Theme.onAccent else Theme.text
+            val fg = if (selected) Theme.accent else Theme.text
             if (symbol != null) Icon(sym(symbol), null, tint = fg, modifier = Modifier.size(14.dp))
             Text(title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, color = fg, maxLines = 1)
         }
