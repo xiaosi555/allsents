@@ -93,10 +93,6 @@ object XingtuV4IconCatalog {
 internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "Aa", "编辑", "文字", "文本" -> "LetterT"
     "字体" -> "Type"
-    "形状" -> "Shapes"
-    "涂鸦" -> "Paintbrush"
-    "标记" -> "Highlighter"
-    "背景" -> "Ratio"
     "字形" -> "Bold"
     "样式" -> "Style"
     "描边", "边框" -> "Outline"
@@ -246,9 +242,6 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "SlidersHorizontal" -> { line(.16f,.26f,.84f,.26f); line(.16f,.50f,.84f,.50f); line(.16f,.74f,.84f,.74f); rect(.32f,.17f,.12f,.18f,.05f); rect(.62f,.41f,.12f,.18f,.05f); rect(.42f,.65f,.12f,.18f,.05f) }
             "Contrast" -> { drawArc(tint, -90f, 180f, true, Offset(w*.16f,h*.16f), Size(w*.68f,h*.68f)); drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke) }
             "Shapes" -> { rect(.14f,.20f,.34f,.34f,.02f); drawCircle(tint,w*.16f,Offset(w*.68f,h*.36f),style=stroke); path(.48f,.82f,.68f,.52f,.88f,.82f,.48f,.82f) }
-            "Paintbrush" -> { path(.18f,.78f,.32f,.64f,.62f,.34f,.78f,.50f,.48f,.80f,.34f,.86f,.18f,.78f); line(.62f,.34f,.78f,.50f) }
-            "Highlighter" -> { path(.16f,.66f,.58f,.24f,.82f,.48f,.40f,.90f,.16f,.90f,.16f,.66f); line(.58f,.24f,.82f,.48f); line(.16f,.90f,.84f,.90f) }
-            "Ratio" -> { rect(.20f,.16f,.60f,.68f,.02f); line(.34f,.16f,.34f,.84f); line(.66f,.16f,.66f,.84f) }
             "Crop" -> { path(.24f,.42f,.24f,.24f,.42f,.24f); path(.58f,.24f,.76f,.24f,.76f,.42f); path(.24f,.58f,.24f,.76f,.42f,.76f); path(.58f,.76f,.76f,.76f,.76f,.58f) }
             "Download" -> { line(.50f,.14f,.50f,.68f); path(.28f,.48f,.50f,.70f,.72f,.48f); line(.18f,.82f,.82f,.82f) }
             "Trash2" -> { line(.18f,.28f,.82f,.28f); line(.34f,.20f,.34f,.12f); line(.34f,.12f,.66f,.12f); line(.66f,.12f,.66f,.20f); path(.26f,.32f,.30f,.84f,.70f,.84f,.74f,.32f); line(.43f,.42f,.43f,.72f); line(.57f,.42f,.57f,.72f) }
