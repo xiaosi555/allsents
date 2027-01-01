@@ -222,8 +222,9 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             else -> kind
         }
         when (iconKind) {
-            "LetterT", "Type" -> { line(.22f,.25f,.78f,.25f); line(.50f,.25f,.50f,.80f) }
-            "Bold" -> { line(.30f,.18f,.30f,.82f); line(.30f,.20f,.62f,.20f); line(.30f,.50f,.66f,.50f); line(.30f,.80f,.62f,.80f); line(.62f,.20f,.72f,.30f); line(.72f,.30f,.72f,.40f); line(.72f,.40f,.64f,.50f); line(.64f,.50f,.74f,.60f); line(.74f,.60f,.74f,.70f); line(.74f,.70f,.64f,.80f) }
+            "LetterT" -> { line(.22f,.25f,.78f,.25f); line(.50f,.25f,.50f,.80f) }
+            "Type" -> { line(.16f,.24f,.48f,.24f); line(.32f,.24f,.32f,.78f); line(.60f,.38f,.84f,.38f); line(.72f,.38f,.72f,.76f) }
+            "Bold" -> { line(.30f,.18f,.30f,.82f); line(.30f,.18f,.66f,.18f); line(.66f,.18f,.66f,.50f); line(.30f,.50f,.66f,.50f); line(.66f,.50f,.66f,.82f); line(.30f,.82f,.66f,.82f) }
             "Style" -> { rect(.18f,.18f,.64f,.64f,.04f); line(.30f,.40f,.70f,.40f); line(.30f,.60f,.60f,.60f) }
             "Outline" -> { rect(.18f,.18f,.64f,.64f,.04f); line(.34f,.48f,.66f,.48f); line(.50f,.34f,.50f,.70f) }
             "Shadow" -> { rect(.14f,.14f,.52f,.52f,.02f); rect(.34f,.34f,.52f,.52f,.02f) }
@@ -239,7 +240,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "LayoutGridCircles" -> { drawCircle(tint,w*.105f,Offset(w*.32f,h*.32f),style=stroke); drawCircle(tint,w*.105f,Offset(w*.68f,h*.32f),style=stroke); drawCircle(tint,w*.105f,Offset(w*.32f,h*.68f),style=stroke); drawCircle(tint,w*.105f,Offset(w*.68f,h*.68f),style=stroke) }
             "Replace" -> { line(.18f,.34f,.80f,.34f); path(.66f,.20f,.82f,.34f,.66f,.48f); line(.82f,.66f,.20f,.66f); path(.34f,.52f,.18f,.66f,.34f,.80f) }
             "SlidersHorizontal" -> { line(.16f,.26f,.84f,.26f); line(.16f,.50f,.84f,.50f); line(.16f,.74f,.84f,.74f); rect(.32f,.17f,.12f,.18f,.05f); rect(.62f,.41f,.12f,.18f,.05f); rect(.42f,.65f,.12f,.18f,.05f) }
-            "Contrast" -> { drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke); line(.50f,.16f,.50f,.84f) }
+            "Contrast" -> { drawArc(tint, -90f, 180f, true, Offset(w*.16f,h*.16f), Size(w*.68f,h*.68f)); drawCircle(tint,w*.34f,Offset(w*.5f,h*.5f),style=stroke) }
             "Shapes" -> { rect(.14f,.20f,.34f,.34f,.02f); drawCircle(tint,w*.16f,Offset(w*.68f,h*.36f),style=stroke); path(.48f,.82f,.68f,.52f,.88f,.82f,.48f,.82f) }
             "Crop" -> { path(.24f,.42f,.24f,.24f,.42f,.24f); path(.58f,.24f,.76f,.24f,.76f,.42f); path(.24f,.58f,.24f,.76f,.42f,.76f); path(.58f,.76f,.76f,.76f,.76f,.58f) }
             "Download" -> { line(.50f,.14f,.50f,.68f); path(.28f,.48f,.50f,.70f,.72f,.48f); line(.18f,.82f,.82f,.82f) }
@@ -248,7 +249,8 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "ArrowDown" -> { line(.50f,.18f,.50f,.80f); path(.28f,.58f,.50f,.82f,.72f,.58f) }
             "ArrowUpToLine" -> { line(.50f,.76f,.50f,.30f); path(.30f,.48f,.50f,.28f,.70f,.48f); line(.18f,.16f,.82f,.16f) }
             "ArrowDownToLine" -> { line(.50f,.22f,.50f,.68f); path(.30f,.50f,.50f,.70f,.70f,.50f); line(.18f,.84f,.82f,.84f) }
-            "Copy", "Duplicate" -> { rect(.28f,.28f,.54f,.54f,.02f); path(.18f,.62f,.18f,.14f,.64f,.14f) }
+            "Copy" -> { rect(.28f,.28f,.54f,.54f,.02f); path(.18f,.62f,.18f,.14f,.64f,.14f) }
+            "Duplicate" -> { rect(.18f,.18f,.52f,.52f,.02f); rect(.34f,.34f,.52f,.52f,.02f); line(.72f,.12f,.72f,.30f); line(.63f,.21f,.81f,.21f) }
             "Clipboard" -> { rect(.22f,.18f,.56f,.68f,.03f); rect(.38f,.12f,.24f,.14f,.03f); line(.34f,.46f,.66f,.46f); line(.34f,.62f,.60f,.62f) }
             "FormatPaint" -> { rect(.20f,.18f,.60f,.48f,.02f); line(.32f,.38f,.68f,.38f); line(.32f,.52f,.58f,.52f); line(.50f,.66f,.50f,.86f) }
             "CheckSquare" -> { rect(.16f,.16f,.68f,.68f,.03f); path(.30f,.50f,.44f,.64f,.72f,.34f) }
