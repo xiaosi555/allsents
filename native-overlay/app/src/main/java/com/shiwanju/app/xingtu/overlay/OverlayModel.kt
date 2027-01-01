@@ -58,8 +58,8 @@ enum class GraphicKind(val title: String, val symbol: String) {
     RECT("矩形", "rectangle.fill"),
     ELLIPSE("圆形", "circle.fill"),
     POLYGON("多边形", "hexagon.fill"),
-    STAR("星形", "star.fill"),
-    HEART("心形", "heart.fill"),
+    STAR("星形", "graphic.star"),
+    HEART("心形", "graphic.heart"),
     ARROW("箭头", "arrowshape.right.fill"),
     BUBBLE("气泡", "bubble.left.fill"),
 }
