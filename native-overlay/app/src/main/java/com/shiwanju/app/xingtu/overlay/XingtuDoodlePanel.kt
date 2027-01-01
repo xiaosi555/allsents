@@ -42,7 +42,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
                 ) {
                     rowChoices.forEach { brush ->
                         IconTile(
-                            symbol = doodleSymbol(brush),
+                            symbol = if (markerOnly) brush.symbol else doodleSymbol(brush),
                             title = brush.title,
                             selected = session.doodleBrush == brush,
                             modifier = Modifier.weight(1f),
