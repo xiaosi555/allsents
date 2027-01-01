@@ -211,8 +211,10 @@ fun XingtuOverlayCanvas(
                                                         val angleDelta = Math.toRadians(rotation.toDouble()).toFloat()
                                                         val dc = cos(angleDelta)
                                                         val ds = sin(angleDelta)
-                                                        val transformedX = (vectorX * dc - vectorY * ds) * zoom
-                                                        val transformedY = (vectorX * ds + vectorY * dc) * zoom
+                                                        val nextScale = (cur.scale * zoom).coerceIn(0.2f, 10f)
+                                                        val appliedZoom = nextScale / cur.scale.coerceAtLeast(0.0001f)
+                                                        val transformedX = (vectorX * dc - vectorY * ds) * appliedZoom
+                                                        val transformedY = (vectorX * ds + vectorY * dc) * appliedZoom
                                                         // The centroid's own movement is the ordinary pan component.
                                                         val panX = (pan.x * c - pan.y * s) * cur.scale
                                                         val panY = (pan.x * s + pan.y * c) * cur.scale
@@ -222,7 +224,7 @@ fun XingtuOverlayCanvas(
                                                             it.copy(
                                                                 cx = it.cx + centerDeltaX / imageWidthPx,
                                                                 cy = it.cy + centerDeltaY / imageHeightPx,
-                                                                scale = (it.scale * zoom).coerceIn(0.2f, 10f),
+                                                                scale = nextScale,
                                                                 rotation = it.rotation + angleDelta,
                                                             )
                                                         }
