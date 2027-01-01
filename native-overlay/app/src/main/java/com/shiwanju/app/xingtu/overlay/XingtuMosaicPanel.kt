@@ -54,9 +54,9 @@ fun XingtuMosaicPanel(session: XingtuOverlaySession) {
                 Text("橡皮", color = Theme.text, fontSize = 10.sp, maxLines = 1)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniSlider("笔刷大小", session.mosaicBrushSize, 0.008f..0.12f, Modifier.weight(1f), labelWidth = 40.dp, editableValue = true) { session.mosaicBrushSize = it }
-            MiniSlider("强度", session.mosaicStrength, 0.05f..1f, Modifier.weight(1f), labelWidth = 40.dp) { session.mosaicStrength = it }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniSlider("笔刷大小", session.mosaicBrushSize, 0.008f..0.12f, editableValue = true) { session.mosaicBrushSize = it }
+            MiniSlider("强度", session.mosaicStrength, 0.05f..1f) { session.mosaicStrength = it }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Chip("撤销", false, symbol = "arrow.uturn.backward") { session.undoMosaic() }
