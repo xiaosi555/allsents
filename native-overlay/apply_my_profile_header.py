@@ -124,9 +124,14 @@ s = s.replace("AppColors.MyBg", "AppColors.MySectionBg")
 s = s.replace("AppColors.MyCard", "AppColors.MySectionCard")
 old = 'PageSystemBarAppearance(if (route == "official") Color(0xFFF0F0F0) else AppColors.MySectionBg)'
 new = 'PageSystemBarAppearance(if (route == "official" && !AppColors.IsDark) Color(0xFFF0F0F0) else AppColors.MySectionBg)'
-if s.count(old) != 1:
-    raise SystemExit("Expected baseline My system-bar call")
-s = s.replace(old, new, 1)
+generic = 'PageSystemBarAppearance(AppColors.MySectionBg)'
+if old in s:
+    s = s.replace(old, new, 1)
+elif generic in s:
+    # fix_status_bar.py may have inserted the generic form earlier in this workflow.
+    s = s.replace(generic, new, 1)
+elif new not in s:
+    raise SystemExit("My system-bar call missing after safe-area patching")
 source.write_text(s, encoding="utf-8")
 
 home_path = project / "src/main/java/com/shiwanju/app/ui/HomeHubScreen.kt"
