@@ -57,9 +57,9 @@ fun XingtuFramePanel(session: XingtuOverlaySession) {
             }
             Chip("内框",session.frameParams.inside){session.frameParams=session.frameParams.copy(inside=!session.frameParams.inside)}
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            MiniSlider("粗细",session.frameParams.width,0f..1f,Modifier.weight(1f),labelWidth=40.dp,editableValue=true,historySession=session){session.frameParams=session.frameParams.copy(width=it)}
-            MiniSlider("圆角",session.frameParams.radius,0f..1f,Modifier.weight(1f),labelWidth=40.dp,historySession=session){session.frameParams=session.frameParams.copy(radius=it)}
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniSlider("粗细", session.frameParams.width, 0f..1f, editableValue = true, historySession = session) { session.frameParams = session.frameParams.copy(width = it) }
+            MiniSlider("圆角", session.frameParams.radius, 0f..1f, historySession = session) { session.frameParams = session.frameParams.copy(radius = it) }
         }
         if(session.frameParams.style.hasCaption) {
             PanelSectionTitle("边框文字")
