@@ -79,7 +79,7 @@ object XingtuV4IconCatalog {
             XingtuV4IconEntry("排版","format","醒图4编辑工具"), XingtuV4IconEntry("透明度","opacity","醒图4编辑工具"),
             XingtuV4IconEntry("裁剪","crop","醒图4编辑工具"), XingtuV4IconEntry("调色","contrast","醒图4编辑工具"),
             XingtuV4IconEntry("装饰","shapes","醒图4编辑工具"), XingtuV4IconEntry("边框","outline","醒图4编辑工具"),
-            XingtuV4IconEntry("圆角","corner","醒图4编辑工具"), XingtuV4IconEntry("阴影","shadow","醒图4编辑工具"), XingtuV4IconEntry("透明度","circle-half","醒图4编辑工具"),
+            XingtuV4IconEntry("圆角","corner","醒图4编辑工具"), XingtuV4IconEntry("阴影","shadow","醒图4编辑工具"),
             XingtuV4IconEntry("对齐","align","醒图4编辑工具"), XingtuV4IconEntry("顺序","order","醒图4编辑工具"),
             XingtuV4IconEntry("锁定","lock","醒图4编辑工具"), XingtuV4IconEntry("解锁","unlock","醒图4编辑工具"),
             XingtuV4IconEntry("撤销","undo","醒图4编辑工具"), XingtuV4IconEntry("重做","redo","醒图4编辑工具"),
@@ -219,7 +219,6 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
             "本地保存" -> "Save"
             "警告" -> "Alert"
             "提示" -> "Info"
-            "确认" -> "Check"
             else -> kind
         }
         when (iconKind) {
