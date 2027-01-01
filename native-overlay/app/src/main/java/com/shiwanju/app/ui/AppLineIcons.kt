@@ -107,6 +107,7 @@ object AppLineIcons {
         "crayon" to listOf("M7 4H17V20H7Z", "M7 8H17", "M7 16H17"),
         "lightbulb" to listOf("M9 18H15", "M10 21H14", "M8 14A6 6 0 1 1 16 14L15 17H9Z", "M12 6V10"),
         "highlighter" to listOf("M4 16L14 6L18 10L8 20H4Z", "M14 6L18 10", "M4 20H20"),
+        "marker" to listOf("M6 17L15 8L19 12L10 21H6Z", "M15 8L17 6L21 10L19 12", "M6 17L10 21"),
         "pencil" to listOf("M4 20L8 19L19 8L16 5L5 16Z", "M14 7L17 10"),
         "brush" to listOf("M5 19L9 15L16 5L19 8L12 17L8 20Z", "M5 19L4 21"),
         "cloud" to listOf("M6 18H18A3 3 0 0 0 18 12A6 6 0 0 0 7 10A4 4 0 0 0 6 18Z"),
