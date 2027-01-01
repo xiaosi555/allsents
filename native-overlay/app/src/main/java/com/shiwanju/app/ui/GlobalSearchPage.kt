@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -122,6 +123,8 @@ private fun pinyinMatches(value:String, term:String):Boolean {
  if(android.os.Build.VERSION.SDK_INT<24 || term.length<2 || term.any { it.code>127 }) return false
  val needle=term.lowercase().filter { it.isLetterOrDigit() }
  if(needle.isBlank()) return false
+ // Skip ICU work for English-only text; literal matching already handles it.
+ if(value.none { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }) return false
  val source=value.take(6000)
  val cached=pinyinSearchCache.get(source) ?: runCatching {
   val latin=android.icu.text.Transliterator.getInstance("Han-Latin; Latin-ASCII").transliterate(source).lowercase()
@@ -401,9 +404,21 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
   val savedStyles=vm.data.styles.map { style ->
    val body=android.text.Html.fromHtml(style.html,android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-   GlobalHit("style:"+style.id,"文案",style.name,
+   GlobalHit("style:"+style.id,"版式",style.name,
     listOf("自定义版式 已保存",style.category,style.tags.joinToString(" "),style.type,body,style.updatedAt)
      .filter { it.isNotBlank() }.joinToString(" · "),"layout")
+  }
+  val articleRecords=RecordLibraryStore.load(context,"article").map { entry ->
+   GlobalHit("record:article:"+entry.id,"文章",entry.title,
+    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"文章记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"xiumi_article_layout")
+  }
+  val textRecords=RecordLibraryStore.load(context,"text").map { entry ->
+   GlobalHit("record:text:"+entry.id,"文案",entry.title,
+    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"文案记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"my:texts")
+  }
+  val drawingRecords=RecordLibraryStore.load(context,"image").map { entry ->
+   GlobalHit("record:image:"+entry.id,"作图",entry.title,
+    listOf(entry.subtitle,entry.preview,entry.payload,entry.group,"作图记录 历史记录").filter { it.isNotBlank() }.joinToString(" · "),"my:images")
   }
   val readerBooks=ReadestLocalStore.loadBooks(context).map { book ->
    val fileName=runCatching { android.net.Uri.parse(book.uri).lastPathSegment.orEmpty() }.getOrDefault("")
@@ -448,12 +463,12 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }.getOrDefault(emptyList())
   val officialFavorite=context.getSharedPreferences("official_account",Context.MODE_PRIVATE).getBoolean("favorite",false)
   val officialArticles=loadOfficialArticlesForHome(context).map { article ->
-   GlobalHit("official:"+article.url,"其他",article.title,
-    listOf(article.summary,article.content,article.publishedAt,article.url,"公众号").filter { it.isNotBlank() }.joinToString(" · "),
+   GlobalHit("official:"+article.url,"拾万句",article.title,
+    listOf(article.summary,article.content,article.publishedAt,article.url,"拾万句 文章标题").filter { it.isNotBlank() }.joinToString(" · "),
     "official")
   }
   val officialAccountHit=if(officialFavorite) listOf(GlobalHit("official_account","其他","拾万句公众号","公众号账号 已收藏 收藏","official")) else emptyList()
-  globalTools+quotes+articles+savedStyles+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
+  globalTools+quotes+articles+savedStyles+articleRecords+textRecords+drawingRecords+readerBooks+canvasSearchHits+conversionHistory+officialArticles+officialAccountHit+backupSearchHits
  }
  var indexedHits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
  var baseIndexing by remember { mutableStateOf(true) }
@@ -561,25 +576,28 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    readerIndexing=false
   }
  }
- val hits=remember(indexedHits,terms,category,readerContentHits){ if(terms.isEmpty()) emptyList() else {
-  // Content-indexed reader hits replace the corresponding shelf-only entry.
-  // Build the lookup once instead of scanning every indexed page for every hit.
-  val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
-  val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits
-  mergedHits.filter { hit ->
-   (category=="全部" || hit.type==category ||
-    (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
-    (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
-   terms.all { term ->
-    hit.title.contains(term,true) || hit.body.contains(term,true) ||
-     pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
-   }
-  }.distinctBy { it.type + ":" + it.id }
-   .map { it to searchRelevanceScore(it, terms) }
-   .sortedWith(compareByDescending<Pair<GlobalHit,Int>> { it.second }
-    .thenBy { it.first.title.length }.thenBy { it.first.id })
-   .map { it.first }
- } }
+ var hits by remember { mutableStateOf<List<GlobalHit>>(emptyList()) }
+ LaunchedEffect(indexedHits,terms,category,readerContentHits) {
+  hits = if(terms.isEmpty()) emptyList() else withContext(Dispatchers.Default) {
+   // Search, pinyin matching and ranking run off the Compose/UI thread.
+   val readerIds = readerContentHits.mapTo(HashSet()) { it.id }
+   val mergedHits = indexedHits.filterNot { it.type == "阅读" && it.id in readerIds } + readerContentHits
+   mergedHits.asSequence().filter { hit ->
+    (category=="全部" || hit.type==category ||
+     (category=="文案" && hit.type=="版式") ||
+     (category=="阅读" && hit.type=="功能" && hit.title.contains("阅读",true)) ||
+     (category=="其他" && hit.type=="功能" && !hit.title.contains("阅读",true))) &&
+    terms.all { term ->
+     hit.title.contains(term,true) || hit.body.contains(term,true) ||
+      pinyinMatches(hit.title,term) || pinyinMatches(hit.body,term)
+    }
+   }.distinctBy { it.type + ":" + it.id }
+    .map { it to searchRelevanceScore(it,terms) }
+    .sortedWith(compareByDescending<Pair<GlobalHit,Int>> { it.second }
+     .thenBy { it.first.title.length }.thenBy { it.first.id })
+    .map { it.first }.toList()
+  }
+ }
  LaunchedEffect(query,category) {
   val searchKey = query to category
   if (displayedSearchKey != searchKey) {
@@ -622,8 +640,8 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
    )
   )
   Spacer(Modifier.height(12.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   listOf("全部","文案","文章","阅读","其他").forEach { tab ->
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   listOf("全部","文案","文章","阅读","其他","作图","拾万句","版式").forEach { tab ->
     Text(tab,Modifier.background(if(category==tab) AppColors.MyText.copy(alpha=.12f) else AppColors.MyCard,RoundedCornerShape(8.dp)).clickable { category=tab }.padding(horizontal=10.dp,vertical=7.dp),color=if(category==tab) AppColors.MyText else AppColors.MyDim,fontSize=13.sp)
    }
   }
@@ -653,11 +671,23 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
      Column(Modifier.fillMaxWidth().background(AppColors.MyCard,RoundedCornerShape(12.dp)).clickable {
       save(query)
       when {
+       hit.id.startsWith("record:article:") -> {
+        context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id.removePrefix("record:article:")).apply()
+        onNavigate(hit.route)
+       }
+       hit.id.startsWith("record:text:") -> {
+        context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_text_record_id",hit.id.removePrefix("record:text:")).apply()
+        onNavigate(hit.route)
+       }
+       hit.id.startsWith("record:image:") -> {
+        context.getSharedPreferences("record_library_v1",Context.MODE_PRIVATE).edit().putString("open_image_record_id",hit.id.removePrefix("record:image:")).apply()
+        onNavigate(hit.route)
+       }
        hit.type=="文案" && !hit.id.startsWith("style:") -> {
         context.getSharedPreferences("quote_card_interactions",Context.MODE_PRIVATE).edit().putString("open_quote_id",hit.id).apply()
         onNavigate("quote_cards")
        }
-       hit.type=="文案" && hit.id.startsWith("style:") -> onNavigate(hit.route)
+       (hit.type=="文案" || hit.type=="版式") && hit.id.startsWith("style:") -> onNavigate(hit.route)
        hit.type=="文章" -> {
         context.getSharedPreferences("xiumi_editor",Context.MODE_PRIVATE).edit().putString("open_article_id",hit.id).apply()
         onNavigate(hit.route)
