@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shiwanju.app.ui.XingtuV4DockIcon
+import com.shiwanju.app.ui.xingtuV4IconForLabel
 
 /**
  * Shared photo-editor action dock: cancel on the left, tool tabs in the center,
@@ -56,7 +58,11 @@ fun XingtuV4CategoryActionDock(
 
         if (tabs.isNotEmpty()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val tabWidths = tabs.map { maxOf(50, it.length * 14 + 8) }
+                val iconTabLabels = setOf("字体", "字形", "样式", "排版", "透明度")
+                val tabWidths = tabs.map { label ->
+                    if (label in iconTabLabels) maxOf(40, label.length * 10 + 8)
+                    else maxOf(50, label.length * 14 + 8)
+                }
                 val requiredWidth = (tabWidths.sum() + (tabs.size - 1).coerceAtLeast(0) * 12).dp
                 val needsScroll = requiredWidth > maxWidth
                 Row(
@@ -69,22 +75,30 @@ fun XingtuV4CategoryActionDock(
                 ) {
                     tabs.forEachIndexed { index, label ->
                         val active = selectedTab == label
+                        val iconTabs = label in iconTabLabels
                         Column(
                             Modifier.widthIn(min = tabWidths[index].dp).fillMaxHeight()
                                 .clickable { onTab(label) }.padding(horizontal = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
+                            if (iconTabs) {
+                                XingtuV4DockIcon(
+                                    xingtuV4IconForLabel(label),
+                                    if (active) accent else muted,
+                                    Modifier.size(15.dp)
+                                )
+                            }
                             Text(
                                 label,
                                 color = if (active) accent else muted,
-                                fontSize = 14.sp,
+                                fontSize = if (iconTabs) 10.sp else 14.sp,
                                 maxLines = 1,
                                 softWrap = false,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                             )
                             Box(
-                                Modifier.padding(top = 3.dp).width(16.dp).height(2.dp)
+                                Modifier.padding(top = 2.dp).width(16.dp).height(2.dp)
                                     .background(if (active) accent else Color.Transparent)
                             )
                         }
