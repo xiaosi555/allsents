@@ -56,7 +56,7 @@ fun GraphicPanel(s: XingtuOverlaySession) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                         ) {
-                            Text(item.title, fontSize = 12.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, color = if (active) Theme.text else Theme.dim, maxLines = 1)
+                            Text(item.title, fontSize = 13.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, color = if (active) Theme.text else Theme.dim, maxLines = 1)
                             androidx.compose.foundation.layout.Box(Modifier.size(16.dp, 2.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (active) Theme.text else androidx.compose.ui.graphics.Color.Transparent))
                         }
                     }
@@ -80,7 +80,7 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(6),
         modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 156.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
+        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
