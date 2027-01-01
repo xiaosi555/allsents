@@ -81,8 +81,8 @@ private fun Kinds(s: XingtuOverlaySession, selected: OverlayItem?) {
         columns = GridCells.Fixed(6),
         modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 156.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(GraphicKind.entries, key = { it.name }) { kind ->
             val on = s.graphicKindSelection == kind
