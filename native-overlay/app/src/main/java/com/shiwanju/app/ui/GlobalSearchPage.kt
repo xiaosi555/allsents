@@ -69,6 +69,10 @@ private val globalTools = listOf(
  GlobalHit("texts","功能","文案记录","我的文案","my:texts"),
  GlobalHit("layouts","功能","版式","版式管理","my:layouts"),
  GlobalHit("more","功能","更多","Emoji 动图 往期 配图 素材管理","my:more"),
+ GlobalHit("more_emoji","功能","Emoji","表情 emoji 表情包","my:more:emoji"),
+ GlobalHit("more_history","功能","往期","往期推荐 历史内容","my:more:history"),
+ GlobalHit("more_gif","功能","动图","GIF 动图素材","my:more:gif"),
+ GlobalHit("more_image","功能","配图","图片素材 配图资源","my:more:image"),
  GlobalHit("backup","功能","备份","数据备份 导出 导入 恢复","my:backup"),
  GlobalHit("settings","功能","设置","主题色 外观模式 图标风格 深色模式 亮色模式","my:settings"),
  GlobalHit("image_crop","功能","裁剪","图片编辑 图片工具 裁切 尺寸 比例 构图 自由裁剪","xingtu_image_editor:crop"),
@@ -416,24 +420,24 @@ fun GlobalSearchPage(vm:AppViewModel,onBack:()->Unit,onNavigate:(String)->Unit){
   }
   val accountEntries=vm.data.accounts.map { account ->
    GlobalHit("account:"+account.id,"账号",account.name,
-    listOf("公众号账号",account.author).filter { it.isNotBlank() }.joinToString(" · "),"my:accounts")
+    listOf("公众号账号",account.author).filter { it.isNotBlank() }.joinToString(" · "),"my:accounts:"+account.id)
   }
   val emojiEntries=vm.data.emoji.map { item ->
    GlobalHit("more:emoji:"+item.id,"更多",item.name.ifBlank { "Emoji" },
-    listOf("Emoji 表情",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+    listOf("Emoji 表情",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more:emoji")
   }
   val gifEntries=vm.data.files.gif.map { item ->
    GlobalHit("more:gif:"+item.id,"更多",item.name.ifBlank { "动图" },
-    listOf("动图 GIF",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+    listOf("动图 GIF",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more:gif")
   }
   val imageModuleEntries=vm.data.files.image.map { item ->
    GlobalHit("more:image:"+item.id,"更多",item.name.ifBlank { "配图" },
-    listOf("配图 图片素材",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+    listOf("配图 图片素材",item.content).filter { it.isNotBlank() }.joinToString(" · "),"my:more:image")
   }
   val historyEntries=vm.data.history.map { item ->
    GlobalHit("more:history:"+item.id,"更多",item.name.ifBlank { item.title.ifBlank { "往期" } },
     listOf("往期 历史内容",item.title,item.titles,item.links,item.images,item.link,item.image,item.content)
-     .filter { it.isNotBlank() }.joinToString(" · "),"my:more")
+     .filter { it.isNotBlank() }.joinToString(" · "),"my:more:history")
   }
   val articleRecords=RecordLibraryStore.load(context,"article").map { entry ->
    GlobalHit("record:article:"+entry.id,"文章",entry.title,
