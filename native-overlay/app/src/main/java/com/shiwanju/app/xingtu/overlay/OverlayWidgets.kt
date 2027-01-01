@@ -48,7 +48,7 @@ fun OverlayColor.compose(): Color = Color(r, g, b)
 @Composable
 fun EdgeRow(spacing: Dp = 8.dp, verticalAlignment: Alignment.Vertical = Alignment.CenterVertically, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = verticalAlignment, content = content,
     )
 }
