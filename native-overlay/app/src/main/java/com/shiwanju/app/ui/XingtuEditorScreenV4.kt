@@ -755,6 +755,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuTranslateGroup=function(id,dx,dy){const g=groupById(id);if(!g)return false;groupMembers(g).forEach(n=>{const old=n.style.translate||'0px 0px';const m=old.match(/(-?[\d.]+)px\s+(-?[\d.]+)px/);n.style.translate=((m?Number(m[1]):0)+Number(dx))+'px '+((m?Number(m[2]):0)+Number(dy))+'px';});notifyChanged();return true;};
  window.xingtuToggleMultiSelectMode=function(){multiSelectMode=!multiSelectMode;if(!multiSelectMode)multiSelected.clear();refreshMultiSelectionVisuals();notifyLayers();return multiSelectMode;};
  window.xingtuSelectAllLayers=function(){
+  const previousSelection=Array.from(multiSelected);
   multiSelectMode=true;
   multiSelected.clear();
   const groups=readLayerGroups();
@@ -770,8 +771,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const groupIds=new Set(groups.map(g=>g.id));
    const groupedIds=new Set(groups.flatMap(g=>g.memberIds));
    const rootGroups=groups.filter(g=>groupMembers(g).length>=2);
-   const selectedGroups=Array.from(multiSelected).filter(id=>groupIds.has(id));
-   const selectedOrdinary=Array.from(multiSelected).filter(id=>!groupIds.has(id)&&!groupedIds.has(id));
+   const selectedGroups=previousSelection.filter(id=>groupIds.has(id));
+   const selectedOrdinary=previousSelection.filter(id=>!groupIds.has(id)&&!groupedIds.has(id));
    const chooseGroups=selectedGroups.length>0||((selectedOrdinary.length===0)&&rootGroups.length>0&&Array.from(root.children).every(n=>groupedIds.has(ensureLayerId(n))));
    if(chooseGroups){
     rootGroups.forEach(g=>{if(g.locked!==true)multiSelected.add(g.id);});
