@@ -67,16 +67,16 @@ import java.io.File
 import java.util.Locale
 
 
-/** 醒图4编辑器保留原版暗色皮肤，不跟随全局亮暗模式切换。 */
+/** 醒图4编辑器沿用应用级外观设置，暗色与亮色模式同步切换。 */
 object XingtuV4FixedDark {
-    val bg = Color(0xFF111315)
-    val card = Color(0xFF1C2023)
-    val text = Color(0xFFF1F3F4)
-    val subText = Color(0xFFB7BEC4)
-    val dim = Color(0xFFA8B0B6)
-    val hint = Color(0xFF92999F)
-    val field = Color(0xFF262B2F)
-    val line = Color(0xFF343A40)
+    val bg get() = AppColors.MyBg
+    val card get() = AppColors.MyCard
+    val text get() = AppColors.MyText
+    val subText get() = AppColors.MyDim
+    val dim get() = AppColors.MyDim
+    val hint get() = AppColors.TextDim
+    val field get() = AppColors.Field
+    val line get() = AppColors.Line
 }
 
 @Composable
