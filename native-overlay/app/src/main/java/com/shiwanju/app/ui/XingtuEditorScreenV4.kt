@@ -503,7 +503,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuFormatPaint=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;const cs=getComputedStyle(e),props=['color','backgroundColor','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','textAlign','textDecoration','textTransform','textShadow','borderColor','borderStyle','borderWidth','borderRadius','opacity'];const styles={};props.forEach(p=>{styles[p]=cs[p];});formatClipboard={styles};return true;};
  window.xingtuApplyFormatPaint=function(){if(!formatClipboard)return false;const ids=[selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"")].filter(Boolean);let applied=0;ids.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e){Object.entries(formatClipboard.styles).forEach(([p,v])=>{if(v)e.style[p]=v;});applied++;}});if(applied){notifyChanged();return true;}return false;};
  window.xingtuDeleteLayer=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.remove();multiSelected.delete(id);if(String(id).startsWith('deco-')&&selectedDecorationId===id){selectedDecorationId=null;notifySelection(selectedImage?'image':'none');}else if(!String(id).startsWith('deco-')){if(selectedImage&&directLayer(selectedImage)===e)selectedImage=null;if(selectedText&&directLayer(selectedText)===e)selectedText=null;if(!selectedImage&&!selectedText)notifySelection('none');}notifyChanged();return true;};
- window.xingtuDeleteMulti=function(){const id=selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"");return id?window.xingtuDeleteLayer(id):false;};
+ window.xingtuDeleteMulti=function(){const ids=Array.from(multiSelected);if(!ids.length){const id=selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"");return id?window.xingtuDeleteLayer(id):false;}ids.forEach(id=>{const el=String(id).startsWith('deco-')?root.querySelector('[data-deco-id="'+id+'"]'):Array.from(root.children).find(n=>n.dataset.layerId===id);if(el)el.remove();});multiSelected.clear();selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelectMode=false;notifySelection('none');notifyChanged();return true;};
  window.xingtuSelectLayer=function(id){
   if(multiSelectMode){if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;}else if(!Array.from(root.children).some(n=>n.dataset.layerId===id))return false;if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);refreshMultiSelectionVisuals();notifyLayers();return true;}
   multiSelected.clear();
@@ -1408,8 +1408,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             ) {
                                 if (item != null) webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null)
                             }
-                            XingtuV4ToolButton("删除", "删除", if (item == null) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
-                                if (item != null) webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(item.id)})", null)
+                            XingtuV4ToolButton("删除", "删除", if (item == null && layerItems.none { it.selected }) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
+                                if (layerItems.any { it.selected }) webView?.evaluateJavascript("xingtuDeleteMulti()", null)
+                                else if (item != null) webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(item.id)})", null)
                             }
                         }
                     }
