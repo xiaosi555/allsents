@@ -443,7 +443,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
- let groupGesture=null;const groupPointers=new Map();
+ let groupGesture=null;const groupPointers=new Map();let lastGroupTap=null;
  function layerTranslate(node){const raw=(node.style.translate||'').trim();const m=raw.match(/^(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?$/);return m?{x:Number(m[1])||0,y:Number(m[2])||0}:{x:0,y:0};}
  function layerScale(node){const n=parseFloat(node.style.scale||'1');return Number.isFinite(n)&&n>0?n:1;}
  function layerRotation(node){const n=parseFloat(node.style.rotate||'0');return Number.isFinite(n)?n:0;}
@@ -508,6 +508,14 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     ev.stopImmediatePropagation();
    }
   }else{
+   if(owner){
+    const now=Date.now(),last=lastGroupTap;
+    if(last&&last.id===owner.id&&now-last.time<420&&Math.hypot(ev.clientX-last.x,ev.clientY-last.y)<28){
+     lastGroupTap=null;ev.preventDefault();ev.stopImmediatePropagation();
+     window.xingtuEnterLayerGroup(owner.id);return;
+    }
+    lastGroupTap={id:owner.id,time:now,x:ev.clientX,y:ev.clientY};
+   }
    const gestureGroupId=owner?owner.id:(groupGesture&&groupGesture.id===selectedGroupId?selectedGroupId:'');
    if(gestureGroupId){
     ev.preventDefault();ev.stopImmediatePropagation();
@@ -1595,6 +1603,22 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             },
             update = { webView = it }
         )
+        val openedCanvasGroup = layerItems.firstOrNull { it.isGroup && it.expanded }
+        if (openedCanvasGroup != null && selected != XingtuV4Selection.DECORATION && !cropActive && !adjustActive) {
+            Row(
+                Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 10.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(XingtuV4FixedDark.card.copy(alpha = .96f))
+                    .clickable { webView?.evaluateJavascript("xingtuExitLayerGroup()", null) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                XingtuV4DockIcon("ChevronLeft", XingtuV4FixedDark.text, Modifier.size(14.dp))
+                Text("返回画布", color = XingtuV4FixedDark.text, fontSize = 11.sp)
+                Text(openedCanvasGroup.name, color = XingtuV4FixedDark.dim, fontSize = 10.sp, maxLines = 1)
+            }
+        }
         if (selected == XingtuV4Selection.DECORATION) {
             val sourceBitmap = overlayBitmap
             if (sourceBitmap != null) {
