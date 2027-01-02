@@ -1,0 +1,88 @@
+package com.shiwanju.app.ui
+
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.weight
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.shiwanju.app.xingtu.overlay.OverlayItem
+import com.shiwanju.app.xingtu.overlay.XingtuGroupOverlayDocument
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
+import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
+import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
+
+/**
+ * 原生组编辑器：与图片编辑器共用同一套 OverlayCanvas / OverlayPanel / Session。
+ * 这里的底图是透明画布，组成员本身仍是独立图层，不会被压成一张图片。
+ */
+@Composable
+fun XingtuGroupEditScreen(
+    document: XingtuGroupOverlayDocument,
+    initialItems: List<OverlayItem>,
+    canvasBitmap: Bitmap,
+    onCancel: () -> Unit,
+    onSave: (List<OverlayItem>) -> Unit,
+) {
+    val session = remember(document.groupId) { XingtuOverlaySession(initialItems) }
+    var panelTab by remember(document.groupId) { mutableStateOf("图层") }
+    var panelVisible by remember(document.groupId) { mutableStateOf(true) }
+    var closed by remember(document.groupId) { mutableStateOf(false) }
+
+    fun cancel() {
+        if (closed) return
+        closed = true
+        session.rollbackToCheckpoint()
+        onCancel()
+    }
+    fun save() {
+        if (closed) return
+        closed = true
+        session.commitCheckpoint()
+        onSave(session.items.toList())
+    }
+    BackHandler(enabled = true) { cancel() }
+
+    Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)) {
+        XingtuImageEditTopBar(
+            onBack = ::cancel,
+            onUndo = { if (session.canUndoItems) session.undoItems() },
+            onRedo = { if (session.canRedoItems) session.redoItems() },
+            onSave = ::save,
+            canUndo = session.canUndoItems,
+            canRedo = session.canRedoItems,
+        )
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF111111))) {
+            XingtuOverlayCanvas(
+                bitmap = canvasBitmap,
+                session = session,
+                modifier = Modifier.fillMaxSize(),
+                originalBitmap = canvasBitmap,
+                onOpenLayers = { panelTab = "图层"; panelVisible = true },
+            )
+        }
+        if (panelVisible) {
+            XingtuOverlayPanel(
+                session = session,
+                sourceBitmap = canvasBitmap,
+                tab = panelTab,
+                onTab = { panelTab = it },
+                onClose = ::cancel,
+                onFinish = ::save,
+                onAddLayer = {},
+                maxHeight = 360.dp,
+                contentMaxHeight = 250.dp,
+            )
+        }
+    }
+}
