@@ -811,12 +811,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const type=image?(text.trim()?'unsupported':'image'):(text.trim()?(shapeLike?'unsupported':'text'):(shapeLike?'shape':'unsupported'));
    const rect=node.getBoundingClientRect();
    const style=getComputedStyle(node),visualStyle=image?getComputedStyle(image):style;
-   const scale=Math.max(.01,parseFloat(style.getPropertyValue('--render-scale'))||1);
-   const rotation=parseFloat(style.getPropertyValue('--render-rotation'))||0;
    const memberX=numberStyle(node,'--member-x',0),memberY=numberStyle(node,'--member-y',0);
-   const memberScale=numberStyle(node,'--member-scale',1),memberRotation=numberStyle(node,'--member-rotation',0);
    const groupX=numberStyle(node,'--group-x',0),groupY=numberStyle(node,'--group-y',0);
    const groupScale=numberStyle(node,'--group-scale',1),groupRotation=numberStyle(node,'--group-rotation',0);
+   const memberScale=deco?Math.max(.01,Number(node.dataset.scale)||1):numberStyle(node,'--member-scale',1);
+   const memberRotation=deco?(Number(node.dataset.rotation)||0):numberStyle(node,'--member-rotation',0);
+   const scale=Math.max(.01,memberScale*groupScale),rotation=memberRotation+groupRotation;
    const src=image?(image.getAttribute('src')||image.src||''):'';
    const assetName=src.split('?')[0].split('/').pop()||'';
    const fontSize=parseFloat(style.fontSize)||16;
@@ -832,7 +832,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     textShadow:style.textShadow,webkitTextStroke:style.webkitTextStroke,padding:style.padding,borderRadius:style.borderRadius,
     writingMode:style.writingMode,
     aspect:baseWidth>0?baseHeight/baseWidth:1,
-    display:style.display,visibility:style.visibility,visible:style.display!=='none'&&style.visibility!=='hidden',memberX,memberY,memberScale,memberRotation,groupX,groupY,groupScale,groupRotation};
+    display:style.display,visibility:style.visibility,visible:style.display!=='none'&&style.visibility!=='hidden',isDecoration:deco,memberX,memberY,memberScale,memberRotation,groupX,groupY,groupScale,groupRotation};
    return {memberId:id,type,content:text,assetName,graphicKind:node.dataset.shape||node.dataset.kind||'RECT',
     centerX:canvasRect.width?((rect.left+rect.width/2-canvasRect.left)/canvasRect.width):.5,
     centerY:canvasRect.height?((rect.top+rect.height/2-canvasRect.top)/canvasRect.height):.5,
@@ -873,9 +873,15 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    setTransformPart(node,'member','x',numberStyle(node,'--member-x',0)+dx);
    setTransformPart(node,'member','y',numberStyle(node,'--member-y',0)+dy);
    const groupScale=Math.max(.01,Number(source.groupScale)||1),groupRotation=Number(source.groupRotation)||0;
-   setTransformPart(node,'member','scale',Math.max(.1,Math.min(10,Number(item.scale||1)/groupScale)));
-   setTransformPart(node,'member','rotation',Number(item.rotationDegrees||0)-groupRotation);
    const style=JSON.parse(item.sourceJson||'{}');
+   if(source.isDecoration){
+    node.dataset.scale=String(Math.max(.25,Math.min(4,Number(item.scale||1)/groupScale)));
+    node.dataset.rotation=String(Number(item.rotationDegrees||0)-groupRotation);
+    decorationTransform(node);
+   }else{
+    setTransformPart(node,'member','scale',Math.max(.1,Math.min(10,Number(item.scale||1)/groupScale)));
+    setTransformPart(node,'member','rotation',Number(item.rotationDegrees||0)-groupRotation);
+   }
    if(item.type==='shape'){
     if(style.color&&typeof style.color==='object'){
      const rgb=[style.color.r,style.color.g,style.color.b].map(v=>Math.round(Math.max(0,Math.min(1,Number(v)||0))*255));
