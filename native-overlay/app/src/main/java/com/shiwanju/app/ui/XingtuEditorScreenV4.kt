@@ -1365,7 +1365,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         val favoriteId = "xingtu-layer-" + selectedIds.joinToString("-")
                         val isFavorite = selectedIds.isNotEmpty() && vm.data.styles.any { it.id == favoriteId && it.isFavorite }
                         val isMultiSelect = layerItems.any { it.multiSelectMode }
-                        val allSelected = layerItems.isNotEmpty() && layerItems.all { it.selected }
+                        val allSelected = isMultiSelect && layerItems.isNotEmpty() && layerItems.all { it.selected }
                         Row(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1394,14 +1394,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 }
                             }
                             XingtuV4ToolButton(if (item?.visible == false) "显示" else "隐藏", if (item?.visible == false) "显示" else "隐藏", if (item == null) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
-                                if (item != null) webView?.evaluateJavascript("xingtuSetLayerVisibility(\${JSONObject.quote(item.id)},\${!item.visible})", null)
+                                if (item != null) webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null)
                             }
                             XingtuV4ToolButton(if (item?.locked == true) "解锁" else "锁定", if (item?.locked == true) "解锁" else "锁定", if (item == null) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
-                                if (item != null) webView?.evaluateJavascript("xingtuSetLayerLocked(\${JSONObject.quote(item.id)},\${!item.locked})", null)
+                                if (item != null) webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null)
                             }
                             XingtuV4ToolButton("删除", "删除", if (item == null && layerItems.none { it.selected }) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
                                 if (layerItems.any { it.selected }) webView?.evaluateJavascript("xingtuDeleteMulti()", null)
-                                else if (item != null) webView?.evaluateJavascript("xingtuDeleteLayer(\${JSONObject.quote(item.id)})", null)
+                                else if (item != null) webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(item.id)})", null)
                             }
                         }
                     }
