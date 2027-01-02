@@ -382,9 +382,17 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  root.contentEditable='false';
  let groupDrag=null;
  function layerTranslate(node){const raw=(node.style.translate||'').trim();const m=raw.match(/^(-?[\\d.]+)px(?:\\s+(-?[\\d.]+)px)?$/);return m?{x:Number(m[1])||0,y:Number(m[2])||0}:{x:0,y:0};}
+ let memberDrag=null;
  root.addEventListener('pointerdown',function(ev){
   const layer=directLayer(ev.target),id=layer?ensureLayerId(layer):'',owner=id?readLayerGroups().find(g=>g.memberIds.includes(id)):null;
-  if(currentLayerGroupId){const active=groupById(currentLayerGroupId);if(!active||!active.memberIds.includes(id)){ev.preventDefault();ev.stopImmediatePropagation();return;}}
+  if(currentLayerGroupId){
+   const active=groupById(currentLayerGroupId);
+   if(!active||!active.memberIds.includes(id)){ev.preventDefault();ev.stopImmediatePropagation();return;}
+   if(!ev.target.closest('[data-deco]')&&root.contentEditable!=='true'&&active.locked!==true){
+    memberDrag={id,pointerId:ev.pointerId,startX:ev.clientX,startY:ev.clientY,node:layer,...layerTranslate(layer),moved:false};
+    try{root.setPointerCapture(ev.pointerId);}catch(_){}
+   }
+  }
   else if(owner){
    ev.preventDefault();ev.stopImmediatePropagation();
    if(selectedGroupId!==owner.id){window.xingtuSelectLayer(owner.id);return;}
@@ -395,6 +403,19 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    try{root.setPointerCapture(ev.pointerId);}catch(_){}
   }
  },true);
+ root.addEventListener('pointermove',function(ev){
+  if(!memberDrag||memberDrag.pointerId!==ev.pointerId)return;
+  const dx=ev.clientX-memberDrag.startX,dy=ev.clientY-memberDrag.startY;
+  if(Math.abs(dx)+Math.abs(dy)>2)memberDrag.moved=true;
+  if(memberDrag.moved)memberDrag.node.style.translate=(memberDrag.x+dx)+'px '+(memberDrag.y+dy)+'px';
+ },true);
+ function finishMemberDrag(ev){
+  if(!memberDrag||memberDrag.pointerId!==ev.pointerId)return;
+  const moved=memberDrag.moved;memberDrag=null;
+  if(moved){ev.preventDefault();notifyChanged();}
+ }
+ root.addEventListener('pointerup',finishMemberDrag,true);
+ root.addEventListener('pointercancel',finishMemberDrag,true);
  root.addEventListener('pointermove',function(ev){
   if(!groupDrag||groupDrag.pointerId!==ev.pointerId)return;
   const dx=ev.clientX-groupDrag.startX,dy=ev.clientY-groupDrag.startY;
