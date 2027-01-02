@@ -117,7 +117,8 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "粘贴", "粘贴图层" -> "Clipboard"
     "创建副本" -> "Duplicate"
     "全选" -> "CheckSquare"
-    "取消选择" -> "Close"
+    "取消选择", "取消选中" -> "Close"
+    "选择图层" -> "CheckSquare"
 
     // Layer management
     "显示", "显示图层" -> "Eye"
@@ -182,8 +183,8 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         "EyeOff" -> "eye-off"
         "Lock" -> "lock"
         "LockOpen" -> "lock-open"
-        "Close" -> "x"
-        "ArrowUpDown" -> "arrow-up-down"
+        "Close" -> "close"
+        "ArrowUpDown" -> "sort"
         "Paintbrush" -> "paintbrush-vertical"
         "Settings2" -> "settings"
         "Copy" -> "copy"
