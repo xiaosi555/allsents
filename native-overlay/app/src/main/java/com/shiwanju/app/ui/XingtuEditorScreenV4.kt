@@ -1250,9 +1250,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                             Text(item.name.ifBlank { if (item.type == "image") "图片图层" else if (item.type == "spacer") "空行" else "文字图层" }, color = XingtuV4FixedDark.text, fontSize = 11.sp, maxLines = 2)
                                             Text(if (item.type == "image") "图片" else if (item.type == "decoration") "装饰" else if (item.type == "spacer") "空行" else "文字", color = XingtuV4FixedDark.dim, fontSize = 9.sp)
                                         }
-                                        TextButton(onClick = { webView?.evaluateJavascript("xingtuToggleMultiLayer(${JSONObject.quote(item.id)})", null) }, contentPadding = PaddingValues(horizontal = 3.dp)) {
-                                            Text(if (item.selected) "已选" else "多选", color = if (item.selected) accent else XingtuV4FixedDark.dim, fontSize = 9.sp)
-                                        }
                                     }
                                 }
                             }
@@ -1315,7 +1312,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                     "操作" -> {
                         val id = selectedLayerId
-                        val actions = listOf("复制图层", "粘贴图层", "创建副本", "全选", "取消选择")
+                        val currentLayerSelected = layerItems.firstOrNull { it.id == id }?.selected == true
+                        val actions = listOf("复制图层", "粘贴图层", "创建副本", if (currentLayerSelected) "取消选中" else "选择图层", "全选", "取消选择")
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             actions.chunked(3).forEach { rowItems ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1326,6 +1324,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                                     "复制图层" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
                                                     "粘贴图层" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
                                                     "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
+                                                     "选择图层", "取消选中" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuToggleMultiLayer(" + JSONObject.quote(id) + ")", null) else vm.toast("请先选择图层")
                                                     "全选" -> { webView?.evaluateJavascript("xingtuSelectAllLayers()", null); vm.toast("已全选画布图层") }
                                                     "取消选择" -> { webView?.evaluateJavascript("xingtuClearMultiSelection()", null); selectedLayerId = "" }
                                                 }
