@@ -118,6 +118,21 @@ data class XingtuGroupMemberSnapshot(
             put("rotation", item.rotation)
             put("size", item.size)
             put("visible", item.visible)
+            put("locked", item.locked)
+            put("opacity", item.opacity)
+            put("color", JSONObject().apply {
+                put("r", item.color.r)
+                put("g", item.color.g)
+                put("b", item.color.b)
+            })
+            put("bold", item.bold)
+            put("italic", item.italic)
+            put("textAlign", when (item.align) {
+                OverlayAlign.LEFT -> "left"
+                OverlayAlign.RIGHT -> "right"
+                OverlayAlign.CENTER -> "center"
+            })
+            put("letterSpacing", item.letterSpacing * item.size.coerceAtLeast(0.001f))
         }.toString(),
     )
 
