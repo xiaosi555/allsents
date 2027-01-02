@@ -133,6 +133,27 @@ data class XingtuGroupMemberSnapshot(
                 OverlayAlign.CENTER -> "center"
             })
             put("letterSpacing", item.letterSpacing * optDouble("fontSize", 16.0).toFloat())
+            put("lineSpacing", item.lineSpacing)
+            put("vertical", item.vertical)
+            put("wrap", item.wrap)
+            put("strokeOn", item.strokeOn)
+            put("strokeColor", colorJson(item.strokeColor))
+            put("strokeWidth", item.strokeWidth)
+            put("shadowOn", item.shadowOn)
+            put("shadowColor", colorJson(item.shadowColor))
+            put("shadowBlur", item.shadowBlur)
+            put("shadowAngle", item.shadowAngle)
+            put("shadowDistance", item.shadowDistance)
+            put("shadowOpacity", item.shadowOpacity)
+            put("boxOn", item.boxOn)
+            put("boxColor", colorJson(item.boxColor))
+            put("boxOpacity", item.boxOpacity)
+            put("boxShape", item.boxShape.name)
+            put("boxPadding", item.boxPadding)
+            put("glowOn", item.glowOn)
+            put("glowColor", colorJson(item.glowColor))
+            put("glowSize", item.glowSize)
+            put("glowStrength", item.glowStrength)
         }.toString(),
     )
 
@@ -196,8 +217,36 @@ data class XingtuGroupMemberSnapshot(
                 },
                 letterSpacing = (optDouble("letterSpacing", 0.0) /
                     optDouble("fontSize", 16.0).coerceAtLeast(1.0)).toFloat(),
+                lineSpacing = optDouble("lineSpacing", 0.0).toFloat(),
+                vertical = optBoolean("vertical", false),
+                wrap = optDouble("wrap", 0.0).toFloat(),
+                strokeOn = optBoolean("strokeOn", false),
+                strokeColor = optJSONObject("strokeColor")?.let { colorFromJson(it) } ?: OverlayColor.black,
+                strokeWidth = optDouble("strokeWidth", 0.5).toFloat(),
+                shadowOn = optBoolean("shadowOn", false),
+                shadowColor = optJSONObject("shadowColor")?.let { colorFromJson(it) } ?: OverlayColor.black,
+                shadowBlur = optDouble("shadowBlur", 0.35).toFloat(),
+                shadowAngle = optDouble("shadowAngle", 60.0).toFloat(),
+                shadowDistance = optDouble("shadowDistance", 0.25).toFloat(),
+                shadowOpacity = optDouble("shadowOpacity", 0.65).toFloat(),
+                boxOn = optBoolean("boxOn", false),
+                boxColor = optJSONObject("boxColor")?.let { colorFromJson(it) } ?: OverlayColor.black,
+                boxOpacity = optDouble("boxOpacity", 1.0).toFloat(),
+                boxShape = runCatching { OverlayShape.valueOf(optString("boxShape", "ROUNDED")) }.getOrDefault(OverlayShape.ROUNDED),
+                boxPadding = optDouble("boxPadding", 0.5).toFloat(),
+                glowOn = optBoolean("glowOn", false),
+                glowColor = optJSONObject("glowColor")?.let { colorFromJson(it) } ?: OverlayColor.of(1.0, 0.45, 0.7),
+                glowSize = optDouble("glowSize", 0.5).toFloat(),
+                glowStrength = optDouble("glowStrength", 0.6).toFloat(),
                 opacity = opacity,
             )
+        }
+
+        private fun colorFromJson(value: JSONObject): OverlayColor =
+            OverlayColor.of(value.optDouble("r", 1.0), value.optDouble("g", 1.0), value.optDouble("b", 1.0))
+
+        private fun colorJson(value: OverlayColor): JSONObject = JSONObject().apply {
+            put("r", value.r); put("g", value.g); put("b", value.b)
         }
 
         private fun parseCssColor(raw: String): OverlayColor {
