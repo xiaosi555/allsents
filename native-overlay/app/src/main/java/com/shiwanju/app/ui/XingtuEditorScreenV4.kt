@@ -1178,7 +1178,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             layerItems.forEach { item ->
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                        .background(if (selectedLayerId == item.id) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field)
+                                        .background(if ((selectedLayerId == item.id || item.selected)) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field)
                                         .clickable {
                                             selectedLayerId = item.id
                                             webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
@@ -1197,7 +1197,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         Image(previewBitmap.asImageBitmap(), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)))
                                     } else {
                                         Box(Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)).background(XingtuV4FixedDark.card), contentAlignment = Alignment.Center) {
-                                            XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else if (item.type == "image") "ImagePlus" else "LetterT", if (selectedLayerId == item.id) AppColors.Theme else XingtuV4FixedDark.dim, Modifier.size(15.dp))
+                                            XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else if (item.type == "image") "ImagePlus" else "LetterT", if (selectedLayerId == item.id || item.selected) AppColors.Theme else XingtuV4FixedDark.dim, Modifier.size(15.dp))
                                         }
                                     }
                                     Spacer(Modifier.width(5.dp))
