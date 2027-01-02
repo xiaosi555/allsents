@@ -851,7 +851,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const incoming=new Map(updates.map(item=>[item.memberId,item]));
   if(incoming.size!==updates.length)return false;
   const addedItems=updates.filter(item=>!group.memberIds.includes(item.memberId));
-  if(addedItems.some(item=>!['text','shape'].includes(item.type)||!item.rawHtml))return false;
+  if(addedItems.some(item=>!['text','shape','image'].includes(item.type)||!item.rawHtml||(item.type==='image'&&!item.assetName)))return false;
   const removedIds=group.memberIds.filter(id=>!incoming.has(id));
   const removedNodes=removedIds.map(groupMemberNode);
   if(removedNodes.some(node=>!node))return false;
@@ -901,6 +901,14 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    }else{
     setTransformPart(node,'member','scale',Math.max(.1,Math.min(10,Number(item.scale||1)/groupScale)));
     setTransformPart(node,'member','rotation',Number(item.rotationDegrees||0)-groupRotation);
+   }
+   if(item.type==='image'){
+    const imageNode=node.tagName==='IMG'?node:node.querySelector('img');
+    if(!imageNode)throw new Error('missing_group_image');
+    if(item.assetName)imageNode.src='https://xingtu.local/assets/'+encodeURIComponent(item.assetName);
+    const imageWidth=Math.max(1,Number(item.size||.07)*canvasRect.width);
+    node.style.width=imageWidth+'px';node.style.maxWidth='100%';
+    imageNode.style.width='100%';imageNode.style.height='auto';imageNode.style.display='block';
    }
    if(item.type==='shape'){
     const shapeWidth=Math.max(1,Number(item.size||.07)*canvasRect.width);
