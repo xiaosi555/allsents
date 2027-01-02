@@ -229,7 +229,7 @@ required = {
     "native overlay canvas": (check_overlay["XingtuOverlayCanvas.kt"], "fun XingtuOverlayCanvas"),
     "native overlay panel": (check_overlay["XingtuOverlayPanel.kt"], "fun XingtuOverlayPanel"),
     "shared category action dock": (check_overlay["ui/XingtuV4CategoryActionDock.kt"], "fun XingtuV4CategoryActionDock"),
-    "original typography panel": (check_overlay["TextPanel.kt"], "fun TextPanel(s: XingtuOverlaySession)"),
+    "original typography panel": (check_overlay["TextPanel.kt"], "fun TextPanel(s: XingtuOverlaySession,"),
     "sticker categories": (check_overlay["XingtuStickerPanel.kt"], "fun XingtuStickerPanel"),
     "persistent sticker shelf": (check_overlay["XingtuStickerStore.kt"], "object XingtuStickerStore"),
     "doodle renderer": (check_overlay["doodle/DoodleRenderer.kt"], "object DoodleRenderer"),
