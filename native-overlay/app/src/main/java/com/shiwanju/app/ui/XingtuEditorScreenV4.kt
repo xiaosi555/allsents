@@ -1790,12 +1790,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
             layerContentsDialog -> { layerContentsDialog = false }
-            layerItems.any { it.isGroup && it.expanded } -> {
-                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                panelVisible = false
-                selected = XingtuV4Selection.NONE
-                decorationTabHistory.clear()
-            }
             panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
                 panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
             }
@@ -1818,6 +1812,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 // The decoration canvas itself is a sub-editor of the selected image.
                 selected = XingtuV4Selection.IMAGE
                 panelVisible = false
+                decorationTabHistory.clear()
+            }
+            layerItems.any { it.isGroup && it.expanded } -> {
+                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                selected = XingtuV4Selection.NONE
                 decorationTabHistory.clear()
             }
             selected != XingtuV4Selection.NONE -> {
