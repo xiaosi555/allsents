@@ -827,7 +827,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     italic:style.fontStyle==='italic',originalItalic:style.fontStyle==='italic',
     textAlign:style.textAlign,originalTextAlign:style.textAlign,letterSpacing:parseFloat(style.letterSpacing)||0,
     lineHeight:style.lineHeight,lineSpacing:(parseFloat(style.lineHeight)||fontSize)/fontSize-1,
-    fontFamily:style.fontFamily,textDecoration:style.textDecorationLine,backgroundColor:style.backgroundColor,
+    fontFamily:style.fontFamily,textDecoration:style.textDecorationLine,backgroundColor:style.backgroundColor,fill:style.fill,
     textShadow:style.textShadow,webkitTextStroke:style.webkitTextStroke,padding:style.padding,borderRadius:style.borderRadius,
     writingMode:style.writingMode,
     aspect:baseWidth>0?baseHeight/baseWidth:1,
