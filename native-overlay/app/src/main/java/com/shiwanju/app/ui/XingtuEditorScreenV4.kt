@@ -114,7 +114,8 @@ private fun XingtuV4PanelActionBar(
     onConfirm: () -> Unit,
     tabs: List<String> = emptyList(),
     selectedTab: String = "",
-    onTab: (String) -> Unit = {}
+    onTab: (String) -> Unit = {},
+    iconlessTabs: Set<String> = emptySet()
 ) {
     XingtuV4CategoryActionDock(
         tabs = tabs,
@@ -123,7 +124,8 @@ private fun XingtuV4PanelActionBar(
         onClose = onClose,
         onConfirm = onConfirm,
         accent = AppColors.Theme,
-        muted = XingtuV4FixedDark.dim
+        muted = XingtuV4FixedDark.dim,
+        iconlessTabs = iconlessTabs
     )
 }
 
@@ -1402,6 +1404,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     onConfirm = { panelVisible = false },
                     tabs = listOf("顺序", "样式", "操作", "管理", "删除"),
                     selectedTab = layerPanelSection,
+                    iconlessTabs = setOf("顺序", "样式", "操作", "管理", "删除"),
                     onTab = { tab ->
                         if (tab == "删除") {
                             val target = layerItems.firstOrNull { it.id == selectedLayerId }
