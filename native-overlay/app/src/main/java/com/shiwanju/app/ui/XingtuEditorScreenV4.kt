@@ -380,11 +380,34 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
+ let groupDrag=null;
+ function layerTranslate(node){const raw=(node.style.translate||'').trim();const m=raw.match(/^(-?[\\d.]+)px(?:\\s+(-?[\\d.]+)px)?$/);return m?{x:Number(m[1])||0,y:Number(m[2])||0}:{x:0,y:0};}
  root.addEventListener('pointerdown',function(ev){
   const layer=directLayer(ev.target),id=layer?ensureLayerId(layer):'',owner=id?readLayerGroups().find(g=>g.memberIds.includes(id)):null;
   if(currentLayerGroupId){const active=groupById(currentLayerGroupId);if(!active||!active.memberIds.includes(id)){ev.preventDefault();ev.stopImmediatePropagation();return;}}
-  else if(owner){ev.preventDefault();ev.stopImmediatePropagation();window.xingtuSelectLayer(owner.id);}
+  else if(owner){
+   ev.preventDefault();ev.stopImmediatePropagation();
+   if(selectedGroupId!==owner.id){window.xingtuSelectLayer(owner.id);return;}
+   if(owner.locked===true)return;
+   const nodes=groupMembers(owner);
+   if(!nodes.length)return;
+   groupDrag={id:owner.id,pointerId:ev.pointerId,startX:ev.clientX,startY:ev.clientY,nodes:nodes.map(node=>({node,...layerTranslate(node)})),moved:false};
+   try{root.setPointerCapture(ev.pointerId);}catch(_){}
+  }
  },true);
+ root.addEventListener('pointermove',function(ev){
+  if(!groupDrag||groupDrag.pointerId!==ev.pointerId)return;
+  const dx=ev.clientX-groupDrag.startX,dy=ev.clientY-groupDrag.startY;
+  if(Math.abs(dx)+Math.abs(dy)>2)groupDrag.moved=true;
+  groupDrag.nodes.forEach(item=>{item.node.style.translate=(item.x+dx)+'px '+(item.y+dy)+'px';});
+ },true);
+ function finishGroupDrag(ev){
+  if(!groupDrag||groupDrag.pointerId!==ev.pointerId)return;
+  const moved=groupDrag.moved;groupDrag=null;
+  if(moved)notifyChanged();
+ }
+ root.addEventListener('pointerup',finishGroupDrag,true);
+ root.addEventListener('pointercancel',finishGroupDrag,true);
  root.addEventListener('click',function(ev){
   const clickedLayer=directLayer(ev.target);
   const clickedLayerId=clickedLayer?ensureLayerId(clickedLayer):'';
