@@ -1467,9 +1467,23 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         val isFavorite = selectedIds.isNotEmpty() && vm.data.styles.any { it.id == favoriteId && it.isFavorite }
                         val isMultiSelect = layerItems.any { it.multiSelectMode }
                         val allSelected = isMultiSelect && layerItems.isNotEmpty() && layerItems.all { it.selected }
-                        val managementActions = listOf("收藏", "隐藏", "锁定", "删除")
+                        val managementActions = if (item?.isGroup == true) listOf("重命名", "取消编组", "复制组", "收藏", "隐藏", "锁定", "删除") else listOf("收藏", "隐藏", "锁定", "删除")
                         XingtuV4LayerActionLayout(managementActions.size) { index, itemModifier ->
                             when (managementActions[index]) {
+                                "重命名" -> XingtuV4ToolButton("重命名", "重命名", modifier = itemModifier) {
+                                    if (item?.isGroup == true) {
+                                        val editor = android.widget.EditText(context).apply { setText(item.name); setSingleLine(true) }
+                                        android.app.AlertDialog.Builder(context).setTitle("组名称").setView(editor)
+                                            .setNegativeButton("取消", null)
+                                            .setPositiveButton("确定") { _, _ -> webView?.evaluateJavascript("xingtuRenameLayerGroup(${JSONObject.quote(item.id)},${JSONObject.quote(editor.text.toString())})", null) }.show()
+                                    }
+                                }
+                                "取消编组" -> XingtuV4ToolButton("取消编组", "取消编组", modifier = itemModifier) {
+                                    if (item?.isGroup == true) webView?.evaluateJavascript("xingtuUngroup(${JSONObject.quote(item.id)})", null)
+                                }
+                                "复制组" -> XingtuV4ToolButton("复制组", "复制组", modifier = itemModifier) {
+                                    if (item?.isGroup == true) webView?.evaluateJavascript("xingtuDuplicateGroup(${JSONObject.quote(item.id)})", null)
+                                }
                                 "收藏" -> XingtuV4ToolButton(if (isFavorite) "取消收藏" else "收藏", if (isFavorite) "取消收藏" else "收藏", if (selectedIds.isEmpty()) XingtuV4FixedDark.hint else XingtuV4FixedDark.text, modifier = itemModifier, showIcon = false) {
                                     if (selectedIds.isEmpty()) vm.toast("请先选择要收藏的图层")
                                     else if (isFavorite) {
