@@ -69,7 +69,7 @@ data class XingtuGroupMemberSnapshot(
     fun toOverlayItem(bitmapResolver: (String) -> Bitmap? = { null }): OverlayItem? {
         if (!canEditNatively) return null
         val source = runCatching { JSONObject(sourceJson) }.getOrElse { JSONObject() }
-        val base = source.toOverlayItemBase(memberId, content)
+        val base = source.toOverlayItemBase(memberId, content, if (type == TYPE_SHAPE) source.optString("backgroundColor") else "")
         val image = if (type == TYPE_IMAGE && assetName.isNotBlank()) {
             bitmapResolver(assetName) ?: return null
         } else if (type == TYPE_IMAGE) {
@@ -176,10 +176,10 @@ data class XingtuGroupMemberSnapshot(
         fun encodeArray(members: List<XingtuGroupMemberSnapshot>): String =
             JSONArray().apply { members.forEach { put(it.toJson()) } }.toString()
 
-        private fun JSONObject.toOverlayItemBase(id: String, text: String): OverlayItem {
+        private fun JSONObject.toOverlayItemBase(id: String, text: String, preferredColor: String = ""): OverlayItem {
             val color = optJSONObject("color")?.let {
                 OverlayColor.of(it.optDouble("r", 1.0), it.optDouble("g", 1.0), it.optDouble("b", 1.0))
-            } ?: parseCssColor(optString("color").ifBlank { optString("backgroundColor") })
+            } ?: parseCssColor(preferredColor.ifBlank { optString("color").ifBlank { optString("backgroundColor") } })
             val weight = optString("fontWeight", "400").toFloatOrNull() ?: 400f
             val opacity = optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f)
             return OverlayItem(
