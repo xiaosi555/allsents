@@ -772,6 +772,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuExitLayerGroup=function(){clearGroupCanvasIsolation();groupEditContext.groupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();return true;};
  window.xingtuSetGroupActiveTool=function(tool){if(!groupEditContext.isEditing)return false;groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuGetGroupEditContext=function(){return JSON.stringify({isEditing:groupEditContext.isEditing,groupId:groupEditContext.groupId,selectedMemberId:groupEditContext.selectedMemberId,activeTool:groupEditContext.activeTool});};
+ window.xingtuGetSelectedImageEditTarget=function(){const img=selectedImage&&root.contains(selectedImage)?selectedImage:null;if(!img)return JSON.stringify({ok:false});const src=(img.getAttribute('src')||img.src||'').split('?')[0],file=src.substring(src.lastIndexOf('/')+1),memberId=groupEditContext.groupId?groupEditContext.selectedMemberId:ensureLayerId(directLayer(img));return JSON.stringify({ok:!!file,groupId:groupEditContext.groupId||'',memberId:memberId||'',file});};
+ window.xingtuRestoreGroupEditContext=function(groupId,memberId,tool){if(!groupId)return false;if(!window.xingtuEnterLayerGroup(groupId))return false;const selected=memberId?window.xingtuSelectLayer(memberId):true;if(!selected){window.xingtuExitLayerGroup();return false;}groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuUngroup=function(id){
   const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;
   const nodes=groupMembers(g);
@@ -1397,6 +1399,25 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         sharedPickerMode = mode
         sharedPickerVisible = true
     }
+
+    fun openSelectedImageTool(tool: String) {
+        val targetWebView = webView
+        if (selectedImageFile.isBlank() || targetWebView == null) {
+            vm.toast("请先选中图片")
+            return
+        }
+        targetWebView.evaluateJavascript("xingtuGetSelectedImageEditTarget()") { encoded ->
+            runCatching {
+                val raw = org.json.JSONTokener(encoded).nextValue() as? String ?: error("无法读取图片编辑目标")
+                val target = JSONObject(raw)
+                if (!target.optBoolean("ok")) error("请先选中图片")
+                val file = target.optString("file")
+                if (!file.matches(Regex("[A-Za-z0-9_.-]{1,160}"))) error("图片文件信息无效")
+                canvasPrefs.edit().putString("return_selected_image", file).putString("return_group_edit_id", target.optString("groupId")).putString("return_group_member_id", target.optString("memberId")).putString("return_group_tool", tool).apply()
+                vm.navigateLevel("xingtu_image_editor:$tool:$file")
+            }.onFailure { vm.toast(it.message ?: "无法打开图片工具") }
+        }
+    }
     fun handleSharedPickedImage(uri: Uri) {
         runCatching {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
@@ -1655,10 +1676,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", android.webkit.ValueCallback { _ ->
                             evaluateJavascript("xingtuApplyCanvasSettings(${canvasSettingsJson()})", null)
                             evaluateJavascript("xingtuRefreshLayers()", null)
-                            if (returnImageOnResume.isNotBlank()) {
+                            val restoreGroupId = canvasPrefs.getString("return_group_edit_id", "").orEmpty()
+                            val restoreMemberId = canvasPrefs.getString("return_group_member_id", "").orEmpty()
+                            val restoreTool = canvasPrefs.getString("return_group_tool", "").orEmpty()
+                            if (restoreGroupId.isNotBlank() && restoreMemberId.isNotBlank()) {
+                                evaluateJavascript("xingtuRestoreGroupEditContext(${JSONObject.quote(restoreGroupId)},${JSONObject.quote(restoreMemberId)},${JSONObject.quote(restoreTool)})", null)
+                            } else if (returnImageOnResume.isNotBlank()) {
                                 evaluateJavascript("xingtuSelectImageByName(${JSONObject.quote(returnImageOnResume)})", null)
-                                canvasPrefs.edit().remove("return_selected_image").apply()
                             }
+                            canvasPrefs.edit().remove("return_selected_image").remove("return_group_edit_id").remove("return_group_member_id").remove("return_group_tool").apply()
                         })
                     }
                     loadDataWithBaseURL("https://xingtu.local/", xingtuV4CanvasHtml(), "text/html", "UTF-8", null)
