@@ -601,7 +601,8 @@ fun XingtuV4TextEditorPanel(
             onClose = onClose,
             onConfirm = onConfirm,
             accent = AppColors.Theme,
-            muted = XingtuV4FixedDark.subText
+            muted = XingtuV4FixedDark.subText,
+            iconlessTabs = setOf("字体", "字形", "样式", "排版", "透明度")
         )
     }
     if (showColorEditor) {
