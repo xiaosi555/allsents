@@ -1651,7 +1651,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 error(if (sharedPickerMode == "background") "背景图片不能超过 25 MB" else "图片文件过大（最大 25 MB）")
             }
             if (sharedPickerMode == "group") {
-                pendingGroupImage = BitmapFactory.decodeFile(target.absolutePath) ?: error("无法解码图片")
+                val decoded = BitmapFactory.decodeFile(target.absolutePath)
+                if (decoded == null) {
+                    target.delete()
+                    error("无法解码图片")
+                }
+                pendingGroupImage = decoded
+                target.delete()
                 sharedPickerVisible = false
                 vm.toast("图片已加入编组，调整位置后保存")
             } else if (sharedPickerMode == "background") {
@@ -2711,6 +2717,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     } else {
                         val originalById = editing.document.members.associateBy { it.memberId }
                         val mediaDir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        val createdGroupAssets = mutableListOf<File>()
+                        fun cleanupCreatedGroupAssets() {
+                            createdGroupAssets.forEach { runCatching { it.delete() } }
+                            createdGroupAssets.clear()
+                        }
                         fun persistGroupBitmap(item: OverlayItem): String? {
                             val bitmap = item.bitmapOverride?.bitmap ?: item.image?.bitmap ?: return null
                             val name = "group_member_" + vm.newId() + ".png"
@@ -2719,8 +2730,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 output.outputStream().use { stream ->
                                     if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("图片保存失败")
                                 }
+                                createdGroupAssets += output
                                 name
-                            }.getOrNull()
+                            }.getOrElse {
+                                output.delete()
+                                null
+                            }
                         }
                         val merged = editedItems.mapIndexedNotNull { index, item ->
                             val original = originalById[item.id]
@@ -2736,12 +2751,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             } else XingtuGroupMemberSnapshot.fromOverlayItem(item, editing.document.canvasWidth, index, assetName.orEmpty())
                         }
                         if (merged.size != editedItems.size) {
+                            cleanupCreatedGroupAssets()
                             vm.toast("新成员类型暂不支持写回，请保留原成员后再保存")
                             complete(false)
                         } else {
                         val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
                         val target = webView
                         if (target == null) {
+                            cleanupCreatedGroupAssets()
                             vm.toast("编辑页面尚未就绪，暂时无法保存")
                             complete(false)
                         } else {
@@ -2750,9 +2767,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             ) { result ->
                                 val success = result == "true"
                                 if (success) {
+                                    createdGroupAssets.clear()
                                     groupEditState = null
                                     complete(true)
                                 } else {
+                                    cleanupCreatedGroupAssets()
                                     vm.toast("组内容写回失败，编辑内容仍保留，可重试保存")
                                     complete(false)
                                 }
