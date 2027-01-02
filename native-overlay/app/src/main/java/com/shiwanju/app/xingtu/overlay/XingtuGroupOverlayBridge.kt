@@ -60,6 +60,7 @@ data class XingtuGroupMemberSnapshot(
             rotation = Math.toRadians(rotationDegrees.toDouble()).toFloat(),
             size = size.coerceAtLeast(0.001f),
             visible = visible,
+            locked = locked,
         )
     }
 
@@ -75,6 +76,7 @@ data class XingtuGroupMemberSnapshot(
         rotationDegrees = Math.toDegrees(item.rotation.toDouble()).toFloat(),
         size = item.size.coerceAtLeast(0.001f),
         visible = item.visible,
+        locked = item.locked,
         sourceJson = JSONObject(sourceJson).apply {
             put("text", item.text)
             put("cx", item.cx)
