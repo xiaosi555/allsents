@@ -272,6 +272,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 #canvas:empty:before{content:"从这里开始写文章…";color:#b8bdb9}
 #canvas>*{max-width:100%;box-sizing:border-box}
 #canvas [data-group-editing-hidden="true"]{visibility:hidden!important;pointer-events:none!important}
+#canvas>[data-layer-id]{translate:var(--render-translate,0px 0px);scale:var(--render-scale,1);rotate:var(--render-rotation,0deg)}
 #canvas h1{font-size:26px;line-height:1.4;margin:24px 0 16px}#canvas h2{font-size:21px;line-height:1.5;margin:22px 0 14px}
 #canvas h3{font-size:18px;line-height:1.5;margin:18px 0 12px}#canvas p{margin:0 0 14px}
 #canvas blockquote{margin:18px 0;padding:10px 14px;border-left:3px solid #159765;background:#f4f8f5;color:#66716a}
@@ -445,12 +446,31 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
  let groupGesture=null;const groupPointers=new Map();let lastGroupTap=null;
- function layerTranslate(node){const raw=(node.style.translate||'').trim();const m=raw.match(/^(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?$/);return m?{x:Number(m[1])||0,y:Number(m[2])||0}:{x:0,y:0};}
- function layerScale(node){const n=parseFloat(node.style.scale||'1');return Number.isFinite(n)&&n>0?n:1;}
- function layerRotation(node){const n=parseFloat(node.style.rotate||'0');return Number.isFinite(n)?n:0;}
+ function numberStyle(node,key,fallback){const n=parseFloat(node.style.getPropertyValue(key));return Number.isFinite(n)?n:fallback;}
+ function ensureSeparatedLayerTransform(node){
+  if(!node)return;
+  const oldTranslate=(node.style.translate||'').trim(),match=oldTranslate.match(/^(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?$/);
+  if(!node.style.getPropertyValue('--member-x'))node.style.setProperty('--member-x',String(match?Number(match[1])||0:0));
+  if(!node.style.getPropertyValue('--member-y'))node.style.setProperty('--member-y',String(match?Number(match[2])||0:0));
+  if(!node.style.getPropertyValue('--member-scale'))node.style.setProperty('--member-scale',String(Math.max(.1,parseFloat(node.style.scale)||1)));
+  if(!node.style.getPropertyValue('--member-rotation'))node.style.setProperty('--member-rotation',String(parseFloat(node.style.rotate)||0));
+  if(!node.style.getPropertyValue('--group-x'))node.style.setProperty('--group-x','0');
+  if(!node.style.getPropertyValue('--group-y'))node.style.setProperty('--group-y','0');
+  if(!node.style.getPropertyValue('--group-scale'))node.style.setProperty('--group-scale','1');
+  if(!node.style.getPropertyValue('--group-rotation'))node.style.setProperty('--group-rotation','0');
+  node.style.translate='';node.style.scale='';node.style.rotate='';renderSeparatedLayerTransform(node);
+ }
+ function renderSeparatedLayerTransform(node){
+  const mx=numberStyle(node,'--member-x',0),my=numberStyle(node,'--member-y',0),ms=numberStyle(node,'--member-scale',1),mr=numberStyle(node,'--member-rotation',0);
+  const gx=numberStyle(node,'--group-x',0),gy=numberStyle(node,'--group-y',0),gs=numberStyle(node,'--group-scale',1),gr=numberStyle(node,'--group-rotation',0);
+  node.style.setProperty('--render-translate',(mx+gx)+'px '+(my+gy)+'px');
+  node.style.setProperty('--render-scale',String(Math.max(.1,Math.min(10,ms*gs))));
+  node.style.setProperty('--render-rotation',(mr+gr)+'deg');
+ }
+ function setTransformPart(node,scope,part,value){node.style.setProperty('--'+scope+'-'+part,String(value));renderSeparatedLayerTransform(node);}
  function captureGroupGesture(id,mode){
   const g=groupById(id),nodes=groupMembers(g);if(!g||!nodes.length)return null;
-  const items=nodes.map(node=>{const r=node.getBoundingClientRect(),t=layerTranslate(node);return{node,x:t.x,y:t.y,cx:r.left+r.width/2,cy:r.top+r.height/2,scale:layerScale(node),rotation:layerRotation(node)};});
+  const items=nodes.map(node=>{ensureSeparatedLayerTransform(node);const r=node.getBoundingClientRect();return{node,gx:numberStyle(node,'--group-x',0),gy:numberStyle(node,'--group-y',0),gs:numberStyle(node,'--group-scale',1),gr:numberStyle(node,'--group-rotation',0),cx:r.left+r.width/2,cy:r.top+r.height/2};});
   const left=Math.min(...items.map(x=>x.cx)),right=Math.max(...items.map(x=>x.cx)),top=Math.min(...items.map(x=>x.cy)),bottom=Math.max(...items.map(x=>x.cy));
   return{id,mode,items,cx:(left+right)/2,cy:(top+bottom)/2,moved:false,startX:0,startY:0,distance:1,angle:0,midX:0,midY:0};
  }
@@ -461,7 +481,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(pts.length===1){
    const p=pts[0],dx=p.x-groupGesture.startX,dy=p.y-groupGesture.startY;
    if(Math.abs(dx)+Math.abs(dy)>2)groupGesture.moved=true;
-   if(groupGesture.moved)groupGesture.items.forEach(it=>{it.node.style.translate=(it.x+dx)+'px '+(it.y+dy)+'px';});
+   if(groupGesture.moved)groupGesture.items.forEach(it=>{setTransformPart(it.node,'group','x',it.gx+dx);setTransformPart(it.node,'group','y',it.gy+dy);});
    return;
   }
   const a=pts[0],b=pts[1],distance=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;
@@ -472,16 +492,17 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   groupGesture.items.forEach(it=>{
    const vx=it.cx-groupGesture.cx,vy=it.cy-groupGesture.cy;
    const nx=midX+(vx*cos-vy*sin)*ratio,ny=midY+(vx*sin+vy*cos)*ratio;
-   it.node.style.translate=(it.x+nx-it.cx)+'px '+(it.y+ny-it.cy)+'px';
-   it.node.style.scale=String(Math.max(.1,Math.min(10,it.scale*ratio)));
-   it.node.style.rotate=(it.rotation+delta)+'deg';
+   setTransformPart(it.node,'group','x',it.gx+nx-it.cx);
+   setTransformPart(it.node,'group','y',it.gy+ny-it.cy);
+   setTransformPart(it.node,'group','scale',Math.max(.1,Math.min(10,it.gs*ratio)));
+   setTransformPart(it.node,'group','rotation',it.gr+delta);
   });
  }
  let memberGesture=null;const memberPointers=new Map();
  function captureMemberGesture(id,mode){
   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return null;
-  const r=node.getBoundingClientRect(),t=layerTranslate(node);
-  return{id,mode,node,x:t.x,y:t.y,cx:r.left+r.width/2,cy:r.top+r.height/2,scale:layerScale(node),rotation:layerRotation(node),startX:0,startY:0,moved:false,distance:1,angle:0,midX:0,midY:0};
+  ensureSeparatedLayerTransform(node);const r=node.getBoundingClientRect();
+  return{id,mode,node,x:numberStyle(node,'--member-x',0),y:numberStyle(node,'--member-y',0),cx:r.left+r.width/2,cy:r.top+r.height/2,scale:numberStyle(node,'--member-scale',1),rotation:numberStyle(node,'--member-rotation',0),startX:0,startY:0,moved:false,distance:1,angle:0,midX:0,midY:0};
  }
  function memberCanvasScale(){
   const r=root.getBoundingClientRect();
@@ -490,10 +511,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function applyMemberGesture(){
   if(!memberGesture)return;const pts=Array.from(memberPointers.values()).slice(0,2);if(!pts.length)return;
   const canvasScale=memberCanvasScale();
-  if(pts.length===1){const p=pts[0],dx=(p.x-memberGesture.startX)/canvasScale.x,dy=(p.y-memberGesture.startY)/canvasScale.y;if(Math.abs(dx)+Math.abs(dy)>2)memberGesture.moved=true;if(memberGesture.moved)memberGesture.node.style.translate=(memberGesture.x+dx)+'px '+(memberGesture.y+dy)+'px';return;}
+  if(pts.length===1){const p=pts[0],dx=(p.x-memberGesture.startX)/canvasScale.x,dy=(p.y-memberGesture.startY)/canvasScale.y;if(Math.abs(dx)+Math.abs(dy)>2)memberGesture.moved=true;if(memberGesture.moved){setTransformPart(memberGesture.node,'member','x',memberGesture.x+dx);setTransformPart(memberGesture.node,'member','y',memberGesture.y+dy);}return;}
   const a=pts[0],b=pts[1],distance=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;let delta=angle-memberGesture.angle;while(delta>180)delta-=360;while(delta< -180)delta+=360;const ratio=distance/memberGesture.distance;
   if(Math.abs(ratio-1)>.005||Math.abs(delta)>.5||Math.abs(midX-memberGesture.midX)+Math.abs(midY-memberGesture.midY)>2)memberGesture.moved=true;
-  if(memberGesture.moved){memberGesture.node.style.translate=(memberGesture.x+(midX-memberGesture.midX)/canvasScale.x)+'px '+(memberGesture.y+(midY-memberGesture.midY)/canvasScale.y)+'px';memberGesture.node.style.scale=String(Math.max(.1,Math.min(10,memberGesture.scale*ratio)));memberGesture.node.style.rotate=(memberGesture.rotation+delta)+'deg';}
+  if(memberGesture.moved){setTransformPart(memberGesture.node,'member','x',memberGesture.x+(midX-memberGesture.midX)/canvasScale.x);setTransformPart(memberGesture.node,'member','y',memberGesture.y+(midY-memberGesture.midY)/canvasScale.y);setTransformPart(memberGesture.node,'member','scale',Math.max(.1,Math.min(10,memberGesture.scale*ratio)));setTransformPart(memberGesture.node,'member','rotation',memberGesture.rotation+delta);}
  }
  root.addEventListener('pointerdown',function(ev){
   const layer=directLayer(ev.target),id=layer?ensureLayerId(layer):'',owner=id?readLayerGroups().find(g=>g.memberIds.includes(id)):null;
@@ -839,7 +860,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   else root.insertBefore(fragment,target.nextSibling);
   notifyLayers();notifyChanged();return true;
  };
- window.xingtuTranslateGroup=function(id,dx,dy){const g=groupById(id);if(!g)return false;groupMembers(g).forEach(n=>{const old=n.style.translate||'0px 0px';const m=old.match(/(-?[\d.]+)px\s+(-?[\d.]+)px/);n.style.translate=((m?Number(m[1]):0)+Number(dx))+'px '+((m?Number(m[2]):0)+Number(dy))+'px';});notifyChanged();return true;};
+ window.xingtuTranslateGroup=function(id,dx,dy){const g=groupById(id);if(!g)return false;groupMembers(g).forEach(n=>{ensureSeparatedLayerTransform(n);setTransformPart(n,'group','x',numberStyle(n,'--group-x',0)+Number(dx));setTransformPart(n,'group','y',numberStyle(n,'--group-y',0)+Number(dy));});notifyChanged();return true;};
  window.xingtuToggleMultiSelectMode=function(){
   if(!multiSelectMode){
    multiSelectMode=true;
