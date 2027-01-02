@@ -1051,6 +1051,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
 
     BackHandler(enabled = true, onBack = { handleEditorBack() })
 
+    LaunchedEffect(layerContentsDialog, layerItems) {
+        val multiMode = layerItems.any { it.multiSelectMode }
+        val groupableCount = layerItems.count { it.groupableSelected }
+        if (layerContentsDialog && multiMode && groupableCount >= 2) {
+            layerContentsDialog = false
+        }
+    }
+
     val ink = XingtuV4FixedDark.text
     val muted = XingtuV4FixedDark.dim
     val accent = AppColors.Theme
@@ -1206,6 +1214,19 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             },
             update = { webView = it }
         )
+        val multiModeActive = layerItems.any { it.multiSelectMode }
+        val groupableSelectionCount = layerItems.count { it.groupableSelected }
+        if (multiModeActive && groupableSelectionCount >= 2 && selected != XingtuV4Selection.DECORATION && !cropActive && !adjustActive) {
+            Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 8.dp)
+                    .size(42.dp).clip(RoundedCornerShape(12.dp))
+                    .background(XingtuV4FixedDark.card.copy(alpha = .96f))
+                    .clickable { webView?.evaluateJavascript("xingtuCreateLayerGroup()", null) },
+                contentAlignment = Alignment.Center
+            ) {
+                XingtuV4DockIcon("图层", AppColors.Theme, Modifier.size(22.dp))
+            }
+        }
         if (selected == XingtuV4Selection.DECORATION) {
             val sourceBitmap = overlayBitmap
             if (sourceBitmap != null) {
@@ -1229,27 +1250,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         .padding(9.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        val multiMode = layerItems.any { it.multiSelectMode }
-                        val selectedCount = layerItems.count { it.multiSelected }
-                        val groupableCount = layerItems.count { it.groupableSelected }
                         TextButton(onClick = { webView?.evaluateJavascript("xingtuSelectAllLayers()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("全选", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
-                        TextButton(onClick = { webView?.evaluateJavascript("xingtuToggleMultiSelectMode()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text(if (multiMode) "完成" else "多选", color = if (multiMode) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 11.sp) }
+                        TextButton(onClick = { webView?.evaluateJavascript("xingtuToggleMultiSelectMode()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text(if (layerItems.any { it.multiSelectMode }) "完成" else "多选", color = if (layerItems.any { it.multiSelectMode }) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 11.sp) }
                         Spacer(Modifier.weight(1f))
                         if (layerItems.any { it.isGroup && it.expanded }) TextButton(onClick = { webView?.evaluateJavascript("xingtuExitLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) { Text("返回", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
                     }
-                    if (multiMode && selectedCount > 0) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text("已选 $selectedCount 项", color = XingtuV4FixedDark.dim, fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                            if (groupableCount >= 2) TextButton(onClick = { webView?.evaluateJavascript("xingtuCreateLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)) { Text("编组", color = AppColors.Theme, fontSize = 10.sp) }
-                            TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteMulti()", null) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)) { Text("删除", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
-                            TextButton(onClick = { webView?.evaluateJavascript("xingtuClearMultiSelection()", null) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)) { Text("取消", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
-                        }
-                    } else Spacer(Modifier.height(4.dp))
-                    if (layerItems.isEmpty()) {
+remove popup toolbar                    if (layerItems.isEmpty()) {
                         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
                             Text("暂无图层", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
                         }
@@ -1268,6 +1274,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         .clickable {
                                             selectedLayerId = item.id
                                             webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                            if (!item.multiSelectMode) layerContentsDialog = false
                                         }
                                         .heightIn(min = 40.dp)
                                         .padding(start = (6 + item.depth * 9).dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
