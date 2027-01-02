@@ -2169,6 +2169,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
         if (selected == XingtuV4Selection.IMAGE) {
             if (!panelVisible) { Row(Modifier.fillMaxWidth().height(60.dp).background(XingtuV4FixedDark.card).navigationBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (layerItems.any { it.isGroup && it.expanded }) {
+                    XingtuV4ToolButton("＋", "添加", Color.White) { openSharedPhotoPicker("group") }
+                }
                 XingtuV4ToolButton("↻", "替换", Color.White) { openSharedPhotoPicker("insert") }
                 XingtuV4ToolButton("◐", "调整", Color.White) { panelTab = "调整"; panelVisible = true }
                 XingtuV4ToolButton("⌗", "裁剪", Color.White) { openSelectedImageTool("crop") }
