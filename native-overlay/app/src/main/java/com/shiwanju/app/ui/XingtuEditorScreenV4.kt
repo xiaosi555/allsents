@@ -346,7 +346,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   });
  }
  function notifyLayers(){
-  normalizeImageLayers();
+  const normalized=normalizeImageLayers();
+  if(normalized){
+   clearTimeout(historyTimer);historyTimer=null;pushHistory();
+   if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());
+  }
   refreshMultiSelectionVisuals();
   if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
   const items=[];const groups=readLayerGroups();const memberToGroup=new Map();groups.forEach(g=>g.memberIds.forEach(id=>memberToGroup.set(id,g.id)));
@@ -386,20 +390,16 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  }
  function layerContainsImage(node){return !!(node&&node.nodeType===1&&(node.matches('img')||node.querySelector('img:not([data-deco])')));}
  function normalizeImageLayers(){
+  let changed=false;
   const layers=Array.from(root.children);
   layers.forEach(layer=>{
-   if(!layerContainsImage(layer))return;
-   if(layer.tagName==='P'){
-    layer.style.margin='0';
-    layer.style.padding='0';
-    layer.style.lineHeight='0';
-    layer.style.fontSize='0';
-    layer.style.minHeight='0';
-   }
+   if(!layerContainsImage(layer)||layer.tagName!=='P')return;
+   const values={margin:'0',padding:'0',lineHeight:'0',fontSize:'0',minHeight:'0'};
+   Object.entries(values).forEach(([key,value])=>{if(layer.style[key]!==value){layer.style[key]=value;changed=true;}});
   });
-  let changed=true;
-  while(changed){
-   changed=false;
+  let removed=true;
+  while(removed){
+   removed=false;
    const children=Array.from(root.children);
    children.forEach((node,index)=>{
     if(!isEmptyImageSpacerNode(node))return;
@@ -407,10 +407,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     while(before>=0&&isEmptyImageSpacerNode(children[before]))before--;
     while(after<children.length&&isEmptyImageSpacerNode(children[after]))after++;
     if(before>=0&&layerContainsImage(children[before])||after<children.length&&layerContainsImage(children[after])){
-     node.remove();changed=true;
+     node.remove();changed=true;removed=true;
     }
    });
   }
+  return changed;
  }
  function notifyChanged(recordHistory=true,debounceHistory=false){normalizeImageLayers();if(recordHistory){if(debounceHistory)scheduleHistory();else{clearTimeout(historyTimer);historyTimer=null;pushHistory();}}if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
  window.xingtuRefreshLayers=function(){notifyLayers();};
