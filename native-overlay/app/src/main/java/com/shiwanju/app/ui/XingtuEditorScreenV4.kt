@@ -458,9 +458,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
  window.xingtuToggleMultiLayer=function(id){return window.xingtuSelectLayer(id);};
- window.xingtuSelectAllLayers=function(){return 0;};
- window.xingtuClearMultiSelection=function(){return window.xingtuClearLayerSelection();};
- window.xingtuClearLayerSelection=function(){multiSelected.clear();selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;notifySelection('none');notifyLayers();return true;};
+ window.xingtuToggleMultiSelectMode=function(){multiSelectMode=!multiSelectMode;if(!multiSelectMode)multiSelected.clear();refreshMultiSelectionVisuals();notifyLayers();return multiSelectMode;};
+ window.xingtuSelectAllLayers=function(){multiSelectMode=true;multiSelected.clear();Array.from(root.children).forEach(node=>{multiSelected.add(ensureLayerId(node));node.querySelectorAll('[data-deco]').forEach(el=>{if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);multiSelected.add(el.dataset.decoId);});});refreshMultiSelectionVisuals();notifyLayers();return multiSelected.size;};
+ window.xingtuClearMultiSelection=function(){multiSelected.clear();multiSelectMode=false;refreshMultiSelectionVisuals();notifyLayers();return true;};
+ window.xingtuClearLayerSelection=function(){multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;notifySelection('none');notifyLayers();return true;};
  window.xingtuSelectedLayersHtml=function(){
   const ids=new Set([...multiSelected,selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"")].filter(Boolean));
   if(!ids.size)return '';
