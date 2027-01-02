@@ -876,6 +876,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  };
  window.xingtuApplyLayerGroupEdit=function(groupId,raw){
  let pendingGroupNodes=[];
+ let transactionSnapshot=null;
  try{
   const group=groupById(groupId);if(!group||groupEditContext.groupId!==groupId)return false;
   const updates=typeof raw==='string'?JSON.parse(raw):raw;
@@ -890,6 +891,19 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const removedIds=group.memberIds.filter(id=>!incoming.has(id));
   const removedNodes=removedIds.map(groupMemberNode);
   if(removedNodes.some(node=>!node))return false;
+  const originalNodes=group.memberIds.map(groupMemberNode);
+  if(originalNodes.some(node=>!node))return false;
+  transactionSnapshot={
+   memberIds:group.memberIds.slice(),
+   groupsRaw:root.dataset.layerGroups||'[]',
+   nodes:originalNodes.map(node=>({
+    node,
+    attributes:Array.from(node.attributes).map(attribute=>[attribute.name,attribute.value]),
+    innerHTML:node.innerHTML,
+    parent:node.parentNode,
+    nextSibling:node.nextSibling
+   }))
+  };
   const canvasRect=root.getBoundingClientRect();if(!canvasRect.width||!canvasRect.height)return false;
   const cssColor=(value,alpha=1)=>{
    if(!value)return 'rgba(255,255,255,'+alpha+')';
@@ -1023,7 +1037,28 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   removedNodes.forEach(node=>node.remove());
   writeLayerGroups(readLayerGroups().map(entry=>entry.id===groupId?group:entry));
   notifyChanged();window.xingtuExitLayerGroup();return true;
- }catch(error){pendingGroupNodes.forEach(node=>{if(node&&node.parentNode)node.remove();});return false;}
+ }catch(error){
+  pendingGroupNodes.forEach(node=>{if(node&&node.parentNode)node.remove();});
+  if(transactionSnapshot){
+   transactionSnapshot.nodes.forEach(snapshot=>{
+    const node=snapshot.node;
+    Array.from(node.attributes).forEach(attribute=>node.removeAttribute(attribute.name));
+    snapshot.attributes.forEach(([name,value])=>node.setAttribute(name,value));
+    node.innerHTML=snapshot.innerHTML;
+   });
+   transactionSnapshot.nodes.forEach(snapshot=>{
+    if(snapshot.parent){
+     const anchor=snapshot.nextSibling&&snapshot.nextSibling.parentNode===snapshot.parent?snapshot.nextSibling:null;
+     snapshot.parent.insertBefore(snapshot.node,anchor);
+    }
+   });
+   const restoredGroup=groupById(groupId);
+   if(restoredGroup)restoredGroup.memberIds=transactionSnapshot.memberIds.slice();
+   root.dataset.layerGroups=transactionSnapshot.groupsRaw;
+   setGroupCanvasIsolation(groupId);
+  }
+  return false;
+ }
 };
 window.xingtuGetGroupEditContext=function(){return JSON.stringify({isEditing:groupEditContext.isEditing,groupId:groupEditContext.groupId,selectedMemberId:groupEditContext.selectedMemberId,activeTool:groupEditContext.activeTool});};
  window.xingtuGetSelectedImageEditTarget=function(){const img=selectedImage&&root.contains(selectedImage)?selectedImage:null;if(!img)return JSON.stringify({ok:false});const src=(img.getAttribute('src')||img.src||'').split('?')[0],file=src.substring(src.lastIndexOf('/')+1),memberId=groupEditContext.groupId?groupEditContext.selectedMemberId:ensureLayerId(directLayer(img));return JSON.stringify({ok:!!file,groupId:groupEditContext.groupId||'',memberId:memberId||'',file});};
