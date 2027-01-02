@@ -83,7 +83,8 @@ fun XingtuGroupEditScreen(
             if (success) closed = true
         }
     }
-    // 系统返回优先收起工具面板；只有画布状态下再次返回才取消组编辑。\n    BackHandler(enabled = true) { if (panelVisible) panelVisible = false else cancel() }
+    // 系统返回优先收起工具面板；只有画布状态下再次返回才取消组编辑。
+    BackHandler(enabled = true) { if (panelVisible) panelVisible = false else cancel() }
 
     Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
         XingtuImageEditTopBar(
