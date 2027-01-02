@@ -773,7 +773,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuSetGroupActiveTool=function(tool){if(!groupEditContext.isEditing)return false;groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuGetGroupEditContext=function(){return JSON.stringify({isEditing:groupEditContext.isEditing,groupId:groupEditContext.groupId,selectedMemberId:groupEditContext.selectedMemberId,activeTool:groupEditContext.activeTool});};
  window.xingtuGetSelectedImageEditTarget=function(){const img=selectedImage&&root.contains(selectedImage)?selectedImage:null;if(!img)return JSON.stringify({ok:false});const src=(img.getAttribute('src')||img.src||'').split('?')[0],file=src.substring(src.lastIndexOf('/')+1),memberId=groupEditContext.groupId?groupEditContext.selectedMemberId:ensureLayerId(directLayer(img));return JSON.stringify({ok:!!file,groupId:groupEditContext.groupId||'',memberId:memberId||'',file});};
- window.xingtuRestoreGroupEditContext=function(groupId,memberId,tool){if(!groupId)return false;if(!window.xingtuEnterLayerGroup(groupId))return false;const selected=memberId?window.xingtuSelectLayer(memberId):true;if(!selected){window.xingtuExitLayerGroup();return false;}groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
+ window.xingtuRestoreGroupEditContext=function(groupId,memberId,tool){if(!groupId)return false;const group=groupById(groupId);if(!group||group.locked===true||!memberId||!group.memberIds.includes(memberId))return false;if(groupEditContext.groupId!==groupId){if(groupEditContext.groupId)window.xingtuExitLayerGroup();if(!window.xingtuEnterLayerGroup(groupId))return false;}const selected=window.xingtuSelectLayer(memberId);if(!selected){if(groupEditContext.groupId===groupId)window.xingtuExitLayerGroup();return false;}groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuUngroup=function(id){
   const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;
   const nodes=groupMembers(g);
@@ -1312,7 +1312,7 @@ private fun XingtuV4FavoritePreviewDialog(
 fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val canvasPrefs = remember { context.getSharedPreferences("xingtu_v4_canvas_prefs", Context.MODE_PRIVATE) }
-    val returnImageOnResume = remember { canvasPrefs.getString("return_selected_image", "").orEmpty() }
+    val returnImageOnResume = remember(vm.screen) { canvasPrefs.getString("return_selected_image", "").orEmpty() }
     fun remapClassicEditorAssets(source: String): String {
         val copied = mutableMapOf<String, String>()
         val pattern = Regex("""https?://editor\.local/assets/([A-Za-z0-9_-]+)""")
@@ -1379,6 +1379,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var layerContentsDialog by remember { mutableStateOf(false) }
     var layerPanelSection by remember { mutableStateOf("顺序") }
     var selectedImageFile by remember { mutableStateOf(returnImageOnResume) }
+    LaunchedEffect(returnImageOnResume) {
+        if (returnImageOnResume.isNotBlank()) selectedImageFile = returnImageOnResume
+    }
     val initialTool = remember(vm.screen) {
         vm.screen.substringAfter(":", "").substringBefore(":")
             .takeIf { it == "crop" || it == "color" || it == "decoration" }
