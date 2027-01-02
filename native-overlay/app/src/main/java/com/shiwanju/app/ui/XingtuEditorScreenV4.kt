@@ -1255,7 +1255,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         Spacer(Modifier.weight(1f))
                         if (layerItems.any { it.isGroup && it.expanded }) TextButton(onClick = { webView?.evaluateJavascript("xingtuExitLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) { Text("返回", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
                     }
-remove popup toolbar                    if (layerItems.isEmpty()) {
+                    if (layerItems.isEmpty()) {
                         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
                             Text("暂无图层", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
                         }
