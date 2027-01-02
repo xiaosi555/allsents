@@ -158,7 +158,9 @@ fun XingtuOverlayCanvas(
                                         onTap = { session.requestDecorationEdit(item.id) },
                                         onDoubleTap = {
                                             session.requestDecorationEdit(item.id)
-                                            if (!item.isSticker && !item.isImage && item.graphic == null) session.editText(item.id)
+                                            if (!item.locked && !item.isSticker && !item.isImage && item.graphic == null) {
+                                                session.editText(item.id)
+                                            }
                                         },
                                     )
                                 }
