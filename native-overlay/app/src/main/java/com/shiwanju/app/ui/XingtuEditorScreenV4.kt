@@ -1380,7 +1380,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var layerPanelSection by remember { mutableStateOf("顺序") }
     var selectedImageFile by remember { mutableStateOf(returnImageOnResume) }
     val initialTool = remember(vm.screen) {
-        vm.screen.substringAfter(":", "").takeIf { it == "crop" || it == "color" || it == "decoration" }
+        vm.screen.substringAfter(":", "").substringBefore(":")
+            .takeIf { it == "crop" || it == "color" || it == "decoration" }
     }
     var adjustPreviewFile by remember { mutableStateOf("") }
     val overlaySession = remember(selectedImageFile) { XingtuOverlaySession() }
@@ -1459,8 +1460,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     }
 
     // Homepage tool shortcuts open the existing native tool directly after image selection.
-    LaunchedEffect(initialTool) {
-        if (initialTool != null) openSharedPhotoPicker("insert")
+    LaunchedEffect(initialTool, returnImageOnResume) {
+        // Returning from a group image tool already has a persisted target; only open the picker
+        // for a fresh shortcut that has not selected an image yet.
+        if (initialTool != null && returnImageOnResume.isBlank()) openSharedPhotoPicker("insert")
     }
     LaunchedEffect(selectedImageFile, initialTool) {
         if (selectedImageFile.isNotBlank()) {
