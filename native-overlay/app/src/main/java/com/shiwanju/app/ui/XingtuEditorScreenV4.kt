@@ -2676,17 +2676,20 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     groupEditState = null
                 },
                 onSave = { editedItems, complete ->
-                    val byId = editedItems.associateBy { it.id }
-                    val expectedIds = editing.document.members.map { it.memberId }.toSet()
-                    if (editedItems.size < 2 || byId.keys.any { it !in expectedIds }) {
-                        vm.toast("一个编组至少保留两个成员；暂不支持在组内新增成员")
+                    if (editedItems.size < 2) {
+                        vm.toast("一个编组至少保留两个成员")
                         complete(false)
                     } else {
-                        val order = editedItems.mapIndexed { index, item -> item.id to index }.toMap()
-                        val merged = editing.document.members.filter { it.memberId in byId }.map { snapshot ->
-                            snapshot.mergeFrom(byId.getValue(snapshot.memberId))
-                                .copy(zIndex = order[snapshot.memberId] ?: snapshot.zIndex)
+                        val originalById = editing.document.members.associateBy { it.memberId }
+                        val merged = editedItems.mapIndexedNotNull { index, item ->
+                            val original = originalById[item.id]
+                            if (original != null) original.mergeFrom(item).copy(zIndex = index)
+                            else XingtuGroupMemberSnapshot.fromOverlayItem(item, editing.document.canvasWidth, index)
                         }
+                        if (merged.size != editedItems.size) {
+                            vm.toast("新成员类型暂不支持写回，请保留原成员后再保存")
+                            complete(false)
+                        } else {
                         val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
                         val target = webView
                         if (target == null) {
@@ -2705,6 +2708,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                     complete(false)
                                 }
                             }
+                        }
                         }
                     }
                 }
