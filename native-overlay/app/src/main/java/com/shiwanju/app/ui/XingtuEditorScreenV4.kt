@@ -807,7 +807,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const image=deco?(node.tagName==='IMG'?node:node.querySelector('img')):node.querySelector('img:not([data-deco])');
    const text=deco?String(node.textContent||node.alt||''):String(node.innerText||node.textContent||'');
    const shapeLike=deco||!!node.dataset.shape||!!node.dataset.kind;
-   const type=image?'image':(text.trim()?'text':(shapeLike?'shape':'unsupported'));
+   const type=image?(text.trim()?'unsupported':'image'):(text.trim()?(shapeLike?'unsupported':'text'):(shapeLike?'shape':'unsupported'));
    const rect=node.getBoundingClientRect();
    const style=getComputedStyle(node),visualStyle=image?getComputedStyle(image):style;
    const scale=Math.max(.01,parseFloat(style.getPropertyValue('--render-scale'))||1);
