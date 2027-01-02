@@ -79,7 +79,11 @@ data class XingtuGroupMemberSnapshot(
         val graphic = if (type == TYPE_SHAPE) {
             val kind = runCatching { GraphicKind.valueOf(graphicKind.uppercase()) }
                 .getOrDefault(GraphicKind.RECT)
-            GraphicStyle(kind = kind, aspect = source.optDouble("aspect", 1.0).toFloat().coerceIn(0.1f, 5f))
+            GraphicStyle(
+                kind = kind,
+                aspect = source.optDouble("aspect", 1.0).toFloat().coerceIn(0.1f, 5f),
+                fill = source.optString("fill").let { it.isBlank() || (it != "none" && it != "transparent") },
+            )
         } else null
         return base.copy(
             id = memberId,
