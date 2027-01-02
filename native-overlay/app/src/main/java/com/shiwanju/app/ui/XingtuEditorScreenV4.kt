@@ -380,6 +380,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuRefreshLayers=function(){notifyLayers();};
  function textBlock(node){if(!node)return null;if(node.nodeType===3)node=node.parentElement;return node&&node.closest?node.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div'):null;}
  root.contentEditable='false';
+ root.addEventListener('pointerdown',function(ev){
+  const layer=directLayer(ev.target),id=layer?ensureLayerId(layer):'',owner=id?readLayerGroups().find(g=>g.memberIds.includes(id)):null;
+  if(currentLayerGroupId){const active=groupById(currentLayerGroupId);if(!active||!active.memberIds.includes(id)){ev.preventDefault();ev.stopImmediatePropagation();return;}}
+  else if(owner){ev.preventDefault();ev.stopImmediatePropagation();window.xingtuSelectLayer(owner.id);}
+ },true);
  root.addEventListener('click',function(ev){
   const clickedLayer=directLayer(ev.target);
   const clickedLayerId=clickedLayer?ensureLayerId(clickedLayer):'';
