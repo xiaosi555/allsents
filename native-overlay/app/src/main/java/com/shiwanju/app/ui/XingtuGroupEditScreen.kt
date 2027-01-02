@@ -35,6 +35,8 @@ fun XingtuGroupEditScreen(
     document: XingtuGroupOverlayDocument,
     initialItems: List<OverlayItem>,
     canvasBitmap: Bitmap,
+    pendingImage: Bitmap? = null,
+    onImageConsumed: () -> Unit = {},
     onCancel: () -> Unit,
     onSave: (List<OverlayItem>, (Boolean) -> Unit) -> Unit,
     onAddLayer: () -> Unit = {},
@@ -44,6 +46,14 @@ fun XingtuGroupEditScreen(
     var panelVisible by remember(document.groupId) { mutableStateOf(true) }
     var closed by remember(document.groupId) { mutableStateOf(false) }
     var saving by remember(document.groupId) { mutableStateOf(false) }
+
+    LaunchedEffect(pendingImage) {
+        val image = pendingImage
+        if (image != null) {
+            session.addImageSticker(image)
+            onImageConsumed()
+        }
+    }
 
     LaunchedEffect(session.decorationReopenRequest) {
         val item = session.decorationReopenItemId?.let { id -> session.items.firstOrNull { it.id == id } }
