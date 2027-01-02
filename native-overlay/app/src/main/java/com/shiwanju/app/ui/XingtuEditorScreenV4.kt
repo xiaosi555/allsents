@@ -380,6 +380,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
      if(group&&members.length){
       items.push({id:group.id,name:group.name,type:'group',depth:0,active:selectedGroupId===group.id,selected:multiSelected.has(group.id),multiSelected:multiSelected.has(group.id),multiSelectMode,visible:group.visible!==false,locked:group.locked===true,memberCount:members.length,isGroup:true,expanded:false});
      }
+     if(group&&group.memberIds.includes(id))return;
+     pushLayerItem(node,index,items,0);
      return;
     }
     pushLayerItem(node,index,items,0);
@@ -395,6 +397,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const frame=node.querySelector('.xingtu-image-frame');
    if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>{
     if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);
+    if(memberToGroup.has(el.dataset.decoId))return;
     const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:decoActive||multiSelected.has(el.dataset.decoId),multiSelectMode,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1',groupableSelected:!memberToGroup.has(el.dataset.decoId)&&multiSelected.has(el.dataset.decoId),multiSelected:multiSelected.has(el.dataset.decoId)});
    });
   }
