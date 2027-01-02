@@ -36,13 +36,14 @@ fun XingtuGroupEditScreen(
     initialItems: List<OverlayItem>,
     canvasBitmap: Bitmap,
     onCancel: () -> Unit,
-    onSave: (List<OverlayItem>) -> Boolean,
+    onSave: (List<OverlayItem>, (Boolean) -> Unit) -> Unit,
     onAddLayer: () -> Unit = {},
 ) {
     val session = remember(document.groupId) { XingtuOverlaySession(initialItems) }
     var panelTab by remember(document.groupId) { mutableStateOf("图层") }
     var panelVisible by remember(document.groupId) { mutableStateOf(true) }
     var closed by remember(document.groupId) { mutableStateOf(false) }
+    var saving by remember(document.groupId) { mutableStateOf(false) }
 
     LaunchedEffect(session.decorationReopenRequest) {
         val item = session.decorationReopenItemId?.let { id -> session.items.firstOrNull { it.id == id } }
@@ -64,9 +65,13 @@ fun XingtuGroupEditScreen(
         onCancel()
     }
     fun save() {
-        if (closed) return
-        session.commitCheckpoint()
-        if (onSave(session.items.toList())) closed = true
+        if (closed || saving) return
+        session.finishItemGesture()
+        saving = true
+        onSave(session.items.toList()) { success ->
+            saving = false
+            if (success) closed = true
+        }
     }
     BackHandler(enabled = true) { cancel() }
 
