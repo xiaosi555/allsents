@@ -390,7 +390,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    if(!active||!active.memberIds.includes(id)){ev.preventDefault();ev.stopImmediatePropagation();return;}
    if(!ev.target.closest('[data-deco]')&&root.contentEditable!=='true'&&active.locked!==true){
     memberDrag={id,pointerId:ev.pointerId,startX:ev.clientX,startY:ev.clientY,node:layer,...layerTranslate(layer),moved:false};
-    try{root.setPointerCapture(ev.pointerId);}catch(_){}
+    try{layer.setPointerCapture(ev.pointerId);}catch(_){}
    }
   }
   else if(owner){
