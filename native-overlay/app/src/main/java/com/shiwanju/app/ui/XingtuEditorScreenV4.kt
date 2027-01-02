@@ -818,7 +818,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const src=image?(image.getAttribute('src')||image.src||''):'';
    const assetName=src.split('?')[0].split('/').pop()||'';
    const fontSize=parseFloat(style.fontSize)||16;
-   const source={outerHTML:node.outerHTML,style:node.getAttribute('style')||'',className:node.className||'',text,src,
+   const source={outerHTML:node.outerHTML,style:node.getAttribute('style')||'',className:node.className||'',text,originalText:text,src,
     opacity:Number.isFinite(parseFloat(style.opacity))?parseFloat(style.opacity):1,fontWeight:style.fontWeight,fontStyle:style.fontStyle,color:style.color,
     fontSize,bold:(parseInt(style.fontWeight||'400',10)||400)>=600,italic:style.fontStyle==='italic',
     textAlign:style.textAlign,letterSpacing:parseFloat(style.letterSpacing)||0,lineHeight:style.lineHeight,
@@ -859,7 +859,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const style=JSON.parse(item.sourceJson||'{}');
    if(item.type==='text'){
     const nextText=String(item.content==null?'':item.content);
-    if(nextText!==String(source.text||'')){
+    if(nextText!==String(source.originalText==null?source.text:source.originalText)){
      const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let textNode=walker.nextNode();
      if(textNode){textNode.nodeValue=nextText;while((textNode=walker.nextNode()))textNode.nodeValue='';}else node.appendChild(document.createTextNode(nextText));
     }
