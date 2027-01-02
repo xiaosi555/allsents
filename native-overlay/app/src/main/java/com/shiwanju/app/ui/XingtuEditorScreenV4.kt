@@ -977,6 +977,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     }
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
+    val multiModeActive = layerItems.any { it.multiSelectMode }
+    val groupableSelectionCount = layerItems.count { it.groupableSelected }
     var selectedLayerId by remember { mutableStateOf("") }
     var layerContentsDialog by remember { mutableStateOf(false) }
     var layerPanelSection by remember { mutableStateOf("顺序") }
@@ -1267,8 +1269,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             },
             update = { webView = it }
         )
-        val multiModeActive = layerItems.any { it.multiSelectMode }
-        val groupableSelectionCount = layerItems.count { it.groupableSelected }
         if (selected == XingtuV4Selection.DECORATION) {
             val sourceBitmap = overlayBitmap
             if (sourceBitmap != null) {
