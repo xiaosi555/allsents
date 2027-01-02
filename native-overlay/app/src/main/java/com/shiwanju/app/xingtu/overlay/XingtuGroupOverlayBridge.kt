@@ -141,6 +141,13 @@ data class XingtuGroupMemberSnapshot(
                 italic = optBoolean("italic", optString("fontStyle") == "italic"),
                 color = color,
                 fontID = optString("fontID", OverlayItem.DEFAULT_FONT_ID),
+                align = when (optString("textAlign").lowercase()) {
+                    "left", "start" -> OverlayAlign.LEFT
+                    "right", "end" -> OverlayAlign.RIGHT
+                    else -> OverlayAlign.CENTER
+                },
+                letterSpacing = (optDouble("letterSpacing", 0.0) /
+                    optDouble("fontSize", 16.0).coerceAtLeast(1.0)).toFloat(),
                 opacity = opacity,
             )
         }
