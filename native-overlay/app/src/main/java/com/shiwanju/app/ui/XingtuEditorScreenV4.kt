@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.ClipboardManager
 import android.content.ClipData
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Environment
@@ -60,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
+import com.shiwanju.app.xingtu.overlay.XingtuGroupOverlayDocument
+import com.shiwanju.app.xingtu.overlay.XingtuGroupMemberSnapshot
+import com.shiwanju.app.xingtu.overlay.OverlayItem
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
 import com.shiwanju.app.xingtu.overlay.ui.XingtuV4CategoryActionDock
@@ -228,7 +232,8 @@ private class XingtuV4Bridge(
     private val onImageStyle: (String) -> Unit,
     private val onTextFormatState: (String) -> Unit,
     private val onLayersChanged: (String) -> Unit,
-    private val onExport: (String) -> Unit
+    private val onExport: (String) -> Unit,
+    private val onGroupExport: (String) -> Unit = {}
 ) {
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun selectionChanged(kind: String) { main.post { onSelection(kind) } }
@@ -238,7 +243,14 @@ private class XingtuV4Bridge(
     @JavascriptInterface fun textFormatState(json: String) { main.post { onTextFormatState(json) } }
     @JavascriptInterface fun layersChanged(json: String) { main.post { onLayersChanged(json) } }
     @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
+    @JavascriptInterface fun groupExported(json: String) { main.post { onGroupExport(json) } }
 }
+
+private data class XingtuGroupEditState(
+    val document: XingtuGroupOverlayDocument,
+    val items: List<OverlayItem>,
+    val bitmap: Bitmap,
+)
 
 private class XingtuV4AssetClient(private val context: Context, private val onReady: () -> Unit) : WebViewClient() {
     override fun onPageFinished(view: WebView?, url: String?) {
@@ -1394,6 +1406,43 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var favoriteHtmlDraft by remember { mutableStateOf("") }
     var textEditing by remember { mutableStateOf(false) }
     var webReady by remember { mutableStateOf(false) }
+    var groupEditState by remember { mutableStateOf<XingtuGroupEditState?>(null) }
+    if (groupEditState != null) {
+        val editing = groupEditState!!
+        XingtuGroupEditScreen(
+            document = editing.document,
+            initialItems = editing.items,
+            canvasBitmap = editing.bitmap,
+            onCancel = {
+                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                groupEditState = null
+            },
+            onSave = { editedItems ->
+                val byId = editedItems.associateBy { it.id }
+                val expectedIds = editing.document.members.map { it.memberId }.toSet()
+                if (byId.keys != expectedIds) {
+                    vm.toast("组内暂不支持新增或删除成员，请先恢复原有成员后再保存")
+                    false
+                } else {
+                    val merged = editing.document.members.map { it.mergeFrom(byId.getValue(it.memberId)) }
+                    val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
+                    webView?.evaluateJavascript(
+                        "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
+                    ) { result ->
+                        if (result == "true") {
+                            groupEditState = null
+                        } else {
+                            vm.toast("组内容写回失败，原组保持不变")
+                            webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                            groupEditState = null
+                        }
+                    }
+                    true
+                }
+            }
+        )
+        return
+    }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var imageRadius by remember { mutableFloatStateOf(0f) }
@@ -1721,6 +1770,29 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 }
                                 vm.toast("图片已保存到相册 / Pictures/醒图")
                             }.onFailure { vm.toast("导出失败：" + (it.message ?: "未知错误")) }
+                        },
+                        onGroupExport = { raw ->
+                            val document = XingtuGroupOverlayDocument.fromExportJson(raw)
+                            if (document == null) {
+                                vm.toast("组内存在暂不支持的成员，暂时无法进入原生编辑器")
+                                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                            } else {
+                                val mediaDir = File(context.filesDir, "xingtu_v4_media")
+                                val items = document.toOverlayItems { name ->
+                                    val safeName = name.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,160}")) } ?: return@toOverlayItems null
+                                    runCatching { BitmapFactory.decodeFile(File(mediaDir, safeName).absolutePath) }.getOrNull()
+                                }
+                                if (items == null) {
+                                    vm.toast("组内图片资源无法读取，原组内容未修改")
+                                    webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                                } else {
+                                    val width = document.canvasWidth.coerceIn(320, 1600)
+                                    val ratio = document.canvasHeight.toFloat() / document.canvasWidth.coerceAtLeast(1)
+                                    val height = (width * ratio).toInt().coerceIn(320, 2400)
+                                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                                    groupEditState = XingtuGroupEditState(document, items, bitmap)
+                                }
+                            }
                         }
                     ), "XingtuBridge")
                     webViewClient = XingtuV4AssetClient(ctx) {
