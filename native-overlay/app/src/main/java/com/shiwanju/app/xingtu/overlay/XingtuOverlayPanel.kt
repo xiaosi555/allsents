@@ -173,7 +173,7 @@ private fun OverlayLayerPanel(
                     Chip(if (selected.locked) "解锁" else "锁定", selected.locked) {
                         session.toggleLayerLock(id)
                     }
-                    Chip("删除", false) { session.remove(id) }
+                    if (session.canRemoveLayer) Chip("删除", false) { session.remove(id) }
                 }
             }
         }
