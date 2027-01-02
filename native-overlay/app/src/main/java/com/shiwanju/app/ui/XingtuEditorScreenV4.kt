@@ -415,6 +415,18 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function groupById(id){return readLayerGroups().find(g=>g.id===id)||null;}
  function groupMemberNode(id){if(String(id).startsWith('deco-'))return root.querySelector('[data-deco-id="'+String(id)+'"]');return Array.from(root.children).find(n=>n.dataset.layerId===id)||null;}
  function groupMembers(g){return g?g.memberIds.map(groupMemberNode).filter(Boolean):[];}
+ function registerNewGroupMember(id){
+  const groupId=groupEditContext.groupId;
+  if(!groupId||!id)return false;
+  const group=groupById(groupId);
+  if(!group||group.locked===true)return false;
+  if(!group.memberIds.includes(id)){
+   group.memberIds.push(id);
+   writeLayerGroups(readLayerGroups().map(item=>item.id===groupId?group:item));
+  }
+  setGroupCanvasIsolation(groupId);
+  return true;
+ }
  function reorderGroupMembers(g,orderedIds){if(!g||orderedIds.length!==g.memberIds.length||new Set(orderedIds).size!==g.memberIds.length||orderedIds.some(id=>!groupMemberNode(id)))return false;const rootIds=orderedIds.filter(id=>!String(id).startsWith('deco-')),nodes=rootIds.map(groupMemberNode),slots=nodes.map(n=>{const marker=document.createComment('group-slot');root.insertBefore(marker,n);return marker;});nodes.forEach(n=>n.remove());const byId=new Map(nodes.map(n=>[n.dataset.layerId,n]));rootIds.forEach((id,index)=>{const node=byId.get(id),marker=slots[index];if(node&&marker&&marker.parentNode===root)root.insertBefore(node,marker);});slots.forEach(marker=>marker.remove());const decoIds=orderedIds.filter(id=>String(id).startsWith('deco-'));const parents=new Set(decoIds.map(id=>groupMemberNode(id).parentElement));parents.forEach(parent=>{const local=decoIds.filter(id=>groupMemberNode(id).parentElement===parent);local.forEach((id,index)=>{const node=groupMemberNode(id);node.style.zIndex=String(20+(orderedIds.indexOf(id)+1)*5);});});g.memberIds=orderedIds.slice();writeLayerGroups(readLayerGroups().map(x=>x.id===g.id?g:x));return true;}
  function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||'',layerGroups:root.dataset.layerGroups||'[]'});}
  window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;clearTimeout(historyTimer);historyTimer=null;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(s[k])root.dataset[k]=s[k];else delete root.dataset[k];});root.dataset.layerGroups=s.layerGroups||'[]';selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;selectedGroupId='';groupEditContext.groupId='';multiSelectMode=false;multiSelected.clear();history=[];historyIndex=-1;notifyLayers();pushHistory();return true;}catch(e){return false;}};
@@ -635,6 +647,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  };
  window.xingtuAddText=function(){
   const p=document.createElement('p');p.textContent='在这里输入文字';root.appendChild(p);
+  const id=ensureLayerId(p);
+  registerNewGroupMember(id);
   selectedText=p;selectedImage=null;notifySelection('text');notifyChanged();
  };
  window.xingtuBeginTextEdit=function(){
@@ -704,7 +718,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
   if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
   if(target){window.xingtuReplaceSelectedImage(url,alt,true);}
-  else{const layer=document.createElement('div');layer.className='xingtu-image-layer';layer.style.cssText='margin:0;padding:0;line-height:0;font-size:0;';const img=document.createElement('img');img.src=url;img.alt=alt||'图片';layer.appendChild(img);root.appendChild(layer);selectedImage=img;selectedText=null;selectedImageFrame=ensureImageFrame(img);notifySelection('image');}
+  else{const layer=document.createElement('div');layer.className='xingtu-image-layer';layer.style.cssText='margin:0;padding:0;line-height:0;font-size:0;';const img=document.createElement('img');img.src=url;img.alt=alt||'图片';layer.appendChild(img);root.appendChild(layer);selectedImage=img;selectedText=null;selectedImageFrame=ensureImageFrame(img);registerNewGroupMember(ensureLayerId(layer));notifySelection('image');}
   notifyChanged();
  };
  window.xingtuApplyTextStyle=function(property,value){
@@ -1102,7 +1116,7 @@ function addImageOverlay(kind,value){
  else if(kind==='mark'){const marks={arrow:'↗',box:'□',circle:'◯',number:'①',highlight:'▰',spotlight:'✦'};el.textContent=marks[value]||'↗';el.style.cssText+='font-size:58px;color:#ff3b30;font-weight:800;text-shadow:0 1px 3px #fff;';}
  function select(){selectImageDecoration(el);}
  bindDecoration(el);
- el.addEventListener('click',function(ev){ev.stopPropagation();select();});frame.appendChild(el);select();notifyChanged();return el;
+ el.addEventListener('click',function(ev){ev.stopPropagation();select();});frame.appendChild(el);registerNewGroupMember(el.dataset.decoId);select();notifyChanged();return el;
 }
 window.xingtuAddDecoration=function(kind,value){addImageOverlay(kind,value);};
 window.xingtuAddImageSticker=function(url,alt){
@@ -1110,7 +1124,7 @@ window.xingtuAddImageSticker=function(url,alt){
  const el=document.createElement('img');el.src=url;el.alt=alt||'贴纸';el.dataset.deco='1';el.dataset.kind='sticker';el.dataset.decoId='deco-'+(++decorationSeq);el.dataset.selected='false';el.contentEditable='false';
  el.style.cssText='position:absolute;left:50%;top:50%;width:110px;height:auto;max-width:70%;z-index:25;cursor:move;touch-action:none;transform:translate(-50%,-50%);';
  bindDecoration(el);
- el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});frame.appendChild(el);selectImageDecoration(el);notifyChanged();
+ el.addEventListener('click',function(ev){ev.stopPropagation();selectImageDecoration(el);});frame.appendChild(el);registerNewGroupMember(el.dataset.decoId);selectImageDecoration(el);notifyChanged();
 };
 function selectedImageDecoration(){const frame=activeImageFrame();return frame?(frame.querySelector('[data-deco][data-selected="true"]')||frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]')):null;}
 window.xingtuDecorationCommand=function(command,value){
