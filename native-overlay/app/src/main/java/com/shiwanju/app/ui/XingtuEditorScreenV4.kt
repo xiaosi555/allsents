@@ -853,6 +853,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const ownerGroup=readLayerGroups().find(g=>g.memberIds.includes(id));
   if((activeGroup&&activeGroup.locked===true)||(ownerGroup&&ownerGroup.locked===true))return false;
   const group=groupById(id);if(group){
+   // 进入组后，组标题只表示当前上下文；不能与组内成员一起进入多选集合。
+   if(currentLayerGroupId===id)return false;
    if(multiSelectMode){
     // 多选只允许“多个组”或“多个未编组图层”其中一种，禁止混合选择。
     if(!multiSelected.has(id)&&Array.from(multiSelected).some(selectedId=>!groupById(selectedId)))return false;
