@@ -644,6 +644,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  }
  root.addEventListener('pointerup',finishGroupGesture,true);
  root.addEventListener('pointercancel',finishGroupGesture,true);
+ root.addEventListener('lostpointercapture',function(ev){finishMemberGesture(ev);finishGroupGesture(ev);},true);
  root.addEventListener('click',function(ev){
   const clickedLayer=directLayer(ev.target),clickedDeco=ev.target&&ev.target.closest?ev.target.closest('[data-deco-id]'):null;
   const clickedLayerId=clickedDeco?clickedDeco.dataset.decoId:(clickedLayer?ensureLayerId(clickedLayer):'');
@@ -818,8 +819,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   notifyChanged();
   return true;
  };
- function resetGroupEditorGestures(){groupPointers.clear();memberPointers.clear();groupGesture=null;memberGesture=null;lastGroupTap=null;}
- document.addEventListener('visibilitychange',function(){if(document.hidden)resetGroupEditorGestures();});
+ function resetGroupEditorGestures(commitPending=false){const moved=!!((groupGesture&&groupGesture.moved)||(memberGesture&&memberGesture.moved));groupPointers.clear();memberPointers.clear();groupGesture=null;memberGesture=null;lastGroupTap=null;if(commitPending&&moved)notifyChanged();}
+ document.addEventListener('visibilitychange',function(){if(document.hidden)resetGroupEditorGestures(true);});
+ window.addEventListener('blur',function(){resetGroupEditorGestures(true);});
  function setGroupCanvasIsolation(id){const g=groupById(id),allowed=new Set(g?g.memberIds:[]),allowedRoots=new Set((g?g.memberIds:[]).map(mid=>String(mid).startsWith('deco-')?ensureLayerId(directLayer(groupMemberNode(mid))):mid));Array.from(root.children).forEach(node=>{const layerId=ensureLayerId(node);if(g&&allowedRoots.has(layerId))node.removeAttribute('data-group-editing-hidden');else node.setAttribute('data-group-editing-hidden','true');});Array.from(root.querySelectorAll('[data-deco-id]')).forEach(deco=>{const decoIsMember=allowed.has(deco.dataset.decoId);if(g&&decoIsMember)deco.removeAttribute('data-group-editing-hidden');else deco.setAttribute('data-group-editing-hidden','true');});}
  function clearGroupCanvasIsolation(){root.querySelectorAll('[data-group-editing-hidden]').forEach(node=>node.removeAttribute('data-group-editing-hidden'));}
  window.xingtuEnterLayerGroup=function(id){if(groupEditContext.groupId===id)return window.xingtuExitLayerGroup();const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;groupOuterSelectionSnapshot=snapshotOuterSelection();resetGroupEditorGestures();groupEditContext.groupId=id;groupEditContext.selectedMemberId=null;groupEditContext.activeTool=null;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();if(window.XingtuBridge&&XingtuBridge.groupExported)XingtuBridge.groupExported(window.xingtuExportLayerGroup(id));return true;};
