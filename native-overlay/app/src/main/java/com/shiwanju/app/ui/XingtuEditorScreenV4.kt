@@ -827,7 +827,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
-    var layerContentsDialog by remember { mutableStateOf(false) }
     var layerPanelSection by remember { mutableStateOf("顺序") }
     var selectedImageFile by remember { mutableStateOf(returnImageOnResume) }
     val initialTool = remember(vm.screen) {
@@ -1126,12 +1125,18 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        if (((!panelVisible && selected != XingtuV4Selection.DECORATION) || (panelVisible && panelTab == "图层")) && !cropActive && !adjustActive) {
+        if (!panelVisible && selected != XingtuV4Selection.DECORATION && !cropActive && !adjustActive) {
             Row(
-                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = if (panelVisible && panelTab == "图层") 76.dp else 14.dp)
+                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 14.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(AppColors.Theme)
-                    .clickable { webView?.evaluateJavascript("xingtuRefreshLayers()", null); layerContentsDialog = true }
+                    .clickable {
+                        selected = XingtuV4Selection.NONE
+                        layerPanelSection = "内容"
+                        panelTab = "图层"
+                        panelVisible = true
+                        webView?.evaluateJavascript("xingtuRefreshLayers()", null)
+                    }
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1599,7 +1604,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE
-                     layerPanelSection = "顺序"; panelTab = "图层"; panelVisible = true
+                    layerPanelSection = "顺序"
+                    panelTab = "图层"
+                    panelVisible = true
                     webView?.evaluateJavascript("xingtuRefreshLayers()", null)
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1628,79 +1635,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
         }
     }
 
-    if (layerContentsDialog) {
-        Dialog(
-            onDismissRequest = { layerContentsDialog = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                Column(
-                    Modifier.padding(end = 10.dp, bottom = 76.dp)
-                        .fillMaxWidth(0.34f).widthIn(min = 138.dp, max = 190.dp)
-                        .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.56f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(XingtuV4FixedDark.card)
-                        .padding(9.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("图层", color = XingtuV4FixedDark.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { layerContentsDialog = false }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 1.dp)) {
-                            Text("关闭", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    if (layerItems.isEmpty()) {
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Text("暂无图层", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
-                        }
-                    } else {
-                        Column(
-                            Modifier.fillMaxWidth().weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            layerItems.forEach { item ->
-                                Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                        .background(if (selectedLayerId == item.id || item.active) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field)
-                                        .clickable {
-                                            selectedLayerId = item.id
-                                            webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
-                                        }
-                                        .heightIn(min = 42.dp)
-                                        .padding(start = (6 + item.depth * 9).dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val previewBitmap = remember(item.preview) {
-                                        val fileName = item.preview.substringAfterLast('/').substringBefore('?')
-                                        if (fileName.isBlank()) null else runCatching {
-                                            BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$fileName").absolutePath)
-                                        }.getOrNull()
-                                    }
-                                    if (previewBitmap != null) {
-                                        Image(previewBitmap.asImageBitmap(), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)))
-                                    } else {
-                                        Box(Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)).background(XingtuV4FixedDark.card), contentAlignment = Alignment.Center) {
-                                            XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else if (item.type == "image") "ImagePlus" else "LetterT", if (item.active || selectedLayerId == item.id) AppColors.Theme else XingtuV4FixedDark.dim, Modifier.size(15.dp))
-                                        }
-                                    }
-                                    Spacer(Modifier.width(5.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Text(item.name.ifBlank { if (item.type == "image") "图片图层" else if (item.type == "spacer") "空行" else if (item.type == "decoration") "装饰图层" else "文字图层" }, color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1)
-                                        Text(if (!item.visible) "隐藏" else if (item.locked) "锁定" else when (item.type) { "image" -> "图片"; "decoration" -> "装饰"; "spacer" -> "空行"; else -> "文字" }, color = XingtuV4FixedDark.dim, fontSize = 8.sp, maxLines = 1)
-                                    }
-                                    if (selectedLayerId == item.id || item.active) {
-                                        XingtuV4DockIcon("Check", AppColors.Theme, Modifier.size(14.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
     if (favoriteCategoryDialog) {
         val categories = listOf("默认", "标题", "卡片", "图片", "布局", "SVG", "组件", "图层")
         fun categoryOfFavorite(style: StyleModule): String {
