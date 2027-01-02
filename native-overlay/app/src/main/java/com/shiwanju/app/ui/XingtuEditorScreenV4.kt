@@ -1606,6 +1606,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val textPanelStateHolder = rememberSaveableStateHolder()
 
     var sharedPickerVisible by remember { mutableStateOf(false) }
+    var pendingGroupImage by remember { mutableStateOf<Bitmap?>(null) }
     var sharedPickerMode by remember { mutableStateOf("insert") }
     fun openSharedPhotoPicker(mode: String) {
         sharedPickerMode = mode
@@ -1649,7 +1650,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 target.delete()
                 error(if (sharedPickerMode == "background") "背景图片不能超过 25 MB" else "图片文件过大（最大 25 MB）")
             }
-            if (sharedPickerMode == "background") {
+            if (sharedPickerMode == "group") {
+                pendingGroupImage = BitmapFactory.decodeFile(target.absolutePath) ?: error("无法解码图片")
+                sharedPickerVisible = false
+                vm.toast("图片已加入编组，调整位置后保存")
+            } else if (sharedPickerMode == "background") {
                 canvasBackgroundImageFile = target.name
                 persistCanvasSettings()
                 vm.toast("画布背景已添加")
@@ -2683,7 +2688,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 document = editing.document,
                 initialItems = editing.items,
                 canvasBitmap = editing.bitmap,
-                onAddLayer = { vm.toast("新增图片请进入贴纸面板，使用相册导入") },
+                pendingImage = pendingGroupImage,
+                onImageConsumed = { pendingGroupImage = null },
+                onAddLayer = { openSharedPhotoPicker("group") },
                 onCancel = {
                     webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
                     groupEditState = null
