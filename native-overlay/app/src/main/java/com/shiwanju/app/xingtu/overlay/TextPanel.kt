@@ -62,7 +62,7 @@ internal val problemColor = Color(1f, 0.45f, 0.4f)
 
 /** 文字样式面板；进入文字工具时自动创建图层，所有设置作用于当前选中的文字。 */
 @Composable
-fun TextPanel(s: XingtuOverlaySession) {
+fun TextPanel(s: XingtuOverlaySession, allowAddText: Boolean = false) {
     var tab by remember { mutableStateOf(TextTab.PRESET) }
     var fontCategory by remember { mutableStateOf(FontCategory.COMMON) }
     val context = LocalContext.current
@@ -171,6 +171,14 @@ fun TextPanel(s: XingtuOverlaySession) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        if (allowAddText) {
+            Text(
+                "＋ 新增文字",
+                color = Theme.accent,
+                fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().clickable { s.addText("一句两句拾万句") }.padding(vertical = 6.dp)
+            )
+        }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
