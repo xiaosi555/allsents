@@ -846,9 +846,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  try{
   const group=groupById(groupId);if(!group||groupEditContext.groupId!==groupId)return false;
   const updates=typeof raw==='string'?JSON.parse(raw):raw;
-  if(!Array.isArray(updates)||updates.length!==group.memberIds.length)return false;
+  if(!Array.isArray(updates)||updates.length<2)return false;
   const incoming=new Map(updates.map(item=>[item.memberId,item]));
-  if(group.memberIds.some(id=>!incoming.has(id)))return false;
+  if(incoming.size!==updates.length||updates.some(item=>!group.memberIds.includes(item.memberId)))return false;
+  const removedIds=group.memberIds.filter(id=>!incoming.has(id));
+  const removedNodes=removedIds.map(groupMemberNode);
+  if(removedNodes.some(node=>!node))return false;
   const canvasRect=root.getBoundingClientRect();if(!canvasRect.width||!canvasRect.height)return false;
   const cssColor=(value,alpha=1)=>{
    if(!value)return 'rgba(255,255,255,'+alpha+')';
@@ -939,6 +942,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    if(Number.isFinite(Number(item.zIndex)))node.style.zIndex=String(item.zIndex);
   });
   const orderedIds=updates.slice().sort((a,b)=>Number(a.zIndex||0)-Number(b.zIndex||0)).map(item=>item.memberId);
+  // 删除只在保存阶段提交；先完成剩余成员的变换与排序，再同步组成员表。
+  removedNodes.forEach(node=>node.remove());
+  group.memberIds=orderedIds.slice();
+  writeLayerGroups(readLayerGroups().map(entry=>entry.id===groupId?group:entry));
   if(!reorderGroupMembers(group,orderedIds))return false;
   notifyChanged();window.xingtuExitLayerGroup();return true;
  }catch(error){return false;}
@@ -2656,12 +2663,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 onSave = { editedItems ->
                     val byId = editedItems.associateBy { it.id }
                     val expectedIds = editing.document.members.map { it.memberId }.toSet()
-                    if (byId.keys != expectedIds) {
-                        vm.toast("组内暂不支持新增或删除成员，请先恢复原有成员后再保存")
+                    if (editedItems.size < 2 || byId.keys.any { it !in expectedIds }) {
+                        vm.toast("一个编组至少保留两个成员；暂不支持在组内新增成员")
                         false
                     } else {
                         val order = editedItems.mapIndexed { index, item -> item.id to index }.toMap()
-                        val merged = editing.document.members.map { snapshot ->
+                        val merged = editing.document.members.filter { it.memberId in byId }.map { snapshot ->
                             snapshot.mergeFrom(byId.getValue(snapshot.memberId))
                                 .copy(zIndex = order[snapshot.memberId] ?: snapshot.zIndex)
                         }
