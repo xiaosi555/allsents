@@ -161,12 +161,11 @@ data class XingtuGroupMemberSnapshot(
         put("sourceJson", sourceJson)
     }
 
-    companion objectCodec {
-        fun decodeImageAsset(mediaDirectory: File, assetName: String): Bitmap? {
-            if (assetName.isBlank() || File(assetName).name != assetName) return null
-            val file = File(mediaDirectory, assetName)
-            if (!file.isFile) return null
-            return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
-        }
-    }
+}
+
+fun decodeXingtuGroupImageAsset(mediaDirectory: File, assetName: String): Bitmap? {
+    if (assetName.isBlank() || File(assetName).name != assetName) return null
+    val file = File(mediaDirectory, assetName)
+    if (!file.isFile) return null
+    return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
 }
