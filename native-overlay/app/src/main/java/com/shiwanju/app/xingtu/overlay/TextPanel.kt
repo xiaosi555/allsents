@@ -227,14 +227,14 @@ private fun Content(
             OverlayColorRow(if (item.strokeOn) item.strokeColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(strokeOn = true, strokeColor = c) else it.copy(strokeOn = false) }
             }
-            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
+            MiniSlider("粗细", item.strokeWidth, 0.05f..1f, pad, editableValue = true, historySession = s) { v -> s.change { it.copy(strokeOn = true, strokeWidth = v) } }
         }
         TextTab.SHADOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.shadowOn) item.shadowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(shadowOn = true, shadowColor = c) else it.copy(shadowOn = false) }
             }
             MiniSlider("虚实", item.shadowBlur, 0f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowBlur = v) } }
-            MiniSlider("距离", item.shadowDistance, 0f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
+            MiniSlider("距离", item.shadowDistance, 0f..1f, editableValue = true, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowDistance = v) } }
             MiniSlider("角度", item.shadowAngle, 0f..360f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowAngle = v) } }
             MiniSlider("浓度", item.shadowOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(shadowOn = true, shadowOpacity = v) } }
         }
@@ -256,13 +256,13 @@ private fun Content(
                 }
             }
             MiniSlider("浓度", item.boxOpacity, 0.1f..1f, historySession = s) { v -> s.change { it.copy(boxOn = true, boxOpacity = v) } }
-            MiniSlider("留白", item.boxPadding, 0f..1f, historySession = s) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
+            MiniSlider("留白", item.boxPadding, 0f..1f, editableValue = true, historySession = s) { v -> s.change { it.copy(boxOn = true, boxPadding = v) } }
         }
         TextTab.GLOW -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OverlayColorRow(if (item.glowOn) item.glowColor else null, allowsNone = true, historySession = s) { c ->
                 s.change { if (c != null) it.copy(glowOn = true, glowColor = c) else it.copy(glowOn = false) }
             }
-            MiniSlider("大小", item.glowSize, 0f..1f, historySession = s) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
+            MiniSlider("大小", item.glowSize, 0f..1f, editableValue = true, historySession = s) { v -> s.change { it.copy(glowOn = true, glowSize = v) } }
             MiniSlider("强度", item.glowStrength, 0f..1f, historySession = s) { v -> s.change { it.copy(glowOn = true, glowStrength = v) } }
         }
         TextTab.LAYOUT -> Column(pad, verticalArrangement = Arrangement.spacedBy(8.dp)) {
