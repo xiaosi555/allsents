@@ -90,7 +90,7 @@ private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Xing
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             XingtuV4DockIcon(
-                xingtuV4IconForLabel(symbol.ifBlank { label }),
+                xingtuV4IconForLabel(if (symbol == "Aa") symbol else label),
                 tint,
                 Modifier.size(23.dp)
             )
