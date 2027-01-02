@@ -1297,52 +1297,55 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 when (layerPanelSection) {
                     "顺序" -> {
                         val id = selectedLayerId
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             listOf(
                                 listOf("前移", "后移", "置顶", "置底"),
                                 listOf("前插空行", "后插空行")
                             ).forEach { rowItems ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     rowItems.forEach { label ->
-                                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                            XingtuV4ToolButton(label, label, if (id.isBlank()) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
-                                                if (id.isBlank()) vm.toast("请先选择图层")
-                                                else when (label) {
-                                                    "前移" -> webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
-                                                    "后移" -> webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
-                                                    "置顶" -> webView?.evaluateJavascript("xingtuMoveLayerToEnd(${JSONObject.quote(id)},true)", null)
-                                                    "置底" -> webView?.evaluateJavascript("xingtuMoveLayerToEnd(${JSONObject.quote(id)},false)", null)
-                                                    "前插空行" -> webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(id)},\"before\")", null)
-                                                    "后插空行" -> webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(id)},\"after\")", null)
-                                                }
+                                        XingtuV4ToolButton(label, label, if (id.isBlank()) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
+                                            if (id.isBlank()) vm.toast("请先选择图层")
+                                            else when (label) {
+                                                "前移" -> webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},1)", null)
+                                                "后移" -> webView?.evaluateJavascript("xingtuMoveLayer(${JSONObject.quote(id)},-1)", null)
+                                                "置顶" -> webView?.evaluateJavascript("xingtuMoveLayerToEnd(${JSONObject.quote(id)},true)", null)
+                                                "置底" -> webView?.evaluateJavascript("xingtuMoveLayerToEnd(${JSONObject.quote(id)},false)", null)
+                                                "前插空行" -> webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(id)},\"before\")", null)
+                                                "后插空行" -> webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(id)},\"after\")", null)
                                             }
                                         }
                                     }
-                                    repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
                     }
                     "样式" -> {
                         val actions = listOf("复制样式", "应用样式", "收藏")
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             actions.forEach { label ->
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    XingtuV4ToolButton(label, label) {
-                                        when (label) {
-                                            "复制样式" -> if (selectedLayerId.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(selectedLayerId)})", null) else vm.toast("请先选择要复制样式的图层")
-                                            "应用样式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
-                                            "收藏" -> webView?.evaluateJavascript("xingtuSelectedLayersHtml()") { raw ->
-                                                val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
-                                                if (html.isBlank()) vm.toast("请先选择要收藏的图层")
-                                                else {
-                                                    val chosen = layerItems.filter { it.active }
-                                                    val rootCount = chosen.count { it.depth == 0 }
-                                                    val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
-                                                    vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
-                                                    vm.toast("已收藏图层内容")
-                                                    webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
-                                                }
+                                XingtuV4ToolButton(label, label) {
+                                    when (label) {
+                                        "复制样式" -> if (selectedLayerId.isNotBlank()) webView?.evaluateJavascript("xingtuFormatPaint(${JSONObject.quote(selectedLayerId)})", null) else vm.toast("请先选择要复制样式的图层")
+                                        "应用样式" -> webView?.evaluateJavascript("xingtuApplyFormatPaint()", null)
+                                        "收藏" -> webView?.evaluateJavascript("xingtuSelectedLayersHtml()") { raw ->
+                                            val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
+                                            if (html.isBlank()) vm.toast("请先选择要收藏的图层")
+                                            else {
+                                                val chosen = layerItems.filter { it.active }
+                                                val rootCount = chosen.count { it.depth == 0 }
+                                                val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
+                                                vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
+                                                vm.toast("已收藏图层内容")
+                                                webView?.evaluateJavascript("xingtuClearMultiSelection()", null)
                                             }
                                         }
                                     }
@@ -1353,48 +1356,43 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     "操作" -> {
                         val id = selectedLayerId
                         val actions = listOf("复制图层", "粘贴图层", "创建副本", "取消选择")
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            actions.chunked(3).forEach { rowItems ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    rowItems.forEach { label ->
-                                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                            XingtuV4ToolButton(label, label) {
-                                                when (label) {
-                                                    "复制图层" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
-                                                    "粘贴图层" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
-                                                    "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
-                                                     "取消选择" -> { webView?.evaluateJavascript("xingtuClearLayerSelection()", null); selectedLayerId = "" }
-                                                }
-                                            }
-                                        }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            actions.forEach { label ->
+                                XingtuV4ToolButton(label, label) {
+                                    when (label) {
+                                        "复制图层" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
+                                        "粘贴图层" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
+                                        "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
+                                        "取消选择" -> { webView?.evaluateJavascript("xingtuClearLayerSelection()", null); selectedLayerId = "" }
                                     }
-                                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
                     }
                     "管理" -> {
                         val item = layerItems.firstOrNull { it.id == selectedLayerId }
-                        if (item == null) {
-                            Text("先在「内容」中选择一个图层。", color = XingtuV4FixedDark.dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
-                        } else {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                XingtuV4ToolButton(if (item.visible) "隐藏图层" else "显示图层", if (item.visible) "隐藏" else "显示") {
-                                    webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null)
-                                }
-                                XingtuV4ToolButton(if (item.locked) "解锁图层" else "锁定图层", if (item.locked) "解锁" else "锁定") {
-                                    webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null)
-                                }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            XingtuV4ToolButton(
+                                if (item?.visible == false) "显示图层" else "隐藏图层",
+                                if (item?.visible == false) "显示" else "隐藏",
+                                if (item == null) XingtuV4FixedDark.hint else XingtuV4FixedDark.text
+                            ) {
+                                if (item != null) webView?.evaluateJavascript("xingtuSetLayerVisibility(${JSONObject.quote(item.id)},${!item.visible})", null)
                             }
-                        }
-                    }
-                    "删除" -> {
-                        val selectedItems = layerItems.filter { it.id == selectedLayerId }
-                        val hasSelection = selectedItems.isNotEmpty()
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            XingtuV4ToolButton("删除图层", "删除", Color(0xFFE07B7B)) {
-                                if (!hasSelection) vm.toast("请先选择要删除的图层")
-                                else webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(selectedItems.first().id)})", null)
+                            XingtuV4ToolButton(
+                                if (item?.locked == true) "解锁图层" else "锁定图层",
+                                if (item?.locked == true) "解锁" else "锁定",
+                                if (item == null) XingtuV4FixedDark.hint else XingtuV4FixedDark.text
+                            ) {
+                                if (item != null) webView?.evaluateJavascript("xingtuSetLayerLocked(${JSONObject.quote(item.id)},${!item.locked})", null)
                             }
                         }
                     }
@@ -1404,7 +1402,18 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     onConfirm = { panelVisible = false },
                     tabs = listOf("顺序", "样式", "操作", "管理", "删除"),
                     selectedTab = layerPanelSection,
-                    onTab = { layerPanelSection = it }
+                    onTab = { tab ->
+                        if (tab == "删除") {
+                            val target = layerItems.firstOrNull { it.id == selectedLayerId }
+                            if (target != null) {
+                                webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(target.id)})", null)
+                            } else {
+                                vm.toast("请先在右侧图层列表中选择图层")
+                            }
+                        } else {
+                            layerPanelSection = tab
+                        }
+                    }
                 )
             }
         }
