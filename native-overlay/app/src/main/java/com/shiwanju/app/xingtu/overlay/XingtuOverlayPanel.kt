@@ -74,6 +74,7 @@ fun XingtuOverlayPanel(
     onAddLayer: () -> Unit = {},
     maxHeight: androidx.compose.ui.unit.Dp = 420.dp,
     contentMaxHeight: androidx.compose.ui.unit.Dp = 300.dp,
+    autoCreateText: Boolean = true,
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
@@ -98,7 +99,7 @@ fun XingtuOverlayPanel(
             }
             // 与 photo 的 onOpenedFromMenu 一致：进入文字工具即创建默认文字图层。
             // 已有文字时只选中现有图层，不重复创建。
-            if (tab == "文字") {
+            if (autoCreateText && tab == "文字") {
                 val existingText = session.items.lastOrNull { !it.isSticker && !it.isImage && it.graphic == null }
                 if (existingText == null) {
                     session.addText("一句两句拾万句")
