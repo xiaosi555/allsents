@@ -167,25 +167,35 @@ data class XingtuGroupMemberSnapshot(
         const val TYPE_IMAGE = "image"
         const val TYPE_SHAPE = "shape"
 
-        fun fromOverlayItem(item: OverlayItem, canvasWidth: Int, zIndex: Int): XingtuGroupMemberSnapshot? {
-            if (canvasWidth <= 0 || item.image != null || item.bitmapOverride != null) return null
+        fun fromOverlayItem(item: OverlayItem, canvasWidth: Int, zIndex: Int, assetName: String = ""): XingtuGroupMemberSnapshot? {
+            if (canvasWidth <= 0) return null
+            val bitmap = item.bitmapOverride?.bitmap ?: item.image?.bitmap
+            val isImage = bitmap != null
             val isShape = item.graphic != null
-            val type = if (isShape) TYPE_SHAPE else TYPE_TEXT
-            val text = if (isShape) "" else item.text
+            if (isImage && assetName.isBlank()) return null
+            val type = when { isShape -> TYPE_SHAPE; isImage -> TYPE_IMAGE; else -> TYPE_TEXT }
+            val text = if (isShape || isImage) "" else item.text
             fun esc(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
             val color = JSONObject().apply { put("r", item.color.r); put("g", item.color.g); put("b", item.color.b) }
             val fontPx = (item.size * canvasWidth).coerceAtLeast(1f)
             val shape = item.graphic
-            val raw = if (isShape) {
-                val width = fontPx
-                val height = (width * (shape?.aspect ?: 1f)).coerceAtLeast(1f)
-                val cssColor = "rgb(${(item.color.r * 255).toInt().coerceIn(0,255)},${(item.color.g * 255).toInt().coerceIn(0,255)},${(item.color.b * 255).toInt().coerceIn(0,255)})"
-                "<div data-layer-id=\"${esc(item.id)}\" data-shape=\"${shape?.kind?.name ?: "RECT"}\" style=\"width:${width}px;height:${height}px;min-height:1px;background-color:$cssColor;opacity:${item.opacity};border-radius:${if (shape?.kind == GraphicKind.ELLIPSE) "50%" else "2px"};\"></div>"
-            } else {
-                "<p data-layer-id=\"${esc(item.id)}\" style=\"font-size:${fontPx}px;color:rgb(${(item.color.r * 255).toInt().coerceIn(0,255)},${(item.color.g * 255).toInt().coerceIn(0,255)},${(item.color.b * 255).toInt().coerceIn(0,255)});font-weight:${if (item.bold) 700 else 400};font-style:${if (item.italic) "italic" else "normal"};text-align:${item.align.name.lowercase()};opacity:${item.opacity};\">${esc(text)}</p>"
+            val raw = when {
+                isImage -> {
+                    val aspect = bitmap!!.width.toFloat() / bitmap.height.coerceAtLeast(1)
+                    "<div data-layer-id=\"${esc(item.id)}\" style=\"width:${fontPx}px;max-width:100%;line-height:0;\"><img src=\"https://xingtu.local/assets/${esc(assetName)}\" style=\"display:block;width:100%;height:auto;margin:0;opacity:${item.opacity};\" /></div>"
+                }
+                isShape -> {
+                    val width = fontPx
+                    val height = (width * (shape?.aspect ?: 1f)).coerceAtLeast(1f)
+                    val cssColor = "rgb(${(item.color.r * 255).toInt().coerceIn(0,255)},${(item.color.g * 255).toInt().coerceIn(0,255)},${(item.color.b * 255).toInt().coerceIn(0,255)})"
+                    "<div data-layer-id=\"${esc(item.id)}\" data-shape=\"${shape?.kind?.name ?: "RECT"}\" style=\"width:${width}px;height:${height}px;min-height:1px;background-color:$cssColor;opacity:${item.opacity};border-radius:${if (shape?.kind == GraphicKind.ELLIPSE) "50%" else "2px"};\"></div>"
+                }
+                else -> "<p data-layer-id=\"${esc(item.id)}\" style=\"font-size:${fontPx}px;color:rgb(${(item.color.r * 255).toInt().coerceIn(0,255)},${(item.color.g * 255).toInt().coerceIn(0,255)},${(item.color.b * 255).toInt().coerceIn(0,255)});font-weight:${if (item.bold) 700 else 400};font-style:${if (item.italic) "italic" else "normal"};text-align:${item.align.name.lowercase()};opacity:${item.opacity};\">${esc(text)}</p>"
             }
             val source = JSONObject().apply {
                 put("text", text); put("originalText", text); put("fontSize", fontPx)
+                put("src", if (isImage) "https://xingtu.local/assets/$assetName" else "")
+                put("aspect", if (isImage) bitmap!!.height.toFloat() / bitmap.width.coerceAtLeast(1) else shape?.aspect ?: 1f)
                 put("color", color); put("opacity", item.opacity); put("bold", item.bold)
                 put("originalBold", item.bold); put("italic", item.italic); put("originalItalic", item.italic)
                 put("textAlign", item.align.name.lowercase()); put("originalTextAlign", item.align.name.lowercase())
