@@ -1456,42 +1456,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var textEditing by remember { mutableStateOf(false) }
     var webReady by remember { mutableStateOf(false) }
     var groupEditState by remember { mutableStateOf<XingtuGroupEditState?>(null) }
-    if (groupEditState != null) {
-        val editing = groupEditState!!
-        XingtuGroupEditScreen(
-            document = editing.document,
-            initialItems = editing.items,
-            canvasBitmap = editing.bitmap,
-            onCancel = {
-                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                groupEditState = null
-            },
-            onSave = { editedItems ->
-                val byId = editedItems.associateBy { it.id }
-                val expectedIds = editing.document.members.map { it.memberId }.toSet()
-                if (byId.keys != expectedIds) {
-                    vm.toast("组内暂不支持新增或删除成员，请先恢复原有成员后再保存")
-                    false
-                } else {
-                    val merged = editing.document.members.map { it.mergeFrom(byId.getValue(it.memberId)) }
-                    val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
-                    webView?.evaluateJavascript(
-                        "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
-                    ) { result ->
-                        if (result == "true") {
-                            groupEditState = null
-                        } else {
-                            vm.toast("组内容写回失败，原组保持不变")
-                            webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                            groupEditState = null
-                        }
-                    }
-                    true
-                }
-            }
-        )
-        return
-    }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var imageRadius by remember { mutableFloatStateOf(0f) }
@@ -2610,5 +2574,43 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             onClose = { sharedPickerVisible = false }
         )
     }
+    }
+
+    if (groupEditState != null) {
+        val editing = groupEditState!!
+        Box(Modifier.fillMaxSize().zIndex(1000f)) {
+            XingtuGroupEditScreen(
+                document = editing.document,
+                initialItems = editing.items,
+                canvasBitmap = editing.bitmap,
+                onCancel = {
+                    webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                    groupEditState = null
+                },
+                onSave = { editedItems ->
+                    val byId = editedItems.associateBy { it.id }
+                    val expectedIds = editing.document.members.map { it.memberId }.toSet()
+                    if (byId.keys != expectedIds) {
+                        vm.toast("组内暂不支持新增或删除成员，请先恢复原有成员后再保存")
+                        false
+                    } else {
+                        val merged = editing.document.members.map { it.mergeFrom(byId.getValue(it.memberId)) }
+                        val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
+                        webView?.evaluateJavascript(
+                            "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
+                        ) { result ->
+                            if (result == "true") {
+                                groupEditState = null
+                            } else {
+                                vm.toast("组内容写回失败，原组保持不变")
+                                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                                groupEditState = null
+                            }
+                        }
+                        true
+                    }
+                }
+            )
+        }
     }
 }
