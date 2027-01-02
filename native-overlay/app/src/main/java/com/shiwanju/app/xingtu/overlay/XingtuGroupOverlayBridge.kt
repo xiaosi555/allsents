@@ -38,7 +38,9 @@ data class XingtuGroupMemberSnapshot(
         val source = runCatching { JSONObject(sourceJson) }.getOrElse { JSONObject() }
         val base = source.toOverlayItemBase(memberId, content)
         val image = if (type == TYPE_IMAGE && assetName.isNotBlank()) {
-            bitmapResolver(assetName)
+            bitmapResolver(assetName) ?: return null
+        } else if (type == TYPE_IMAGE) {
+            return null
         } else null
         val graphic = if (type == TYPE_SHAPE) {
             val kind = runCatching { GraphicKind.valueOf(graphicKind.uppercase()) }
