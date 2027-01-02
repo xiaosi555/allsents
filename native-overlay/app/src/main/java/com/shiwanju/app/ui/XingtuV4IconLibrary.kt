@@ -96,7 +96,8 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "顺序" -> "ArrowUpDown"
     "样式" -> "Paintbrush"
     "操作" -> "Copy"
-    "管理" -> "Settings2"
+    "管理", "图层管理" -> "ListChecks"
+    "编辑", "图层编辑" -> "Pencil"
     "删除" -> "Trash2"
 
     // Layer ordering
@@ -108,8 +109,9 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "后插空行" -> "ListMinus"
 
     // Layer style
-    "复制样式" -> "Paintbrush"
-    "应用样式", "应用格式", "粘贴样式", "复制样式", "完成", "确认" -> "Paintbrush"
+    "复制样式", "粘贴样式" -> "Paintbrush"
+    "应用样式", "应用格式" -> "Check"
+    "完成", "确认" -> "Check"
     "收藏", "图文收藏" -> "Star"
 
     // Layer operations and selection
@@ -191,6 +193,10 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         "ArrowUpDown" -> "sort"
         "Paintbrush" -> "paintbrush-vertical"
         "Settings2" -> "settings"
+        "Pencil" -> "pencil"
+        "ListChecks" -> "list-checks"
+        "ListX" -> "list-x"
+        "SquareMinus" -> "square-minus"
         "Pencil" -> "pencil"
         "ListChecks" -> "list-checks"
         "ListX" -> "list-x"
