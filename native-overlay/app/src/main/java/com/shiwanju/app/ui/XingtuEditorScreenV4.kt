@@ -859,8 +859,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const channels=[value.r,value.g,value.b].map(v=>Math.round(Math.max(0,Math.min(1,Number(v)||0))*255));
    return 'rgba('+channels.join(',')+','+Math.max(0,Math.min(1,alpha))+')';
   };
-  const plans=group.memberIds.map(id=>{
-   const item=incoming.get(id),node=groupMemberNode(id);if(!node)throw new Error('missing_group_member');
+  const plans=updates.map(item=>{
+   const node=groupMemberNode(item.memberId);if(!node||!group.memberIds.includes(item.memberId))throw new Error('missing_group_member');
    const source=JSON.parse(item.sourceJson||'{}');
    const oldDisplay=node.style.display,oldVisibility=node.style.visibility;
    if(source.visible===false){node.style.display='';node.style.visibility='';}
