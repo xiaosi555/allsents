@@ -823,7 +823,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     fontSize,bold:(parseInt(style.fontWeight||'400',10)||400)>=600,italic:style.fontStyle==='italic',
     textAlign:style.textAlign,letterSpacing:parseFloat(style.letterSpacing)||0,lineHeight:style.lineHeight,
     fontFamily:style.fontFamily,textDecoration:style.textDecorationLine,backgroundColor:style.backgroundColor,
-    memberX,memberY,memberScale,memberRotation,groupX,groupY,groupScale,groupRotation};
+    display:style.display,visibility:style.visibility,memberX,memberY,memberScale,memberRotation,groupX,groupY,groupScale,groupRotation};
    return {memberId:id,type,content:text,assetName,graphicKind:node.dataset.shape||node.dataset.kind||'RECT',
     centerX:canvasRect.width?((rect.left+rect.width/2-canvasRect.left)/canvasRect.width):.5,
     centerY:canvasRect.height?((rect.top+rect.height/2-canvasRect.top)/canvasRect.height):.5,
@@ -844,8 +844,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const plans=group.memberIds.map(id=>{
    const item=incoming.get(id),node=groupMemberNode(id);if(!node)throw new Error('missing_group_member');
    const rect=node.getBoundingClientRect(),source=JSON.parse(item.sourceJson||'{}');
-   return {item,node,source,dx:(Number(item.centerX)-((rect.left+rect.width/2-canvasRect.left)/canvasRect.width))*canvasRect.width,
-    dy:(Number(item.centerY)-((rect.top+rect.height/2-canvasRect.top)/canvasRect.height))*canvasRect.height};
+   const dx=(Number(item.centerX)-((rect.left+rect.width/2-canvasRect.left)/canvasRect.width))*canvasRect.width;
+   const dy=(Number(item.centerY)-((rect.top+rect.height/2-canvasRect.top)/canvasRect.height))*canvasRect.height;
+   const angle=(Number(source.groupRotation)||0)*Math.PI/180,scale=Math.max(.01,Number(source.groupScale)||1);
+   return {item,node,source,dx:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,dy:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};
   });
   plans.forEach(({item,node,source,dx,dy})=>{
    ensureSeparatedLayerTransform(node);
@@ -857,7 +859,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const style=JSON.parse(item.sourceJson||'{}');
    if(item.type==='text'){
     const nextText=String(item.content==null?'':item.content);
-    if(nextText!==String(source.text||''))node.textContent=nextText;
+    if(nextText!==String(source.text||'')){
+     const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let textNode=walker.nextNode();
+     if(textNode){textNode.nodeValue=nextText;while((textNode=walker.nextNode()))textNode.nodeValue='';}else node.appendChild(document.createTextNode(nextText));
+    }
     const fontSize=Math.max(1,Number(item.size||0)*canvasRect.width);
     if(Number.isFinite(fontSize))node.style.fontSize=fontSize+'px';
     if(style.color&&typeof style.color==='object'){
@@ -867,11 +872,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     node.style.fontWeight=style.bold?'700':'400';
     node.style.fontStyle=style.italic?'italic':'normal';
     if(style.textAlign)node.style.textAlign=style.textAlign;
-    if(Number.isFinite(Number(style.letterSpacing)))node.style.letterSpacing=Number(style.letterSpacing)+'px';
+    if(Number.isFinite(Number(style.letterSpacing)))node.style.letterSpacing=(Number(style.letterSpacing)*fontSize/Math.max(1,Number(source.fontSize)||fontSize))+'px';
    }
    const opacityValue=Number(style.opacity);node.style.opacity=String(Math.max(0,Math.min(1,Number.isFinite(opacityValue)?opacityValue:1)));
-   node.style.display=item.visible?'':'none';
-   node.style.visibility=item.visible?'':'hidden';
+   node.style.display=item.visible?(source.display&&source.display!=='none'?source.display:''):'none';
+   node.style.visibility=item.visible?(source.visibility&&source.visibility!=='hidden'?source.visibility:''):'hidden';
    node.dataset.layerLocked=item.locked?'1':'0';
    if(Number.isFinite(Number(item.zIndex)))node.style.zIndex=String(item.zIndex);
   });
