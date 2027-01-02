@@ -2599,6 +2599,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 document = editing.document,
                 initialItems = editing.items,
                 canvasBitmap = editing.bitmap,
+                onAddLayer = { vm.toast("组内新增图片成员暂未接入，现有成员可以独立编辑") },
                 onCancel = {
                     webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
                     groupEditState = null
