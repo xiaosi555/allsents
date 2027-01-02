@@ -892,6 +892,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    node.dataset.layerLocked=item.locked?'1':'0';
    if(Number.isFinite(Number(item.zIndex)))node.style.zIndex=String(item.zIndex);
   });
+  const orderedIds=updates.slice().sort((a,b)=>Number(a.zIndex||0)-Number(b.zIndex||0)).map(item=>item.memberId);
+  if(!reorderGroupMembers(group,orderedIds))return false;
   notifyChanged();window.xingtuExitLayerGroup();return true;
  }catch(error){return false;}
 };
@@ -2612,7 +2614,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         vm.toast("组内暂不支持新增或删除成员，请先恢复原有成员后再保存")
                         false
                     } else {
-                        val merged = editing.document.members.map { it.mergeFrom(byId.getValue(it.memberId)) }
+                        val order = editedItems.mapIndexed { index, item -> item.id to index }.toMap()
+                        val merged = editing.document.members.map { snapshot ->
+                            snapshot.mergeFrom(byId.getValue(snapshot.memberId))
+                                .copy(zIndex = order[snapshot.memberId] ?: snapshot.zIndex)
+                        }
                         val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
                         webView?.evaluateJavascript(
                             "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
