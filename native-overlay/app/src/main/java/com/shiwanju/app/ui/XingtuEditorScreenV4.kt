@@ -2660,12 +2660,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
                     groupEditState = null
                 },
-                onSave = { editedItems ->
+                onSave = { editedItems, complete ->
                     val byId = editedItems.associateBy { it.id }
                     val expectedIds = editing.document.members.map { it.memberId }.toSet()
                     if (editedItems.size < 2 || byId.keys.any { it !in expectedIds }) {
                         vm.toast("一个编组至少保留两个成员；暂不支持在组内新增成员")
-                        false
+                        complete(false)
                     } else {
                         val order = editedItems.mapIndexed { index, item -> item.id to index }.toMap()
                         val merged = editing.document.members.filter { it.memberId in byId }.map { snapshot ->
@@ -2673,18 +2673,24 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 .copy(zIndex = order[snapshot.memberId] ?: snapshot.zIndex)
                         }
                         val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
-                        webView?.evaluateJavascript(
-                            "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
-                        ) { result ->
-                            if (result == "true") {
-                                groupEditState = null
-                            } else {
-                                vm.toast("组内容写回失败，原组保持不变")
-                                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                                groupEditState = null
+                        val target = webView
+                        if (target == null) {
+                            vm.toast("编辑页面尚未就绪，暂时无法保存")
+                            complete(false)
+                        } else {
+                            target.evaluateJavascript(
+                                "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
+                            ) { result ->
+                                val success = result == "true"
+                                if (success) {
+                                    groupEditState = null
+                                    complete(true)
+                                } else {
+                                    vm.toast("组内容写回失败，编辑内容仍保留，可重试保存")
+                                    complete(false)
+                                }
                             }
                         }
-                        true
                     }
                 }
             )
