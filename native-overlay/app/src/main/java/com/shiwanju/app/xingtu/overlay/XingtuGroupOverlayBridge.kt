@@ -167,6 +167,50 @@ data class XingtuGroupMemberSnapshot(
         const val TYPE_IMAGE = "image"
         const val TYPE_SHAPE = "shape"
 
+        fun fromOverlayItem(item: OverlayItem, canvasWidth: Int, zIndex: Int): XingtuGroupMemberSnapshot? {
+            if (canvasWidth <= 0 || item.image != null || item.bitmapOverride != null) return null
+            val isShape = item.graphic != null
+            val type = if (isShape) TYPE_SHAPE else TYPE_TEXT
+            val text = if (isShape) "" else item.text
+            fun esc(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+            val color = JSONObject().apply { put("r", item.color.r); put("g", item.color.g); put("b", item.color.b) }
+            val fontPx = (item.size * canvasWidth).coerceAtLeast(1f)
+            val shape = item.graphic
+            val raw = if (isShape) {
+                val width = fontPx
+                val height = (width * (shape?.aspect ?: 1f)).coerceAtLeast(1f)
+                val cssColor = "rgb(${(item.color.r * 255).toInt().coerceIn(0,255)},${(item.color.g * 255).toInt().coerceIn(0,255)},${(item.color.b * 255).toInt().coerceIn(0,255)})"
+                "<div data-layer-id=\"${esc(item.id)}\" data-shape=\"${shape?.kind?.name ?: "RECT"}\" style=\"width:${width}px;height:${height}px;min-height:1px;background-color:$cssColor;opacity:${item.opacity};border-radius:${if (shape?.kind == GraphicKind.ELLIPSE) "50%" else "2px"};\"></div>"
+            } else {
+                "<p data-layer-id=\"${esc(item.id)}\" style=\"font-size:${fontPx}px;color:rgb(${(item.color.r * 255).toInt().coerceIn(0,255)},${(item.color.g * 255).toInt().coerceIn(0,255)},${(item.color.b * 255).toInt().coerceIn(0,255)});font-weight:${if (item.bold) 700 else 400};font-style:${if (item.italic) "italic" else "normal"};text-align:${item.align.name.lowercase()};opacity:${item.opacity};\">${esc(text)}</p>"
+            }
+            val source = JSONObject().apply {
+                put("text", text); put("originalText", text); put("fontSize", fontPx)
+                put("color", color); put("opacity", item.opacity); put("bold", item.bold)
+                put("originalBold", item.bold); put("italic", item.italic); put("originalItalic", item.italic)
+                put("textAlign", item.align.name.lowercase()); put("originalTextAlign", item.align.name.lowercase())
+                put("letterSpacing", item.letterSpacing * fontPx); put("lineSpacing", item.lineSpacing)
+                put("vertical", item.vertical); put("wrap", item.wrap)
+                put("strokeOn", item.strokeOn); put("strokeColor", colorJson(item.strokeColor)); put("strokeWidth", item.strokeWidth)
+                put("shadowOn", item.shadowOn); put("shadowColor", colorJson(item.shadowColor))
+                put("shadowBlur", item.shadowBlur); put("shadowAngle", item.shadowAngle)
+                put("shadowDistance", item.shadowDistance); put("shadowOpacity", item.shadowOpacity)
+                put("boxOn", item.boxOn); put("boxColor", colorJson(item.boxColor)); put("boxOpacity", item.boxOpacity)
+                put("boxShape", item.boxShape.name); put("boxPadding", item.boxPadding)
+                put("glowOn", item.glowOn); put("glowColor", colorJson(item.glowColor))
+                put("glowSize", item.glowSize); put("glowStrength", item.glowStrength)
+                put("isDecoration", false); put("groupScale", 1f); put("groupRotation", 0f)
+                if (isShape) { put("backgroundColor", "rgb(${(item.color.r * 255).toInt()},${(item.color.g * 255).toInt()},${(item.color.b * 255).toInt()})"); put("aspect", shape?.aspect ?: 1f); put("fill", shape?.fill ?: true) }
+            }
+            return XingtuGroupMemberSnapshot(
+                memberId = item.id, type = type, content = text,
+                graphicKind = shape?.kind?.name ?: "", centerX = item.cx, centerY = item.cy,
+                scale = item.scale, rotationDegrees = Math.toDegrees(item.rotation.toDouble()).toFloat(),
+                size = item.size, visible = item.visible, locked = item.locked,
+                zIndex = zIndex, rawHtml = raw, sourceJson = source.toString()
+            )
+        }
+
         fun fromJson(value: JSONObject): XingtuGroupMemberSnapshot {
             val raw = value.optString("sourceJson", "{}")
             return XingtuGroupMemberSnapshot(
