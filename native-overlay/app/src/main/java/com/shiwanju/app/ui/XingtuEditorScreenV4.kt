@@ -903,6 +903,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     setTransformPart(node,'member','rotation',Number(item.rotationDegrees||0)-groupRotation);
    }
    if(item.type==='shape'){
+    const shapeWidth=Math.max(1,Number(item.size||.07)*canvasRect.width);
+    const shapeHeight=Math.max(1,shapeWidth*(Number(style.aspect)||1));
+    node.style.width=shapeWidth+'px';node.style.height=shapeHeight+'px';
     if(style.color&&typeof style.color==='object'){
      const rgb=[style.color.r,style.color.g,style.color.b].map(v=>Math.round(Math.max(0,Math.min(1,Number(v)||0))*255));
      node.style.backgroundColor='rgb('+rgb.join(',')+')';node.style.color='rgb('+rgb.join(',')+')';node.style.fill='rgb('+rgb.join(',')+')';
