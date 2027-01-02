@@ -112,7 +112,7 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "复制样式", "粘贴样式" -> "Paintbrush"
     "应用样式", "应用格式" -> "Check"
     "完成", "确认" -> "Check"
-    "收藏", "图文收藏" -> "Star"
+    "收藏", "取消收藏", "图文收藏" -> "Star"
 
     // Layer operations and selection
     "复制", "复制图层" -> "Copy"
