@@ -258,10 +258,24 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   XingtuBridge.textFormatState(JSON.stringify({bold:weight>=600,italic:style.fontStyle==='italic',underline:decorations.includes('underline'),strikeThrough:decorations.includes('line-through'),fontWeight:weight}));
  }
  function notifySelection(kind){
+  // 统一选择状态，保证画布任意时刻只有一个有效选择目标。
+  if(kind==='text'){
+   if(!selectedText||!root.contains(selectedText))kind='none';
+   selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
+  }else if(kind==='image'){
+   if(!selectedImage||!root.contains(selectedImage))kind='none';
+   selectedText=null;selectedDecorationId=null;
+   if(kind==='none')selectedImageFrame=null;
+  }else if(kind==='decoration'){
+   selectedText=null;
+   if(!selectedDecorationId||!selectedImageFrame||!root.contains(selectedImageFrame))kind='none';
+  }
+  if(kind==='none'){
+   selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
+  }
   multiSelected.clear();refreshMultiSelectionVisuals();
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
-  if(kind!=='decoration')selectedDecorationId=null;
   if(kind==='text'&&selectedText)selectedText.classList.add('selected');
   if(kind==='image'&&selectedImage)selectedImage.classList.add('selected');
   if(kind==='decoration'&&selectedDecorationId){const frame=selectedImageFrame;const deco=frame&&frame.querySelector('[data-deco-id="'+selectedDecorationId+'"]');if(deco)deco.dataset.selected='true';}
@@ -289,7 +303,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
    const isSpacer=node.dataset.emptySpacer==='1';
-   const active=!selectedDecorationId&&(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node));
+   const selectedRoot=selectedDecorationId?null:directLayer(selectedImage||selectedText);
+   const active=!!selectedRoot&&selectedRoot===node;
    items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),preview:img?(img.getAttribute('src')||img.src):'',type:isSpacer?'spacer':kind,depth:0,active,selected:active,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
    const frame=node.querySelector('.xingtu-image-frame');
    if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>{
@@ -1075,9 +1090,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 }
                             }.getOrDefault(emptyList())
                             layerItems = updated
-                            val active = updated.firstOrNull { it.active }?.id.orEmpty()
-                            if (active.isNotBlank()) selectedLayerId = active
-                            else if (selectedLayerId.isNotBlank() && updated.none { it.id == selectedLayerId }) selectedLayerId = ""
+                            // JS 画布选择状态是唯一事实来源；无 active 时也必须清空旧选中。
+                            selectedLayerId = updated.firstOrNull { it.active }?.id.orEmpty()
                         },
                         onExport = { data ->
                             runCatching {
@@ -1162,7 +1176,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             layerItems.forEach { item ->
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                        .background(if (selectedLayerId == item.id || item.active) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field)
+                                        .background(if (selectedLayerId == item.id) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field)
                                         .clickable {
                                             selectedLayerId = item.id
                                             webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
@@ -1181,7 +1195,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         Image(previewBitmap.asImageBitmap(), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)))
                                     } else {
                                         Box(Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)).background(XingtuV4FixedDark.card), contentAlignment = Alignment.Center) {
-                                            XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else if (item.type == "image") "ImagePlus" else "LetterT", if (item.active || selectedLayerId == item.id) AppColors.Theme else XingtuV4FixedDark.dim, Modifier.size(15.dp))
+                                            XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else if (item.type == "image") "ImagePlus" else "LetterT", if (selectedLayerId == item.id) AppColors.Theme else XingtuV4FixedDark.dim, Modifier.size(15.dp))
                                         }
                                     }
                                     Spacer(Modifier.width(5.dp))
@@ -1189,7 +1203,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         Text(item.name.ifBlank { if (item.type == "image") "图片图层" else if (item.type == "spacer") "空行" else if (item.type == "decoration") "装饰图层" else "文字图层" }, color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1)
                                         Text(if (!item.visible) "隐藏" else if (item.locked) "锁定" else when (item.type) { "image" -> "图片"; "decoration" -> "装饰"; "spacer" -> "空行"; else -> "文字" }, color = XingtuV4FixedDark.dim, fontSize = 8.sp, maxLines = 1)
                                     }
-                                    if (selectedLayerId == item.id || item.active) {
+                                    if (selectedLayerId == item.id) {
                                         XingtuV4DockIcon("Check", AppColors.Theme, Modifier.size(14.dp))
                                     }
                                 }
