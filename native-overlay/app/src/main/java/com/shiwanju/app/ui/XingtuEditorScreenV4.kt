@@ -90,7 +90,7 @@ private fun XingtuV4ToolButton(symbol: String, label: String, tint: Color = Xing
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             XingtuV4DockIcon(
-                xingtuV4IconForLabel(label),
+                xingtuV4IconForLabel(symbol.ifBlank { label }),
                 tint,
                 Modifier.size(23.dp)
             )
@@ -1412,7 +1412,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     onConfirm = { panelVisible = false },
                     tabs = listOf("顺序", "编辑", "管理"),
                     selectedTab = layerPanelSection,
-                    iconlessTabs = setOf("顺序", "编辑", "管理"),
+                    iconlessTabs = emptySet(),
                     onTab = { tab ->
                         layerPanelSection = tab
                     }
