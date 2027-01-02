@@ -1391,7 +1391,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }
                         }
                     }
-                    "管理" -> {
+                    "收藏" -> {
                         val item = layerItems.firstOrNull { it.id == selectedLayerId }
                         val selectedIds = layerItems.filter { it.active || it.selected }.map { it.id }.distinct().sorted()
                         val favoriteId = "xingtu-layer-" + selectedIds.joinToString("-")
@@ -1440,7 +1440,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4PanelActionBar(
                     onClose = { panelVisible = false },
                     onConfirm = { panelVisible = false },
-                    tabs = listOf("顺序", "编辑", "管理"),
+                    tabs = listOf("顺序", "编辑", "收藏"),
                     selectedTab = layerPanelSection,
                     iconlessTabs = setOf("顺序", "编辑", "收藏"),
                     onTab = { tab ->
