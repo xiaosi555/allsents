@@ -372,6 +372,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  let currentLayerGroupId='',selectedGroupId='';
  function groupById(id){return readLayerGroups().find(g=>g.id===id)||null;}
  function groupMembers(g){return g?g.memberIds.map(id=>Array.from(root.children).find(n=>n.dataset.layerId===id)).filter(Boolean):[];}
+ function reorderGroupMembers(g,orderedIds){if(!g||orderedIds.length!==g.memberIds.length||new Set(orderedIds).size!==g.memberIds.length)return false;const nodes=groupMembers(g),slots=nodes.map(n=>{const marker=document.createComment('group-slot');root.insertBefore(marker,n);return marker;});nodes.forEach(n=>n.remove());const byId=new Map(nodes.map(n=>[n.dataset.layerId,n]));orderedIds.forEach((id,index)=>{const node=byId.get(id),marker=slots[index];if(node&&marker&&marker.parentNode===root)root.insertBefore(node,marker);});slots.forEach(marker=>marker.remove());g.memberIds=orderedIds.slice();writeLayerGroups(readLayerGroups().map(x=>x.id===g.id?g:x));return true;}
  function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||'',layerGroups:root.dataset.layerGroups||'[]'});}
  window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;clearTimeout(historyTimer);historyTimer=null;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(s[k])root.dataset[k]=s[k];else delete root.dataset[k];});root.dataset.layerGroups=s.layerGroups||'[]';selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;selectedGroupId='';currentLayerGroupId='';multiSelectMode=false;multiSelected.clear();history=[];historyIndex=-1;notifyLayers();pushHistory();return true;}catch(e){return false;}};
  window.xingtuSelectImageByName=function(name){const target=Array.from(root.querySelectorAll('img:not([data-deco])')).find(img=>{const src=(img.getAttribute('src')||img.src||'').split('?')[0];return src.substring(src.lastIndexOf('/')+1)===String(name||'');});if(!target)return false;selectedImage=target;selectedImageFrame=ensureImageFrame(target);selectedText=null;selectedDecorationId=null;notifySelection('image');return true;};
@@ -654,6 +655,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  };
  window.xingtuMoveLayer=function(id,direction){
   if(groupById(id))return window.xingtuMoveGroup(id,direction);
+  if(currentLayerGroupId){const g=groupById(currentLayerGroupId),from=g?g.memberIds.indexOf(id):-1;if(g&&from>=0){const to=from+(Number(direction)>0?-1:1);if(to<0||to>=g.memberIds.length)return false;const ids=g.memberIds.slice();[ids[from],ids[to]]=[ids[to],ids[from]];if(!reorderGroupMembers(g,ids))return false;notifyChanged();return true;}}
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;const z=Number(el.style.zIndex)||20;el.style.zIndex=String(Math.max(1,z+(Number(direction)>0?1:-1)*5));notifyLayers();notifyChanged();return true;}
   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
   const siblings=Array.from(root.children),i=siblings.indexOf(node),j=i+(Number(direction)>0?-1:1);if(j<0||j>=siblings.length)return false;
@@ -661,6 +663,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   notifyLayers();notifyChanged();return true;
  };
  window.xingtuMoveLayerToEnd=function(id,toFront){
+  if(currentLayerGroupId&&!groupById(id)){const g=groupById(currentLayerGroupId);if(g&&g.memberIds.includes(id)){const ids=g.memberIds.filter(x=>x!==id);ids.splice(toFront?0:ids.length,0,id);if(!reorderGroupMembers(g,ids))return false;notifyChanged();return true;}}
   if(groupById(id)){const g=groupById(id),nodes=groupMembers(g);if(toFront)nodes.slice().reverse().forEach(n=>root.insertBefore(n,root.firstElementChild));else nodes.forEach(n=>root.appendChild(n));notifyChanged();return true;}
   if(String(id).startsWith('deco-')){
    const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;
