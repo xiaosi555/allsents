@@ -478,8 +478,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function applyGroupGesture(){
   if(!groupGesture)return;
   const pts=pointerPair();if(!pts.length)return;
+  const canvasScale=memberCanvasScale();
   if(pts.length===1){
-   const p=pts[0],dx=p.x-groupGesture.startX,dy=p.y-groupGesture.startY;
+   const p=pts[0],dx=(p.x-groupGesture.startX)/canvasScale.x,dy=(p.y-groupGesture.startY)/canvasScale.y;
    if(Math.abs(dx)+Math.abs(dy)>2)groupGesture.moved=true;
    if(groupGesture.moved)groupGesture.items.forEach(it=>{setTransformPart(it.node,'group','x',it.gx+dx);setTransformPart(it.node,'group','y',it.gy+dy);});
    return;
@@ -492,8 +493,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   groupGesture.items.forEach(it=>{
    const vx=it.cx-groupGesture.cx,vy=it.cy-groupGesture.cy;
    const nx=midX+(vx*cos-vy*sin)*ratio,ny=midY+(vx*sin+vy*cos)*ratio;
-   setTransformPart(it.node,'group','x',it.gx+nx-it.cx);
-   setTransformPart(it.node,'group','y',it.gy+ny-it.cy);
+   setTransformPart(it.node,'group','x',it.gx+(nx-it.cx)/canvasScale.x);
+   setTransformPart(it.node,'group','y',it.gy+(ny-it.cy)/canvasScale.y);
    setTransformPart(it.node,'group','scale',Math.max(.1,Math.min(10,it.gs*ratio)));
    setTransformPart(it.node,'group','rotation',it.gr+delta);
   });
@@ -763,6 +764,17 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;
   const nodes=groupMembers(g);
   nodes.forEach(n=>{
+   // 解组时把组级变换合并进成员级变换，保持当前画面位置、尺寸和角度不变。
+   ensureSeparatedLayerTransform(n);
+   const mx=numberStyle(n,'--member-x',0),my=numberStyle(n,'--member-y',0),ms=numberStyle(n,'--member-scale',1),mr=numberStyle(n,'--member-rotation',0);
+   const gx=numberStyle(n,'--group-x',0),gy=numberStyle(n,'--group-y',0),gs=numberStyle(n,'--group-scale',1),gr=numberStyle(n,'--group-rotation',0);
+   n.style.setProperty('--member-x',String(mx+gx));
+   n.style.setProperty('--member-y',String(my+gy));
+   n.style.setProperty('--member-scale',String(Math.max(.1,Math.min(10,ms*gs))));
+   n.style.setProperty('--member-rotation',String(mr+gr));
+   n.style.setProperty('--group-x','0');n.style.setProperty('--group-y','0');
+   n.style.setProperty('--group-scale','1');n.style.setProperty('--group-rotation','0');
+   renderSeparatedLayerTransform(n);
    if(n.dataset.groupDisplaySaved!==undefined){
     n.style.display=n.dataset.groupDisplaySaved;
     delete n.dataset.groupDisplaySaved;
