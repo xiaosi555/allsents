@@ -128,21 +128,48 @@ data class XingtuGroupMemberSnapshot(
 
         private fun JSONObject.toOverlayItemBase(id: String, text: String): OverlayItem {
             val color = optJSONObject("color")?.let {
-                OverlayColor.of(
-                    it.optDouble("r", 1.0),
-                    it.optDouble("g", 1.0),
-                    it.optDouble("b", 1.0),
-                )
-            } ?: OverlayColor.white
+                OverlayColor.of(it.optDouble("r", 1.0), it.optDouble("g", 1.0), it.optDouble("b", 1.0))
+            } ?: parseCssColor(optString("color", ""))
+            val weight = optString("fontWeight", "400").toFloatOrNull() ?: 400f
+            val opacity = optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f)
             return OverlayItem(
                 id = id,
                 text = text,
-                bold = optBoolean("bold", false),
-                italic = optBoolean("italic", false),
+                bold = optBoolean("bold", weight >= 600f),
+                italic = optBoolean("italic", optString("fontStyle") == "italic"),
                 color = color,
                 fontID = optString("fontID", OverlayItem.DEFAULT_FONT_ID),
-                opacity = optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
+                opacity = opacity,
             )
+        }
+
+        private fun parseCssColor(raw: String): OverlayColor {
+            val value = raw.trim().lowercase()
+            if (value.isBlank() || value == "transparent" || value == "inherit" || value == "initial") {
+                return OverlayColor.white
+            }
+            val hex = Regex("^#([0-9a-f]{3}|[0-9a-f]{6})$").matchEntire(value)
+            if (hex != null) {
+                val digits = hex.groupValues[1].let { if (it.length == 3) it.map { c -> "$c$c" }.joinToString("") else it }
+                return runCatching {
+                    OverlayColor.of(
+                        digits.substring(0, 2).toInt(16) / 255f,
+                        digits.substring(2, 4).toInt(16) / 255f,
+                        digits.substring(4, 6).toInt(16) / 255f,
+                    )
+                }.getOrDefault(OverlayColor.white)
+            }
+            val rgb = Regex("^rgba?\\(\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)(?:\\s*,\\s*[\\d.]+)?\\s*\\)$").matchEntire(value)
+            if (rgb != null) {
+                val channels = (1..3).map { rgb.groupValues[it].toFloatOrNull()?.div(255f) ?: 1f }
+                return OverlayColor.of(channels[0], channels[1], channels[2])
+            }
+            return when (value) {
+                "black" -> OverlayColor.black
+                "white" -> OverlayColor.white
+                "red" -> OverlayColor.of(1f, 0f, 0f)
+                else -> OverlayColor.white
+            }
         }
     }
 
