@@ -93,7 +93,7 @@ fun XingtuStickerPanel(session: XingtuOverlaySession) {
             busy=false
         }
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
         Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
             StickerCategoryTab("我的", category == XingtuStickerCategory.Mine) { category = XingtuStickerCategory.Mine }
             StickerCategoryTab("图形", category == XingtuStickerCategory.Shapes) { category = XingtuStickerCategory.Shapes }
@@ -185,7 +185,7 @@ private fun StickerCategoryTab(title: String, selected: Boolean, onClick: () -> 
     ) {
         Text(
             title,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
             color = if (selected) Theme.text else Theme.dim,
             maxLines = 1,
