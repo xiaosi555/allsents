@@ -132,7 +132,7 @@ data class XingtuGroupMemberSnapshot(
                 OverlayAlign.RIGHT -> "right"
                 OverlayAlign.CENTER -> "center"
             })
-            put("letterSpacing", item.letterSpacing * item.size.coerceAtLeast(0.001f))
+            put("letterSpacing", item.letterSpacing * optDouble("fontSize", 16.0).toFloat())
         }.toString(),
     )
 
