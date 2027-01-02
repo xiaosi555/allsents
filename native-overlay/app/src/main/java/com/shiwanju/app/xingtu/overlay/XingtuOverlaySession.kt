@@ -129,6 +129,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun copySelectedLayer(): Boolean {
         val current = selectedId?.let { id -> items.firstOrNull { it.id == id } } ?: return false
+        if (current.locked) return false
         copiedLayer = current
         return true
     }
