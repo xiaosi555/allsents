@@ -772,6 +772,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  };
  window.xingtuSelectAllLayers=function(){
   const previousSelection=Array.from(multiSelected);
+  if(selectedGroupId&&!currentLayerGroupId&&!previousSelection.includes(selectedGroupId))previousSelection.push(selectedGroupId);
   multiSelectMode=true;
   multiSelected.clear();
   const groups=readLayerGroups();
