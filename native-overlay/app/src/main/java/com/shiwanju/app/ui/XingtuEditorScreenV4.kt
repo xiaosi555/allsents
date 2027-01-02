@@ -213,7 +213,10 @@ private data class XingtuV4Layer(
     val visible: Boolean = true,
     val locked: Boolean = false,
     val preview: String = "",
-    val multiSelectMode: Boolean = false
+    val multiSelectMode: Boolean = false,
+    val isGroup: Boolean = false,
+    val memberCount: Int = 0,
+    val expanded: Boolean = false
 )
 
 private class XingtuV4Bridge(
@@ -341,8 +344,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function notifyLayers(){
   refreshMultiSelectionVisuals();
   if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
-  const items=[];
-  Array.from(root.children).forEach((node,index)=>{
+  const items=[];const groups=readLayerGroups();const memberToGroup=new Map();groups.forEach(g=>g.memberIds.forEach(id=>memberToGroup.set(id,g.id)));
+  groups.forEach(g=>{const members=g.memberIds.map(id=>Array.from(root.children).find(n=>n.dataset.layerId===id)).filter(Boolean);if(!members.length)return;const opened=currentLayerGroupId===g.id;items.push({id:g.id,name:g.name,type:'group',depth:0,active:selectedGroupId===g.id,selected:multiSelected.has(g.id),multiSelectMode,visible:g.visible!==false,locked:g.locked===true,memberCount:members.length,isGroup:true,expanded:opened});if(opened)members.forEach((node,index)=>pushLayerItem(node,index,items,1));});
+  Array.from(root.children).forEach((node,index)=>{if(memberToGroup.has(ensureLayerId(node))&&currentLayerGroupId!==memberToGroup.get(ensureLayerId(node)))return;pushLayerItem(node,index,items,memberToGroup.has(ensureLayerId(node))?1:0);});
+  function pushLayerItem(node,index,items,depth){
    const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
    const isSpacer=node.dataset.emptySpacer==='1';
@@ -354,10 +359,15 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);
     const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:decoActive||multiSelected.has(el.dataset.decoId),multiSelectMode,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
    });
-  });
+  }
   XingtuBridge.layersChanged(JSON.stringify(items));
  }
- function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||''});}
+ function readLayerGroups(){try{return JSON.parse(root.dataset.layerGroups||'[]').filter(g=>g&&g.id&&Array.isArray(g.memberIds));}catch(e){return [];}}
+ function writeLayerGroups(groups){root.dataset.layerGroups=JSON.stringify(groups);}
+ let currentLayerGroupId='',selectedGroupId='';
+ function groupById(id){return readLayerGroups().find(g=>g.id===id)||null;}
+ function groupMembers(g){return g?g.memberIds.map(id=>Array.from(root.children).find(n=>n.dataset.layerId===id)).filter(Boolean):[];}
+ function persistentState(){return JSON.stringify({html:root.innerHTML,style:root.getAttribute('style')||'',canvasWidth:root.dataset.canvasWidth||'',canvasHeight:root.dataset.canvasHeight||'',canvasColor:root.dataset.canvasColor||'',layerGroups:root.dataset.layerGroups||'[]'});}
  window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;clearTimeout(historyTimer);historyTimer=null;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(s[k])root.dataset[k]=s[k];else delete root.dataset[k];});selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelected.clear();history=[];historyIndex=-1;notifyLayers();pushHistory();return true;}catch(e){return false;}};
  window.xingtuSelectImageByName=function(name){const target=Array.from(root.querySelectorAll('img:not([data-deco])')).find(img=>{const src=(img.getAttribute('src')||img.src||'').split('?')[0];return src.substring(src.lastIndexOf('/')+1)===String(name||'');});if(!target)return false;selectedImage=target;selectedImageFrame=ensureImageFrame(target);selectedText=null;selectedDecorationId=null;notifySelection('image');return true;};
  function notifyChanged(recordHistory=true,debounceHistory=false){if(recordHistory){if(debounceHistory)scheduleHistory();else{clearTimeout(historyTimer);historyTimer=null;pushHistory();}}if(window.XingtuBridge&&XingtuBridge.contentChanged)XingtuBridge.contentChanged(persistentState());notifyLayers();}
@@ -501,6 +511,17 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
  window.xingtuToggleMultiLayer=function(id){return window.xingtuSelectLayer(id);};
+ window.xingtuCreateLayerGroup=function(){const ids=Array.from(multiSelected).filter(id=>!String(id).startsWith('deco-')&&!groupById(id));if(ids.length<2)return false;const groups=readLayerGroups();const id='group-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);groups.push({id,name:'编组 '+(groups.length+1),memberIds:ids,visible:true,locked:false});writeLayerGroups(groups);multiSelected.clear();multiSelectMode=false;selectedGroupId=id;currentLayerGroupId='';notifyChanged();return true;};
+ window.xingtuEnterLayerGroup=function(id){if(!groupById(id))return false;currentLayerGroupId=id;selectedGroupId=id;multiSelected.clear();multiSelectMode=false;notifyLayers();return true;};
+ window.xingtuExitLayerGroup=function(){currentLayerGroupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;notifyLayers();return true;};
+ window.xingtuUngroup=function(id){const groups=readLayerGroups();const g=groups.find(x=>x.id===id);if(!g)return false;writeLayerGroups(groups.filter(x=>x.id!==id));if(currentLayerGroupId===id)currentLayerGroupId='';if(selectedGroupId===id)selectedGroupId='';notifyChanged();return true;};
+ window.xingtuRenameLayerGroup=function(id,name){const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;g.name=String(name||'').trim()||g.name;writeLayerGroups(groups);notifyChanged();return true;};
+ window.xingtuSetGroupVisibility=function(id,v){const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;g.visible=!!v;groupMembers(g).forEach(n=>n.style.display=v?'':'none');writeLayerGroups(groups);notifyChanged();return true;};
+ window.xingtuSetGroupLocked=function(id,v){const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;g.locked=!!v;groupMembers(g).forEach(n=>n.dataset.layerLocked=v?'1':'0');writeLayerGroups(groups);notifyChanged();return true;};
+ window.xingtuDeleteGroup=function(id){const g=groupById(id);if(!g)return false;groupMembers(g).forEach(n=>n.remove());writeLayerGroups(readLayerGroups().filter(x=>x.id!==id));currentLayerGroupId='';selectedGroupId='';multiSelected.clear();notifyChanged();return true;};
+ window.xingtuDuplicateGroup=function(id){const g=groupById(id);if(!g)return false;const copies=[];groupMembers(g).forEach(n=>{const c=n.cloneNode(true);c.dataset.layerId='layer-'+(++layerSeq);c.querySelectorAll('[data-deco]').forEach(d=>{d.dataset.decoId='deco-'+(++decorationSeq);d.dataset.selected='false';});root.appendChild(c);copies.push(c.dataset.layerId);});const groups=readLayerGroups();groups.push({id:'group-'+Date.now().toString(36),name:g.name+' 副本',memberIds:copies,visible:g.visible!==false,locked:g.locked===true});writeLayerGroups(groups);notifyChanged();return true;};
+ window.xingtuMoveGroup=function(id,direction){const g=groupById(id);if(!g)return false;const nodes=groupMembers(g);if(!nodes.length)return false;const ordered=Array.from(root.children),indices=nodes.map(n=>ordered.indexOf(n)).sort((a,b)=>a-b);if(Number(direction)>0){const target=ordered[indices[0]-1];if(target)nodes.forEach(n=>root.insertBefore(n,target));}else{const target=ordered[indices[indices.length-1]+1];if(target)nodes.slice().reverse().forEach(n=>root.insertBefore(n,target.nextSibling));}notifyChanged();return true;};
+ window.xingtuTranslateGroup=function(id,dx,dy){const g=groupById(id);if(!g)return false;groupMembers(g).forEach(n=>{const old=n.style.translate||'0px 0px';const m=old.match(/(-?[\\d.]+)px\\s+(-?[\\d.]+)px/);n.style.translate=((m?Number(m[1]):0)+Number(dx))+'px '+((m?Number(m[2]):0)+Number(dy))+'px';});notifyChanged();return true;};
  window.xingtuToggleMultiSelectMode=function(){multiSelectMode=!multiSelectMode;if(!multiSelectMode)multiSelected.clear();refreshMultiSelectionVisuals();notifyLayers();return multiSelectMode;};
  window.xingtuSelectAllLayers=function(){multiSelectMode=true;multiSelected.clear();Array.from(root.children).forEach(node=>{multiSelected.add(ensureLayerId(node));node.querySelectorAll('[data-deco]').forEach(el=>{if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);multiSelected.add(el.dataset.decoId);});});refreshMultiSelectionVisuals();notifyLayers();return multiSelected.size;};
  window.xingtuDeselectAllLayers=function(){multiSelected.clear();refreshMultiSelectionVisuals();notifyLayers();return true;};
@@ -550,6 +571,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuDeleteLayer=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.remove();multiSelected.delete(id);if(String(id).startsWith('deco-')&&selectedDecorationId===id){selectedDecorationId=null;notifySelection(selectedImage?'image':'none');}else if(!String(id).startsWith('deco-')){if(selectedImage&&directLayer(selectedImage)===e)selectedImage=null;if(selectedText&&directLayer(selectedText)===e)selectedText=null;if(!selectedImage&&!selectedText)notifySelection('none');}notifyChanged();return true;};
  window.xingtuDeleteMulti=function(){const ids=Array.from(multiSelected);if(!ids.length){const id=selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"");return id?window.xingtuDeleteLayer(id):false;}ids.forEach(id=>{const el=String(id).startsWith('deco-')?root.querySelector('[data-deco-id="'+id+'"]'):Array.from(root.children).find(n=>n.dataset.layerId===id);if(el)el.remove();});multiSelected.clear();selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelectMode=false;notifySelection('none');notifyChanged();return true;};
  window.xingtuSelectLayer=function(id){
+  const group=groupById(id);if(group){if(multiSelectMode){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);}else{selectedGroupId=id;currentLayerGroupId=id;multiSelected.clear();}notifyLayers();return true;}
   if(multiSelectMode){if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;}else if(!Array.from(root.children).some(n=>n.dataset.layerId===id))return false;if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);refreshMultiSelectionVisuals();notifyLayers();return true;}
   multiSelected.clear();
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
@@ -1132,7 +1154,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 val array = org.json.JSONArray(json)
                                 List(array.length()) { index ->
                                     val item = array.getJSONObject(index)
-                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false), item.optString("preview"), item.optBoolean("multiSelectMode"))
+                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false), item.optString("preview"), item.optBoolean("multiSelectMode"), item.optBoolean("isGroup"), item.optInt("memberCount"), item.optBoolean("expanded"))
                                 }
                             }.getOrDefault(emptyList())
                             layerItems = updated
@@ -1201,8 +1223,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         .background(XingtuV4FixedDark.card)
                         .padding(9.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("图层", color = XingtuV4FixedDark.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        val multiMode = layerItems.any { it.multiSelectMode }
+                        val selectedCount = layerItems.count { it.selected }
+                        TextButton(onClick = { webView?.evaluateJavascript("xingtuSelectAllLayers()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("全选", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
+                        TextButton(onClick = { webView?.evaluateJavascript("xingtuToggleMultiSelectMode()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text(if (multiMode) "完成" else "多选", color = if (multiMode) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 11.sp) }
+                        if (selectedCount >= 2) TextButton(onClick = { webView?.evaluateJavascript("xingtuCreateLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("编组", color = AppColors.Theme, fontSize = 11.sp) }
+                        Spacer(Modifier.weight(1f))
+                        if (layerItems.any { it.isGroup && it.expanded }) TextButton(onClick = { webView?.evaluateJavascript("xingtuExitLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) { Text("返回", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
                     }
                     Spacer(Modifier.height(4.dp))
                     if (layerItems.isEmpty()) {
@@ -1216,14 +1244,14 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             layerItems.forEach { item ->
-                                val isSelected = selectedLayerId == item.id || item.selected
+                                val isSelected = selectedLayerId == item.id || item.selected || (item.isGroup && item.expanded)
                                 val isDimmed = !item.visible || item.locked
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
                                         .background(if (isSelected) AppColors.Theme.copy(alpha = .11f) else Color.Transparent)
                                         .clickable {
                                             selectedLayerId = item.id
-                                            webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                            webView?.evaluateJavascript(if (item.isGroup) "xingtuEnterLayerGroup(${JSONObject.quote(item.id)})" else "xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
                                         }
                                         .heightIn(min = 40.dp)
                                         .padding(start = (6 + item.depth * 9).dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
@@ -1255,6 +1283,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         ) {
                                             XingtuV4DockIcon(
                                                 when (item.type) {
+                                                    "group" -> "Layers"
                                                     "spacer" -> "MoveVertical"
                                                     "decoration" -> "Shapes"
                                                     "image" -> "ImagePlus"
@@ -1281,6 +1310,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
                                         maxLines = 1
                                     )
+                                    if (item.isGroup) Text(item.memberCount.toString(), color = XingtuV4FixedDark.dim, fontSize = 9.sp)
                                     if (!item.visible) {
                                         XingtuV4DockIcon("EyeOff", XingtuV4FixedDark.dim.copy(alpha = .78f), Modifier.size(13.dp))
                                     }
@@ -1434,15 +1464,9 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         val isFavorite = selectedIds.isNotEmpty() && vm.data.styles.any { it.id == favoriteId && it.isFavorite }
                         val isMultiSelect = layerItems.any { it.multiSelectMode }
                         val allSelected = isMultiSelect && layerItems.isNotEmpty() && layerItems.all { it.selected }
-                        val managementActions = listOf("全选", "多选", "收藏", "隐藏", "锁定", "删除")
+                        val managementActions = listOf("收藏", "隐藏", "锁定", "删除")
                         XingtuV4LayerActionLayout(managementActions.size) { index, itemModifier ->
                             when (managementActions[index]) {
-                                "全选" -> XingtuV4ToolButton(if (allSelected) "取消全选" else "全选", if (allSelected) "取消全选" else "全选", modifier = itemModifier) {
-                                    webView?.evaluateJavascript(if (allSelected) "xingtuDeselectAllLayers()" else "xingtuSelectAllLayers()", null)
-                                }
-                                "多选" -> XingtuV4ToolButton(if (isMultiSelect) "取消多选" else "多选", if (isMultiSelect) "取消多选" else "多选", modifier = itemModifier) {
-                                    webView?.evaluateJavascript("xingtuToggleMultiSelectMode()", null)
-                                }
                                 "收藏" -> XingtuV4ToolButton(if (isFavorite) "取消收藏" else "收藏", if (isFavorite) "取消收藏" else "收藏", if (selectedIds.isEmpty()) XingtuV4FixedDark.hint else XingtuV4FixedDark.text, modifier = itemModifier, showIcon = false) {
                                     if (selectedIds.isEmpty()) vm.toast("请先选择要收藏的图层")
                                     else if (isFavorite) {
