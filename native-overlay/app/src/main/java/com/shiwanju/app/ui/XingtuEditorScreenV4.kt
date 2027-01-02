@@ -271,6 +271,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 #canvas>*{position:relative;z-index:1}
 #canvas:empty:before{content:"从这里开始写文章…";color:#b8bdb9}
 #canvas>*{max-width:100%;box-sizing:border-box}
+#canvas [data-group-editing-hidden="true"]{visibility:hidden!important;pointer-events:none!important}
 #canvas h1{font-size:26px;line-height:1.4;margin:24px 0 16px}#canvas h2{font-size:21px;line-height:1.5;margin:22px 0 14px}
 #canvas h3{font-size:18px;line-height:1.5;margin:18px 0 12px}#canvas p{margin:0 0 14px}
 #canvas blockquote{margin:18px 0;padding:10px 14px;border-left:3px solid #159765;background:#f4f8f5;color:#66716a}
@@ -733,8 +734,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   notifyChanged();
   return true;
  };
- window.xingtuEnterLayerGroup=function(id){if(currentLayerGroupId===id)return window.xingtuExitLayerGroup();const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;currentLayerGroupId=id;selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();return true;};
- window.xingtuExitLayerGroup=function(){currentLayerGroupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();return true;};
+ function setGroupCanvasIsolation(id){const g=groupById(id),allowed=new Set(g?g.memberIds:[]);Array.from(root.children).forEach(node=>{const layerId=ensureLayerId(node);if(g&&allowed.has(layerId))node.removeAttribute('data-group-editing-hidden');else node.setAttribute('data-group-editing-hidden','true');});}
+ function clearGroupCanvasIsolation(){Array.from(root.children).forEach(node=>node.removeAttribute('data-group-editing-hidden'));}
+ window.xingtuEnterLayerGroup=function(id){if(currentLayerGroupId===id)return window.xingtuExitLayerGroup();const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;currentLayerGroupId=id;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();return true;};
+ window.xingtuExitLayerGroup=function(){clearGroupCanvasIsolation();currentLayerGroupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();return true;};
  window.xingtuUngroup=function(id){
   const groups=readLayerGroups(),g=groups.find(x=>x.id===id);if(!g)return false;
   const nodes=groupMembers(g);
@@ -745,7 +748,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    }
   });
   writeLayerGroups(groups.filter(x=>x.id!==id));
-  if(currentLayerGroupId===id)currentLayerGroupId='';
+  if(currentLayerGroupId===id){clearGroupCanvasIsolation();currentLayerGroupId='';}
   if(selectedGroupId===id)selectedGroupId='';
   multiSelected.clear();multiSelectMode=false;
   if(selectedText&&nodes.some(n=>n===directLayer(selectedText)))selectedText=null;
@@ -780,7 +783,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(locked){
    if(groupGesture&&groupGesture.id===id){groupGesture=null;groupPointers.clear();}
    if(currentLayerGroupId===id){
-    currentLayerGroupId='';selectedGroupId=id;
+    clearGroupCanvasIsolation();currentLayerGroupId='';selectedGroupId=id;
     multiSelected.clear();multiSelectMode=false;
     selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
     notifySelection('none');
@@ -794,7 +797,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(groupGesture&&groupGesture.id===id){groupGesture=null;groupPointers.clear();}
   nodes.forEach(n=>n.remove());
   writeLayerGroups(readLayerGroups().filter(x=>x.id!==id));
-  if(currentLayerGroupId===id)currentLayerGroupId='';
+  if(currentLayerGroupId===id){clearGroupCanvasIsolation();currentLayerGroupId='';}
   if(selectedGroupId===id)selectedGroupId='';
   multiSelected.clear();multiSelectMode=false;
   selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
