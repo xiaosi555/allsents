@@ -168,7 +168,10 @@ private fun OverlayLayerPanel(
                 if (selected != null) {
                     Chip("编辑", false) { session.requestDecorationEdit(id) }
                     Chip(if (selected.visible) "隐藏" else "显示", false) {
-                        session.update(id) { it.copy(visible = !it.visible) }
+                        session.toggleLayerVisibility(id)
+                    }
+                    Chip(if (selected.locked) "解锁" else "锁定", selected.locked) {
+                        session.toggleLayerLock(id)
                     }
                     Chip("删除", false) { session.remove(id) }
                 }
@@ -278,7 +281,10 @@ private fun OverlayLayerPanel(
         } else if (session.selectedId == null) {
             Text("已选中底图：裁剪和调色将作用于整张照片。", color = Theme.dim, fontSize = 12.sp)
         } else {
-            Text("已选中装饰图层：裁剪和调色只作用于当前图层；点击“编辑”可继续修改文字、贴纸或形状。", color = Theme.dim, fontSize = 12.sp)
+            Text("已选中装饰图层：点击“编辑”可修改内容；锁定只限制对象编辑，不影响显示和锁定管理。", color = Theme.dim, fontSize = 12.sp)
+        }
+        if (!session.canRemoveLayer && session.items.isNotEmpty()) {
+            Text("组至少保留两个成员；如需减少成员，请先添加替代成员或解组。", color = Theme.dim, fontSize = 11.sp)
         }
     }
 }
