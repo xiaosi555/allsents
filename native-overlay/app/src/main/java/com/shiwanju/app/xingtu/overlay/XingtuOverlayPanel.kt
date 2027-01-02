@@ -166,7 +166,7 @@ private fun OverlayLayerPanel(
             session.selectedId?.let { id ->
                 val selected = session.items.firstOrNull { it.id == id }
                 if (selected != null) {
-                    Chip("编辑", false) { session.requestDecorationEdit(id) }
+                    if (!selected.locked) Chip("编辑", false) { session.requestDecorationEdit(id) }
                     Chip(if (selected.visible) "隐藏" else "显示", false) {
                         session.toggleLayerVisibility(id)
                     }
@@ -227,9 +227,17 @@ private fun OverlayLayerPanel(
                             contentAlignment = Alignment.Center
                         ) {
                             if (thumb != null) BitmapImage(thumb, Modifier.fillMaxSize().padding(3.dp))
-                            if (!item.visible) {
+                            if (!item.visible || item.locked) {
                                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)), contentAlignment = Alignment.Center) {
-                                    Text("隐藏", color = Color.White, fontSize = 10.sp)
+                                    Text(
+                                        when {
+                                            !item.visible && item.locked -> "隐藏 · 锁定"
+                                            !item.visible -> "隐藏"
+                                            else -> "锁定"
+                                        },
+                                        color = Color.White,
+                                        fontSize = 10.sp
+                                    )
                                 }
                             }
                         }
