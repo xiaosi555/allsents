@@ -337,7 +337,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;
   }
   if(!multiSelectMode)multiSelected.clear();
-  selectedGroupId='';
+  if(!groupEditContext.isEditing)selectedGroupId='';
   if(groupEditContext.isEditing){
    groupEditContext.selectedMemberId=kind==='decoration'?selectedDecorationId:(kind==='image'&&selectedImage?ensureLayerId(directLayer(selectedImage)):kind==='text'&&selectedText?ensureLayerId(directLayer(selectedText)):null);
   }
@@ -424,6 +424,26 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  const groupEditContext={selectedMemberId:null,activeTool:null,isEditing:false};
  Object.defineProperty(groupEditContext,'groupId',{get(){return this._groupId||'';},set(value){this._groupId=value||'';this.isEditing=!!this._groupId;if(!this.isEditing){this.selectedMemberId=null;this.activeTool=null;}}});
  let selectedGroupId='';
+ // Outer-canvas selection is suspended while the native group editor is active.
+ // Keep its references intact so group-member selection cannot overwrite it.
+ let groupOuterSelectionSnapshot=null;
+ function snapshotOuterSelection(){return{selectedText,selectedImage,selectedImageFrame,selectedDecorationId,selectedGroupId,multiSelected:Array.from(multiSelected),multiSelectMode};}
+ function restoreOuterSelection(){
+  const saved=groupOuterSelectionSnapshot;groupOuterSelectionSnapshot=null;
+  selectedText=saved&&saved.selectedText&&root.contains(saved.selectedText)?saved.selectedText:null;
+  selectedImage=saved&&saved.selectedImage&&root.contains(saved.selectedImage)?saved.selectedImage:null;
+  selectedImageFrame=saved&&saved.selectedImageFrame&&root.contains(saved.selectedImageFrame)?saved.selectedImageFrame:null;
+  selectedDecorationId=saved&&saved.selectedDecorationId&&root.querySelector('[data-deco-id="'+saved.selectedDecorationId+'"]')?saved.selectedDecorationId:null;
+  selectedGroupId=saved?saved.selectedGroupId:'';
+  multiSelected=new Set(saved?saved.multiSelected.filter(id=>groupById(id)||groupMemberNode(id)):[]);
+  multiSelectMode=!!(saved&&saved.multiSelectMode);
+  root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));
+  root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
+  if(selectedText)selectedText.classList.add('selected');
+  if(selectedImage)selectedImage.classList.add('selected');
+  if(selectedDecorationId){const deco=root.querySelector('[data-deco-id="'+selectedDecorationId+'"]');if(deco){deco.dataset.selected='true';deco.style.outline='1px dashed #3987f7';}}
+  refreshMultiSelectionVisuals();
+ }
  function groupById(id){return readLayerGroups().find(g=>g.id===id)||null;}
  function groupMemberNode(id){if(String(id).startsWith('deco-'))return root.querySelector('[data-deco-id="'+String(id)+'"]');return Array.from(root.children).find(n=>n.dataset.layerId===id)||null;}
  function groupMembers(g){return g?g.memberIds.map(groupMemberNode).filter(Boolean):[];}
@@ -537,7 +557,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function captureMemberGesture(id,mode){
   const node=groupMemberNode(id);if(!node)return null;
   ensureSeparatedLayerTransform(node);const r=node.getBoundingClientRect();
-  return{id,mode,node,x:numberStyle(node,'--member-x',0),y:numberStyle(node,'--member-y',0),cx:r.left+r.width/2,cy:r.top+r.height/2,scale:numberStyle(node,'--member-scale',1),rotation:numberStyle(node,'--member-rotation',0),startX:0,startY:0,moved:false,distance:1,angle:0,midX:0,midY:0};
+  const isDecoration=!!node.dataset.decoId;
+  return{id,mode,node,x:numberStyle(node,'--member-x',0),y:numberStyle(node,'--member-y',0),cx:r.left+r.width/2,cy:r.top+r.height/2,scale:isDecoration?Math.max(.25,Math.min(4,Number(node.dataset.scale)||1)):numberStyle(node,'--member-scale',1),rotation:isDecoration?(Number(node.dataset.rotation)||0):numberStyle(node,'--member-rotation',0),isDecoration,startX:0,startY:0,moved:false,distance:1,angle:0,midX:0,midY:0};
  }
  function memberCanvasScale(){
   const r=root.getBoundingClientRect();
@@ -549,7 +570,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(pts.length===1){const p=pts[0],dx=(p.x-memberGesture.startX)/canvasScale.x,dy=(p.y-memberGesture.startY)/canvasScale.y;if(Math.abs(dx)+Math.abs(dy)>2)memberGesture.moved=true;if(memberGesture.moved){setTransformPart(memberGesture.node,'member','x',memberGesture.x+dx);setTransformPart(memberGesture.node,'member','y',memberGesture.y+dy);}return;}
   const a=pts[0],b=pts[1],distance=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;let delta=angle-memberGesture.angle;while(delta>180)delta-=360;while(delta< -180)delta+=360;const ratio=distance/memberGesture.distance;
   if(Math.abs(ratio-1)>.005||Math.abs(delta)>.5||Math.abs(midX-memberGesture.midX)+Math.abs(midY-memberGesture.midY)>2)memberGesture.moved=true;
-  if(memberGesture.moved){setTransformPart(memberGesture.node,'member','x',memberGesture.x+(midX-memberGesture.midX)/canvasScale.x);setTransformPart(memberGesture.node,'member','y',memberGesture.y+(midY-memberGesture.midY)/canvasScale.y);setTransformPart(memberGesture.node,'member','scale',Math.max(.1,Math.min(10,memberGesture.scale*ratio)));setTransformPart(memberGesture.node,'member','rotation',memberGesture.rotation+delta);}
+  if(memberGesture.moved){
+   setTransformPart(memberGesture.node,'member','x',memberGesture.x+(midX-memberGesture.midX)/canvasScale.x);
+   setTransformPart(memberGesture.node,'member','y',memberGesture.y+(midY-memberGesture.midY)/canvasScale.y);
+   if(memberGesture.isDecoration){memberGesture.node.dataset.scale=String(Math.max(.25,Math.min(4,memberGesture.scale*ratio)));memberGesture.node.dataset.rotation=String(memberGesture.rotation+delta);decorationTransform(memberGesture.node);}
+   else{setTransformPart(memberGesture.node,'member','scale',Math.max(.1,Math.min(10,memberGesture.scale*ratio)));setTransformPart(memberGesture.node,'member','rotation',memberGesture.rotation+delta);}
+  }
  }
  root.addEventListener('pointerdown',function(ev){
   const layer=directLayer(ev.target),deco=ev.target&&ev.target.closest?ev.target.closest('[data-deco-id]'):null,id=deco?deco.dataset.decoId:(layer?ensureLayerId(layer):''),owner=id?readLayerGroups().find(g=>g.memberIds.includes(id)):null;
@@ -793,10 +819,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   return true;
  };
  function resetGroupEditorGestures(){groupPointers.clear();memberPointers.clear();groupGesture=null;memberGesture=null;lastGroupTap=null;}
+ document.addEventListener('visibilitychange',function(){if(document.hidden)resetGroupEditorGestures();});
  function setGroupCanvasIsolation(id){const g=groupById(id),allowed=new Set(g?g.memberIds:[]),allowedRoots=new Set((g?g.memberIds:[]).map(mid=>String(mid).startsWith('deco-')?ensureLayerId(directLayer(groupMemberNode(mid))):mid));Array.from(root.children).forEach(node=>{const layerId=ensureLayerId(node);if(g&&allowedRoots.has(layerId))node.removeAttribute('data-group-editing-hidden');else node.setAttribute('data-group-editing-hidden','true');});Array.from(root.querySelectorAll('[data-deco-id]')).forEach(deco=>{const decoIsMember=allowed.has(deco.dataset.decoId);if(g&&decoIsMember)deco.removeAttribute('data-group-editing-hidden');else deco.setAttribute('data-group-editing-hidden','true');});}
  function clearGroupCanvasIsolation(){root.querySelectorAll('[data-group-editing-hidden]').forEach(node=>node.removeAttribute('data-group-editing-hidden'));}
- window.xingtuEnterLayerGroup=function(id){if(groupEditContext.groupId===id)return window.xingtuExitLayerGroup();const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;resetGroupEditorGestures();groupEditContext.groupId=id;groupEditContext.selectedMemberId=null;groupEditContext.activeTool=null;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();if(window.XingtuBridge&&XingtuBridge.groupExported)XingtuBridge.groupExported(window.xingtuExportLayerGroup(id));return true;};
- window.xingtuExitLayerGroup=function(){resetGroupEditorGestures();clearGroupCanvasIsolation();groupEditContext.groupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();return true;};
+ window.xingtuEnterLayerGroup=function(id){if(groupEditContext.groupId===id)return window.xingtuExitLayerGroup();const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;groupOuterSelectionSnapshot=snapshotOuterSelection();resetGroupEditorGestures();groupEditContext.groupId=id;groupEditContext.selectedMemberId=null;groupEditContext.activeTool=null;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();if(window.XingtuBridge&&XingtuBridge.groupExported)XingtuBridge.groupExported(window.xingtuExportLayerGroup(id));return true;};
+ window.xingtuExitLayerGroup=function(){resetGroupEditorGestures();clearGroupCanvasIsolation();groupEditContext.groupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});restoreOuterSelection();notifyTextFormatState();notifyLayers();return true;};
  window.xingtuSetGroupActiveTool=function(tool){if(!groupEditContext.isEditing)return false;groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuExportLayerGroup=function(groupId){
   const group=groupById(groupId);if(!group)return JSON.stringify({ok:false,error:'group_not_found'});
