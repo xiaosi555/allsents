@@ -2694,10 +2694,30 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         complete(false)
                     } else {
                         val originalById = editing.document.members.associateBy { it.memberId }
+                        val mediaDir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
+                        fun persistGroupBitmap(item: OverlayItem): String? {
+                            val bitmap = item.bitmapOverride?.bitmap ?: item.image?.bitmap ?: return null
+                            val name = "group_member_" + vm.newId() + ".png"
+                            val output = File(mediaDir, name)
+                            return runCatching {
+                                output.outputStream().use { stream ->
+                                    if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("图片保存失败")
+                                }
+                                name
+                            }.getOrNull()
+                        }
                         val merged = editedItems.mapIndexedNotNull { index, item ->
                             val original = originalById[item.id]
-                            if (original != null) original.mergeFrom(item).copy(zIndex = index)
-                            else XingtuGroupMemberSnapshot.fromOverlayItem(item, editing.document.canvasWidth, index)
+                            val needsAssetWrite = item.bitmapOverride != null || (original == null && item.image != null)
+                            val assetName = if (needsAssetWrite) persistGroupBitmap(item) else original?.assetName.orEmpty()
+                            if (needsAssetWrite && assetName.isNullOrBlank()) null
+                            else if (original != null) {
+                                val updated = original.mergeFrom(item).copy(zIndex = index)
+                                if (needsAssetWrite) updated.copy(
+                                    assetName = assetName!!,
+                                    sourceJson = JSONObject(updated.sourceJson).put("src", "https://xingtu.local/assets/$assetName").toString()
+                                ) else updated
+                            } else XingtuGroupMemberSnapshot.fromOverlayItem(item, editing.document.canvasWidth, index, assetName.orEmpty())
                         }
                         if (merged.size != editedItems.size) {
                             vm.toast("新成员类型暂不支持写回，请保留原成员后再保存")
