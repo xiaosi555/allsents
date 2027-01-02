@@ -1318,16 +1318,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     "顺序" -> {
                         val id = selectedLayerId
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            listOf(
-                                listOf("前移", "后移", "置顶", "置底"),
-                                listOf("前插空行", "后插空行")
-                            ).forEach { rowItems ->
-                                Row(
-                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    rowItems.forEach { label ->
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                listOf("前移", "后移", "置顶", "置底", "前插空行", "后插空行").forEach { label ->
                                         XingtuV4ToolButton(label, label, if (id.isBlank()) XingtuV4FixedDark.hint else XingtuV4FixedDark.text) {
                                             if (id.isBlank()) vm.toast("请先选择图层")
                                             else when (label) {
@@ -1339,12 +1335,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                                 "后插空行" -> webView?.evaluateJavascript("xingtuInsertEmptyLine(${JSONObject.quote(id)},\"after\")", null)
                                             }
                                         }
-                                    }
-                                }
                             }
                         }
                     }
-                    "操作" -> {
+                    "编辑" -> {
                         val id = selectedLayerId
                         val actions = listOf("复制", "粘贴", "复制样式", "粘贴样式", "创建副本")
                         Row(
