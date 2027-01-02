@@ -216,7 +216,8 @@ private data class XingtuV4Layer(
     val multiSelectMode: Boolean = false,
     val isGroup: Boolean = false,
     val memberCount: Int = 0,
-    val expanded: Boolean = false
+    val expanded: Boolean = false,
+    val groupableSelected: Boolean = false
 )
 
 private class XingtuV4Bridge(
@@ -353,11 +354,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const isSpacer=node.dataset.emptySpacer==='1';
    const selectedRoot=selectedDecorationId?null:directLayer(selectedImage||selectedText);
    const active=!!selectedRoot&&selectedRoot===node;
-   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),preview:img?(img.getAttribute('src')||img.src):'',type:isSpacer?'spacer':kind,depth:depth,active,selected:active||multiSelected.has(id),multiSelectMode,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
+   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),preview:img?(img.getAttribute('src')||img.src):'',type:isSpacer?'spacer':kind,depth:depth,active,selected:active||multiSelected.has(id),multiSelectMode,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1',groupableSelected:depth===0&&!memberToGroup.has(id)&&multiSelected.has(id)});
    const frame=node.querySelector('.xingtu-image-frame');
    if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>{
     if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);
-    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:decoActive||multiSelected.has(el.dataset.decoId),multiSelectMode,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
+    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:decoActive||multiSelected.has(el.dataset.decoId),multiSelectMode,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1',groupableSelected:false});
    });
   }
   XingtuBridge.layersChanged(JSON.stringify(items));
@@ -512,7 +513,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
  window.xingtuToggleMultiLayer=function(id){return window.xingtuSelectLayer(id);};
- window.xingtuCreateLayerGroup=function(){const grouped=new Set(readLayerGroups().flatMap(g=>g.memberIds));const ids=Array.from(multiSelected).filter(id=>!String(id).startsWith('deco-')&&!groupById(id)&&!grouped.has(id));if(ids.length<2)return false;const groups=readLayerGroups();const id='group-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);groups.push({id,name:'编组 '+(groups.length+1),memberIds:ids,visible:true,locked:false});writeLayerGroups(groups);multiSelected.clear();multiSelectMode=false;selectedGroupId=id;currentLayerGroupId='';notifyChanged();return true;};
+ window.xingtuCreateLayerGroup=function(){const grouped=new Set(readLayerGroups().flatMap(g=>g.memberIds));const rootIds=new Set(Array.from(root.children).map(n=>ensureLayerId(n)));const ids=Array.from(multiSelected).filter(id=>rootIds.has(id)&&!grouped.has(id));if(ids.length<2)return false;const groups=readLayerGroups();const id='group-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);groups.push({id,name:'编组 '+(groups.length+1),memberIds:ids,visible:true,locked:false});writeLayerGroups(groups);multiSelected.clear();multiSelectMode=false;selectedGroupId=id;currentLayerGroupId='';refreshMultiSelectionVisuals();notifyChanged();return true;};
  window.xingtuEnterLayerGroup=function(id){if(!groupById(id))return false;currentLayerGroupId=id;selectedGroupId=id;multiSelected.clear();multiSelectMode=false;notifyLayers();return true;};
  window.xingtuExitLayerGroup=function(){currentLayerGroupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;notifyLayers();return true;};
  window.xingtuUngroup=function(id){const groups=readLayerGroups();const g=groups.find(x=>x.id===id);if(!g)return false;writeLayerGroups(groups.filter(x=>x.id!==id));if(currentLayerGroupId===id)currentLayerGroupId='';if(selectedGroupId===id)selectedGroupId='';notifyChanged();return true;};
@@ -572,7 +573,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuDeleteLayer=function(id){if(groupById(id))return window.xingtuDeleteGroup(id);const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.remove();if(!String(id).startsWith('deco-'))removeLayerFromGroups(id);multiSelected.delete(id);if(String(id).startsWith('deco-')&&selectedDecorationId===id){selectedDecorationId=null;notifySelection(selectedImage?'image':'none');}else if(!String(id).startsWith('deco-')){if(selectedImage&&directLayer(selectedImage)===e)selectedImage=null;if(selectedText&&directLayer(selectedText)===e)selectedText=null;if(!selectedImage&&!selectedText)notifySelection('none');}notifyChanged();return true;};
  window.xingtuDeleteMulti=function(){const ids=Array.from(multiSelected);if(!ids.length){const id=selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"");return id?window.xingtuDeleteLayer(id):false;}ids.forEach(id=>{const el=String(id).startsWith('deco-')?root.querySelector('[data-deco-id="'+id+'"]'):Array.from(root.children).find(n=>n.dataset.layerId===id);if(el)el.remove();if(!String(id).startsWith('deco-'))removeLayerFromGroups(id);});multiSelected.clear();selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;multiSelectMode=false;notifySelection('none');notifyChanged();return true;};
  window.xingtuSelectLayer=function(id){
-  const group=groupById(id);if(group){if(multiSelectMode){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);}else{selectedGroupId=id;currentLayerGroupId=id;multiSelected.clear();}notifyLayers();return true;}
+  const group=groupById(id);if(group){if(multiSelectMode){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);}else{selectedGroupId=id;currentLayerGroupId='';multiSelected.clear();}notifyLayers();return true;}
   if(multiSelectMode){if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;}else if(!Array.from(root.children).some(n=>n.dataset.layerId===id))return false;if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);refreshMultiSelectionVisuals();notifyLayers();return true;}
   multiSelected.clear();
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
@@ -1157,7 +1158,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 val array = org.json.JSONArray(json)
                                 List(array.length()) { index ->
                                     val item = array.getJSONObject(index)
-                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false), item.optString("preview"), item.optBoolean("multiSelectMode"), item.optBoolean("isGroup"), item.optInt("memberCount"), item.optBoolean("expanded"))
+                                    XingtuV4Layer(item.optString("id"), item.optString("name"), item.optString("type"), item.optInt("depth"), item.optBoolean("selected"), item.optBoolean("active"), item.optBoolean("visible", true), item.optBoolean("locked", false), item.optString("preview"), item.optBoolean("multiSelectMode"), item.optBoolean("isGroup"), item.optInt("memberCount"), item.optBoolean("expanded"), item.optBoolean("groupableSelected"))
                                 }
                             }.getOrDefault(emptyList())
                             layerItems = updated
@@ -1229,13 +1230,24 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         val multiMode = layerItems.any { it.multiSelectMode }
                         val selectedCount = layerItems.count { it.selected }
+                        val groupableCount = layerItems.count { it.groupableSelected }
                         TextButton(onClick = { webView?.evaluateJavascript("xingtuSelectAllLayers()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("全选", color = XingtuV4FixedDark.text, fontSize = 11.sp) }
                         TextButton(onClick = { webView?.evaluateJavascript("xingtuToggleMultiSelectMode()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text(if (multiMode) "完成" else "多选", color = if (multiMode) AppColors.Theme else XingtuV4FixedDark.text, fontSize = 11.sp) }
-                        if (selectedCount >= 2) TextButton(onClick = { webView?.evaluateJavascript("xingtuCreateLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("编组", color = AppColors.Theme, fontSize = 11.sp) }
                         Spacer(Modifier.weight(1f))
                         if (layerItems.any { it.isGroup && it.expanded }) TextButton(onClick = { webView?.evaluateJavascript("xingtuExitLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) { Text("返回", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
                     }
-                    Spacer(Modifier.height(4.dp))
+                    if (multiMode && selectedCount > 0) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text("已选 $selectedCount 项", color = XingtuV4FixedDark.dim, fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                            if (groupableCount >= 2) TextButton(onClick = { webView?.evaluateJavascript("xingtuCreateLayerGroup()", null) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)) { Text("编组", color = AppColors.Theme, fontSize = 10.sp) }
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuDeleteMulti()", null) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)) { Text("删除", color = XingtuV4FixedDark.text, fontSize = 10.sp) }
+                            TextButton(onClick = { webView?.evaluateJavascript("xingtuClearMultiSelection()", null) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)) { Text("取消", color = XingtuV4FixedDark.dim, fontSize = 10.sp) }
+                        }
+                    } else Spacer(Modifier.height(4.dp))
                     if (layerItems.isEmpty()) {
                         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
                             Text("暂无图层", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
@@ -1254,7 +1266,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         .background(if (isSelected) AppColors.Theme.copy(alpha = .11f) else Color.Transparent)
                                         .clickable {
                                             selectedLayerId = item.id
-                                            webView?.evaluateJavascript(if (item.isGroup && !item.multiSelectMode) "xingtuEnterLayerGroup(${JSONObject.quote(item.id)})" else "xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                            webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
                                         }
                                         .heightIn(min = 40.dp)
                                         .padding(start = (6 + item.depth * 9).dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
@@ -1313,7 +1325,15 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
                                         maxLines = 1
                                     )
-                                    if (item.isGroup) Text(item.memberCount.toString(), color = XingtuV4FixedDark.dim, fontSize = 9.sp)
+                                    if (item.isGroup) {
+                                        Text(item.memberCount.toString(), color = XingtuV4FixedDark.dim, fontSize = 9.sp)
+                                        Spacer(Modifier.width(3.dp))
+                                        Box(
+                                            Modifier.size(24.dp).clip(RoundedCornerShape(5.dp))
+                                                .clickable { webView?.evaluateJavascript("xingtuEnterLayerGroup(${JSONObject.quote(item.id)})", null) },
+                                            contentAlignment = Alignment.Center
+                                        ) { XingtuV4DockIcon(if (item.expanded) "ChevronLeft" else "ChevronRight", XingtuV4FixedDark.dim, Modifier.size(14.dp)) }
+                                    }
                                     if (!item.visible) {
                                         XingtuV4DockIcon("EyeOff", XingtuV4FixedDark.dim.copy(alpha = .78f), Modifier.size(13.dp))
                                     }
