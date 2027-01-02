@@ -2673,12 +2673,21 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
-    if (sharedPickerVisible) {
+    if (sharedPickerVisible && sharedPickerMode != "group") {
         SharedPhotoPickerScreen(
             onPick = ::handleSharedPickedImage,
             onClose = { sharedPickerVisible = false }
         )
     }
+    }
+
+    if (sharedPickerVisible && sharedPickerMode == "group") {
+        Box(Modifier.fillMaxSize().zIndex(2000f)) {
+            SharedPhotoPickerScreen(
+                onPick = ::handleSharedPickedImage,
+                onClose = { sharedPickerVisible = false }
+            )
+        }
     }
 
     if (groupEditState != null) {
