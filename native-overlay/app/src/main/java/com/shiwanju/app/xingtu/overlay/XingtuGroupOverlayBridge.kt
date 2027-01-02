@@ -1,0 +1,172 @@
+package com.shiwanju.app.xingtu.overlay
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * WebView 组成员与原生 OverlayItem 之间的稳定数据契约。
+ *
+ * memberId 始终使用 WebView 的 data-layer-id / data-deco-id；
+ * rawHtml 和 sourceJson 用于保留暂未映射到 OverlayItem 的原始属性，
+ * 因此本桥接层不会把未知成员内容静默丢弃。
+ */
+data class XingtuGroupMemberSnapshot(
+    val memberId: String,
+    val type: String,
+    val content: String = "",
+    val assetName: String = "",
+    val graphicKind: String = "",
+    val centerX: Float = 0.5f,
+    val centerY: Float = 0.5f,
+    val scale: Float = 1f,
+    val rotationDegrees: Float = 0f,
+    val size: Float = 0.07f,
+    val visible: Boolean = true,
+    val locked: Boolean = false,
+    val zIndex: Int = 0,
+    val rawHtml: String = "",
+    val sourceJson: String = "{}",
+) {
+    val canEditNatively: Boolean
+        get() = type == TYPE_TEXT || type == TYPE_IMAGE || type == TYPE_SHAPE
+
+    fun toOverlayItem(bitmapResolver: (String) -> Bitmap? = { null }): OverlayItem? {
+        if (!canEditNatively) return null
+        val source = runCatching { JSONObject(sourceJson) }.getOrElse { JSONObject() }
+        val base = source.toOverlayItemBase(memberId, content)
+        val image = if (type == TYPE_IMAGE && assetName.isNotBlank()) {
+            bitmapResolver(assetName)
+        } else null
+        val graphic = if (type == TYPE_SHAPE) {
+            val kind = runCatching { GraphicKind.valueOf(graphicKind.uppercase()) }
+                .getOrDefault(GraphicKind.RECT)
+            GraphicStyle(kind = kind)
+        } else null
+        return base.copy(
+            id = memberId,
+            text = content.ifBlank { if (image != null || graphic != null) OverlayItem.IMAGE_PLACEHOLDER else base.text },
+            isSticker = type != TYPE_TEXT,
+            image = image?.let(::OverlayImage),
+            graphic = graphic,
+            cx = centerX.coerceIn(0f, 1f),
+            cy = centerY.coerceIn(0f, 1f),
+            scale = scale.coerceAtLeast(0.01f),
+            rotation = Math.toRadians(rotationDegrees.toDouble()).toFloat(),
+            size = size.coerceAtLeast(0.001f),
+            visible = visible,
+        )
+    }
+
+    /**
+     * 把原生编辑结果合并回快照。保留 rawHtml/sourceJson 中暂未支持的样式字段，
+     * 只更新原生编辑器确实拥有的内容和几何数据。
+     */
+    fun mergeFrom(item: OverlayItem): XingtuGroupMemberSnapshot = copy(
+        content = if (type == TYPE_TEXT) item.text else content,
+        centerX = item.cx.coerceIn(0f, 1f),
+        centerY = item.cy.coerceIn(0f, 1f),
+        scale = item.scale.coerceAtLeast(0.01f),
+        rotationDegrees = Math.toDegrees(item.rotation.toDouble()).toFloat(),
+        size = item.size.coerceAtLeast(0.001f),
+        visible = item.visible,
+        sourceJson = JSONObject(sourceJson).apply {
+            put("text", item.text)
+            put("cx", item.cx)
+            put("cy", item.cy)
+            put("scale", item.scale)
+            put("rotation", item.rotation)
+            put("size", item.size)
+            put("visible", item.visible)
+        }.toString(),
+    )
+
+    companion object {
+        const val TYPE_TEXT = "text"
+        const val TYPE_IMAGE = "image"
+        const val TYPE_SHAPE = "shape"
+
+        fun fromJson(value: JSONObject): XingtuGroupMemberSnapshot {
+            val raw = value.optString("sourceJson", "{}")
+            return XingtuGroupMemberSnapshot(
+                memberId = value.optString("memberId").ifBlank { value.optString("id") },
+                type = value.optString("type", TYPE_TEXT).lowercase(),
+                content = value.optString("content"),
+                assetName = value.optString("assetName"),
+                graphicKind = value.optString("graphicKind", "RECT"),
+                centerX = value.optDouble("centerX", 0.5).toFloat(),
+                centerY = value.optDouble("centerY", 0.5).toFloat(),
+                scale = value.optDouble("scale", 1.0).toFloat(),
+                rotationDegrees = value.optDouble("rotationDegrees", 0.0).toFloat(),
+                size = value.optDouble("size", 0.07).toFloat(),
+                visible = value.optBoolean("visible", true),
+                locked = value.optBoolean("locked", false),
+                zIndex = value.optInt("zIndex", 0),
+                rawHtml = value.optString("rawHtml"),
+                sourceJson = raw,
+            )
+        }
+
+        fun parseArray(json: String): List<XingtuGroupMemberSnapshot> {
+            val array = JSONArray(json)
+            return buildList(array.length()) {
+                for (index in 0 until array.length()) {
+                    val value = array.optJSONObject(index) ?: continue
+                    val snapshot = fromJson(value)
+                    if (snapshot.memberId.isNotBlank()) add(snapshot)
+                }
+            }
+        }
+
+        fun encodeArray(members: List<XingtuGroupMemberSnapshot>): String =
+            JSONArray().apply { members.forEach { put(it.toJson()) } }.toString()
+
+        private fun JSONObject.toOverlayItemBase(id: String, text: String): OverlayItem {
+            val color = optJSONObject("color")?.let {
+                OverlayColor.of(
+                    it.optDouble("r", 1.0),
+                    it.optDouble("g", 1.0),
+                    it.optDouble("b", 1.0),
+                )
+            } ?: OverlayColor.white
+            return OverlayItem(
+                id = id,
+                text = text,
+                bold = optBoolean("bold", false),
+                italic = optBoolean("italic", false),
+                color = color,
+                fontID = optString("fontID", OverlayItem.DEFAULT_FONT_ID),
+                opacity = optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
+            )
+        }
+    }
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("memberId", memberId)
+        put("type", type)
+        put("content", content)
+        put("assetName", assetName)
+        put("graphicKind", graphicKind)
+        put("centerX", centerX)
+        put("centerY", centerY)
+        put("scale", scale)
+        put("rotationDegrees", rotationDegrees)
+        put("size", size)
+        put("visible", visible)
+        put("locked", locked)
+        put("zIndex", zIndex)
+        put("rawHtml", rawHtml)
+        put("sourceJson", sourceJson)
+    }
+
+    companion objectCodec {
+        fun decodeImageAsset(mediaDirectory: File, assetName: String): Bitmap? {
+            if (assetName.isBlank() || File(assetName).name != assetName) return null
+            val file = File(mediaDirectory, assetName)
+            if (!file.isFile) return null
+            return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+        }
+    }
+}
