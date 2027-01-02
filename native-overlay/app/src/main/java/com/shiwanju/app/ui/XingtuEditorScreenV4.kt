@@ -821,7 +821,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const baseWidth=node.offsetWidth||rect.width/scale||1,baseHeight=node.offsetHeight||rect.height/scale||baseWidth;
    const source={outerHTML:node.outerHTML,style:node.getAttribute('style')||'',className:node.className||'',text,originalText:text,src,
     opacity:Number.isFinite(parseFloat(style.opacity))?parseFloat(style.opacity):1,fontWeight:style.fontWeight,fontStyle:style.fontStyle,color:style.color,
-    fontSize,bold:(parseInt(style.fontWeight||'400',10)||400)>=600,originalBold:(parseInt(style.fontWeight||'400',10)||400)>=600,
+    fontSize,wrap:fontSize>0&&node.offsetWidth>0?node.offsetWidth/fontSize:0,vertical:String(style.writingMode||'').startsWith('vertical'),
+    bold:(parseInt(style.fontWeight||'400',10)||400)>=600,originalBold:(parseInt(style.fontWeight||'400',10)||400)>=600,
     italic:style.fontStyle==='italic',originalItalic:style.fontStyle==='italic',
     textAlign:style.textAlign,originalTextAlign:style.textAlign,letterSpacing:parseFloat(style.letterSpacing)||0,
     lineHeight:style.lineHeight,lineSpacing:(parseFloat(style.lineHeight)||fontSize)/fontSize-1,
