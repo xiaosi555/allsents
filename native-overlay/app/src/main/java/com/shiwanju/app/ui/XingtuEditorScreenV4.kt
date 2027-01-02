@@ -1015,11 +1015,13 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    node.dataset.layerLocked=item.locked?'1':'0';
    if(Number.isFinite(Number(item.zIndex)))node.style.zIndex=String(item.zIndex);
   });
-  // 新成员和删除操作在保存时一次性提交。
-  removedNodes.forEach(node=>node.remove());
+  // 先完成成员顺序校验和重排，再移除旧成员，避免重排失败时先破坏原组。
+  // reorderGroupMembers 会校验成员数量、重复 ID，以及每个成员节点是否仍存在。
   group.memberIds=orderedIds.slice();
+  if(!reorderGroupMembers(group,orderedIds))throw new Error('group_member_reorder_failed');
+  // 新成员与删除操作在顺序提交成功后统一落盘。
+  removedNodes.forEach(node=>node.remove());
   writeLayerGroups(readLayerGroups().map(entry=>entry.id===groupId?group:entry));
-  if(!reorderGroupMembers(group,orderedIds))return false;
   notifyChanged();window.xingtuExitLayerGroup();return true;
  }catch(error){pendingGroupNodes.forEach(node=>{if(node&&node.parentNode)node.remove();});return false;}
 };
