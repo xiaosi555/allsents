@@ -809,7 +809,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const shapeLike=deco||!!node.dataset.shape||!!node.dataset.kind;
    const type=image?'image':(text.trim()?'text':(shapeLike?'shape':'unsupported'));
    const rect=node.getBoundingClientRect();
-   const style=getComputedStyle(node);
+   const style=getComputedStyle(node),visualStyle=image?getComputedStyle(image):style;
    const scale=Math.max(.01,parseFloat(style.getPropertyValue('--render-scale'))||1);
    const rotation=parseFloat(style.getPropertyValue('--render-rotation'))||0;
    const memberX=numberStyle(node,'--member-x',0),memberY=numberStyle(node,'--member-y',0);
@@ -821,7 +821,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const fontSize=parseFloat(style.fontSize)||16;
    const baseWidth=node.offsetWidth||rect.width/scale||1,baseHeight=node.offsetHeight||rect.height/scale||baseWidth;
    const source={outerHTML:node.outerHTML,style:node.getAttribute('style')||'',className:node.className||'',text,originalText:text,src,
-    opacity:Number.isFinite(parseFloat(style.opacity))?parseFloat(style.opacity):1,fontWeight:style.fontWeight,fontStyle:style.fontStyle,color:style.color,
+    opacity:Number.isFinite(parseFloat(visualStyle.opacity))?parseFloat(visualStyle.opacity):1,fontWeight:style.fontWeight,fontStyle:style.fontStyle,color:style.color,
     fontSize,wrap:fontSize>0&&node.offsetWidth>0?node.offsetWidth/fontSize:0,vertical:String(style.writingMode||'').startsWith('vertical'),
     bold:(parseInt(style.fontWeight||'400',10)||400)>=600,originalBold:(parseInt(style.fontWeight||'400',10)||400)>=600,
     italic:style.fontStyle==='italic',originalItalic:style.fontStyle==='italic',
@@ -924,7 +924,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
      node.style.borderRadius=source.borderRadius||'';
     }
    }
-   const opacityValue=Number(style.opacity);node.style.opacity=String(Math.max(0,Math.min(1,Number.isFinite(opacityValue)?opacityValue:1)));
+   const opacityValue=Number(style.opacity),opacityTarget=item.type==='image'?(node.tagName==='IMG'?node:node.querySelector('img')):node;
+   if(opacityTarget)opacityTarget.style.opacity=String(Math.max(0,Math.min(1,Number.isFinite(opacityValue)?opacityValue:1)));
    node.style.display=item.visible?(source.display&&source.display!=='none'?source.display:''):'none';
    node.style.visibility=item.visible?(source.visibility&&source.visibility!=='hidden'?source.visibility:''):'hidden';
    node.dataset.layerLocked=item.locked?'1':'0';
