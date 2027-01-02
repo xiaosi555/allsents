@@ -165,6 +165,7 @@ fun XingtuOverlayCanvas(
                                 .pointerInput(item.id, imageWidthPx, imageHeightPx) {
                                     awaitEachGesture {
                                         awaitFirstDown(requireUnconsumed = false)
+                                        if (item.locked) return@awaitEachGesture
                                         session.selectedId = item.id
                                         session.beginItemGesture()
                                         try {
@@ -239,7 +240,7 @@ fun XingtuOverlayCanvas(
                                 },
                         ) {
                             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                            if (selected) {
+                            if (selected && !item.locked) {
                                 Canvas(Modifier.fillMaxSize()) {
                                     drawRect(
                                         Color(0xFF80B5FF),
