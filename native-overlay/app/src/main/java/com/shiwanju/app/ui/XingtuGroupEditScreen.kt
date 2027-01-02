@@ -33,6 +33,7 @@ fun XingtuGroupEditScreen(
     canvasBitmap: Bitmap,
     onCancel: () -> Unit,
     onSave: (List<OverlayItem>) -> Boolean,
+    onAddLayer: () -> Unit = {},
 ) {
     val session = remember(document.groupId) { XingtuOverlaySession(initialItems) }
     var panelTab by remember(document.groupId) { mutableStateOf("图层") }
@@ -78,9 +79,10 @@ fun XingtuGroupEditScreen(
                 onTab = { panelTab = it },
                 onClose = ::cancel,
                 onFinish = ::save,
-                onAddLayer = {},
+                onAddLayer = onAddLayer,
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp,
+                autoCreateText = false,
             )
         }
     }
