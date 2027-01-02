@@ -170,7 +170,7 @@ fun TextPanel(s: XingtuOverlaySession) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -189,7 +189,7 @@ fun TextPanel(s: XingtuOverlaySession) {
                         ) {
                             Text(
                                 item.title,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (on) Theme.text else Theme.dim,
                                 maxLines = 1,
@@ -348,7 +348,7 @@ private fun FontPicker(s: XingtuOverlaySession, item: OverlayItem, category: Fon
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 ) {
                     Text(
-                        c.title, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        c.title, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (on) Theme.text else Theme.dim, maxLines = 1,
                     )
                     Box(Modifier.size(16.dp, 2.dp).clip(CircleShape).background(if (on) Theme.text else Color.Transparent))
