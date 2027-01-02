@@ -53,6 +53,7 @@ data class XingtuGroupMemberSnapshot(
             isSticker = type != TYPE_TEXT,
             image = image?.let(::OverlayImage),
             graphic = graphic,
+            opacity = source.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f),
             cx = centerX.coerceIn(0f, 1f),
             cy = centerY.coerceIn(0f, 1f),
             scale = scale.coerceAtLeast(0.01f),
