@@ -1203,10 +1203,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("图层", color = XingtuV4FixedDark.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { layerContentsDialog = false }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 1.dp)) {
-                            Text("关闭", color = XingtuV4FixedDark.dim, fontSize = 10.sp)
-                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     if (layerItems.isEmpty()) {
@@ -1220,15 +1216,17 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             layerItems.forEach { item ->
+                                val isSelected = selectedLayerId == item.id || item.selected
+                                val isDimmed = !item.visible || item.locked
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                        .background(if ((selectedLayerId == item.id || item.selected)) AppColors.Theme.copy(alpha = .20f) else XingtuV4FixedDark.field)
+                                        .background(if (isSelected) AppColors.Theme.copy(alpha = .11f) else Color.Transparent)
                                         .clickable {
                                             selectedLayerId = item.id
                                             webView?.evaluateJavascript("xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
                                         }
-                                        .heightIn(min = 42.dp)
-                                        .padding(start = (6 + item.depth * 9).dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+                                        .heightIn(min = 40.dp)
+                                        .padding(start = (6 + item.depth * 9).dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     val previewBitmap = remember(item.preview) {
@@ -1237,20 +1235,58 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                             BitmapFactory.decodeFile(File(context.filesDir, "xingtu_v4_media/$fileName").absolutePath)
                                         }.getOrNull()
                                     }
+                                    val contentTint = when {
+                                        isDimmed -> XingtuV4FixedDark.dim.copy(alpha = .62f)
+                                        isSelected -> AppColors.Theme
+                                        else -> XingtuV4FixedDark.dim
+                                    }
                                     if (previewBitmap != null) {
-                                        Image(previewBitmap.asImageBitmap(), contentDescription = item.name, contentScale = ContentScale.Crop, modifier = Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)))
+                                        Image(
+                                            previewBitmap.asImageBitmap(),
+                                            contentDescription = item.name,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(25.dp).clip(RoundedCornerShape(4.dp))
+                                        )
                                     } else {
-                                        Box(Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)).background(XingtuV4FixedDark.card), contentAlignment = Alignment.Center) {
-                                            XingtuV4DockIcon(if (item.type == "spacer") "MoveVertical" else if (item.type == "decoration") "Shapes" else if (item.type == "image") "ImagePlus" else "LetterT", if (selectedLayerId == item.id || item.selected) AppColors.Theme else XingtuV4FixedDark.dim, Modifier.size(15.dp))
+                                        Box(
+                                            Modifier.size(25.dp).clip(RoundedCornerShape(4.dp))
+                                                .background(XingtuV4FixedDark.field.copy(alpha = if (isSelected) .65f else .45f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            XingtuV4DockIcon(
+                                                when (item.type) {
+                                                    "spacer" -> "MoveVertical"
+                                                    "decoration" -> "Shapes"
+                                                    "image" -> "ImagePlus"
+                                                    else -> "LetterT"
+                                                },
+                                                contentTint,
+                                                Modifier.size(16.dp)
+                                            )
                                         }
                                     }
-                                    Spacer(Modifier.width(5.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Text(item.name.ifBlank { if (item.type == "image") "图片图层" else if (item.type == "spacer") "空行" else if (item.type == "decoration") "装饰图层" else "文字图层" }, color = XingtuV4FixedDark.text, fontSize = 10.sp, maxLines = 1)
-                                        Text(if (!item.visible) "隐藏" else if (item.locked) "锁定" else when (item.type) { "image" -> "图片"; "decoration" -> "装饰"; "spacer" -> "空行"; else -> "文字" }, color = XingtuV4FixedDark.dim, fontSize = 8.sp, maxLines = 1)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        item.name.ifBlank {
+                                            when (item.type) {
+                                                "image" -> "图片图层"
+                                                "spacer" -> "空行"
+                                                "decoration" -> "装饰图层"
+                                                else -> "文字图层"
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        color = if (isDimmed) XingtuV4FixedDark.dim else XingtuV4FixedDark.text,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                                        maxLines = 1
+                                    )
+                                    if (!item.visible) {
+                                        XingtuV4DockIcon("EyeOff", XingtuV4FixedDark.dim.copy(alpha = .78f), Modifier.size(13.dp))
                                     }
-                                    if (selectedLayerId == item.id) {
-                                        XingtuV4DockIcon("Check", AppColors.Theme, Modifier.size(14.dp))
+                                    if (item.locked) {
+                                        if (!item.visible) Spacer(Modifier.width(3.dp))
+                                        XingtuV4DockIcon("Lock", XingtuV4FixedDark.dim.copy(alpha = .78f), Modifier.size(13.dp))
                                     }
                                 }
                             }
