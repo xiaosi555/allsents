@@ -91,6 +91,12 @@ object XingtuV4IconCatalog {
 }
 
 internal fun xingtuV4IconForLabel(label: String): String = when (label) {
+    "内容" -> "Layers"
+    "顺序" -> "ArrowUpDown"
+    "样式" -> "Paintbrush"
+    "操作" -> "Copy"
+    "管理" -> "Settings2"
+    "删除" -> "Trash2"
     "Aa", "编辑", "文字", "文本" -> "LetterT"
     "字体" -> "Type"
     "背景" -> "Background"
@@ -172,6 +178,9 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         "Lock" -> "lock"
         "LockOpen" -> "lock-open"
         "Close" -> "x"
+        "ArrowUpDown" -> "arrow-up-down"
+        "Paintbrush" -> "paintbrush"
+        "Settings2" -> "settings-2"
         else -> null
     }
     if (lucideKey != null) {
