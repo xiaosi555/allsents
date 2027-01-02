@@ -346,6 +346,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   });
  }
  function notifyLayers(){
+  normalizeImageLayers();
   refreshMultiSelectionVisuals();
   if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
   const items=[];const groups=readLayerGroups();const memberToGroup=new Map();groups.forEach(g=>g.memberIds.forEach(id=>memberToGroup.set(id,g.id)));
@@ -377,7 +378,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuRestorePersistentState=function(raw){try{const s=typeof raw==='string'?JSON.parse(raw):raw;if(!s)return false;clearTimeout(historyTimer);historyTimer=null;if(typeof s.html==='string')root.innerHTML=s.html;if(s.style)root.setAttribute('style',s.style);else root.removeAttribute('style');['canvasWidth','canvasHeight','canvasColor'].forEach(k=>{if(s[k])root.dataset[k]=s[k];else delete root.dataset[k];});root.dataset.layerGroups=s.layerGroups||'[]';selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;selectedGroupId='';currentLayerGroupId='';multiSelectMode=false;multiSelected.clear();history=[];historyIndex=-1;notifyLayers();pushHistory();return true;}catch(e){return false;}};
  window.xingtuSelectImageByName=function(name){const target=Array.from(root.querySelectorAll('img:not([data-deco])')).find(img=>{const src=(img.getAttribute('src')||img.src||'').split('?')[0];return src.substring(src.lastIndexOf('/')+1)===String(name||'');});if(!target)return false;selectedImage=target;selectedImageFrame=ensureImageFrame(target);selectedText=null;selectedDecorationId=null;notifySelection('image');return true;};
  function isEmptyImageSpacerNode(node){
-  if(!node||node.nodeType!==1||node.tagName!=='P'||node.dataset.emptySpacer==='1')return false;
+  if(!node||node.nodeType!==1||!['P','DIV'].includes(node.tagName)||node.dataset.emptySpacer==='1'||node.classList.contains('xingtu-image-frame'))return false;
   if(node.querySelector('img,svg,video,table,canvas,[data-deco],hr,input,textarea,iframe'))return false;
   const text=(node.textContent||'').replace(/[\\u200B-\\u200D\\uFEFF\\u00A0\\u3000\\s]/g,'');
   if(text)return false;
