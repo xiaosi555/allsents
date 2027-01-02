@@ -346,7 +346,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
   const items=[];const groups=readLayerGroups();const memberToGroup=new Map();groups.forEach(g=>g.memberIds.forEach(id=>memberToGroup.set(id,g.id)));
   groups.forEach(g=>{const members=g.memberIds.map(id=>Array.from(root.children).find(n=>n.dataset.layerId===id)).filter(Boolean);if(!members.length)return;const opened=currentLayerGroupId===g.id;items.push({id:g.id,name:g.name,type:'group',depth:0,active:selectedGroupId===g.id,selected:multiSelected.has(g.id),multiSelectMode,visible:g.visible!==false,locked:g.locked===true,memberCount:members.length,isGroup:true,expanded:opened});if(opened)members.forEach((node,index)=>pushLayerItem(node,index,items,1));});
-  Array.from(root.children).forEach((node,index)=>{if(memberToGroup.has(ensureLayerId(node))&&currentLayerGroupId!==memberToGroup.get(ensureLayerId(node)))return;pushLayerItem(node,index,items,memberToGroup.has(ensureLayerId(node))?1:0);});
+  Array.from(root.children).forEach((node,index)=>{if(memberToGroup.has(ensureLayerId(node)))return;pushLayerItem(node,index,items,memberToGroup.has(ensureLayerId(node))?1:0);});
   function pushLayerItem(node,index,items,depth){
    const id=ensureLayerId(node),img=node.querySelector('img:not([data-deco])'),kind=img?'image':'text';
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
@@ -1254,7 +1254,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                         .background(if (isSelected) AppColors.Theme.copy(alpha = .11f) else Color.Transparent)
                                         .clickable {
                                             selectedLayerId = item.id
-                                            webView?.evaluateJavascript(if (item.isGroup) "xingtuEnterLayerGroup(${JSONObject.quote(item.id)})" else "xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
+                                            webView?.evaluateJavascript(if (item.isGroup && !item.multiSelectMode) "xingtuEnterLayerGroup(${JSONObject.quote(item.id)})" else "xingtuSelectLayer(${JSONObject.quote(item.id)})", null)
                                         }
                                         .heightIn(min = 40.dp)
                                         .padding(start = (6 + item.depth * 9).dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
