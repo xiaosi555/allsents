@@ -256,6 +256,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   XingtuBridge.textFormatState(JSON.stringify({bold:weight>=600,italic:style.fontStyle==='italic',underline:decorations.includes('underline'),strikeThrough:decorations.includes('line-through'),fontWeight:weight}));
  }
  function notifySelection(kind){
+  multiSelected.clear();refreshMultiSelectionVisuals();
   root.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
   root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});
   if(kind!=='decoration')selectedDecorationId=null;
@@ -287,11 +288,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const text=(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,24);
    const isSpacer=node.dataset.emptySpacer==='1';
    const active=!selectedDecorationId&&(kind==='image'?!!(selectedImage&&directLayer(selectedImage)===node):!!(selectedText&&directLayer(selectedText)===node));
-   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),preview:img?(img.getAttribute('src')||img.src):'',type:isSpacer?'spacer':kind,depth:0,active,selected:multiSelected.has(id)||active,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
+   items.push({id,name:isSpacer?'空行':(img?(img.alt||'图片 '+(index+1)):(text||'文字 '+(index+1))),preview:img?(img.getAttribute('src')||img.src):'',type:isSpacer?'spacer':kind,depth:0,active,selected:active,visible:getComputedStyle(node).display!=='none',locked:node.dataset.layerLocked==='1'});
    const frame=node.querySelector('.xingtu-image-frame');
    if(frame)Array.from(frame.querySelectorAll('[data-deco]')).forEach((el,j)=>{
     if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);
-    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:multiSelected.has(el.dataset.decoId)||decoActive,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
+    const decoActive=selectedDecorationId===el.dataset.decoId;items.push({id:el.dataset.decoId,name:el.dataset.kind==='sticker'?(el.alt||'贴纸'):((el.textContent||'装饰').trim().slice(0,18)||'装饰'),preview:el.tagName==='IMG'?(el.getAttribute('src')||el.src):'',type:'decoration',depth:1,active:decoActive,selected:decoActive,visible:getComputedStyle(el).display!=='none',locked:el.dataset.layerLocked==='1'});
    });
   });
   XingtuBridge.layersChanged(JSON.stringify(items));
@@ -439,19 +440,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuSetImageBorder=function(width,color){if(!selectedImage||!root.contains(selectedImage))return false;const img=selectedImage;img.style.boxSizing='border-box';img.style.borderWidth=Math.max(0,Math.min(12,Number(width)||0))+'px';img.style.borderStyle='solid';img.style.borderColor=color||'#ffffff';notifyChanged();if(window.XingtuBridge&&XingtuBridge.imageStyleChanged)XingtuBridge.imageStyleChanged(JSON.stringify(xingtuGetSelectedImageStyle()));return true;};
  window.xingtuDeleteSelectedImage=function(){if(!selectedImage)return;const p=selectedImage.parentElement;selectedImage.remove();if(p&&p.tagName==='P'&&!p.textContent.trim()&&!p.querySelector('img'))p.remove();selectedImage=null;notifySelection('none');notifyChanged();};
  window.xingtuDeleteSelectedText=function(){if(!selectedText)return;selectedText.remove();selectedText=null;notifySelection('none');notifyChanged();};
- window.xingtuToggleMultiLayer=function(id){if(multiSelected.has(id))multiSelected.delete(id);else multiSelected.add(id);notifyLayers();};
- window.xingtuSelectAllLayers=function(){
-  multiSelected.clear();
-  Array.from(root.children).forEach(node=>{
-   multiSelected.add(ensureLayerId(node));
-   node.querySelectorAll('[data-deco]').forEach(el=>{if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);multiSelected.add(el.dataset.decoId);});
-  });
-  refreshMultiSelectionVisuals();
-  notifyLayers();return multiSelected.size;
- };
- window.xingtuClearMultiSelection=function(){multiSelected.clear();refreshMultiSelectionVisuals();notifyLayers();};
+ window.xingtuToggleMultiLayer=function(id){return window.xingtuSelectLayer(id);};
+ window.xingtuSelectAllLayers=function(){return 0;};
+ window.xingtuClearMultiSelection=function(){return window.xingtuClearLayerSelection();};
+ window.xingtuClearLayerSelection=function(){multiSelected.clear();selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;notifySelection('none');notifyLayers();return true;};
  window.xingtuSelectedLayersHtml=function(){
-  const ids=multiSelected.size?multiSelected:new Set([directLayer(selectedImage||selectedText)].filter(Boolean).map(ensureLayerId));
+  const ids=new Set([selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"")].filter(Boolean));
   if(!ids.size)return '';
   const out=[];
   Array.from(root.children).forEach(node=>{
@@ -490,9 +484,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   notifyLayers();notifyChanged();return true;
  };
  window.xingtuFormatPaint=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;const cs=getComputedStyle(e),props=['color','backgroundColor','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','textAlign','textDecoration','textTransform','textShadow','borderColor','borderStyle','borderWidth','borderRadius','opacity'];const styles={};props.forEach(p=>{styles[p]=cs[p];});formatClipboard={styles};return true;};
- window.xingtuApplyFormatPaint=function(){if(!formatClipboard)return false;const ids=multiSelected.size?Array.from(multiSelected):[selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"")].filter(Boolean);let applied=0;ids.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e){Object.entries(formatClipboard.styles).forEach(([p,v])=>{if(v)e.style[p]=v;});applied++;}});if(applied){notifyChanged();return true;}return false;};
+ window.xingtuApplyFormatPaint=function(){if(!formatClipboard)return false;const ids=[selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"")].filter(Boolean);let applied=0;ids.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e){Object.entries(formatClipboard.styles).forEach(([p,v])=>{if(v)e.style[p]=v;});applied++;}});if(applied){notifyChanged();return true;}return false;};
  window.xingtuDeleteLayer=function(id){const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(!e)return false;e.remove();multiSelected.delete(id);if(String(id).startsWith('deco-')&&selectedDecorationId===id){selectedDecorationId=null;notifySelection(selectedImage?'image':'none');}else if(!String(id).startsWith('deco-')){if(selectedImage&&directLayer(selectedImage)===e)selectedImage=null;if(selectedText&&directLayer(selectedText)===e)selectedText=null;if(!selectedImage&&!selectedText)notifySelection('none');}notifyChanged();return true;};
- window.xingtuDeleteMulti=function(){const ids=Array.from(multiSelected);ids.forEach(id=>{const e=root.querySelector('[data-deco-id="'+id+'"]')||Array.from(root.children).find(n=>n.dataset.layerId===id);if(e)e.remove();});multiSelected.clear();selectedImage=null;selectedText=null;selectedImageFrame=null;selectedDecorationId=null;notifySelection('none');notifyChanged();};
+ window.xingtuDeleteMulti=function(){const id=selectedDecorationId||(selectedImage||selectedText?ensureLayerId(directLayer(selectedImage||selectedText)):"");return id?window.xingtuDeleteLayer(id):false;};
  window.xingtuSelectLayer=function(id){
   multiSelected.clear();
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(el){selectImageDecoration(el);notifyLayers();return true;}return false;}
@@ -833,7 +827,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var canvasHtml by remember { mutableStateOf("") }
     var layerItems by remember { mutableStateOf(emptyList<XingtuV4Layer>()) }
     var selectedLayerId by remember { mutableStateOf("") }
-    var layerPanelSection by remember { mutableStateOf("内容") }
+    var layerContentsDialog by remember { mutableStateOf(false) }
+    var layerPanelSection by remember { mutableStateOf("顺序") }
     var selectedImageFile by remember { mutableStateOf(returnImageOnResume) }
     val initialTool = remember(vm.screen) {
         vm.screen.substringAfter(":", "").takeIf { it == "crop" || it == "color" || it == "decoration" }
@@ -1310,7 +1305,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                                 val html = runCatching { org.json.JSONTokener(raw ?: "null").nextValue() as? String }.getOrNull().orEmpty()
                                                 if (html.isBlank()) vm.toast("请先选择要收藏的图层")
                                                 else {
-                                                    val chosen = layerItems.filter { it.selected || it.id == selectedLayerId }
+                                                    val chosen = layerItems.filter { it.active }
                                                     val rootCount = chosen.count { it.depth == 0 }
                                                     val title = if (rootCount > 1) "图层组合收藏" else (chosen.firstOrNull()?.name ?: "图层收藏")
                                                     vm.saveStyle(StyleModule(vm.newId(), title, "默认", html, System.currentTimeMillis().toString(), type = "component", isFavorite = true))
@@ -1326,8 +1321,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                     }
                     "操作" -> {
                         val id = selectedLayerId
-                        val currentLayerSelected = layerItems.firstOrNull { it.id == id }?.selected == true
-                        val actions = listOf("复制图层", "粘贴图层", "创建副本", if (currentLayerSelected) "取消选中" else "选择图层", "全选", "取消选择")
+                        val actions = listOf("复制图层", "粘贴图层", "创建副本", "取消选择")
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             actions.chunked(3).forEach { rowItems ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1338,9 +1332,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                                     "复制图层" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuCopyLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
                                                     "粘贴图层" -> webView?.evaluateJavascript("xingtuPasteLayer()", null)
                                                     "创建副本" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuDuplicateLayer(${JSONObject.quote(id)})", null) else vm.toast("请先选择图层")
-                                                     "选择图层", "取消选中" -> if (id.isNotBlank()) webView?.evaluateJavascript("xingtuToggleMultiLayer(" + JSONObject.quote(id) + ")", null) else vm.toast("请先选择图层")
-                                                    "全选" -> { webView?.evaluateJavascript("xingtuSelectAllLayers()", null); vm.toast("已全选画布图层") }
-                                                    "取消选择" -> { webView?.evaluateJavascript("xingtuClearMultiSelection()", null); selectedLayerId = "" }
+                                                     "取消选择" -> { webView?.evaluateJavascript("xingtuClearLayerSelection()", null); selectedLayerId = "" }
                                                 }
                                             }
                                         }
@@ -1366,13 +1358,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                         }
                     }
                     "删除" -> {
-                        val selectedItems = layerItems.filter { it.selected || it.id == selectedLayerId }
-                        val hasSelection = selectedLayerId.isNotBlank() || selectedItems.isNotEmpty()
+                        val selectedItems = layerItems.filter { it.id == selectedLayerId }
+                        val hasSelection = selectedItems.isNotEmpty()
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             XingtuV4ToolButton("删除图层", "删除", Color(0xFFE07B7B)) {
                                 if (!hasSelection) vm.toast("请先选择要删除的图层")
-                                else if (selectedItems.size > 1) webView?.evaluateJavascript("xingtuDeleteMulti()", null)
-                                else webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(selectedLayerId.ifBlank { selectedItems.first().id })})", null)
+                                else webView?.evaluateJavascript("xingtuDeleteLayer(${JSONObject.quote(selectedItems.first().id)})", null)
                             }
                         }
                     }
@@ -1380,7 +1371,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4PanelActionBar(
                     onClose = { panelVisible = false },
                     onConfirm = { panelVisible = false },
-                    tabs = listOf("内容", "顺序", "样式", "操作", "管理", "删除"),
+                    tabs = listOf("顺序", "样式", "操作", "管理", "删除"),
                     selectedTab = layerPanelSection,
                     onTab = { layerPanelSection = it }
                 )
@@ -1608,7 +1599,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = {
                     selected = XingtuV4Selection.NONE
-                    panelTab = "图层"; selectedLayerId = ""; panelVisible = true
+                     layerPanelSection = "顺序"; panelTab = "图层"; panelVisible = true
                     webView?.evaluateJavascript("xingtuRefreshLayers()", null)
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
