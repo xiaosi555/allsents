@@ -40,7 +40,7 @@ fun XingtuGroupEditScreen(
     onSave: (List<OverlayItem>, (Boolean) -> Unit) -> Unit,
     onAddLayer: () -> Unit = {},
 ) {
-    val session = remember(document.groupId) { XingtuOverlaySession(initialItems) }
+    val session = remember(document.groupId) { XingtuOverlaySession(initialItems, minimumItemCount = 2) }
     var panelTab by remember(document.groupId) { mutableStateOf("图层") }
     // 组内编辑优先保留完整画布；需要图层或工具时再从画布入口展开面板。
     var panelVisible by remember(document.groupId) { mutableStateOf(false) }
