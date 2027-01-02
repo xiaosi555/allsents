@@ -61,8 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import com.shiwanju.app.xingtu.overlay.XingtuOverlaySession
-import com.shiwanju.app.xingtu.overlay.XingtuGroupOverlayDocument
-import com.shiwanju.app.xingtu.overlay.XingtuGroupMemberSnapshot
 import com.shiwanju.app.xingtu.overlay.OverlayItem
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayCanvas
 import com.shiwanju.app.xingtu.overlay.XingtuOverlayPanel
@@ -245,12 +243,6 @@ private class XingtuV4Bridge(
     @JavascriptInterface fun exportReady(dataUrl: String) { main.post { onExport(dataUrl) } }
     @JavascriptInterface fun groupExported(json: String) { main.post { onGroupExport(json) } }
 }
-
-private data class XingtuGroupEditState(
-    val document: XingtuGroupOverlayDocument,
-    val items: List<OverlayItem>,
-    val bitmap: Bitmap,
-)
 
 private class XingtuV4AssetClient(private val context: Context, private val onReady: () -> Unit) : WebViewClient() {
     override fun onPageFinished(view: WebView?, url: String?) {
@@ -824,7 +816,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.addEventListener('blur',function(){resetGroupEditorGestures(true);});
  function setGroupCanvasIsolation(id){const g=groupById(id),allowed=new Set(g?g.memberIds:[]),allowedRoots=new Set((g?g.memberIds:[]).map(mid=>String(mid).startsWith('deco-')?ensureLayerId(directLayer(groupMemberNode(mid))):mid));Array.from(root.children).forEach(node=>{const layerId=ensureLayerId(node);if(g&&allowedRoots.has(layerId))node.removeAttribute('data-group-editing-hidden');else node.setAttribute('data-group-editing-hidden','true');});Array.from(root.querySelectorAll('[data-deco-id]')).forEach(deco=>{const decoIsMember=allowed.has(deco.dataset.decoId);if(g&&decoIsMember)deco.removeAttribute('data-group-editing-hidden');else deco.setAttribute('data-group-editing-hidden','true');});}
  function clearGroupCanvasIsolation(){root.querySelectorAll('[data-group-editing-hidden]').forEach(node=>node.removeAttribute('data-group-editing-hidden'));}
- window.xingtuEnterLayerGroup=function(id){if(groupEditContext.groupId===id)return window.xingtuExitLayerGroup();const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;groupOuterSelectionSnapshot=snapshotOuterSelection();resetGroupEditorGestures();groupEditContext.groupId=id;groupEditContext.selectedMemberId=null;groupEditContext.activeTool=null;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifyLayers();if(window.XingtuBridge&&XingtuBridge.groupExported)XingtuBridge.groupExported(window.xingtuExportLayerGroup(id));return true;};
+  window.xingtuEnterLayerGroup=function(id){if(groupEditContext.groupId===id)return true;const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;if(groupEditContext.groupId)window.xingtuExitLayerGroup();groupOuterSelectionSnapshot=snapshotOuterSelection();resetGroupEditorGestures();groupEditContext.groupId=id;groupEditContext.selectedMemberId=null;groupEditContext.activeTool=null;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifySelection('none');notifyChanged(false);return true;};
  window.xingtuExitLayerGroup=function(){resetGroupEditorGestures();clearGroupCanvasIsolation();groupEditContext.groupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});restoreOuterSelection();notifyTextFormatState();notifyLayers();return true;};
  window.xingtuSetGroupActiveTool=function(tool){if(!groupEditContext.isEditing)return false;groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuExportLayerGroup=function(groupId){
@@ -1637,7 +1629,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     var favoriteHtmlDraft by remember { mutableStateOf("") }
     var textEditing by remember { mutableStateOf(false) }
     var webReady by remember { mutableStateOf(false) }
-    var groupEditState by remember { mutableStateOf<XingtuGroupEditState?>(null) }
     var imageOpacity by remember { mutableFloatStateOf(100f) }
     var imageWidth by remember { mutableFloatStateOf(100f) }
     var imageRadius by remember { mutableFloatStateOf(0f) }
@@ -1688,7 +1679,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
     val textPanelStateHolder = rememberSaveableStateHolder()
 
     var sharedPickerVisible by remember { mutableStateOf(false) }
-    var pendingGroupImage by remember { mutableStateOf<Bitmap?>(null) }
     var sharedPickerMode by remember { mutableStateOf("insert") }
     fun openSharedPhotoPicker(mode: String) {
         sharedPickerMode = mode
@@ -1733,15 +1723,13 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 error(if (sharedPickerMode == "background") "背景图片不能超过 25 MB" else "图片文件过大（最大 25 MB）")
             }
             if (sharedPickerMode == "group") {
-                val decoded = BitmapFactory.decodeFile(target.absolutePath)
-                if (decoded == null) {
-                    target.delete()
-                    error("无法解码图片")
-                }
-                pendingGroupImage = decoded
-                target.delete()
+                val url = "https://xingtu.local/assets/" + target.name
+                webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                selectedImageFile = target.name
+                selected = XingtuV4Selection.IMAGE
+                panelVisible = false
                 sharedPickerVisible = false
-                vm.toast("图片已加入编组，调整位置后保存")
+                vm.toast("图片已添加到当前编组")
             } else if (sharedPickerMode == "background") {
                 canvasBackgroundImageFile = target.name
                 persistCanvasSettings()
@@ -1802,6 +1790,12 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             textEditing -> { textEditing = false; webView?.evaluateJavascript("xingtuEndTextEdit()", null) }
             layerContentsDialog -> { layerContentsDialog = false }
+            layerItems.any { it.isGroup && it.expanded } -> {
+                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
+                panelVisible = false
+                selected = XingtuV4Selection.NONE
+                decorationTabHistory.clear()
+            }
             panelVisible && selected == XingtuV4Selection.DECORATION && decorationTabHistory.isNotEmpty() -> {
                 panelTab = decorationTabHistory.removeAt(decorationTabHistory.lastIndex)
             }
@@ -1977,30 +1971,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 vm.toast("图片已保存到相册 / Pictures/醒图")
                             }.onFailure { vm.toast("导出失败：" + (it.message ?: "未知错误")) }
                         },
-                        onGroupExport = { raw ->
-                            val document = XingtuGroupOverlayDocument.fromExportJson(raw)
-                            if (document == null) {
-                                vm.toast("组内存在暂不支持的成员，暂时无法进入原生编辑器")
-                                webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                            } else {
-                                val mediaDir = File(context.filesDir, "xingtu_v4_media")
-                                val items = document.toOverlayItems { name ->
-                                    val safeName = name.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,160}")) } ?: return@toOverlayItems null
-                                    runCatching { BitmapFactory.decodeFile(File(mediaDir, safeName).absolutePath) }.getOrNull()
-                                }
-                                if (items == null) {
-                                    vm.toast("组内图片资源无法读取，原组内容未修改")
-                                    webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                                } else {
-                                    val width = document.canvasWidth.coerceIn(320, 1600)
-                                    val ratio = document.canvasHeight.toFloat() / document.canvasWidth.coerceAtLeast(1)
-                                    val height = (width * ratio).toInt().coerceIn(320, 2400)
-                                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                                    groupEditState = XingtuGroupEditState(document, items, bitmap)
-                                }
-                            }
-                        }
-                    ), "XingtuBridge")
+), "XingtuBridge")
                     webViewClient = XingtuV4AssetClient(ctx) {
                         webReady = true
                         evaluateJavascript("xingtuRestorePersistentState(${JSONObject.quote(savedDocumentState)})", android.webkit.ValueCallback { _ ->
@@ -2761,108 +2732,11 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
     }
-    if (sharedPickerVisible && sharedPickerMode != "group") {
-        SharedPhotoPickerScreen(
-            onPick = ::handleSharedPickedImage,
-            onClose = { sharedPickerVisible = false }
-        )
-    }
-    }
-
-    if (sharedPickerVisible && sharedPickerMode == "group") {
+    if (sharedPickerVisible) {
         Box(Modifier.fillMaxSize().zIndex(2000f)) {
             SharedPhotoPickerScreen(
                 onPick = ::handleSharedPickedImage,
                 onClose = { sharedPickerVisible = false }
             )
         }
-    }
-
-    if (groupEditState != null) {
-        val editing = groupEditState!!
-        Box(Modifier.fillMaxSize().zIndex(1000f)) {
-            XingtuGroupEditScreen(
-                document = editing.document,
-                initialItems = editing.items,
-                canvasBitmap = editing.bitmap,
-                pendingImage = pendingGroupImage,
-                onImageConsumed = { pendingGroupImage = null },
-                onAddLayer = { openSharedPhotoPicker("group") },
-                onCancel = {
-                    webView?.evaluateJavascript("xingtuExitLayerGroup()", null)
-                    groupEditState = null
-                },
-                onSave = { editedItems, complete ->
-                    if (editedItems.size < 2) {
-                        vm.toast("一个编组至少保留两个成员")
-                        complete(false)
-                    } else {
-                        val originalById = editing.document.members.associateBy { it.memberId }
-                        val mediaDir = File(context.filesDir, "xingtu_v4_media").apply { mkdirs() }
-                        val createdGroupAssets = mutableListOf<File>()
-                        fun cleanupCreatedGroupAssets() {
-                            createdGroupAssets.forEach { runCatching { it.delete() } }
-                            createdGroupAssets.clear()
-                        }
-                        fun persistGroupBitmap(item: OverlayItem): String? {
-                            val bitmap = item.bitmapOverride?.bitmap ?: item.image?.bitmap ?: return null
-                            val name = "group_member_" + vm.newId() + ".png"
-                            val output = File(mediaDir, name)
-                            return runCatching {
-                                output.outputStream().use { stream ->
-                                    if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) error("图片保存失败")
-                                }
-                                createdGroupAssets += output
-                                name
-                            }.getOrElse {
-                                output.delete()
-                                null
-                            }
-                        }
-                        val merged = editedItems.mapIndexedNotNull { index, item ->
-                            val original = originalById[item.id]
-                            val needsAssetWrite = item.bitmapOverride != null || (original == null && item.image != null)
-                            val assetName = if (needsAssetWrite) persistGroupBitmap(item) else original?.assetName.orEmpty()
-                            if (needsAssetWrite && assetName.isNullOrBlank()) null
-                            else if (original != null) {
-                                val updated = original.mergeFrom(item).copy(zIndex = index)
-                                if (needsAssetWrite) updated.copy(
-                                    assetName = assetName!!,
-                                    sourceJson = JSONObject(updated.sourceJson).put("src", "https://xingtu.local/assets/$assetName").toString()
-                                ) else updated
-                            } else XingtuGroupMemberSnapshot.fromOverlayItem(item, editing.document.canvasWidth, index, assetName.orEmpty())
-                        }
-                        if (merged.size != editedItems.size) {
-                            cleanupCreatedGroupAssets()
-                            vm.toast("新成员类型暂不支持写回，请保留原成员后再保存")
-                            complete(false)
-                        } else {
-                        val payload = XingtuGroupMemberSnapshot.encodeArray(merged)
-                        val target = webView
-                        if (target == null) {
-                            cleanupCreatedGroupAssets()
-                            vm.toast("编辑页面尚未就绪，暂时无法保存")
-                            complete(false)
-                        } else {
-                            target.evaluateJavascript(
-                                "xingtuApplyLayerGroupEdit(${JSONObject.quote(editing.document.groupId)},${JSONObject.quote(payload)})"
-                            ) { result ->
-                                val success = result == "true"
-                                if (success) {
-                                    createdGroupAssets.clear()
-                                    groupEditState = null
-                                    complete(true)
-                                } else {
-                                    cleanupCreatedGroupAssets()
-                                    vm.toast("组内容写回失败，编辑内容仍保留，可重试保存")
-                                    complete(false)
-                                }
-                            }
-                        }
-                        }
-                    }
-                }
-            )
-        }
-    }
-}
+    }}
