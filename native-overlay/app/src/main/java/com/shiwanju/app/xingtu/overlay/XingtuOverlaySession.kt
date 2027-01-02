@@ -19,7 +19,7 @@ import kotlin.random.Random
  * Xingtu 4.0 adapter for the original photo OverlaySession.
  * Keeps the original OverlayItem objects as the single source of truth for preview and export.
  */
-class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
+class XingtuOverlaySession(initial: List<OverlayItem> = emptyList(), private val minimumItemCount: Int = 0) {
     var frameParams by mutableStateOf(FrameParams())
     var backdropParams by mutableStateOf(BackdropParams())
     var items by mutableStateOf(initial)
@@ -300,11 +300,26 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun remove(id: String) {
         val target = items.firstOrNull { it.id == id } ?: return
-        if (target.locked) return
+        if (target.locked || items.size <= minimumItemCount) return
         recordItemChange()
         items = items.filterNot { it.id == id }
         if (selectedId == id) selectedId = null
     }
+
+    /** Lock state and visibility are layer-management controls, so they remain usable on locked layers. */
+    fun toggleLayerLock(id: String) {
+        val current = items.firstOrNull { it.id == id } ?: return
+        recordItemChange()
+        items = items.map { if (it.id == id) it.copy(locked = !current.locked) else it }
+    }
+
+    fun toggleLayerVisibility(id: String) {
+        val current = items.firstOrNull { it.id == id } ?: return
+        recordItemChange()
+        items = items.map { if (it.id == id) it.copy(visible = !current.visible) else it }
+    }
+
+    val canRemoveLayer: Boolean get() = items.size > minimumItemCount
 
     fun duplicate(id: String): String? {
         val source = items.firstOrNull { it.id == id } ?: return null
