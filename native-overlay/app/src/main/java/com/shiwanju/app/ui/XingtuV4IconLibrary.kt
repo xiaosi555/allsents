@@ -109,7 +109,7 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
 
     // Layer style
     "复制样式" -> "Paintbrush"
-    "应用样式", "应用格式", "完成", "确认" -> "Check"
+    "应用样式", "应用格式", "粘贴样式", "复制样式", "完成", "确认" -> "Paintbrush"
     "收藏", "图文收藏" -> "Star"
 
     // Layer operations and selection
@@ -117,6 +117,9 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "粘贴", "粘贴图层" -> "Clipboard"
     "创建副本" -> "Duplicate"
     "全选" -> "CheckSquare"
+    "取消全选" -> "SquareMinus"
+    "多选" -> "ListChecks"
+    "取消多选" -> "ListX"
     "取消选择", "取消选中" -> "Close"
     "选择图层" -> "CheckSquare"
 
@@ -128,7 +131,7 @@ internal fun xingtuV4IconForLabel(label: String): String = when (label) {
     "删除图层", "删除多选", "移除", "移除图片" -> "Trash2"
 
     // Editor navigation and tools
-    "Aa", "编辑", "文字", "文本" -> "LetterT"
+    "Aa", "文字", "文本" -> "LetterT"
     "字体" -> "Type"
     "字形" -> "Bold"
     "排版", "对齐", "左对齐", "居中", "右对齐" -> "AlignLeft"
@@ -188,6 +191,10 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         "ArrowUpDown" -> "sort"
         "Paintbrush" -> "paintbrush-vertical"
         "Settings2" -> "settings"
+        "Pencil" -> "pencil"
+        "ListChecks" -> "list-checks"
+        "ListX" -> "list-x"
+        "SquareMinus" -> "square-minus"
         "ListPlus" -> "list-plus"
         "ListMinus" -> "list-minus"
         "CheckSquare" -> "check-square"
