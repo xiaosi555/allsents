@@ -42,6 +42,7 @@ fun XingtuV4CategoryActionDock(
     accent: Color,
     muted: Color,
     confirmEnabled: Boolean = true,
+    iconlessTabs: Set<String> = emptySet(),
 ) {
     val scrollState = rememberScrollState()
     Row(
@@ -74,7 +75,7 @@ fun XingtuV4CategoryActionDock(
                 ) {
                     tabs.forEachIndexed { index, label ->
                         val active = selectedTab == label
-                        val iconTabs = label in iconTabLabels
+                        val iconTabs = label in iconTabLabels && label !in iconlessTabs
                         Column(
                             Modifier.widthIn(min = tabWidths[index].dp).fillMaxHeight()
                                 .clickable { onTab(label) }.padding(horizontal = 3.dp),
