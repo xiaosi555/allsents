@@ -892,7 +892,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(!multiSelectMode){
    multiSelectMode=true;
    if(selectedGroupId&&!currentLayerGroupId&&groupById(selectedGroupId))multiSelected.add(selectedGroupId);
-   else if(selectedImage||selectedText){
+   else if(selectedDecorationId){
+    const id=selectedDecorationId,owner=readLayerGroups().find(g=>g.memberIds.includes(id));
+    if((currentLayerGroupId&&owner&&owner.id===currentLayerGroupId)||(!currentLayerGroupId&&!owner))multiSelected.add(id);
+   }else if(selectedImage||selectedText){
     const node=directLayer(selectedImage||selectedText);
     if(node){
      const id=ensureLayerId(node),owner=readLayerGroups().find(g=>g.memberIds.includes(id));
