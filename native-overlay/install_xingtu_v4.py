@@ -18,6 +18,8 @@ APP_SLIDER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/u
 ICON_LIBRARY_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuV4IconLibrary.kt"
 PHOTO_PICKER_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/SharedPhotoPicker.kt"
 IMAGE_EDIT_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuImageEditScreen.kt"
+GROUP_EDIT_OVERLAY = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/ui/XingtuGroupEditScreen.kt"
+GROUP_BRIDGE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/xingtu/overlay/XingtuGroupOverlayBridge.kt"
 OVERLAY_ENGINE = ROOT / "native-overlay/app/src/main/java/com/shiwanju/app/xingtu/overlay"
 OVERLAY_ENGINE_FILES = [
     "OverlayModel.kt",
@@ -50,6 +52,7 @@ OVERLAY_ENGINE_FILES = [
     "XingtuFramePanel.kt",
     "XingtuBackdropPanel.kt",
     "OverlayRenderer.kt",
+    "XingtuGroupOverlayBridge.kt",
 ]
 TARGET = UI / "XingtuEditorScreenV4.kt"
 PANEL_TARGET = UI / "XingtuV4TextEditorPanel.kt"
@@ -60,6 +63,7 @@ APP_SLIDER_TARGET = UI / "AppStyledSlider.kt"
 ICON_LIBRARY_TARGET = UI / "XingtuV4IconLibrary.kt"
 PHOTO_PICKER_TARGET = UI / "SharedPhotoPicker.kt"
 IMAGE_EDIT_TARGET = UI / "XingtuImageEditScreen.kt"
+GROUP_EDIT_TARGET = UI / "XingtuGroupEditScreen.kt"
 PHOTO_ENGINE = ROOT / "native-overlay/app/src/main/java/com/taoo/xiutu"
 PHOTO_ENGINE_TARGET = ROOT / "source/ShiWanJu-Android/app/src/main/java/com/taoo/xiutu"
 PHOTO_ENGINE_FILES = [
@@ -72,7 +76,7 @@ PHOTO_ENGINE_FILES = [
     "tools/adjust/AdjustRender.kt",
 ]
 
-for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, SLIDER_OVERLAY, APP_SLIDER_OVERLAY, ICON_LIBRARY_OVERLAY, PHOTO_PICKER_OVERLAY, IMAGE_EDIT_OVERLAY, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
+for path in (MAIN, LAYOUT, OVERLAY, PANEL_OVERLAY, CROP_OVERLAY, COLOR_OVERLAY, SLIDER_OVERLAY, APP_SLIDER_OVERLAY, ICON_LIBRARY_OVERLAY, PHOTO_PICKER_OVERLAY, IMAGE_EDIT_OVERLAY, GROUP_EDIT_OVERLAY, GROUP_BRIDGE, *(PHOTO_ENGINE / item for item in PHOTO_ENGINE_FILES), *(OVERLAY_ENGINE / item for item in OVERLAY_ENGINE_FILES)):
     if not path.is_file():
         raise SystemExit(f"Xingtu 4.0 install: required source missing: {path}")
 
@@ -103,6 +107,7 @@ shutil.copy2(APP_SLIDER_OVERLAY, APP_SLIDER_TARGET)
 shutil.copy2(ICON_LIBRARY_OVERLAY, ICON_LIBRARY_TARGET)
 shutil.copy2(PHOTO_PICKER_OVERLAY, PHOTO_PICKER_TARGET)
 shutil.copy2(IMAGE_EDIT_OVERLAY, IMAGE_EDIT_TARGET)
+shutil.copy2(GROUP_EDIT_OVERLAY, GROUP_EDIT_TARGET)
 for relative in PHOTO_ENGINE_FILES:
     target = PHOTO_ENGINE_TARGET / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -193,11 +198,13 @@ check_slider = SLIDER_TARGET.read_text(encoding="utf-8")
 check_icon_library = ICON_LIBRARY_TARGET.read_text(encoding="utf-8")
 check_photo_picker = PHOTO_PICKER_TARGET.read_text(encoding="utf-8")
 check_image_edit = IMAGE_EDIT_TARGET.read_text(encoding="utf-8")
+check_group_edit = GROUP_EDIT_TARGET.read_text(encoding="utf-8")
 check_engine = {relative: (PHOTO_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in PHOTO_ENGINE_FILES}
 check_overlay = {relative: (OVERLAY_ENGINE_TARGET / relative).read_text(encoding="utf-8") for relative in OVERLAY_ENGINE_FILES}
 required = {
     "shared photo picker": (check_photo_picker, "fun SharedPhotoPickerScreen("),
     "image editor uses shared picker": (check_image_edit, "SharedPhotoPickerScreen("),
+    "group editor screen": (check_group_edit, "fun XingtuGroupEditScreen("),
     "route": (check_main + check_layout, route),
     "import": (check_main, import_line),
     "layout entry": (check_layout, 'onClick = { vm.screen = "xingtu_article_editor_v4" }'),
@@ -225,6 +232,7 @@ required = {
     "original overlay model": (check_overlay["OverlayModel.kt"], "data class OverlayItem"),
     "original overlay drawing": (check_overlay["OverlayDrawing.kt"], "object OverlayDrawing"),
     "original overlay renderer": (check_overlay["OverlayRenderer.kt"], "object OverlayRenderer"),
+    "group overlay bridge": (check_overlay["XingtuGroupOverlayBridge.kt"], "data class XingtuGroupOverlayDocument"),
     "original font store": (check_overlay["FontStore.kt"], "object FontStore"),
     "native overlay canvas": (check_overlay["XingtuOverlayCanvas.kt"], "fun XingtuOverlayCanvas"),
     "native overlay panel": (check_overlay["XingtuOverlayPanel.kt"], "fun XingtuOverlayPanel"),
