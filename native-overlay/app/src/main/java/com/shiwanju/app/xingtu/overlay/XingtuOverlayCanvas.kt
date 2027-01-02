@@ -254,13 +254,15 @@ fun XingtuOverlayCanvas(
                                         style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
                                     )
                                 }
-                                Box(
-                                    Modifier.align(Alignment.TopStart).size(28.dp).clip(CircleShape)
-                                        .background(Color.White).pointerInput(item.id) {
-                                            detectTapGestures(onTap = { session.remove(item.id) })
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) { Icon(sym("xmark"), null, tint = Color.Black, modifier = Modifier.size(14.dp)) }
+                                if (session.canRemoveLayer) {
+                                    Box(
+                                        Modifier.align(Alignment.TopStart).size(28.dp).clip(CircleShape)
+                                            .background(Color.White).pointerInput(item.id) {
+                                                detectTapGestures(onTap = { session.remove(item.id) })
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) { Icon(sym("xmark"), null, tint = Color.Black, modifier = Modifier.size(14.dp)) }
+                                }
                                 Box(
                                     Modifier.align(Alignment.TopEnd).size(28.dp).clip(CircleShape)
                                         .background(Color.White).pointerInput(item.id) {
