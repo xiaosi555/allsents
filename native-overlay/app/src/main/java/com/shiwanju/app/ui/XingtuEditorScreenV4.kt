@@ -848,7 +848,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const updates=typeof raw==='string'?JSON.parse(raw):raw;
   if(!Array.isArray(updates)||updates.length<2)return false;
   const incoming=new Map(updates.map(item=>[item.memberId,item]));
-  if(incoming.size!==updates.length||updates.some(item=>!group.memberIds.includes(item.memberId)))return false;
+  if(incoming.size!==updates.length)return false;
+  const addedItems=updates.filter(item=>!group.memberIds.includes(item.memberId));
+  if(addedItems.some(item=>!['text','shape'].includes(item.type)||!item.rawHtml))return false;
   const removedIds=group.memberIds.filter(id=>!incoming.has(id));
   const removedNodes=removedIds.map(groupMemberNode);
   if(removedNodes.some(node=>!node))return false;
@@ -859,8 +861,20 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const channels=[value.r,value.g,value.b].map(v=>Math.round(Math.max(0,Math.min(1,Number(v)||0))*255));
    return 'rgba('+channels.join(',')+','+Math.max(0,Math.min(1,alpha))+')';
   };
+  const createdNodes=[];
+  addedItems.forEach(item=>{
+   const template=document.createElement('template');template.innerHTML=String(item.rawHtml||'').trim();
+   const node=template.content.firstElementChild;
+   if(!node||template.content.children.length!==1||node.dataset.layerId!==item.memberId)throw new Error('invalid_new_group_member');
+   createdNodes.push({item,node});
+  });
   const plans=updates.map(item=>{
-   const node=groupMemberNode(item.memberId);if(!node||!group.memberIds.includes(item.memberId))throw new Error('missing_group_member');
+   let node=groupMemberNode(item.memberId);
+   if(!node){
+    const created=createdNodes.find(entry=>entry.item.memberId===item.memberId);
+    if(!created)throw new Error('missing_group_member');
+    node=created.node;
+   }
    const source=JSON.parse(item.sourceJson||'{}');
    const oldDisplay=node.style.display,oldVisibility=node.style.visibility;
    if(source.visible===false){node.style.display='';node.style.visibility='';}
@@ -871,6 +885,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const angle=(Number(source.groupRotation)||0)*Math.PI/180,scale=Math.max(.01,Number(source.groupScale)||1);
    return {item,node,source,dx:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,dy:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};
   });
+  createdNodes.forEach(({node})=>root.appendChild(node));
   plans.forEach(({item,node,source,dx,dy})=>{
    ensureSeparatedLayerTransform(node);
    setTransformPart(node,'member','x',numberStyle(node,'--member-x',0)+dx);
@@ -942,7 +957,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    if(Number.isFinite(Number(item.zIndex)))node.style.zIndex=String(item.zIndex);
   });
   const orderedIds=updates.slice().sort((a,b)=>Number(a.zIndex||0)-Number(b.zIndex||0)).map(item=>item.memberId);
-  // 删除只在保存阶段提交；先完成剩余成员的变换与排序，再同步组成员表。
+  // 新成员和删除操作在保存时一次性提交。
   removedNodes.forEach(node=>node.remove());
   group.memberIds=orderedIds.slice();
   writeLayerGroups(readLayerGroups().map(entry=>entry.id===groupId?group:entry));
