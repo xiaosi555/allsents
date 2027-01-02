@@ -170,7 +170,8 @@ private data class XingtuV4Layer(
     val active: Boolean = false,
     val visible: Boolean = true,
     val locked: Boolean = false,
-    val preview: String = ""
+    val preview: String = "",
+    val multiSelectMode: Boolean = false
 )
 
 private class XingtuV4Bridge(
