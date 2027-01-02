@@ -184,6 +184,7 @@ internal fun XingtuV4DockIcon(kind: String, tint: Color, modifier: Modifier = Mo
         "Lock" -> "lock"
         "LockOpen" -> "lock-open"
         "Close" -> "close"
+        "Check" -> "check"
         "ArrowUpDown" -> "sort"
         "Paintbrush" -> "paintbrush-vertical"
         "Settings2" -> "settings"
