@@ -228,7 +228,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 #canvas table{width:100%;border-collapse:collapse;table-layout:fixed}#canvas td,#canvas th{border:1px solid #dfe4e0;padding:8px;min-width:24px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
 #canvas a{color:#16865a;text-decoration:underline}#canvas hr{border:0;border-top:1px solid #e1e5e2;margin:22px 0}
 #canvas video,#canvas iframe{max-width:100%}#canvas svg{max-width:100%;height:auto}
-#canvas .selected{outline:1px dashed #159765;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #159765;outline-offset:2px}
+#canvas .selected{outline:1px dashed #159765;outline-offset:3px;border-radius:2px}#canvas img.selected{outline:2px solid #159765;outline-offset:2px}#canvas .multi-selected{outline:2px dashed #3987f7!important;outline-offset:3px!important;border-radius:3px}#canvas img.multi-selected{outline:2px solid #3987f7!important;outline-offset:3px!important}#canvas [data-deco].multi-selected{outline:2px dashed #3987f7!important;outline-offset:2px!important}
 </style></head><body>
 <div id="canvas" contenteditable="true">
 <p>点击文字对象即可选中。你可以直接编辑文字，再使用下方字体、样式、排版和透明度面板。</p>
@@ -269,7 +269,17 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  }
  function directLayer(node){let n=node;while(n&&n.parentElement!==root)n=n.parentElement;return n&&n.parentElement===root?n:null;}
  function ensureLayerId(node){const layer=directLayer(node);if(!layer)return '';if(!layer.dataset.layerId)layer.dataset.layerId='layer-'+(++layerSeq);return layer.dataset.layerId;}
+ function refreshMultiSelectionVisuals(){
+  root.querySelectorAll('.multi-selected').forEach(el=>el.classList.remove('multi-selected'));
+  multiSelected.forEach(id=>{
+   const deco=root.querySelector('[data-deco-id="'+id+'"]');
+   if(deco){deco.classList.add('multi-selected');return;}
+   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);
+   if(node)node.classList.add('multi-selected');
+  });
+ }
  function notifyLayers(){
+  refreshMultiSelectionVisuals();
   if(!window.XingtuBridge||!XingtuBridge.layersChanged)return;
   const items=[];
   Array.from(root.children).forEach((node,index)=>{
@@ -436,9 +446,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    multiSelected.add(ensureLayerId(node));
    node.querySelectorAll('[data-deco]').forEach(el=>{if(!el.dataset.decoId)el.dataset.decoId='deco-'+(++decorationSeq);multiSelected.add(el.dataset.decoId);});
   });
+  refreshMultiSelectionVisuals();
   notifyLayers();return multiSelected.size;
  };
- window.xingtuClearMultiSelection=function(){multiSelected.clear();notifyLayers();};
+ window.xingtuClearMultiSelection=function(){multiSelected.clear();refreshMultiSelectionVisuals();notifyLayers();};
  window.xingtuSelectedLayersHtml=function(){
   const ids=multiSelected.size?multiSelected:new Set([directLayer(selectedImage||selectedText)].filter(Boolean).map(ensureLayerId));
   if(!ids.size)return '';
@@ -494,9 +505,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  window.xingtuMoveLayer=function(id,direction){
   if(String(id).startsWith('deco-')){const el=root.querySelector('[data-deco-id="'+String(id)+'"]');if(!el)return false;const z=Number(el.style.zIndex)||20;el.style.zIndex=String(Math.max(1,z+(Number(direction)>0?1:-1)*5));notifyLayers();notifyChanged();return true;}
   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
-  const siblings=Array.from(root.children),i=siblings.indexOf(node),j=i+(Number(direction)>0?1:-1);if(j<0||j>=siblings.length)return false;
-  if(Number(direction)>0)root.insertBefore(siblings[j],node);else root.insertBefore(node,siblings[j]);
-  notifyChanged();return true;
+  const siblings=Array.from(root.children),i=siblings.indexOf(node),j=i+(Number(direction)>0?-1:1);if(j<0||j>=siblings.length)return false;
+  if(Number(direction)>0)root.insertBefore(node,siblings[j]);else root.insertBefore(siblings[j],node);
+  notifyLayers();notifyChanged();return true;
  };
  window.xingtuMoveLayerToEnd=function(id,toFront){
   if(String(id).startsWith('deco-')){
@@ -508,7 +519,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    notifyLayers();notifyChanged();return true;
   }
   const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return false;
-  if(toFront)root.appendChild(node);else root.insertBefore(node,root.firstElementChild);
+  if(toFront)root.insertBefore(node,root.firstElementChild);else root.appendChild(node);
   notifyChanged();return true;
  };
  function cloneDecoration(el){
@@ -1017,7 +1028,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 textEditing = false
                                 webView?.evaluateJavascript("xingtuEndTextEdit()", null)
                             }
-                            if (kind == "none") panelVisible = false
+                            if (kind == "none" && panelTab != "图层") panelVisible = false
                         },
                         onChanged = { state -> canvasHtml = state; canvasPrefs.edit().putString("document_state", state).apply() },
                         onImageSelected = { url ->
@@ -1067,7 +1078,8 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                             }.getOrDefault(emptyList())
                             layerItems = updated
                             val active = updated.firstOrNull { it.active }?.id.orEmpty()
-                            selectedLayerId = active
+                            if (active.isNotBlank()) selectedLayerId = active
+                            else if (selectedLayerId.isNotBlank() && updated.none { it.id == selectedLayerId }) selectedLayerId = ""
                         },
                         onExport = { data ->
                             runCatching {
