@@ -1126,7 +1126,6 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        }
         if (((!panelVisible && selected != XingtuV4Selection.DECORATION) || (panelVisible && panelTab == "图层")) && !cropActive && !adjustActive) {
             Row(
                 Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = if (panelVisible && panelTab == "图层") 76.dp else 14.dp)
@@ -1140,6 +1139,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 XingtuV4DockIcon("Layers", Color.White, Modifier.size(18.dp))
                 Text("内容", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
+        }
         }
         if (!panelVisible && (selected == XingtuV4Selection.TEXT || selected == XingtuV4Selection.IMAGE)) {
             Column {
