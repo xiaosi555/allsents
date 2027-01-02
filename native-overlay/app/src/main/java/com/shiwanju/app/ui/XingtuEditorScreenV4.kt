@@ -824,7 +824,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     textAlign:style.textAlign,letterSpacing:parseFloat(style.letterSpacing)||0,lineHeight:style.lineHeight,
     fontFamily:style.fontFamily,textDecoration:style.textDecorationLine,backgroundColor:style.backgroundColor,
     aspect:rect.width>0?rect.height/rect.width:1,
-    display:style.display,visibility:style.visibility,memberX,memberY,memberScale,memberRotation,groupX,groupY,groupScale,groupRotation};
+    display:style.display,visibility:style.visibility,visible:style.display!=='none'&&style.visibility!=='hidden',memberX,memberY,memberScale,memberRotation,groupX,groupY,groupScale,groupRotation};
    return {memberId:id,type,content:text,assetName,graphicKind:node.dataset.shape||node.dataset.kind||'RECT',
     centerX:canvasRect.width?((rect.left+rect.width/2-canvasRect.left)/canvasRect.width):.5,
     centerY:canvasRect.height?((rect.top+rect.height/2-canvasRect.top)/canvasRect.height):.5,
@@ -844,7 +844,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const canvasRect=root.getBoundingClientRect();if(!canvasRect.width||!canvasRect.height)return false;
   const plans=group.memberIds.map(id=>{
    const item=incoming.get(id),node=groupMemberNode(id);if(!node)throw new Error('missing_group_member');
-   const rect=node.getBoundingClientRect(),source=JSON.parse(item.sourceJson||'{}');
+   const source=JSON.parse(item.sourceJson||'{}');
+   const oldDisplay=node.style.display,oldVisibility=node.style.visibility;
+   if(source.visible===false){node.style.display='';node.style.visibility='';}
+   const rect=node.getBoundingClientRect();
+   node.style.display=oldDisplay;node.style.visibility=oldVisibility;
    const dx=(Number(item.centerX)-((rect.left+rect.width/2-canvasRect.left)/canvasRect.width))*canvasRect.width;
    const dy=(Number(item.centerY)-((rect.top+rect.height/2-canvasRect.top)/canvasRect.height))*canvasRect.height;
    const angle=(Number(source.groupRotation)||0)*Math.PI/180,scale=Math.max(.01,Number(source.groupScale)||1);
