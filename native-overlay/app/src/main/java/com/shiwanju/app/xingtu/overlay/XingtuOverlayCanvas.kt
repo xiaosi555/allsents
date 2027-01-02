@@ -75,6 +75,7 @@ fun XingtuOverlayCanvas(
     modifier: Modifier = Modifier,
     originalBitmap: Bitmap = bitmap,
     onOpenLayers: () -> Unit = {},
+    openPanelOnSelect: Boolean = true,
 ) {
     val density = LocalDensity.current
     var comparing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -155,8 +156,12 @@ fun XingtuOverlayCanvas(
                                 }
                                 .pointerInput(item.id) {
                                     detectTapGestures(
-                                        onTap = { session.requestDecorationEdit(item.id) },
+                                        onTap = {
+                                            session.selectedId = item.id
+                                            if (openPanelOnSelect) session.requestDecorationEdit(item.id)
+                                        },
                                         onDoubleTap = {
+                                            session.selectedId = item.id
                                             session.requestDecorationEdit(item.id)
                                             if (!item.locked && !item.isSticker && !item.isImage && item.graphic == null) {
                                                 session.editText(item.id)
