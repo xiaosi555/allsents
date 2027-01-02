@@ -7,6 +7,39 @@ import org.json.JSONObject
 import java.io.File
 
 /**
+ * 一次完整的 WebView 组导出。只有所有成员都能安全映射时才允许进入原生编辑器，
+ * 避免某个成员导入失败后，用户保存时意外丢失它。
+ */
+data class XingtuGroupOverlayDocument(
+    val groupId: String,
+    val name: String,
+    val canvasWidth: Int,
+    val canvasHeight: Int,
+    val members: List<XingtuGroupMemberSnapshot>,
+) {
+    fun toOverlayItems(bitmapResolver: (String) -> Bitmap? = { null }): List<OverlayItem>? {
+        if (groupId.isBlank() || members.size < 2 || members.any { !it.canEditNatively }) return null
+        val converted = members.sortedBy { it.zIndex }.map { it.toOverlayItem(bitmapResolver) ?: return null }
+        return converted.takeIf { it.size == members.size }
+    }
+
+    companion object {
+        fun fromExportJson(json: String): XingtuGroupOverlayDocument? = runCatching {
+            val root = JSONObject(json)
+            if (!root.optBoolean("ok", false)) return null
+            val members = XingtuGroupMemberSnapshot.parseArray(root.getJSONArray("members").toString())
+            XingtuGroupOverlayDocument(
+                groupId = root.optString("groupId"),
+                name = root.optString("name"),
+                canvasWidth = root.optInt("canvasWidth", 0),
+                canvasHeight = root.optInt("canvasHeight", 0),
+                members = members,
+            ).takeIf { it.groupId.isNotBlank() && it.members.size >= 2 }
+        }.getOrNull()
+    }
+}
+
+/**
  * WebView 组成员与原生 OverlayItem 之间的稳定数据契约。
  *
  * memberId 始终使用 WebView 的 data-layer-id / data-deco-id；
