@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -67,7 +70,7 @@ fun XingtuGroupEditScreen(
     }
     BackHandler(enabled = true) { cancel() }
 
-    Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg)) {
+    Column(Modifier.fillMaxSize().background(XingtuV4FixedDark.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
         XingtuImageEditTopBar(
             onBack = ::cancel,
             onUndo = { if (session.canUndoItems) session.undoItems() },
