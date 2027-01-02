@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.weight
@@ -15,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shiwanju.app.xingtu.overlay.OverlayItem
 import com.shiwanju.app.xingtu.overlay.XingtuGroupOverlayDocument
@@ -32,7 +32,7 @@ fun XingtuGroupEditScreen(
     initialItems: List<OverlayItem>,
     canvasBitmap: Bitmap,
     onCancel: () -> Unit,
-    onSave: (List<OverlayItem>) -> Unit,
+    onSave: (List<OverlayItem>) -> Boolean,
 ) {
     val session = remember(document.groupId) { XingtuOverlaySession(initialItems) }
     var panelTab by remember(document.groupId) { mutableStateOf("图层") }
@@ -47,9 +47,8 @@ fun XingtuGroupEditScreen(
     }
     fun save() {
         if (closed) return
-        closed = true
         session.commitCheckpoint()
-        onSave(session.items.toList())
+        if (onSave(session.items.toList())) closed = true
     }
     BackHandler(enabled = true) { cancel() }
 
