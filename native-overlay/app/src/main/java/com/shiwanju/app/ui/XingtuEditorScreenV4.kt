@@ -912,7 +912,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const active=groups.find(g=>g.id===currentLayerGroupId);
    if(active&&active.locked!==true){
     active.memberIds.forEach(id=>{
-     const node=Array.from(root.children).find(n=>n.dataset.layerId===id);
+     const node=groupMemberNode(id);
      if(node&&root.contains(node)&&node.dataset.layerLocked!=='1')multiSelected.add(id);
     });
    }
