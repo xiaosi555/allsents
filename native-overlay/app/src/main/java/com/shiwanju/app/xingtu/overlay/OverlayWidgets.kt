@@ -158,7 +158,7 @@ fun MiniSlider(
     LaunchedEffect(shown, editing) { if (!editing) input = shown }
     LaunchedEffect(editing) { if (editing) { inputFocusRequester.requestFocus(); keyboard?.show() } }
     Row(
-        modifier.fillMaxWidth().heightIn(min = 40.dp),
+        modifier.fillMaxWidth().height(40.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
