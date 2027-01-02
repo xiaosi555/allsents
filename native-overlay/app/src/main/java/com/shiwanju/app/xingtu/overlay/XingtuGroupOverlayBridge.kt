@@ -107,6 +107,9 @@ data class XingtuGroupMemberSnapshot(
      * 只更新原生编辑器确实拥有的内容和几何数据。
      */
     fun mergeFrom(item: OverlayItem): XingtuGroupMemberSnapshot = copy(
+        // Preserve the native shape subtype when a group member is edited and saved.
+        // Without this, a changed ellipse/line/etc. could return with its old graphicKind.
+        graphicKind = item.graphic?.kind?.name ?: graphicKind,
         content = if (type == TYPE_TEXT) item.text else content,
         centerX = item.cx.coerceIn(0f, 1f),
         centerY = item.cy.coerceIn(0f, 1f),
@@ -159,6 +162,11 @@ data class XingtuGroupMemberSnapshot(
             put("glowColor", colorJson(item.glowColor))
             put("glowSize", item.glowSize)
             put("glowStrength", item.glowStrength)
+            item.graphic?.let { graphic ->
+                put("graphicKind", graphic.kind.name)
+                put("aspect", graphic.aspect)
+                put("fill", graphic.fill)
+            }
         }.toString(),
     )
 
