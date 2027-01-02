@@ -99,6 +99,8 @@ fun XingtuGroupEditScreen(
                 session = session,
                 modifier = Modifier.fillMaxSize(),
                 originalBitmap = canvasBitmap,
+                // 组内单击只选择成员；双击或面板中的“编辑”才进入对应工具。
+                openPanelOnSelect = false,
                 onOpenLayers = { panelTab = "图层"; panelVisible = true },
             )
         }
@@ -108,7 +110,8 @@ fun XingtuGroupEditScreen(
                 sourceBitmap = canvasBitmap,
                 tab = panelTab,
                 onTab = { panelTab = it },
-                onClose = ::cancel,
+                // 收起工具面板不等于取消组编辑；顶部返回才负责退出/回滚。
+                onClose = { panelVisible = false },
                 onFinish = ::save,
                 onAddLayer = onAddLayer,
                 maxHeight = 360.dp,
