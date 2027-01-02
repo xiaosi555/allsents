@@ -69,7 +69,8 @@ data class XingtuGroupMemberSnapshot(
     fun toOverlayItem(bitmapResolver: (String) -> Bitmap? = { null }): OverlayItem? {
         if (!canEditNatively) return null
         val source = runCatching { JSONObject(sourceJson) }.getOrElse { JSONObject() }
-        val base = source.toOverlayItemBase(memberId, content, if (type == TYPE_SHAPE) source.optString("backgroundColor") else "")
+        val shapeColor = source.optString("backgroundColor").takeUnless { it.isBlank() || it == "transparent" || it == "rgba(0, 0, 0, 0)" } ?: source.optString("fill")
+        val base = source.toOverlayItemBase(memberId, content, if (type == TYPE_SHAPE) shapeColor else "")
         val image = if (type == TYPE_IMAGE && assetName.isNotBlank()) {
             bitmapResolver(assetName) ?: return null
         } else if (type == TYPE_IMAGE) {
