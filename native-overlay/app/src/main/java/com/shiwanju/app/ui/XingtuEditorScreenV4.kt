@@ -459,9 +459,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(!groupPointers.has(ev.pointerId))return;
   groupPointers.delete(ev.pointerId);
   if(groupPointers.size===1&&groupGesture){
-   const p=pointerPair()[0],id=groupGesture.id;
+   const p=pointerPair()[0],id=groupGesture.id,wasMoved=groupGesture.moved;
    groupGesture=captureGroupGesture(id,'drag');
-   if(groupGesture){groupGesture.startX=p.x;groupGesture.startY=p.y;}
+   if(groupGesture){groupGesture.startX=p.x;groupGesture.startY=p.y;groupGesture.moved=wasMoved;}
   }else if(groupPointers.size===0){
    const moved=!!(groupGesture&&groupGesture.moved);groupGesture=null;
    if(moved)notifyChanged();
