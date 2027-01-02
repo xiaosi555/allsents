@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.weight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -39,6 +40,19 @@ fun XingtuGroupEditScreen(
     var panelTab by remember(document.groupId) { mutableStateOf("图层") }
     var panelVisible by remember(document.groupId) { mutableStateOf(true) }
     var closed by remember(document.groupId) { mutableStateOf(false) }
+
+    LaunchedEffect(session.decorationReopenRequest) {
+        val item = session.decorationReopenItemId?.let { id -> session.items.firstOrNull { it.id == id } }
+        if (item != null) {
+            panelTab = when {
+                item.isGraphic -> "形状"
+                item.isSticker || item.isImage -> "贴纸"
+                else -> "文字"
+            }
+            panelVisible = true
+        }
+        session.consumeDecorationReopenRequest()
+    }
 
     fun cancel() {
         if (closed) return
