@@ -105,6 +105,7 @@ fun XingtuGroupEditScreen(
                 maxHeight = 360.dp,
                 contentMaxHeight = 250.dp,
                 autoCreateText = false,
+                allowAddText = true,
             )
         }
     }
