@@ -413,15 +413,31 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    it.node.style.rotate=(it.rotation+delta)+'deg';
   });
  }
- let memberDrag=null;
+ let memberGesture=null;const memberPointers=new Map();
+ function captureMemberGesture(id,mode){
+  const node=Array.from(root.children).find(n=>n.dataset.layerId===id);if(!node)return null;
+  const r=node.getBoundingClientRect(),t=layerTranslate(node);
+  return{id,mode,node,x:t.x,y:t.y,cx:r.left+r.width/2,cy:r.top+r.height/2,scale:layerScale(node),rotation:layerRotation(node),startX:0,startY:0,moved:false,distance:1,angle:0,midX:0,midY:0};
+ }
+ function applyMemberGesture(){
+  if(!memberGesture)return;const pts=Array.from(memberPointers.values()).slice(0,2);if(!pts.length)return;
+  if(pts.length===1){const p=pts[0],dx=p.x-memberGesture.startX,dy=p.y-memberGesture.startY;if(Math.abs(dx)+Math.abs(dy)>2)memberGesture.moved=true;if(memberGesture.moved)memberGesture.node.style.translate=(memberGesture.x+dx)+'px '+(memberGesture.y+dy)+'px';return;}
+  const a=pts[0],b=pts[1],distance=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;let delta=angle-memberGesture.angle;while(delta>180)delta-=360;while(delta< -180)delta+=360;const ratio=distance/memberGesture.distance;
+  if(Math.abs(ratio-1)>.005||Math.abs(delta)>.5||Math.abs(midX-memberGesture.midX)+Math.abs(midY-memberGesture.midY)>2)memberGesture.moved=true;
+  if(memberGesture.moved){memberGesture.node.style.translate=(memberGesture.x+midX-memberGesture.midX)+'px '+(memberGesture.y+midY-memberGesture.midY)+'px';memberGesture.node.style.scale=String(Math.max(.1,Math.min(10,memberGesture.scale*ratio)));memberGesture.node.style.rotate=(memberGesture.rotation+delta)+'deg';}
+ }
  root.addEventListener('pointerdown',function(ev){
   const layer=directLayer(ev.target),id=layer?ensureLayerId(layer):'',owner=id?readLayerGroups().find(g=>g.memberIds.includes(id)):null;
   if(currentLayerGroupId){
    const active=groupById(currentLayerGroupId);
    if(!active||!active.memberIds.includes(id)){ev.preventDefault();ev.stopImmediatePropagation();return;}
    if(!ev.target.closest('[data-deco]')&&root.contentEditable!=='true'&&active.locked!==true){
-    memberDrag={id,pointerId:ev.pointerId,startX:ev.clientX,startY:ev.clientY,node:layer,...layerTranslate(layer),moved:false};
-    try{layer.setPointerCapture(ev.pointerId);}catch(_){}
+    if(!memberGesture||memberGesture.id===id){
+     memberPointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+     try{layer.setPointerCapture(ev.pointerId);}catch(_){}
+     if(memberPointers.size===1){memberGesture=captureMemberGesture(id,'drag');if(memberGesture){memberGesture.startX=ev.clientX;memberGesture.startY=ev.clientY;}}
+     else if(memberPointers.size===2&&memberGesture){memberGesture=captureMemberGesture(id,'transform');const pts=Array.from(memberPointers.values());memberGesture.distance=Math.max(1,Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y));memberGesture.angle=Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x)*180/Math.PI;memberGesture.midX=(pts[0].x+pts[1].x)/2;memberGesture.midY=(pts[0].y+pts[1].y)/2;}
+    }
    }
   }else{
    const gestureGroupId=owner?owner.id:(groupGesture&&groupGesture.id===selectedGroupId?selectedGroupId:'');
@@ -443,18 +459,18 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  },true);
  root.addEventListener('pointermove',function(ev){
   if(groupPointers.has(ev.pointerId)){groupPointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});applyGroupGesture();return;}
-  if(!memberDrag||memberDrag.pointerId!==ev.pointerId)return;
-  const dx=ev.clientX-memberDrag.startX,dy=ev.clientY-memberDrag.startY;
-  if(Math.abs(dx)+Math.abs(dy)>2)memberDrag.moved=true;
-  if(memberDrag.moved)memberDrag.node.style.translate=(memberDrag.x+dx)+'px '+(memberDrag.y+dy)+'px';
+  if(memberPointers.has(ev.pointerId)){memberPointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});applyMemberGesture();}
  },true);
- function finishMemberDrag(ev){
-  if(!memberDrag||memberDrag.pointerId!==ev.pointerId)return;
-  const moved=memberDrag.moved;memberDrag=null;
-  if(moved){ev.preventDefault();notifyChanged();}
+ function finishMemberGesture(ev){
+  if(!memberPointers.has(ev.pointerId))return;
+  memberPointers.delete(ev.pointerId);
+  if(memberPointers.size===1&&memberGesture){
+   const p=Array.from(memberPointers.values())[0],id=memberGesture.id,wasMoved=memberGesture.moved;
+   memberGesture=captureMemberGesture(id,'drag');if(memberGesture){memberGesture.startX=p.x;memberGesture.startY=p.y;memberGesture.moved=wasMoved;}
+  }else if(memberPointers.size===0){const moved=!!(memberGesture&&memberGesture.moved);memberGesture=null;if(moved){ev.preventDefault();notifyChanged();}}
  }
- root.addEventListener('pointerup',finishMemberDrag,true);
- root.addEventListener('pointercancel',finishMemberDrag,true);
+ root.addEventListener('pointerup',finishMemberGesture,true);
+ root.addEventListener('pointercancel',finishMemberGesture,true);
  function finishGroupGesture(ev){
   if(!groupPointers.has(ev.pointerId))return;
   groupPointers.delete(ev.pointerId);
