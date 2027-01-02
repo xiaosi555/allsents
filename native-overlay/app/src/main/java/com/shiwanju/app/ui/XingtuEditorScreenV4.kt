@@ -142,7 +142,7 @@ private fun XingtuV4LayerActionLayout(
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                repeat(itemCount) { content(Modifier.width(itemWidth)) }
+                repeat(itemCount) { index -> content(index, Modifier.width(itemWidth)) }
             }
         }
     }
