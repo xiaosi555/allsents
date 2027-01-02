@@ -78,7 +78,7 @@ data class XingtuGroupMemberSnapshot(
         val graphic = if (type == TYPE_SHAPE) {
             val kind = runCatching { GraphicKind.valueOf(graphicKind.uppercase()) }
                 .getOrDefault(GraphicKind.RECT)
-            GraphicStyle(kind = kind)
+            GraphicStyle(kind = kind, aspect = source.optDouble("aspect", 1.0).toFloat().coerceIn(0.1f, 5f))
         } else null
         return base.copy(
             id = memberId,
@@ -179,7 +179,7 @@ data class XingtuGroupMemberSnapshot(
         private fun JSONObject.toOverlayItemBase(id: String, text: String): OverlayItem {
             val color = optJSONObject("color")?.let {
                 OverlayColor.of(it.optDouble("r", 1.0), it.optDouble("g", 1.0), it.optDouble("b", 1.0))
-            } ?: parseCssColor(optString("color", ""))
+            } ?: parseCssColor(optString("color").ifBlank { optString("backgroundColor") })
             val weight = optString("fontWeight", "400").toFloatOrNull() ?: 400f
             val opacity = optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f)
             return OverlayItem(
