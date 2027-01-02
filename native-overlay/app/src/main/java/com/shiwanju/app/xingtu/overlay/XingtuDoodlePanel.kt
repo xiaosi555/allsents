@@ -30,7 +30,7 @@ fun XingtuDoodlePanel(session: XingtuOverlaySession, markerOnly: Boolean = false
 
     Column(
         Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         PanelSectionTitle(if (markerOnly) "标记类型" else "工具类型")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
