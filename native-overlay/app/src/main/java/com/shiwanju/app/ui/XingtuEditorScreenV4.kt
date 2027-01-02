@@ -745,9 +745,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   if(notify!==false)notifySelection('image');
   notifyChanged();return true;
  };
- window.xingtuInsertImage=function(url,alt){
-  let target=selectedImage&&root.contains(selectedImage)?selectedImage:null;
-  if(!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
+ window.xingtuInsertImage=function(url,alt,forceNew){
+  let target=forceNew?null:(selectedImage&&root.contains(selectedImage)?selectedImage:null);
+  if(!forceNew&&!target&&selectedImageFrame&&root.contains(selectedImageFrame))target=selectedImageFrame.querySelector('img');
   if(target){window.xingtuReplaceSelectedImage(url,alt,true);}
   else{const layer=document.createElement('div');layer.className='xingtu-image-layer';layer.style.cssText='margin:0;padding:0;line-height:0;font-size:0;';const img=document.createElement('img');img.src=url;img.alt=alt||'图片';layer.appendChild(img);root.appendChild(layer);selectedImage=img;selectedText=null;selectedImageFrame=ensureImageFrame(img);registerNewGroupMember(ensureLayerId(layer));notifySelection('image');}
   notifyChanged();
@@ -817,7 +817,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  function setGroupCanvasIsolation(id){const g=groupById(id),allowed=new Set(g?g.memberIds:[]),allowedRoots=new Set((g?g.memberIds:[]).map(mid=>String(mid).startsWith('deco-')?ensureLayerId(directLayer(groupMemberNode(mid))):mid));Array.from(root.children).forEach(node=>{const layerId=ensureLayerId(node);if(g&&allowedRoots.has(layerId))node.removeAttribute('data-group-editing-hidden');else node.setAttribute('data-group-editing-hidden','true');});Array.from(root.querySelectorAll('[data-deco-id]')).forEach(deco=>{const decoIsMember=allowed.has(deco.dataset.decoId);if(g&&decoIsMember)deco.removeAttribute('data-group-editing-hidden');else deco.setAttribute('data-group-editing-hidden','true');});}
  function clearGroupCanvasIsolation(){root.querySelectorAll('[data-group-editing-hidden]').forEach(node=>node.removeAttribute('data-group-editing-hidden'));}
   window.xingtuEnterLayerGroup=function(id){if(groupEditContext.groupId===id)return true;const targetGroup=groupById(id);if(!targetGroup||targetGroup.locked===true)return false;if(groupEditContext.groupId)window.xingtuExitLayerGroup();groupOuterSelectionSnapshot=snapshotOuterSelection();resetGroupEditorGestures();groupEditContext.groupId=id;groupEditContext.selectedMemberId=null;groupEditContext.activeTool=null;setGroupCanvasIsolation(id);selectedGroupId=id;multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});notifySelection('none');notifyChanged(false);return true;};
- window.xingtuExitLayerGroup=function(){resetGroupEditorGestures();clearGroupCanvasIsolation();groupEditContext.groupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});restoreOuterSelection();notifyTextFormatState();notifyLayers();return true;};
+ window.xingtuExitLayerGroup=function(){resetGroupEditorGestures(true);clearGroupCanvasIsolation();groupEditContext.groupId='';selectedGroupId='';multiSelected.clear();multiSelectMode=false;selectedText=null;selectedImage=null;selectedImageFrame=null;selectedDecorationId=null;root.querySelectorAll('.selected,.multi-selected').forEach(el=>el.classList.remove('selected','multi-selected'));root.querySelectorAll('[data-deco]').forEach(el=>{el.dataset.selected='false';el.style.outline='none';});restoreOuterSelection();notifySelection(selectedImage?'image':selectedText?'text':selectedDecorationId?'decoration':'none');notifyTextFormatState();notifyChanged();return true;};
  window.xingtuSetGroupActiveTool=function(tool){if(!groupEditContext.isEditing)return false;groupEditContext.activeTool=String(tool||'').trim()||null;return true;};
  window.xingtuExportLayerGroup=function(groupId){
   const group=groupById(groupId);if(!group)return JSON.stringify({ok:false,error:'group_not_found'});
@@ -1724,7 +1724,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
             }
             if (sharedPickerMode == "group") {
                 val url = "https://xingtu.local/assets/" + target.name
-                webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)})", null)
+                webView?.evaluateJavascript("xingtuInsertImage(${JSONObject.quote(url)},${JSONObject.quote(target.name)},true)", null)
                 selectedImageFile = target.name
                 selected = XingtuV4Selection.IMAGE
                 panelVisible = false
@@ -2554,7 +2554,7 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = {
                     if (selected == XingtuV4Selection.IMAGE) { panelTab = "图片"; panelVisible = true }
-                    else openSharedPhotoPicker("insert")
+                    else openSharedPhotoPicker(if (layerItems.any { it.isGroup && it.expanded }) "group" else "insert")
                 }, enabled = webReady, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         XingtuV4DockIcon("ImagePlus", if(selected == XingtuV4Selection.IMAGE) accent else Color.White, Modifier.size(23.dp))
@@ -2739,4 +2739,5 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                 onClose = { sharedPickerVisible = false }
             )
         }
-    }}
+    }
+}
