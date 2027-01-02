@@ -162,7 +162,7 @@ fun IconTile(
 fun PanelSectionTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Text(
         title,
-        modifier = modifier.fillMaxWidth().padding(top = 12.dp),
+        modifier = modifier.fillMaxWidth().padding(top = 20.dp),
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
         color = Theme.text,
