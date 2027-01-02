@@ -75,6 +75,7 @@ fun XingtuOverlayPanel(
     maxHeight: androidx.compose.ui.unit.Dp = 420.dp,
     contentMaxHeight: androidx.compose.ui.unit.Dp = 300.dp,
     autoCreateText: Boolean = true,
+    allowAddText: Boolean = false,
 ) {
     val tabs = listOf("文字", "贴纸", "形状", "涂鸦", "标记", "马赛克", "边框", "背景", "样式", "图层")
     Column(
@@ -118,7 +119,7 @@ fun XingtuOverlayPanel(
                 label = "xingtu-decoration-tab-content"
             ) { targetTab ->
                 when (targetTab) {
-                    "文字" -> TextPanel(session)
+                    "文字" -> TextPanel(session, allowAddText)
                     "贴纸" -> XingtuStickerPanel(session)
                     "形状" -> GraphicPanel(session)
                     "涂鸦" -> XingtuDoodlePanel(session)
