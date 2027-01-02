@@ -819,7 +819,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
    const assetName=src.split('?')[0].split('/').pop()||'';
    const fontSize=parseFloat(style.fontSize)||16;
    const source={outerHTML:node.outerHTML,style:node.getAttribute('style')||'',className:node.className||'',text,src,
-    opacity:parseFloat(style.opacity)||1,fontWeight:style.fontWeight,fontStyle:style.fontStyle,color:style.color,
+    opacity:Number.isFinite(parseFloat(style.opacity))?parseFloat(style.opacity):1,fontWeight:style.fontWeight,fontStyle:style.fontStyle,color:style.color,
     fontSize,bold:(parseInt(style.fontWeight||'400',10)||400)>=600,italic:style.fontStyle==='italic',
     textAlign:style.textAlign,letterSpacing:parseFloat(style.letterSpacing)||0,lineHeight:style.lineHeight,
     fontFamily:style.fontFamily,textDecoration:style.textDecorationLine,backgroundColor:style.backgroundColor,
@@ -869,7 +869,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     if(style.textAlign)node.style.textAlign=style.textAlign;
     if(Number.isFinite(Number(style.letterSpacing)))node.style.letterSpacing=Number(style.letterSpacing)+'px';
    }
-   node.style.opacity=String(Math.max(0,Math.min(1,Number(style.opacity)||1)));
+   const opacityValue=Number(style.opacity);node.style.opacity=String(Math.max(0,Math.min(1,Number.isFinite(opacityValue)?opacityValue:1)));
    node.style.display=item.visible?'':'none';
    node.style.visibility=item.visible?'':'hidden';
    node.dataset.layerLocked=item.locked?'1':'0';
