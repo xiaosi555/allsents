@@ -213,7 +213,7 @@ data class XingtuGroupMemberSnapshot(
                 if (isShape) { put("backgroundColor", "rgb(${(item.color.r * 255).toInt()},${(item.color.g * 255).toInt()},${(item.color.b * 255).toInt()})"); put("aspect", shape?.aspect ?: 1f); put("fill", shape?.fill ?: true) }
             }
             return XingtuGroupMemberSnapshot(
-                memberId = item.id, type = type, content = text,
+                memberId = item.id, type = type, content = text, assetName = assetName,
                 graphicKind = shape?.kind?.name ?: "", centerX = item.cx, centerY = item.cy,
                 scale = item.scale, rotationDegrees = Math.toDegrees(item.rotation.toDouble()).toFloat(),
                 size = item.size, visible = item.visible, locked = item.locked,
