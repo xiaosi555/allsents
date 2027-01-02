@@ -947,8 +947,14 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
     if(!imageNode)throw new Error('missing_group_image');
     if(item.assetName)imageNode.src='https://xingtu.local/assets/'+encodeURIComponent(item.assetName);
     const imageWidth=Math.max(1,Number(item.size||.07)*canvasRect.width);
-    node.style.width=imageWidth+'px';node.style.maxWidth='100%';
-    imageNode.style.width='100%';imageNode.style.height='auto';imageNode.style.display='block';
+    if(node===imageNode){
+     // A decoration sticker is the image node itself: keep its pixel width instead of
+     // replacing it with 100% of the parent frame during the group write-back.
+     node.style.width=imageWidth+'px';node.style.height='auto';node.style.display='block';
+    }else{
+     node.style.width=imageWidth+'px';node.style.maxWidth='100%';
+     imageNode.style.width='100%';imageNode.style.height='auto';imageNode.style.display='block';
+    }
    }
    if(item.type==='shape'){
     const shapeWidth=Math.max(1,Number(item.size||.07)*canvasRect.width);
