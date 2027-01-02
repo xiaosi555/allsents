@@ -257,6 +257,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun update(id: String, change: (OverlayItem) -> OverlayItem) {
         val current = items.firstOrNull { it.id == id } ?: return
+        if (current.locked) return
         val changed = change(current)
         // Geometry/visibility edits keep the rasterized appearance. Content or style edits
         // invalidate it so text, shape and sticker controls remain editable and take effect.
@@ -297,7 +298,8 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
     }
 
     fun remove(id: String) {
-        if (items.none { it.id == id }) return
+        val target = items.firstOrNull { it.id == id } ?: return
+        if (target.locked) return
         recordItemChange()
         items = items.filterNot { it.id == id }
         if (selectedId == id) selectedId = null
@@ -305,6 +307,7 @@ class XingtuOverlaySession(initial: List<OverlayItem> = emptyList()) {
 
     fun duplicate(id: String): String? {
         val source = items.firstOrNull { it.id == id } ?: return null
+        if (source.locked) return null
         val copy = source.copy(
             id = UUID.randomUUID().toString(),
             cx = source.cx + 0.05f,
