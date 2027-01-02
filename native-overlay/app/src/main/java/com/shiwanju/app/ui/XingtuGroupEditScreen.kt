@@ -42,7 +42,8 @@ fun XingtuGroupEditScreen(
 ) {
     val session = remember(document.groupId) { XingtuOverlaySession(initialItems) }
     var panelTab by remember(document.groupId) { mutableStateOf("图层") }
-    var panelVisible by remember(document.groupId) { mutableStateOf(true) }
+    // 组内编辑优先保留完整画布；需要图层或工具时再从画布入口展开面板。
+    var panelVisible by remember(document.groupId) { mutableStateOf(false) }
     var closed by remember(document.groupId) { mutableStateOf(false) }
     var saving by remember(document.groupId) { mutableStateOf(false) }
 
