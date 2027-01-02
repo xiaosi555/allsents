@@ -1610,6 +1610,10 @@ fun XingtuEditorScreenV4(vm: AppViewModel, onBack: () -> Unit) {
                                 }
                             }.getOrDefault(emptyList())
                             layerItems = updated
+                            // 多选达到两个可编组对象时，自动切到“编辑”页，让“编组”入口立即可见（位于“复制”之前）。
+                            if (updated.any { it.multiSelectMode } && updated.count { it.groupableSelected } >= 2) {
+                                layerPanelSection = "编辑"
+                            }
                             // JS 画布选择状态是唯一事实来源；无 active 时也必须清空旧选中。
                             selectedLayerId = updated.firstOrNull { it.active }?.id.orEmpty()
                         },
