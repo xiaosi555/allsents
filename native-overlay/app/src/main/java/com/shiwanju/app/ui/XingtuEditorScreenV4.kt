@@ -804,6 +804,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   const result=members.map((node,index)=>{
    const id=node.dataset.decoId||ensureLayerId(node);
    const deco=!!node.dataset.decoId;
+   ensureSeparatedLayerTransform(node);
    const image=deco?(node.tagName==='IMG'?node:node.querySelector('img')):node.querySelector('img:not([data-deco])');
    const text=deco?String(node.textContent||node.alt||''):String(node.innerText||node.textContent||'');
    const shapeLike=!!node.dataset.shape||!!node.dataset.kind||(!text.trim()&&deco);
