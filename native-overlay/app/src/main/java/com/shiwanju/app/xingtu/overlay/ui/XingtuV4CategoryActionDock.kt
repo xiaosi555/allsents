@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +52,7 @@ fun XingtuV4CategoryActionDock(
             Modifier.width(52.dp).height(48.dp).clickable(onClick = onClose),
             contentAlignment = Alignment.Center
         ) {
-            Icon(sym("xmark"), contentDescription = "取消", tint = Color.White, modifier = Modifier.size(20.dp))
+            XingtuV4DockIcon("Close", Color.White, Modifier.size(20.dp))
         }
 
         if (tabs.isNotEmpty()) {
@@ -114,11 +113,10 @@ fun XingtuV4CategoryActionDock(
             enabled = confirmEnabled,
             modifier = Modifier.width(52.dp).height(48.dp)
         ) {
-            Icon(
-                sym("checkmark"),
-                contentDescription = if (confirmEnabled) "确定" else "处理中",
-                tint = if (confirmEnabled) Color.White else muted,
-                modifier = Modifier.size(20.dp)
+            XingtuV4DockIcon(
+                "Check",
+                if (confirmEnabled) Color.White else muted,
+                Modifier.size(20.dp)
             )
         }
     }
